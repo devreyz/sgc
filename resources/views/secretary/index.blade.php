@@ -11,6 +11,7 @@
 @endphp
 
 @section('content')
+@include('secretary.workspace-style')
 <style>
     .sec-shell { width:min(1180px,100%); margin:0 auto; display:grid; gap:.85rem; color:var(--color-text); }
     .sec-head { display:flex;align-items:center;justify-content:space-between;gap:.7rem; }
@@ -46,12 +47,13 @@
     }
 </style>
 
-<main class="sec-shell">
-    <header class="sec-head">
-        <div><h1>{{ ['documents' => 'Documentos da organização', 'templates' => 'Modelos da organização', 'layouts' => 'Cabeçalhos e rodapés'][$section] }}</h1></div>
+<main class="sec-shell secretary-workspace">
+    <header class="sec-head secretary-heading secretary-panel">
+        <span class="secretary-heading-icon"><i class="ph {{ ['documents' => 'ph-files', 'templates' => 'ph-file-text', 'layouts' => 'ph-layout'][$section] }}" aria-hidden="true"></i></span>
+        <div class="secretary-heading-main"><h1>{{ ['documents' => 'Documentos da organização', 'templates' => 'Modelos da organização', 'layouts' => 'Cabeçalhos e rodapés'][$section] }}</h1></div>
         <div class="sec-actions">
             @if($canCreate && $section === 'documents')
-                <button class="sec-btn sec-btn-primary" type="button" id="sec-new-document"><i class="ph ph-file-plus" aria-hidden="true"></i><span>Novo documento</span></button>
+                <button class="sec-btn secretary-action secretary-action--primary" type="button" id="sec-new-document" aria-label="Novo documento"><i class="ph ph-file-plus" aria-hidden="true"></i><span>Novo documento</span></button>
             @endif
         </div>
     </header>
@@ -61,24 +63,24 @@
         <a class="sec-btn" href="{{ route('secretary.index', ['tenant' => $tenant->slug, 'section' => 'layouts']) }}" @if($section === 'layouts') aria-current="page" @endif>Layouts</a>
         <a class="sec-btn" href="{{ route('secretary.system.index', ['tenant' => $tenant->slug]) }}">Documentos do sistema</a>
     </nav>
-    <div class="sec-toolbar">
-        <input class="sec-control" id="sec-search" type="search" maxlength="120" placeholder="Buscar assunto, número ou destinatário" aria-label="Buscar documentos e modelos" autocomplete="off">
-        <select class="sec-control" id="sec-status" aria-label="Situação">
+    <div class="sec-toolbar secretary-panel">
+        <input class="sec-control secretary-control" id="sec-search" type="search" maxlength="120" placeholder="Buscar assunto, número ou destinatário" aria-label="Buscar documentos e modelos" autocomplete="off">
+        <select class="sec-control secretary-control" id="sec-status" aria-label="Situação">
             <option value="">Todas as situações</option><option value="draft">Rascunhos</option>
             <option value="issued">Emitidos</option><option value="cancelled">Cancelados</option>
         </select>
-        <select class="sec-control" id="sec-type" aria-label="Tipo de documento">
+        <select class="sec-control secretary-control" id="sec-type" aria-label="Tipo de documento">
             <option value="">Todos os tipos</option>
             @foreach(\App\Models\DocumentTemplate::TYPES as $type => $label)<option value="{{ $type }}">{{ $label }}</option>@endforeach
         </select>
     </div>
 
-    <section class="sec-section" id="sec-documents-section">
+    <section class="sec-section secretary-panel" id="sec-documents-section">
         <div class="sec-list" id="sec-documents"><div class="sec-loading">Carregando...</div></div>
         <div class="sec-pages" id="sec-pages" hidden></div>
     </section>
 
-    <section class="sec-section" id="sec-templates-section" hidden>
+    <section class="sec-section secretary-panel" id="sec-templates-section" hidden>
         @if($canManageTemplates || ($canCreate && $tenant->slug === 'ascoppa'))
             <div class="sec-section-head sec-section-actions" id="sec-model-actions">
                 @if($canCreate && $tenant->slug === 'ascoppa')

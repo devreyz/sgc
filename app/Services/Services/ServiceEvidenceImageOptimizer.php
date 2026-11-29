@@ -8,7 +8,7 @@ class ServiceEvidenceImageOptimizer
 {
     private const MAX_BYTES = 230 * 1024;
 
-    public function optimize(string $bytes, string $mime, string $field): array
+    public function optimize(string $bytes, string $mime, string $field, bool $preferWebp = false): array
     {
         if ($mime === 'application/pdf') {
             return [$bytes, $mime, 'pdf'];
@@ -22,8 +22,12 @@ class ServiceEvidenceImageOptimizer
             'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp',
         };
         $longEdge = max($dimensions[0], $dimensions[1]);
-        if (strlen($bytes) <= self::MAX_BYTES && $longEdge <= 2048) {
+        if ((! $preferWebp || $mime === 'image/webp' || ! function_exists('imagewebp'))
+            && strlen($bytes) <= self::MAX_BYTES && $longEdge <= 2048) {
             return [$bytes, $mime, $extension];
+        }
+        if (! function_exists('imagewebp')) {
+            throw ValidationException::withMessages([$field => 'O servidor precisa de suporte a WebP para comprimir esta imagem.']);
         }
 
         $image = @imagecreatefromstring($bytes);

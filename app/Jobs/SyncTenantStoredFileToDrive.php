@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\CollectivePurchase;
 use App\Models\CloudDocument;
 use App\Models\DirectPurchase;
+use App\Models\Document;
 use App\Models\Expense;
 use App\Models\ProviderPaymentRequest;
 use App\Models\Revenue;
@@ -24,6 +25,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 class SyncTenantStoredFileToDrive implements ShouldBeUnique, ShouldQueue
@@ -42,6 +44,7 @@ class SyncTenantStoredFileToDrive implements ShouldBeUnique, ShouldQueue
         Asset::class => ['document_path', 'asset_document', 'Patrimonio'],
         CollectivePurchase::class => ['document_path', 'collective_purchase_document', 'Compras coletivas'],
         DirectPurchase::class => ['invoice_path', 'direct_purchase_invoice', 'Compras diretas'],
+        Document::class => ['path', 'secretary_image', 'Imagens'],
         Expense::class => ['document_path', 'expense_document', 'Despesas'],
         ProviderPaymentRequest::class => ['receipt_path', 'provider_payment_receipt', 'Pagamentos de prestadores'],
         Revenue::class => ['document_path', 'revenue_document', 'Receitas'],
@@ -64,10 +67,14 @@ class SyncTenantStoredFileToDrive implements ShouldBeUnique, ShouldQueue
     {
         $dispatched = 0;
         foreach (self::TYPES as $modelClass => [$field]) {
-            $modelClass::withoutGlobalScopes()
+            $query = $modelClass::withoutGlobalScopes()
                 ->where('tenant_id', $tenantId)
                 ->whereNotNull($field)
-                ->where($field, '!=', '')
+                ->where($field, '!=', '');
+            if ($modelClass === Document::class) {
+                $query->whereNull('deleted_at')->where('disk', 'local')->where('path', 'like', "tenants/{$tenantId}/secretary/images/%");
+            }
+            $query
                 ->select('id')
                 ->chunkById(100, function ($records) use ($modelClass, &$dispatched): void {
                     foreach ($records as $record) {
@@ -103,6 +110,10 @@ class SyncTenantStoredFileToDrive implements ShouldBeUnique, ShouldQueue
         $model = $this->modelClass::withoutGlobalScopes()->find($this->modelId);
         $path = $model?->getAttribute($definition[0]);
         $tenantId = (int) ($model?->getAttribute('tenant_id') ?? 0);
+        if ($model instanceof Document && ($model->trashed() || $model->disk !== 'local'
+            || ! str_starts_with((string) $path, "tenants/{$tenantId}/secretary/images/"))) {
+            return;
+        }
 
         if (! $model) {
             Log::notice('Google Drive stored-file synchronization skipped because the record no longer exists.', [
@@ -134,7 +145,8 @@ class SyncTenantStoredFileToDrive implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $disk = Storage::disk('public')->exists($path) ? Storage::disk('public') : Storage::disk(config('filesystems.default'));
+        $disk = $model instanceof Document ? Storage::disk('local')
+            : (Storage::disk('public')->exists($path) ? Storage::disk('public') : Storage::disk(config('filesystems.default')));
         if (! $disk->exists($path)) {
             $message = 'O arquivo original não existe mais no armazenamento do servidor.';
             $this->recordFailure($model, $tenantId, $definition, $path, $message);
@@ -145,6 +157,9 @@ class SyncTenantStoredFileToDrive implements ShouldBeUnique, ShouldQueue
 
         try {
             $folders = ['Arquivos', $definition[2], now()->format('Y')];
+            if ($model instanceof Document) {
+                $folders = ['Secretaria', 'Imagens'];
+            }
             if ($model instanceof SalesProject) {
                 $folders = [
                     'Arquivos',
@@ -154,14 +169,19 @@ class SyncTenantStoredFileToDrive implements ShouldBeUnique, ShouldQueue
                 ];
             }
 
+            $filename = basename(str_replace('\\', '/', $path));
+            if ($model instanceof Document) {
+                $name = Str::slug(pathinfo($model->name, PATHINFO_FILENAME)) ?: 'imagem';
+                $filename = Str::limit($name, 90, '').'-'.substr($filename, 0, 8).'.'.$model->extension;
+            }
             $drive->putDocument(
                 Tenant::query()->findOrFail($tenantId),
                 $model,
                 $definition[1],
                 $folders,
-                basename(str_replace('\\', '/', $path)),
+                $filename,
                 $disk->get($path),
-                $disk->mimeType($path) ?: 'application/octet-stream',
+                ($model instanceof Document ? $model->mime_type : $disk->mimeType($path)) ?: 'application/octet-stream',
             );
         } catch (Throwable $exception) {
             activity('cloud_storage')->withProperties([

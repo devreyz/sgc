@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'image_quota_bytes' => 50 * 1024 * 1024,
     'models' => [
         'correspondence' => ['official_letter', 'Ofício institucional', 'Correspondência dirigida a uma pessoa ou instituição.', '<p>[Apresente o motivo do expediente.]</p><p>[Descreva a solicitação e os encaminhamentos esperados.]</p>'],
         'meeting' => ['minutes', 'Ata de reunião', 'Pauta, deliberações e encerramento.', '<p>Aos [dia] de [mês] de [ano], às [hora], em [local], reuniram-se [participantes], sob a coordenação de [nome].</p><p><strong>Pauta.</strong> [Assuntos discutidos.]</p><p><strong>Deliberações.</strong> [Decisões, responsáveis e prazos.]</p><p>Nada mais havendo a tratar, a reunião foi encerrada às [hora]. A presente ata segue para leitura e aprovação.</p>'],

@@ -5,7 +5,11 @@
     <title>{{ $document->title }}</title>
     <style>
         @page {
+            @if($coverSample)
+            margin: 0;
+            @else
             margin: {{ $layout['top'] + ($layout['repeat_header'] ? $headerHeight : 0) }}mm {{ $layout['right'] }}mm {{ $layout['bottom'] + (($contacts || $layout['footer'] || $partials['footer']) ? $footerHeight : 0) }}mm {{ $layout['left'] }}mm;
+            @endif
         }
         body {
             font: {{ $layout['font_size'] }}pt/{{ $layout['line_height'] }} "{{ $fontFamily }}";
@@ -46,9 +50,13 @@
         .signature strong { display: inline-block; min-width: 52mm; padding-top: 2mm; border-top: 1px solid #737a75; }
         .institution-footer { position: fixed; bottom: -{{ $footerHeight + 3 }}mm; height: {{ $footerHeight }}mm; left: 0; right: 0; text-align: center; font-size: 8pt; }
         .institution-footer p { margin: 0 0 2mm; }
+        @include('secretary.table-styles')
     </style>
 </head>
 <body>
+    @if($coverSample)
+        <main class="body">{!! $content !!}</main>
+    @else
     @php($headerStyle = $partials['header'] ? 'custom' : $layout['header_style'])
     <div @class(['institution', $headerStyle, 'repeat' => $layout['repeat_header'], 'border' => $layout['separator'] && ! $partials['header']])>
         @if ($partials['header'])
@@ -96,5 +104,6 @@
     <main class="body">{!! $content !!}</main>
     @if ($isLetter && !empty($letter['closing']))<p class="closing">{{ $letter['closing'] }}</p>@endif
     @if (!empty($letter['signatory']))<div class="signature"><strong>{{ $letter['signatory'] }}</strong><br>{{ $letter['signatory_position'] ?? '' }}</div>@endif
+    @endif
 </body>
 </html>

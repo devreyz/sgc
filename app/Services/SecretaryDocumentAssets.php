@@ -3,9 +3,15 @@
 namespace App\Services;
 
 use App\Models\Document;
+use App\Models\DocumentTemplate;
+use App\Models\GeneratedDocument;
+use App\Models\PdfLayoutTemplate;
 use App\Models\Tenant;
+use App\Services\Services\ServiceEvidenceImageOptimizer;
+use Closure;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +19,10 @@ use Throwable;
 
 class SecretaryDocumentAssets
 {
-    public function __construct(private readonly DocumentContentSanitizer $sanitizer) {}
+    public function __construct(
+        private readonly DocumentContentSanitizer $sanitizer,
+        private readonly ServiceEvidenceImageOptimizer $optimizer,
+    ) {}
 
     public function images(Tenant $tenant)
     {
@@ -24,33 +33,83 @@ class SecretaryDocumentAssets
 
     public function upload(Tenant $tenant, UploadedFile $file, int $userId): Document
     {
-        $metadata = getimagesize($file->getPathname());
-        $extension = match ($metadata['mime'] ?? null) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => null,
-        };
-        if (! $extension || $metadata[0] * $metadata[1] > 20_000_000) {
+        $original = $file->getContent();
+        $metadata = @getimagesizefromstring($original);
+        $mime = $metadata['mime'] ?? null;
+        if (! in_array($mime, ['image/jpeg','image/png','image/webp'], true) || $metadata[0] * $metadata[1] > 20_000_000) {
             throw ValidationException::withMessages(['image' => 'Envie uma imagem PNG, JPEG ou WebP de até 20 megapixels.']);
         }
-        $name = (string) Str::ulid().'.'.$extension;
-        $path = $file->storeAs($this->directory($tenant), $name, 'local');
-        abort_unless($path, 507, 'Não foi possível guardar a imagem.');
-
+        [$bytes, $mime, $extension] = $this->optimizer->optimize($original, $mime, 'image', preferWebp: true);
+        $size = strlen($bytes);
+        abort_if($size > 512 * 1024, 422, 'A imagem otimizada ultrapassa 512 KB. Reduza suas dimensões.');
+        $digestPath = $this->directory($tenant).'/'.hash('sha256', $bytes).'-';
+        $path = $digestPath.Str::ulid().'.'.$extension;
+        $disk = Storage::disk('local');
+        $wroteFile = false;
         try {
-            return Document::query()->forceCreate([
-                'tenant_id' => $tenant->id, 'documentable_type' => $tenant->getMorphClass(),
-                'documentable_id' => $tenant->id, 'path' => $path, 'disk' => 'local',
-                'name' => Str::limit($file->getClientOriginalName(), 180, ''),
-                'original_name' => Str::limit($file->getClientOriginalName(), 180, ''),
-                'category' => 'foto', 'mime_type' => $metadata['mime'],
-                'extension' => $extension, 'size' => $file->getSize(), 'uploaded_by' => $userId,
-            ]);
+            return $this->locked($tenant, function () use ($tenant, $file, $userId, $bytes, $mime, $extension, $size, $digestPath, $path, $disk, &$wroteFile): Document {
+                $existing = $this->images($tenant)->where('path', 'like', $digestPath.'%')->first();
+                if ($existing) {
+                    abort_unless($disk->exists($existing->path) || $disk->put($existing->path, $bytes), 507, 'Não foi possível restaurar a imagem.');
+
+                    return $existing;
+                }
+                abort_if($this->usage($tenant) + $size > $this->quota(), 422, 'A biblioteca da organização atingiu o limite de armazenamento.');
+                $wroteFile = $disk->put($path, $bytes);
+                abort_unless($wroteFile, 507, 'Não foi possível guardar a imagem.');
+
+                return Document::query()->forceCreate([
+                    'tenant_id' => $tenant->id, 'documentable_type' => $tenant->getMorphClass(),
+                    'documentable_id' => $tenant->id, 'path' => $path, 'disk' => 'local',
+                    'name' => Str::limit($file->getClientOriginalName(), 180, ''),
+                    'original_name' => Str::limit($file->getClientOriginalName(), 180, ''),
+                    'category' => 'foto', 'mime_type' => $mime,
+                    'extension' => $extension, 'size' => $size, 'uploaded_by' => $userId,
+                ]);
+            });
         } catch (Throwable $error) {
-            Storage::disk('local')->delete($path);
+            if ($wroteFile) $disk->delete($path);
             throw $error;
         }
+    }
+
+    public function locked(Tenant $tenant, Closure $operation): mixed
+    {
+        return DB::transaction(function () use ($tenant, $operation) {
+            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+
+            return $operation();
+        });
+    }
+
+    public function usage(Tenant $tenant): int
+    {
+        return (int) $this->images($tenant)->sum('size');
+    }
+
+    public function quota(): int
+    {
+        return (int) config('secretary.image_quota_bytes');
+    }
+
+    public function remove(Tenant $tenant, int $id): void
+    {
+        $this->locked($tenant, function () use ($tenant, $id): void {
+            $image = $this->images($tenant)->findOrFail($id);
+            $reference = '%/secretary/images/'.$id;
+            foreach ([GeneratedDocument::class, DocumentTemplate::class, PdfLayoutTemplate::class] as $model) {
+                abort_if($model::withTrashed()->where('tenant_id', $tenant->id)->where(fn ($query) => $query
+                    ->where('content', 'like', $reference.'"%')->orWhere('content', 'like', $reference."'%"))->exists(),
+                    409, 'Esta imagem está em uso em um documento ou modelo.');
+            }
+            abort_if(DB::table('generated_document_revisions as revision')
+                ->join('generated_documents as document', 'document.id', '=', 'revision.generated_document_id')
+                ->where('document.tenant_id', $tenant->id)->where('revision.snapshot->content', 'like', $reference.'"%')->exists(),
+                409, 'Esta imagem está em uso no histórico de um documento.');
+            $disk = Storage::disk('local');
+            abort_if($disk->exists($image->path) && ! $disk->delete($image->path), 507, 'Não foi possível excluir a imagem.');
+            $image->delete();
+        });
     }
 
     public function url(Tenant $tenant, int $imageId): string

@@ -16,16 +16,13 @@
     </select>
     </div>
 </div>
-<div class="se-paper-navigation" aria-label="Páginas do editor">
+<nav class="se-paper-navigation se-paper-navigation--pages" aria-label="Páginas do editor">
     <div class="se-page-navigation-actions">
         <button id="se-page-previous" type="button" aria-label="Página anterior" disabled><i class="ph ph-caret-left" aria-hidden="true"></i></button>
-        <output id="se-page-status" aria-live="polite">Página 1 de 1</output>
+        <output id="se-page-status" aria-label="Página 1 de 1">1 / 1</output>
         <button id="se-page-next" type="button" aria-label="Próxima página" disabled><i class="ph ph-caret-right" aria-hidden="true"></i></button>
     </div>
-    @unless($closed)
-        <button id="se-edit-body" type="button"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Editar texto</button>
-    @endunless
-</div>
+</nav>
 <div class="se-page-wrap se-document-stage">
     <div class="se-paper-rail">
     <article class="se-document-paper" id="se-paper-preview"

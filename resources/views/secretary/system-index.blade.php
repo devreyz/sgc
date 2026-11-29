@@ -13,21 +13,24 @@
 @endphp
 
 @section('content')
-<main class="mx-auto grid max-w-5xl gap-6">
-    <header class="grid gap-2">
-        <h1 class="text-xl font-bold">Documentos do sistema</h1>
-        <p class="text-sm text-[var(--color-text-secondary)]">Configure a apresentação dos relatórios, comprovantes e formulários gerados pelo SGC.</p>
-        <a class="text-sm font-semibold sm:self-start" href="{{ route('secretary.index', ['tenant' => $tenant->slug]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Documentos da organização</a>
+@include('secretary.workspace-style')
+<main class="secretary-workspace mx-auto grid max-w-5xl gap-4">
+    <header class="secretary-heading secretary-panel">
+        <a class="secretary-heading-icon" href="{{ route('secretary.index', ['tenant' => $tenant->slug]) }}" aria-label="Voltar aos documentos da organização"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
+        <div class="secretary-heading-main">
+            <h1>Documentos do sistema</h1>
+            <p>Relatórios, comprovantes e formulários gerados pelo SGC.</p>
+        </div>
     </header>
     <nav class="flex flex-wrap gap-2" aria-label="Categorias de PDFs">
         @foreach($groups as $label => $entries)
-            <a class="rounded-full border border-[var(--color-border)] px-3 py-2 text-sm" href="#{{ \Illuminate\Support\Str::slug($label) }}">{{ $label }}</a>
+            <a class="secretary-action" href="#{{ \Illuminate\Support\Str::slug($label) }}">{{ $label }}</a>
         @endforeach
     </nav>
     @foreach($groups as $label => $entries)
         <section class="grid scroll-mt-24 gap-2" id="{{ \Illuminate\Support\Str::slug($label) }}">
             <h2 class="font-bold">{{ $label }}</h2>
-            <div class="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div class="secretary-panel divide-y divide-[var(--color-border)]">
                 @foreach($entries as $key => $definition)
                     @php($variants = $configured[$key] ?? collect())
                     <article class="grid gap-2 p-4">
@@ -37,7 +40,7 @@
                                 <p class="mt-1 text-sm text-[var(--color-text-secondary)]">{{ $definition['description'] }}</p>
                             </div>
                             @if($canManage)
-                                <a class="rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-semibold" href="{{ $variants->count() === 1 ? route('secretary.templates.edit', ['tenant' => $tenant->slug, 'template' => $variants->first()]) : route('secretary.system.edit', ['tenant' => $tenant->slug, 'key' => $key]) }}">
+                                <a class="secretary-action" href="{{ $variants->count() === 1 ? route('secretary.templates.edit', ['tenant' => $tenant->slug, 'template' => $variants->first()]) : route('secretary.system.edit', ['tenant' => $tenant->slug, 'key' => $key]) }}">
                                     <i class="ph ph-sliders-horizontal" aria-hidden="true"></i> {{ $variants->count() > 1 ? 'Nova configuração' : 'Configurar' }}
                                 </a>
                             @endif

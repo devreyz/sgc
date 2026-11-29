@@ -7,23 +7,26 @@
     $bentoNavigation = \App\Support\PortalNavigation::make('secretary', 'system', $tenant->slug);
     $sections = $definition['sections'] ?? [];
     $columns = $definition['columns'] ?? [];
-    $control = 'w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-sm';
-    $panel = 'grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4';
+    $control = 'secretary-control text-sm';
+    $panel = 'secretary-panel grid gap-3 p-4';
     $sampleUrl = in_array($template->system_template_key, \App\Services\SecretarySystemPdfSample::SUPPORTED, true)
         ? route('secretary.system.preview', ['tenant' => $tenant->slug, 'key' => $template->system_template_key])
         : null;
 @endphp
 
 @section('content')
-<main class="mx-auto grid max-w-6xl gap-4">
-    <header class="grid gap-2">
-        <a class="text-sm font-semibold" href="{{ route('secretary.system.index', ['tenant' => $tenant->slug]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> PDFs do sistema</a>
-        <h1 class="text-xl font-bold">{{ $definition['label'] }}</h1>
-        <p class="text-sm text-[var(--color-text-secondary)]">{{ $definition['description'] }}</p>
+@include('secretary.workspace-style')
+<main class="secretary-workspace mx-auto grid max-w-6xl gap-4">
+    <header class="secretary-heading secretary-panel">
+        <a class="secretary-heading-icon" href="{{ route('secretary.system.index', ['tenant' => $tenant->slug]) }}" aria-label="Voltar aos documentos do sistema"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
+        <div class="secretary-heading-main">
+            <h1>{{ $definition['label'] }}</h1>
+            <p>{{ $definition['description'] }}</p>
+        </div>
     </header>
     <div class="flex flex-wrap items-center gap-2 lg:hidden" aria-label="Área de trabalho">
-        <button type="button" data-pdf-tab="options" aria-pressed="true" class="rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-semibold">Opções</button>
-        <button type="button" data-pdf-tab="preview" aria-pressed="false" class="rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-semibold">Prévia visual</button>
+        <button type="button" data-pdf-tab="options" aria-pressed="true" class="secretary-action">Opções</button>
+        <button type="button" data-pdf-tab="preview" aria-pressed="false" class="secretary-action">Prévia PDF</button>
     </div>
     <div class="system-pdf-workspace">
         <form id="system-pdf-form" class="grid min-w-0 gap-3" method="post" action="{{ $template->exists

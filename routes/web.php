@@ -480,6 +480,8 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/templates/{template}/preview', [SecretaryPortalController::class, 'previewTemplate'])->name('templates.preview');
         Route::get('/models/{base}/preview', [SecretaryPortalController::class, 'previewModel'])->middleware('throttle:20,1')->name('models.preview');
         Route::get('/layouts/create', [SecretaryPortalController::class, 'createLayout'])->name('layouts.create');
+        Route::post('/layouts/preview', [SecretaryPortalController::class, 'previewLayout'])->middleware('throttle:20,1')->name('layouts.preview');
+        Route::match(['get','post'], '/report-table', [SecretaryPortalController::class, 'reportTable'])->middleware(['any.role:registrador_entregas','throttle:15,1'])->name('report-table');
         Route::post('/layouts', [SecretaryPortalController::class, 'storeLayout'])->middleware('throttle:30,1')->name('layouts.store');
         Route::get('/layouts/{layout}/edit', [SecretaryPortalController::class, 'editLayout'])->name('layouts.edit');
         Route::get('/layouts/{layout}/fragment', [SecretaryPortalController::class, 'layoutFragment'])->whereNumber('layout')->name('layouts.fragment');
@@ -498,6 +500,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/images', [SecretaryPortalController::class, 'listImages'])->name('images.index');
         Route::get('/images/{image}', [SecretaryPortalController::class, 'showImage'])->whereNumber('image')->name('images.show');
         Route::post('/images', [SecretaryPortalController::class, 'uploadImage'])->middleware('throttle:20,1')->name('images.store');
+        Route::delete('/images/{image}', [SecretaryPortalController::class, 'removeImage'])->whereNumber('image')->middleware('throttle:15,1')->name('images.destroy');
         Route::post('/markdown', [SecretaryPortalController::class, 'importMarkdown'])->middleware('throttle:30,1')->name('markdown');
         Route::post('/snippets', [SecretaryPortalController::class, 'storeSnippet'])->middleware('throttle:20,1')->name('snippets.store');
     });

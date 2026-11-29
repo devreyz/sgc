@@ -325,7 +325,8 @@ class SecretaryPortalSecurityTest extends TestCase
         $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
         $root = '/tenant-a/secretary/documents';
         $this->get($root.'/create')->assertOk()->assertSee('data-inline-letter="subject"', false)->assertSee('Fonte do documento')
-            ->assertSee('data-placeholder="Escreva o corpo do ofício…"', false)->assertSee('aria-controls="se-toolbar-extra"', false)
+            ->assertSee('data-placeholder="Escreva o corpo do ofício…"', false)->assertSee('aria-controls="se-tools-paragraph"', false)
+            ->assertDontSee('id="se-edit-body"', false)->assertSee('id="se-highlight-color"', false)
             ->assertSee('<dialog id="se-letter-data"', false)->assertSee('<dialog id="se-settings"', false)
             ->assertDontSee('<h1 class="app-header__title">', false);
         $before = DB::table('generated_documents')->count();
@@ -424,7 +425,9 @@ class SecretaryPortalSecurityTest extends TestCase
         $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
         $root = '/tenant-a/secretary';
         $image = $this->postJson($root.'/images', ['image' => UploadedFile::fake()->image('campo.png', 20, 20)])->assertCreated()->json('url');
-        $this->get($image)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get($image)->assertOk()->assertHeader('Content-Type', function_exists('imagewebp') ? 'image/webp' : 'image/png');
+        $this->postJson($root.'/images', ['image' => UploadedFile::fake()->image('campo-copia.png', 20, 20)])
+            ->assertCreated()->assertJsonPath('url', $image);
         $this->get(str_replace('/tenant-a/', '/tenant-b/', $image))->assertForbidden();
         DB::table('tenant_user')->insert(['tenant_id' => 2, 'user_id' => 1, 'status' => true, 'is_admin' => true]);
         $this->get(str_replace('/tenant-a/', '/tenant-b/', $image))->assertNotFound();
@@ -439,9 +442,64 @@ class SecretaryPortalSecurityTest extends TestCase
         $this->assertStringNotContainsString('tracker.png', $content);
         $this->assertStringNotContainsString('onerror', $content);
         $this->get($root.'/documents/'.$draft.'/preview')->assertOk();
+        $this->deleteJson($image)->assertConflict();
+        $this->putJson($root.'/documents/'.$draft, array_replace($this->letterPayload(), [
+            'content' => '<p>Sem imagem.</p>', 'revision' => 1,
+        ]))->assertOk();
+        $this->deleteJson($image)->assertConflict();
+        $unused = $this->postJson($root.'/images', ['image' => UploadedFile::fake()->image('rascunho.png', 30, 20)])
+            ->assertCreated()->json('url');
+        $this->getJson($root.'/images?search=rascunho')->assertOk()->assertJsonCount(1, 'images.data');
+        $this->deleteJson($unused)->assertOk();
+        $this->get($unused)->assertNotFound();
+        config(['secretary.image_quota_bytes' => 1]);
+        $this->postJson($root.'/images', ['image' => UploadedFile::fake()->image('quota.png', 50, 50)])->assertUnprocessable();
         $markdown = $this->postJson($root.'/markdown', ['markdown' => '**Assunto** <script>perigo</script>'])->assertOk()->json('html');
         $this->assertStringContainsString('<strong>Assunto</strong>', $markdown);
         $this->assertStringNotContainsString('<script>', $markdown);
+    }
+
+    public function test_layout_preview_uses_unsaved_columns_and_variables(): void
+    {
+        $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
+        $root = '/tenant-a/secretary/layouts';
+        $this->get($root.'/create')->assertOk()->assertSee('se-insert-columns')->assertSee('se-variables-search');
+        $this->postJson($root.'/preview', [
+            'name' => 'Cabeçalho de amostra', 'layout_type' => 'header',
+            'content' => '<table class="se-layout-columns"><tr><td>{{cooperativa.nome}}</td><td>{{document.number}}</td></tr></table>',
+            'estimated_height_mm' => 32, 'is_active' => true,
+        ])->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertDatabaseMissing('pdf_layout_templates', ['name' => 'Cabeçalho de amostra']);
+    }
+
+    public function test_report_import_requires_delivery_permission_and_uses_the_selected_tenant(): void
+    {
+        $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
+        $root = '/tenant-a/secretary/report-table';
+        $this->getJson($root)->assertForbidden();
+        DB::table('tenant_user')->where('tenant_id', 1)->where('user_id', 1)
+            ->update(['roles' => json_encode(['secretario', 'registrador_entregas'])]);
+        Schema::create('sales_projects', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('title');
+            $table->softDeletes();
+        });
+        DB::table('sales_projects')->insert([
+            ['id' => 10, 'tenant_id' => 1, 'title' => 'Projeto local'],
+            ['id' => 20, 'tenant_id' => 2, 'title' => 'Projeto de outra organização'],
+        ]);
+        $this->getJson($root)->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', 10);
+        $filters = ['type' => 'customer', 'date_from' => '2026-11-01', 'date_to' => '2026-11-28'];
+        $this->postJson($root, $filters + ['project' => 20])->assertNotFound();
+        $this->mock(\App\Services\DeliveryReportService::class, fn ($service) => $service->shouldReceive('build')
+            ->once()->andReturn(['groups' => collect([['deliveries' => collect([[
+                'date' => '25/11/2026', 'customer' => 'Escola local', 'product' => 'Banana',
+                'distributed_quantity' => 40, 'unit' => 'kg', 'gross' => 200,
+            ]])]])]));
+        $this->postJson($root, $filters + ['project' => 10])->assertOk()
+            ->assertJsonPath('headings.1', 'Cliente')->assertJsonPath('rows.0.1', 'Escola local')
+            ->assertJsonPath('rows.0.4', 'R$ 200,00');
     }
 
     public function test_default_template_and_pdf_storage_failure_can_be_retried(): void

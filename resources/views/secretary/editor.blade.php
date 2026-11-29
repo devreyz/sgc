@@ -37,7 +37,8 @@
         'signed' => (bool) ($record['signed'] ?? false),
         'saveUrl' => $saveUrl,
         'previewUrl' => $previewUrl,
-        'livePdfUrl' => !$isLayout && !$closed ? route('secretary.documents.letter-preview', ['tenant' => $tenant->slug]) : null,
+        'livePdfUrl' => !$closed ? route($isLayout ? 'secretary.layouts.preview' : 'secretary.documents.letter-preview', ['tenant' => $tenant->slug]) : null,
+        'reportTableUrl' => route('secretary.report-table', ['tenant' => $tenant->slug]),
         'deleteUrl' => $deleteUrl,
         'backUrl' => route('secretary.index', ['tenant' => $tenant->slug, 'section' => $isLayout ? 'layouts' : ($isTemplate ? 'templates' : 'documents')]),
         'imageUrl' => route('secretary.images.store', ['tenant' => $tenant->slug]),
@@ -93,10 +94,10 @@ body:has(.se-shell) .bento-container{min-width:0}
 }
 html[data-theme="dark"] :is(.se-shell,.se-head,.se-sheet,.se-dialog),
 [data-theme="dark"] :is(.se-shell,.se-head,.se-sheet,.se-dialog){
-    --se-bg:#111418;--se-surface:#191e24;--se-subtle:#222a30;--se-text:#edf2f6;
-    --se-muted:#a7b2b7;--se-border:#344048;--se-strong:#e7c87d;
-    --se-accent:#e7c87d;--se-on-accent:#201e17;--se-on-strong:#201e17;
-    --se-danger:#f18c94;--se-danger-soft:#412a2e;--se-warning:#e7bc72;--se-focus:#e7c87d;
+    --se-bg:var(--ui-color-canvas,#111418);--se-surface:var(--ui-color-surface,#191e24);--se-subtle:var(--ui-color-surface-soft,#212830);--se-text:var(--ui-color-text,#edf2f6);
+    --se-muted:var(--ui-color-text-secondary,#afbac6);--se-border:var(--ui-color-border,#323c47);--se-strong:var(--sgc-accent,#d9f172);
+    --se-accent:var(--sgc-accent,#d9f172);--se-on-accent:var(--sgc-on-accent,#173c2e);--se-on-strong:var(--se-on-accent);
+    --se-danger:#f19c9c;--se-danger-soft:#35272d;--se-warning:#e7bc72;--se-focus:var(--se-accent);
     color-scheme:dark;
 }
 .se-shell *, .se-shell *::before,.se-shell *::after,.se-head *, .se-head *::before,.se-sheet *,.se-dialog *{box-sizing:border-box}
@@ -276,6 +277,7 @@ html[data-theme="dark"] .se-head .se-btn-primary{background:var(--se-accent);bor
 }
 @media(max-width:440px){
  .se-actions #se-preview{display:none}
+ .se-actions #se-preview.se-layout-preview-btn{display:inline-flex}
  .se-settings-actions>.se-compact-preview{display:inline-flex}
 }
 @media(max-width:390px){
@@ -640,7 +642,17 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
 #se-format-toolbar .se-toolset h3{display:none}
 #se-format-toolbar .se-toolset-controls,#se-format-toolbar .se-page-tools .se-paper-options{flex-wrap:nowrap!important;width:max-content;gap:3px}
 #se-format-toolbar .se-toolset .se-select{flex:none;width:auto!important}
-#se-format-toolbar #se-tool-category{flex:none;width:auto;max-width:7.2rem;height:35px;background:var(--se-surface);color:var(--se-text);border:1px solid var(--se-border);border-radius:8px;padding:0 .4rem;font:inherit;font-size:.8rem}
+#se-format-toolbar .se-tool-tabs{display:flex;flex:none;align-items:center;gap:2px;padding-inline-start:4px;border-inline-start:1px solid var(--se-border)}
+#se-format-toolbar .se-tool-tab span{display:none}
+#se-format-toolbar .se-tool-tab[aria-expanded="true"]{background:var(--se-strong)!important;color:var(--se-on-strong)!important}
+@media(min-width:800px){
+    #se-format-toolbar .se-quick .se-tool-tab{display:inline-flex!important;gap:5px;width:auto!important;max-width:none!important;flex:0 0 auto!important;padding:0 10px!important;font-size:.77rem}
+    #se-format-toolbar .se-tool-tab span{display:inline}
+}
+@media(max-width:560px){
+    #se-format-toolbar .se-quick .se-tool{width:36px!important;min-width:36px!important;max-width:36px!important;flex-basis:36px!important}
+    #se-format-toolbar .se-quick-group{border:0;padding-inline-end:0;margin-inline-end:0}
+}
 #se-format-toolbar :is(.se-toolset,.se-quick-group)[hidden]{display:none!important}
 @media(max-width:560px){#se-format-toolbar .se-toolset{scrollbar-width:none}}
 .se-paper-navigation{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:4px clamp(8px,3vw,28px);background:var(--se-surface);color:var(--se-muted);border-bottom:1px solid var(--se-border);font-size:.76rem}
@@ -648,7 +660,21 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
 .se-paper-navigation button{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:36px;min-height:34px;padding:0 .4rem;border-radius:7px;color:var(--se-strong);font-weight:700}
 .se-paper-navigation button:hover:not(:disabled),.se-paper-navigation button:focus-visible{background:var(--se-subtle);outline:1px solid var(--se-focus)}
 .se-paper-navigation button:disabled{opacity:.4}
-.se-paper-navigation #se-edit-body{padding-inline:.65rem;background:var(--se-subtle)}
+.se-paper-navigation--pages{position:sticky;top:calc(var(--se-header-offset,66px) + var(--se-toolbar-height,52px) + 6px);z-index:5;align-items:flex-start;justify-content:flex-end;height:0;padding:0 8px;border:0;background:none;pointer-events:none}
+.se-paper-navigation--pages .se-page-navigation-actions{gap:0;padding:1px;background:var(--se-surface);border:1px solid var(--se-border);border-radius:999px;box-shadow:0 2px 8px #12261b12;pointer-events:auto}
+.se-paper-navigation--pages button{min-width:30px;min-height:30px;border-radius:50%}
+#se-page-status{min-width:2.6rem;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+#se-format-toolbar .se-color-control{position:relative;grid-template-rows:1fr 3px;gap:2px;padding:5px 8px!important;background:var(--se-subtle)!important;cursor:pointer}
+#se-format-toolbar .se-color-control::after{content:'';width:100%;height:3px;border-radius:2px;background:var(--swatch)}
+#se-format-toolbar .se-color-control input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#se-format-toolbar .se-color-control:focus-within{outline:2px solid var(--se-focus)}
+.se-image-library-meta{display:grid;gap:6px}
+.se-image-search,.se-image-pagination{display:flex;gap:6px;align-items:center}
+.se-image-search input{flex:1;min-width:0}
+.se-image-pagination{justify-content:space-between;font-size:.8rem}
+.se-image-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border:1px solid var(--se-border);border-radius:8px}
+.se-image-row img{width:44px;height:44px;object-fit:contain;border-radius:5px;background:var(--se-subtle)}
+.se-image-row .se-image-name{display:block;overflow-wrap:anywhere;font-weight:700}
 .se-document-stage{padding:8px 0 16px!important;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
 .se-paper-rail{box-sizing:border-box;padding-inline:var(--paper-rail-inset,8px);width:max-content}
 #se-paper-preview{--paper-gap:24px;box-sizing:border-box;position:relative;display:block;margin:0;padding:0;height:var(--paper-height);border:0;background:none;box-shadow:none;isolation:isolate}
@@ -668,6 +694,31 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
 .se-paper-body [style*="page-break-after:always"],.se-paper-body [style*="page-break-after: always"]{break-after:column!important;border:0;margin:0;line-height:0;font-size:0}
 .se-paper-body [style*="page-break-before:always"],.se-paper-body [style*="page-break-before: always"]{break-before:column!important}
 #se-paper-end-marker{display:block;height:0;width:1px}
+@supports (column-wrap:wrap) and (column-height:100px){
+    .se-document-stage{max-height:calc(100dvh - var(--se-header-offset,66px) - var(--se-toolbar-height,52px) - 20px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+    .se-document-stage[data-fit="true"]{overflow-x:hidden}
+    .se-paper-flow{
+        --reserved-top:calc(var(--paper-top) + var(--paper-header-reserve,0mm));
+        --reserved-bottom:calc(var(--paper-bottom) + var(--paper-footer-reserve,0mm));
+        height:auto;top:var(--reserved-top);column-wrap:wrap;
+        column-height:calc(var(--paper-height) - var(--reserved-top) - var(--reserved-bottom));
+        row-gap:calc(var(--reserved-top) + var(--reserved-bottom) + var(--paper-gap));
+    }
+    .se-paper-surface{height:var(--paper-height)}
+}
+@media(prefers-reduced-motion:no-preference){
+    dialog:is(.se-sheet,.se-dialog){opacity:0;translate:0 10px;transition:opacity .17s ease,translate .2s ease,display .2s allow-discrete,overlay .2s allow-discrete}
+    dialog:is(.se-sheet,.se-dialog)[open]{opacity:1;translate:0}
+    dialog:is(.se-sheet,.se-dialog)::backdrop{opacity:0;transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete}
+    dialog:is(.se-sheet,.se-dialog)[open]::backdrop{opacity:1}
+    @starting-style{
+        dialog:is(.se-sheet,.se-dialog)[open]{opacity:0;translate:0 18px}
+        dialog:is(.se-sheet,.se-dialog)[open]::backdrop{opacity:0}
+    }
+    #se-format-toolbar .se-toolset:not([hidden]){animation:se-tools-compact-in .15s ease-out}
+    #se-format-toolbar .se-tool-tab{transition:background-color .15s ease,color .15s ease}
+    .se-toast{animation:se-tools-compact-in .17s ease-out}
+}
 .se-paper-title{font-size:15pt;line-height:1.18;font-weight:700;margin:0 0 3mm}
 .se-paper-header .se-paper-brand img{max-width:var(--paper-logo-width,18mm)}
 .se-paper-header.has-rule{border-bottom:1.45px solid #314e42;padding-bottom:2.5mm}
@@ -685,6 +736,13 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
 .se-layout-stage .se-layout-reference{background:#f2f4ef;border-radius:5px;padding:.8rem 1rem;margin:.6rem 0;color:#526057}
 .se-layout-stage .se-layout-reference span{display:block;height:1px;background:#cdd7ce;margin:.7rem 0}
 .se-layout-stage .se-layout-reference span:last-child{width:65%}
+.se-layout-region table.se-layout-columns td{outline:1px dashed #b5c3b7;outline-offset:-1px}
+.se-table-editor-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.se-table-editor-actions[hidden]{display:none}
+.se-variable-list{display:grid;gap:.35rem;max-height:45dvh;overflow:auto}
+.se-variable-list .se-var{display:grid;gap:3px;width:100%;text-align:left;font-family:inherit}
+.se-variable-list code{font-size:.72rem;color:var(--se-muted)}
+@include('secretary.table-styles')
 .se-workspace [hidden],.se-sheet [hidden]{display:none!important}
 .se-number-field{padding:.7rem;border:1px solid var(--se-border);border-radius:.65rem;background:var(--se-bg)}
 </style>
@@ -702,7 +760,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
             </div>
         </div>
         <div class="se-actions">
-            @if(!$isLayout && !$archiveOnly && (!$closed || $editing))<button class="se-btn" id="se-preview" type="button" title="Visualizar PDF" aria-label="Visualizar PDF"><i class="ph ph-file-pdf" aria-hidden="true"></i><span>Prévia PDF</span></button>@endif
+            @if(!$archiveOnly && (!$closed || $editing))<button @class(['se-btn','se-layout-preview-btn' => $isLayout]) id="se-preview" type="button" title="Visualizar PDF" aria-label="Visualizar PDF"><i class="ph ph-file-pdf" aria-hidden="true"></i><span>Prévia PDF</span></button>@endif
             @if(!$closed)<button class="se-btn se-btn-primary" id="se-save" type="button" aria-label="Salvar" title="Salvar"><i class="ph ph-floppy-disk" aria-hidden="true"></i><span>Salvar</span></button>@endif
             @if($isOrganizationDocument && !$archiveOnly)<button class="se-btn" type="button" data-se-open="se-letter-data" aria-controls="se-letter-data" aria-haspopup="dialog"><i class="ph ph-identification-card" aria-hidden="true"></i><span>Dados</span></button>@endif
             <button class="se-btn" type="button" data-se-open="se-settings" aria-controls="se-settings" aria-haspopup="dialog" title="Configurações e ações" aria-label="Configurações e ações"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i><span>Opções</span></button>
@@ -736,46 +794,35 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                                 <button class="se-tool" type="button" data-command="italic" title="Itálico" aria-label="Itálico"><i class="ph ph-text-italic" aria-hidden="true"></i></button>
                                 <button class="se-tool" type="button" data-command="underline" title="Sublinhado" aria-label="Sublinhado"><i class="ph ph-text-underline" aria-hidden="true"></i></button>
                             </div>
-                            <div class="se-quick-group" role="group" aria-label="Listas">
-                                <button class="se-tool" type="button" data-command="insertUnorderedList" title="Lista com marcadores" aria-label="Lista com marcadores"><i class="ph ph-list-bullets" aria-hidden="true"></i></button>
-                                <button class="se-tool" type="button" data-command="insertOrderedList" title="Lista numerada" aria-label="Lista numerada"><i class="ph ph-list-numbers" aria-hidden="true"></i></button>
-                            </div>
-                            <div class="se-quick-group se-quick-align" role="group" aria-label="Alinhamento">
-                                <button class="se-tool" type="button" data-command="justifyLeft" title="Alinhar à esquerda" aria-label="Alinhar à esquerda"><i class="ph ph-text-align-left" aria-hidden="true"></i></button>
-                                <button class="se-tool" type="button" data-command="justifyCenter" title="Centralizar" aria-label="Centralizar"><i class="ph ph-text-align-center" aria-hidden="true"></i></button>
-                            </div>
-                            <div class="se-quick-group se-quick-insert" role="group" aria-label="Inserção rápida">
-                                <button class="se-tool" type="button" data-se-trigger="se-link" title="Inserir link" aria-label="Inserir link"><i class="ph ph-link-simple" aria-hidden="true"></i></button>
-                                <button class="se-tool" type="button" data-se-trigger="se-table" title="Inserir tabela" aria-label="Inserir tabela"><i class="ph ph-table" aria-hidden="true"></i></button>
-                                <button class="se-tool" type="button" data-se-trigger="se-image" title="Inserir imagem" aria-label="Inserir imagem"><i class="ph ph-image-square" aria-hidden="true"></i></button>
-                            </div>
                         </div>
-                        <button class="se-more-toggle" id="se-toolbar-more" type="button" aria-label="Mostrar todas as ferramentas" aria-expanded="false" aria-controls="se-toolbar-extra" title="Mais ferramentas">
-                            <i class="ph ph-sliders-horizontal" aria-hidden="true"></i><span>Mais</span><i class="ph ph-caret-down se-more-caret" aria-hidden="true"></i>
-                        </button>
+                        <div class="se-tool-tabs" role="group" aria-label="Categorias de ferramentas">
+                            @foreach (['text' => ['Texto', 'text-aa'], 'paragraph' => ['Parágrafo', 'paragraph'], 'insert' => ['Inserir', 'plus'], 'page' => ['Página', 'file-text']] as $category => [$label, $icon])
+                                <button class="se-tool se-tool-tab" type="button" data-se-tab="{{ $category }}" aria-label="{{ $label }}" title="{{ $label }}" aria-expanded="false" aria-controls="se-tools-{{ $category }}"><i class="ph ph-{{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span></button>
+                            @endforeach
+                        </div>
                     </div>
                     <div class="se-expanded" id="se-toolbar-extra" hidden>
                         <div class="se-expanded-grid">
-                            <select id="se-tool-category" aria-label="Categoria de ferramentas">
-                                <option value="text">Texto</option>
-                                <option value="paragraph">Parágrafo</option>
-                                <option value="insert">Inserir</option>
-                                <option value="page">Página</option>
-                            </select>
-                            <section class="se-toolset" data-tool-category="text" aria-label="Texto">
+                            <section class="se-toolset" id="se-tools-text" data-tool-category="text" aria-label="Texto" hidden>
                                 <h3><i class="ph ph-text-aa" aria-hidden="true"></i> Texto</h3>
                                 <div class="se-toolset-controls">
                                     <select class="se-select se-style-select" id="se-format" aria-label="Estilo do texto"><option value="p">Texto</option><option value="h1">Título 1</option><option value="h2">Título 2</option><option value="h3">Título 3</option></select>
                                     <select class="se-select se-size-select" id="se-font-size" aria-label="Tamanho da fonte"><option value="">Tamanho</option>@foreach([10,12,14,16,18,24] as $pt)<option value="{{ $pt }}">{{ $pt }} pt</option>@endforeach</select>
                                     <button class="se-tool" type="button" data-command="underline" title="Sublinhado" aria-label="Sublinhado"><i class="ph ph-text-underline" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" data-command="strikeThrough" title="Tachado" aria-label="Tachado"><i class="ph ph-text-strikethrough" aria-hidden="true"></i></button>
-                                    <input id="se-color" type="color" value="#17392b" class="se-tool" aria-label="Cor do texto" title="Cor do texto">
+                                    <label class="se-tool se-color-control" title="Cor do texto" style="--swatch:#17392b">
+                                        <i class="ph ph-text-a-underline" aria-hidden="true"></i><input id="se-color" type="color" value="#17392b" aria-label="Cor do texto">
+                                    </label>
+                                    <label class="se-tool se-color-control" title="Cor do marca-texto" style="--swatch:#fff29c">
+                                        <i class="ph ph-highlighter" aria-hidden="true"></i><input id="se-highlight-color" type="color" value="#fff29c" aria-label="Cor do marca-texto">
+                                    </label>
                                     <button class="se-tool" type="button" data-command="removeFormat" title="Limpar formatação" aria-label="Limpar formatação"><i class="ph ph-eraser" aria-hidden="true"></i></button>
                                 </div>
                             </section>
-                            <section class="se-toolset" data-tool-category="paragraph" aria-label="Parágrafo e alinhamento" hidden>
+                            <section class="se-toolset" id="se-tools-paragraph" data-tool-category="paragraph" aria-label="Parágrafo e alinhamento" hidden>
                                 <h3><i class="ph ph-text-align-left" aria-hidden="true"></i> Parágrafo</h3>
                                 <div class="se-toolset-controls">
+                                    <button class="se-tool" type="button" data-command="insertUnorderedList" title="Lista com marcadores" aria-label="Lista com marcadores"><i class="ph ph-list-bullets" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" data-command="justifyLeft" title="Alinhar à esquerda" aria-label="Alinhar à esquerda"><i class="ph ph-text-align-left" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" data-command="justifyCenter" title="Centralizar" aria-label="Centralizar"><i class="ph ph-text-align-center" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" data-command="insertOrderedList" title="Lista numerada" aria-label="Lista numerada"><i class="ph ph-list-numbers" aria-hidden="true"></i></button>
@@ -787,11 +834,14 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                                     <button class="se-tool" type="button" id="se-quote" title="Citação" aria-label="Inserir citação"><i class="ph ph-quotes" aria-hidden="true"></i></button>
                                 </div>
                             </section>
-                            <section class="se-toolset" data-tool-category="insert" aria-label="Inserir elementos" hidden>
+                            <section class="se-toolset" id="se-tools-insert" data-tool-category="insert" aria-label="Inserir elementos" hidden>
                                 <h3><i class="ph ph-plus-circle" aria-hidden="true"></i> Inserir</h3>
                                 <div class="se-toolset-controls">
                                     <button class="se-tool" type="button" id="se-link" title="Inserir link" aria-label="Inserir link"><i class="ph ph-link-simple" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" id="se-table" title="Inserir tabela" aria-label="Inserir tabela"><i class="ph ph-table" aria-hidden="true"></i></button>
+                                    <button class="se-tool" type="button" id="se-insert-columns" title="Colunas de layout" aria-label="Colunas de layout"><i class="ph ph-columns" aria-hidden="true"></i></button>
+                                    @if($canImportReports)<button class="se-tool" type="button" id="se-report-table" title="Tabela de relatório do sistema" aria-label="Tabela de relatório do sistema"><i class="ph ph-file-arrow-down" aria-hidden="true"></i></button>@endif
+                                    <button class="se-tool" type="button" id="se-variables-open" title="Campos variáveis" aria-label="Campos variáveis"><i class="ph ph-brackets-curly" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" id="se-image" title="Inserir imagem" aria-label="Inserir imagem"><i class="ph ph-image-square" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" id="se-image-library" title="Biblioteca de imagens" aria-label="Biblioteca de imagens"><i class="ph ph-images" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" id="se-pagebreak" title="Quebra de página" aria-label="Quebra de página"><i class="ph ph-arrows-out-line-vertical" aria-hidden="true"></i></button>
@@ -799,7 +849,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                                     @unless($isLayout)<button class="se-tool" type="button" id="se-snippets-open" title="Trechos reutilizáveis" aria-label="Trechos reutilizáveis"><i class="ph ph-text-t" aria-hidden="true"></i></button>@endunless
                                 </div>
                             </section>
-                            <section class="se-toolset" data-tool-category="page" aria-label="Página e visualização" hidden>
+                            <section class="se-toolset" id="se-tools-page" data-tool-category="page" aria-label="Página e visualização" hidden>
                                 <h3><i class="ph ph-file-text" aria-hidden="true"></i> Página e visualização</h3>
                                 <div class="se-toolset-controls se-page-tools" id="se-page-tools">
                                     @unless($isOrganizationDocument || $isTemplate)
@@ -886,7 +936,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 </details>
             @endif
             @if(!$closed)
-                <details class="se-panel"><summary>Variáveis <i class="ph ph-caret-down" aria-hidden="true" style="width:15px"></i></summary><div class="se-panel-body"><div class="se-vars">@foreach($variables as $group => $items)<div class="se-var-group"><strong>{{ $group }}</strong><div class="se-var-list">@foreach($items as $token => $label)<button class="se-var" type="button" data-variable="{{ $token }}" title="{{ $label }}">{{ $token }}</button>@endforeach</div></div>@endforeach</div></div></details>
+                <button type="button" class="se-btn" id="se-variables-settings"><i class="ph ph-brackets-curly" aria-hidden="true"></i> Campos variáveis</button>
             @endif
             <div class="se-settings-actions">
                 @if(!$isLayout && !$archiveOnly)
@@ -914,7 +964,20 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
 <dialog class="se-dialog" id="se-link-dialog"><form class="se-dialog-body" method="dialog"><strong>Inserir link</strong><label class="se-field"><span class="se-label">Endereço</span><input class="se-control" id="se-link-url" type="url" placeholder="https://"></label><div class="se-dialog-actions"><button class="se-btn" value="cancel">Cancelar</button><button class="se-btn se-btn-primary" id="se-link-confirm" value="default">Inserir</button></div></form></dialog>
 
 <dialog class="se-sheet" id="se-images-dialog">
-    <h2>Imagens da organização</h2><div id="se-image-results" aria-live="polite"></div>
+    <h2>Imagens da organização</h2>
+    <div class="se-image-library-meta">
+        <p id="se-image-storage" class="se-help" aria-live="polite"></p>
+        <form id="se-image-search-form" class="se-image-search">
+            <input id="se-image-search" type="search" aria-label="Buscar imagens" placeholder="Buscar por nome" maxlength="100" class="se-control">
+            <button type="submit" class="se-btn" aria-label="Buscar" title="Buscar"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
+        </form>
+    </div>
+    <div id="se-image-results" aria-live="polite"></div>
+    <div class="se-image-pagination" id="se-image-pagination" hidden>
+        <button class="se-btn" id="se-image-previous" type="button">Anterior</button>
+        <span id="se-image-page"></span>
+        <button class="se-btn" id="se-image-next" type="button">Próxima</button>
+    </div>
     <form method="dialog" class="se-sheet-actions"><button type="submit" class="se-btn">Fechar</button></form>
 </dialog>
 <dialog class="se-sheet" id="se-snippets-dialog" aria-labelledby="se-snippets-title">
@@ -954,12 +1017,54 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
     <form method="dialog" class="se-sheet-actions"><button class="se-btn" type="submit">Voltar</button><button class="se-btn se-btn-primary" type="button" id="se-markdown-insert">Inserir no documento</button></form>
 </dialog>
 <dialog class="se-sheet" id="se-table-dialog">
-    <h2>Inserir tabela</h2>
+    <h2 id="se-table-dialog-title">Inserir tabela</h2>
+    <div id="se-table-edit-actions" class="se-table-editor-actions" hidden>
+        <button class="se-btn" type="button" data-table-action="add-row">Adicionar linha</button>
+        <button class="se-btn" type="button" data-table-action="remove-row">Remover linha</button>
+        <button class="se-btn" type="button" data-table-action="add-column">Adicionar coluna</button>
+        <button class="se-btn" type="button" data-table-action="remove-column">Remover coluna</button>
+    </div>
     <form method="dialog">
-        <label class="se-field">Colunas<input id="se-table-columns" class="se-control" type="number" min="1" max="8" value="3" required></label>
-        <label class="se-field">Linhas de dados<input id="se-table-rows" class="se-control" type="number" min="1" max="20" value="3" required></label>
-        <label class="se-check"><input id="se-table-heading" type="checkbox" checked> Incluir cabeçalho</label>
-        <div class="se-sheet-actions"><button class="se-btn" type="submit" value="cancel" formnovalidate>Voltar</button><button class="se-btn se-btn-primary" type="submit" value="insert">Inserir tabela</button></div>
+        <div id="se-table-dimensions" class="se-field-grid">
+            <label class="se-field">Colunas<input id="se-table-columns" class="se-control" type="number" min="1" max="8" value="3" required></label>
+            <label class="se-field" id="se-table-row-field">Linhas<input id="se-table-rows" class="se-control" type="number" min="1" max="20" value="3" required></label>
+            <label class="se-check" id="se-table-heading-field"><input id="se-table-heading" type="checkbox" checked> Incluir cabeçalho</label>
+        </div>
+        <label class="se-field" id="se-table-theme-field">Tema<select id="se-table-theme" class="se-control">
+            <option value="campo">Campo</option><option value="striped">Linhas alternadas</option><option value="plain">Linhas discretas</option><option value="basic">Grade simples</option>
+        </select></label>
+        <div class="se-sheet-actions"><button class="se-btn" type="submit" value="cancel" formnovalidate>Voltar</button><button class="se-btn se-btn-primary" id="se-table-apply" type="submit" value="insert">Inserir tabela</button></div>
+    </form>
+</dialog>
+<dialog class="se-sheet" id="se-variables-dialog">
+    <h2>Campos variáveis</h2>
+    <label class="se-field">Buscar campo<input type="search" class="se-control" id="se-variables-search" placeholder="Nome ou código do campo"></label>
+    <div class="se-variable-list">
+        @foreach($variables as $items)
+            @foreach($items as $token => $label)
+                <button class="se-var" type="button" data-variable="{{ $token }}"><strong>{{ $label }}</strong><code>{{ $token }}</code></button>
+            @endforeach
+        @endforeach
+    </div>
+    <form method="dialog" class="se-sheet-actions"><button class="se-btn">Fechar</button></form>
+</dialog>
+<dialog class="se-sheet" id="se-report-table-dialog">
+    <h2>Importar tabela de entregas</h2>
+    <form id="se-report-table-form" class="se-field" method="dialog">
+        <div class="se-image-search">
+            <input class="se-control" id="se-report-project-search" type="search" placeholder="Buscar projetos" aria-label="Buscar projetos" maxlength="100">
+            <button class="se-btn" type="button" id="se-report-search-button">Buscar</button>
+        </div>
+        <label class="se-field">Projeto<select id="se-report-project" class="se-control" required></select></label>
+        <label class="se-field">Relatório<select name="type" class="se-control">
+            <option value="product">Entregas por produto</option><option value="associate">Entregas por membro</option><option value="customer">Distribuições por cliente</option>
+        </select></label>
+        <div class="se-field-grid">
+            <label class="se-field">De<input class="se-control" name="date_from" type="date" required></label>
+            <label class="se-field">Até<input class="se-control" name="date_to" type="date" required></label>
+        </div>
+        <p id="se-report-table-feedback" class="se-help" role="status"></p>
+        <div class="se-sheet-actions"><button class="se-btn" type="submit" value="cancel" formnovalidate>Voltar</button><button class="se-btn se-btn-primary" type="submit" value="import">Inserir tabela</button></div>
     </form>
 </dialog>
 <script>
@@ -1096,18 +1201,18 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
     }
     // A barra continua fixa sob o cabeçalho, mas um espaço no fluxo acompanha
     // sua altura TOTAL (inclusive expandida) para deslocar a folha para baixo.
-    const toolbarToggle = document.getElementById('se-toolbar-more');
     const toolbarDrawer = document.getElementById('se-toolbar-extra');
     const toolbarSpacer = document.getElementById('se-toolbar-spacer');
-    const setToolbarExpanded = expanded => {
-        if (!toolbar || !toolbarDrawer || !toolbarToggle) return;
-        toolbar.dataset.expanded = String(expanded);
-        toolbarDrawer.hidden = !expanded;
-        toolbarToggle.setAttribute('aria-expanded', String(expanded));
-        toolbarToggle.setAttribute('aria-label', expanded ? 'Recolher ferramentas' : 'Mostrar todas as ferramentas');
-        toolbarToggle.title = expanded ? 'Recolher ferramentas' : 'Mais ferramentas';
-        toolbarToggle.querySelector('span').textContent = expanded ? 'Recolher' : 'Mais';
-        // Atualizar já no mesmo quadro evita o documento ficar coberto até o observer disparar.
+    const toolbarTabs = [...(toolbar?.querySelectorAll('[data-se-tab]') ?? [])];
+    let currentTab = null;
+    const selectToolbarTab = tab => {
+        currentTab = tab;
+        toolbar.dataset.expanded = String(Boolean(tab));
+        toolbarDrawer.hidden = !tab;
+        for (const button of toolbarTabs) {
+            button.setAttribute('aria-expanded', String(button === tab));
+            byId(button.getAttribute('aria-controls')).hidden = button !== tab;
+        }
         syncToolbarLayout();
     };
     const syncToolbarLayout = () => {
@@ -1123,27 +1228,16 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
             document.documentElement.style.setProperty('--se-toolbar-height', `${Math.max(50, height)}px`);
         }
     };
-    // Atalhos rápidos usam os mesmos comandos originais do editor,
-    // evitando IDs duplicados e preservando as ações de inserir e suas validações.
-    toolbar?.querySelectorAll('[data-se-trigger]').forEach(quick => {
-        quick.addEventListener('click', () => {
-            const target = document.getElementById(quick.dataset.seTrigger);
-            if (target && !target.disabled) target.click();
-        });
-    });
-    toolbarToggle?.addEventListener('click', () => setToolbarExpanded(toolbar.dataset.expanded !== 'true'));
-    byId('se-tool-category')?.addEventListener('change', event => {
-        for (const group of toolbarDrawer.querySelectorAll('[data-tool-category]')) {
-            group.hidden = group.dataset.toolCategory !== event.target.value;
-        }
-        syncToolbarLayout();
-    });
+    for (const tab of toolbarTabs) {
+        tab.addEventListener('click', () => selectToolbarTab(currentTab === tab ? null : tab));
+    }
     document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || toolbar?.dataset.expanded !== 'true') return;
+        if (event.key !== 'Escape' || !currentTab) return;
         if (document.querySelector('dialog[open]')) return;
         event.preventDefault();
-        setToolbarExpanded(false);
-        toolbarToggle?.focus();
+        const tab = currentTab;
+        selectToolbarTab(null);
+        if (toolbar.contains(document.activeElement)) tab.focus();
     });
     if (toolbar && 'ResizeObserver' in window) {
         // Observa a barra COMPLETA: ao abrir, recolher, redimensionar ou mudar
@@ -1345,6 +1439,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
     });
     function previewFields() {
         const fields = payload();
+        if (config.mode === 'layout') return {...fields,name:fields.name || 'Prévia do layout'};
         return config.mode === 'template' ? {...fields,title:fields.name || 'Prévia do modelo',letter:config.defaultFields} : fields;
     }
     let numberTimer;
@@ -1398,7 +1493,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         history.future = [];
         history.typingUntil = typing ? now + 700 : 0;
     };
-    if (editor) new MutationObserver(() => syncHistory()).observe(editor, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['style','src','width','alt']});
+    if (editor) new MutationObserver(() => syncHistory()).observe(editor, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['style','src','width','alt','class']});
     const stepHistory = command => {
         syncHistory();
         const [from, to] = command === 'undo' ? [history.past, history.future] : [history.future, history.past];
@@ -1433,23 +1528,187 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         markDirty();
     }));
     document.getElementById('se-format')?.addEventListener('change', event => { editor.focus(); restoreSelection(); document.execCommand('formatBlock', false, event.target.value); markDirty(); });
-    const tableDialog = document.getElementById('se-table-dialog');
-    document.getElementById('se-table')?.addEventListener('click', () => { rememberSelection(); tableDialog.showModal(); });
+    const tableDialog = byId('se-table-dialog');
+    const tableThemes = ['campo', 'striped', 'plain', 'basic'];
+    let currentTableCell = null;
+    let tableMode = 'table';
+
+    function setTableTheme(table, theme) {
+        for (const item of tableThemes) table.classList.toggle('se-table-' + item, theme === item);
+    }
+    function makeDocumentTable(headings, rows, theme) {
+        const table = document.createElement('table');
+        setTableTheme(table, theme);
+        if (headings.length) appendTableRow(table.createTHead(), headings, 'th');
+        const body = table.createTBody();
+        for (const values of rows) appendTableRow(body, values, 'td');
+        return table;
+    }
+    function appendTableRow(section, values, tag) {
+        const row = section.insertRow();
+        for (const value of values) {
+            const cell = document.createElement(tag);
+            if (value === '') cell.append(document.createElement('br'));
+            else cell.textContent = value;
+            row.append(cell);
+        }
+    }
+    function openTableEditor(columnsOnly = false) {
+        rememberSelection();
+        const anchor = window.getSelection()?.anchorNode;
+        const element = anchor?.nodeType === Node.ELEMENT_NODE ? anchor : anchor?.parentElement;
+        const cell = element?.closest('td,th');
+        currentTableCell = !columnsOnly && cell && editor.contains(cell) ? cell : null;
+        tableMode = columnsOnly ? 'columns' : currentTableCell ? 'edit' : 'table';
+        const table = currentTableCell?.closest('table');
+        const isLayoutColumns = table?.classList.contains('se-layout-columns');
+        byId('se-table-edit-actions').hidden = !table;
+        for (const action of tableDialog.querySelectorAll('[data-table-action]')) {
+            const changesRow = action.dataset.tableAction.endsWith('-row');
+            action.hidden = Boolean(isLayoutColumns && changesRow);
+            action.disabled = Boolean(table?.querySelector('[colspan]:not([colspan="1"]), [rowspan]:not([rowspan="1"])'));
+        }
+        byId('se-table-dimensions').hidden = Boolean(table);
+        byId('se-table-row-field').hidden = columnsOnly;
+        byId('se-table-heading-field').hidden = columnsOnly;
+        byId('se-table-theme-field').hidden = columnsOnly || Boolean(isLayoutColumns);
+        byId('se-table-theme').value = table ? (tableThemes.find(theme => table.classList.contains('se-table-' + theme)) ?? 'basic') : 'campo';
+        byId('se-table-dialog-title').textContent = table ? (isLayoutColumns ? 'Editar colunas' : 'Editar tabela') : columnsOnly ? 'Inserir colunas' : 'Inserir tabela';
+        byId('se-table-apply').textContent = table ? 'Concluir' : 'Inserir';
+        if (columnsOnly) byId('se-table-columns').value = 2;
+        tableDialog.showModal();
+    }
+    byId('se-table')?.addEventListener('click', () => openTableEditor());
+    byId('se-insert-columns')?.addEventListener('click', () => openTableEditor(true));
     tableDialog.querySelector('form').addEventListener('submit', event => {
         if (event.submitter?.value !== 'insert') return;
         event.preventDefault();
-        const rows = Number(document.getElementById('se-table-rows').value);
-        const columns = Number(document.getElementById('se-table-columns').value);
-        const heading = document.getElementById('se-table-heading').checked ? '<thead><tr>' + '<th><br></th>'.repeat(columns) + '</tr></thead>' : '';
-        const row = '<tr>' + '<td><br></td>'.repeat(columns) + '</tr>';
+        if (tableMode === 'edit') {
+            const table = currentTableCell.closest('table');
+            if (!table.classList.contains('se-layout-columns')) setTableTheme(table, byId('se-table-theme').value);
+            markDirty();
+        } else {
+            const columns = Number(byId('se-table-columns').value);
+            const row = Array(columns).fill('');
+            const layout = tableMode === 'columns';
+            const headings = !layout && byId('se-table-heading').checked ? row : [];
+            const rows = Array(layout ? 1 : Number(byId('se-table-rows').value)).fill(row);
+            const table = makeDocumentTable(headings, rows, layout ? '' : byId('se-table-theme').value);
+            if (layout) table.className = 'se-layout-columns';
+            tableDialog.close();
+            insertHtml(table.outerHTML + '<p><br></p>');
+            return;
+        }
         tableDialog.close();
-        insertHtml('<table>' + heading + '<tbody>' + row.repeat(rows) + '</tbody></table><p><br></p>');
     });
-    document.getElementById('se-pagebreak')?.addEventListener('click', () => insertHtml('<div style="page-break-after:always"><br></div><p><br></p>'));
-    document.querySelectorAll('[data-variable]').forEach(button => button.addEventListener('click', () => {
-        if (settingsDialog.open) settingsDialog.close();
-        insertHtml(button.dataset.variable);
+    tableDialog.querySelectorAll('[data-table-action]').forEach(button => button.addEventListener('click', () => {
+        const cell = currentTableCell;
+        const row = cell.parentElement;
+        const table = cell.closest('table');
+        const index = cell.cellIndex;
+        function emptyCell(tag) {
+            const replacement = document.createElement(tag);
+            replacement.append(document.createElement('br'));
+            return replacement;
+        }
+        switch (button.dataset.tableAction) {
+            case 'add-row': {
+                const section = row.parentElement.tagName === 'THEAD' ? (table.tBodies[0] ?? table.createTBody()) : row.parentElement;
+                const newRow = section.insertRow(row.parentElement === section ? row.sectionRowIndex + 1 : 0);
+                for (const item of row.cells) newRow.append(emptyCell('td'));
+                break;
+            }
+            case 'remove-row': {
+                if (table.rows.length <= 1) return;
+                const next = table.rows[row.rowIndex + 1] ?? table.rows[row.rowIndex - 1];
+                if (!confirm('Remover esta linha e seu conteúdo?')) return;
+                row.remove();
+                currentTableCell = next.cells[Math.min(index, next.cells.length - 1)];
+                break;
+            }
+            case 'add-column':
+                if (Math.max(...Array.from(table.rows, item => item.cells.length)) >= 12) return;
+                for (const item of table.rows) {
+                    const previous = item.cells[index];
+                    item.insertBefore(emptyCell(previous?.tagName ?? item.cells[0]?.tagName ?? 'td'), previous?.nextElementSibling ?? null);
+                }
+                break;
+            case 'remove-column':
+                if ([...table.rows].some(item => item.cells.length <= 1) || !confirm('Remover esta coluna e seu conteúdo?')) return;
+                for (const item of table.rows) item.cells[index]?.remove();
+                currentTableCell = row.cells[Math.min(index, row.cells.length - 1)];
+                break;
+        }
+        markDirty();
     }));
+    byId('se-pagebreak')?.addEventListener('click', () => insertHtml('<div style="page-break-after:always"><br></div><p><br></p>'));
+
+    const variableDialog = byId('se-variables-dialog');
+    const variableSearch = byId('se-variables-search');
+    for (const id of ['se-variables-open','se-variables-settings']) {
+        byId(id)?.addEventListener('click', () => {
+            rememberSelection();
+            if (settingsDialog.open) settingsDialog.close();
+            variableDialog.showModal();
+        });
+    }
+    variableSearch.addEventListener('input', () => {
+        const normalize = text => text.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+        const search = normalize(variableSearch.value.trim());
+        for (const result of variableDialog.querySelectorAll('[data-variable]')) result.hidden = !normalize(result.textContent).includes(search);
+    });
+    variableDialog.querySelectorAll('[data-variable]').forEach(button => button.addEventListener('click', () => {
+        variableDialog.close();
+        editor.focus({preventScroll:true});
+        restoreSelection();
+        document.execCommand('insertText', false, button.dataset.variable);
+        markDirty();
+    }));
+
+    const reportDialog = byId('se-report-table-dialog');
+    const reportProjects = byId('se-report-project');
+    const reportFeedback = byId('se-report-table-feedback');
+    async function loadReportProjects() {
+        reportFeedback.textContent = 'Buscando projetos.';
+        try {
+            const url = new URL(config.reportTableUrl, location.href);
+            url.searchParams.set('search', byId('se-report-project-search').value.trim());
+            const projects = await request(url.toString());
+            reportProjects.replaceChildren(...projects.map(project => new Option(project.title, project.id)));
+            reportFeedback.textContent = projects.length ? '' : 'Nenhum projeto encontrado.';
+        } catch (error) {
+            reportFeedback.textContent = error.message;
+        }
+    }
+    byId('se-report-table')?.addEventListener('click', () => {
+        rememberSelection();
+        reportDialog.showModal();
+        loadReportProjects();
+    });
+    byId('se-report-search-button').addEventListener('click', loadReportProjects);
+    byId('se-report-project-search').addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); loadReportProjects(); }
+    });
+    byId('se-report-table-form').addEventListener('submit', async event => {
+        if (event.submitter?.value !== 'import') return;
+        event.preventDefault();
+        const button = event.submitter;
+        const fields = Object.fromEntries(new FormData(event.currentTarget));
+        fields.project = reportProjects.value;
+        button.disabled = true;
+        reportFeedback.textContent = 'Preparando tabela.';
+        try {
+            const result = await request(config.reportTableUrl, {method:'POST',body:JSON.stringify(fields)});
+            const table = makeDocumentTable(result.headings, result.rows, 'campo');
+            reportFeedback.textContent = '';
+            reportDialog.close();
+            insertHtml(table.outerHTML + '<p><br></p>');
+        } catch (error) {
+            reportFeedback.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
 
     const linkDialog = document.getElementById('se-link-dialog');
     document.getElementById('se-link')?.addEventListener('click', () => { rememberSelection(); document.getElementById('se-link-url').value=''; linkDialog.showModal(); });
@@ -1482,26 +1741,86 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
     }
     byId('se-image')?.addEventListener('click', () => { rememberSelection(); replacing = false; imageInput.click(); });
     imageInput?.addEventListener('change', () => uploadImage(imageInput.files[0], replacing ? activeImage : null));
-    byId('se-image-library')?.addEventListener('click', async () => {
-        rememberSelection();
-        const dialog = byId('se-images-dialog');
+    let imageLibraryPage = 1;
+    let imageLibraryRequest = 0;
+    const imageLibrary = byId('se-images-dialog');
+    const formatBytes = bytes => bytes >= 1024 * 1024
+        ? (bytes / (1024 * 1024)).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' MB'
+        : Math.ceil(bytes / 1024) + ' KB';
+
+    async function loadImageLibrary(page = 1) {
+        const version = ++imageLibraryRequest;
         const results = byId('se-image-results');
-        results.textContent = 'Carregando imagens…';
-        dialog.showModal();
+        results.textContent = 'Carregando imagens.';
+        byId('se-image-pagination').hidden = true;
         try {
-            const images = await request(config.imageUrl);
-            results.replaceChildren(...images.map(image => {
-                const button = document.createElement('button');
-                button.className = 'se-btn';
-                button.dataset.imageChoice = '';
-                button.type = 'button';
-                button.textContent = image.name;
-                button.addEventListener('click', () => { dialog.close(); placeImage(image.url); });
-                return button;
-            }));
-            if (!images.length) results.textContent = 'Nenhuma imagem na biblioteca.';
-        } catch (error) { results.textContent = error.message; }
+            const url = new URL(config.imageUrl, location.href);
+            url.search = new URLSearchParams({page,search:byId('se-image-search').value.trim()});
+            const listing = await request(url.toString());
+            if (version !== imageLibraryRequest) return;
+            const {images} = listing;
+            if (images.current_page > images.last_page) return loadImageLibrary(images.last_page);
+            imageLibraryPage = images.current_page;
+            byId('se-image-storage').textContent = formatBytes(listing.used) + ' usados de ' + formatBytes(listing.quota);
+            byId('se-image-pagination').hidden = images.last_page <= 1;
+            byId('se-image-page').textContent = images.current_page + ' / ' + images.last_page;
+            byId('se-image-previous').disabled = images.current_page <= 1;
+            byId('se-image-next').disabled = images.current_page >= images.last_page;
+            results.replaceChildren(...images.data.map(image => imageLibraryRow(image, listing.can_remove)));
+            if (!images.data.length) results.textContent = 'Nenhuma imagem encontrada.';
+        } catch (error) {
+            if (version === imageLibraryRequest) results.textContent = error.message;
+        }
+    }
+    function imageLibraryRow(image, canRemove) {
+        const row = document.createElement('div');
+        row.className = 'se-image-row';
+        const thumbnail = Object.assign(document.createElement('img'), {src:image.url,alt:'',loading:'lazy'});
+        const info = document.createElement('div');
+        const name = Object.assign(document.createElement('span'), {className:'se-image-name',textContent:image.name});
+        const drive = {synced:'No Drive',failed:'Falha no envio ao Drive'}[image.drive];
+        const detail = Object.assign(document.createElement('small'), {className:'se-help',textContent:[formatBytes(image.size), drive].filter(Boolean).join(' · ')});
+        info.append(name, detail);
+        const insert = Object.assign(document.createElement('button'), {className:'se-btn',type:'button',textContent:'Inserir'});
+        insert.addEventListener('click', () => { imageLibrary.close(); placeImage(image.url); });
+        const actions = document.createElement('div');
+        actions.className = 'se-sheet-actions';
+        actions.append(insert);
+        if (canRemove) {
+            const remove = Object.assign(document.createElement('button'), {className:'se-btn',type:'button',title:'Remover imagem'});
+            remove.setAttribute('aria-label', 'Remover ' + image.name);
+            remove.innerHTML = '<i class="ph ph-trash" aria-hidden="true"></i>';
+            remove.addEventListener('click', async () => {
+                if ([...editor.querySelectorAll('img')].some(item => item.getAttribute('src') === image.url)) {
+                    byId('se-image-storage').textContent = 'Remova a imagem do texto e salve o rascunho antes de limpar a biblioteca.';
+                    return;
+                }
+                if (!confirm('Remover a imagem da biblioteca da organização?')) return;
+                remove.disabled = true;
+                try {
+                    await request(image.url, {method:'DELETE'});
+                    await loadImageLibrary(imageLibraryPage);
+                } catch (error) {
+                    byId('se-image-storage').textContent = error.message;
+                    remove.disabled = false;
+                }
+            });
+            actions.append(remove);
+        }
+        row.append(thumbnail, info, actions);
+        return row;
+    }
+    byId('se-image-library')?.addEventListener('click', () => {
+        rememberSelection();
+        imageLibrary.showModal();
+        loadImageLibrary();
     });
+    byId('se-image-search-form').addEventListener('submit', event => {
+        event.preventDefault();
+        loadImageLibrary();
+    });
+    byId('se-image-previous').addEventListener('click', () => loadImageLibrary(imageLibraryPage - 1));
+    byId('se-image-next').addEventListener('click', () => loadImageLibrary(imageLibraryPage + 1));
     editor?.addEventListener('click', event => {
         if (config.signed || event.target.tagName !== 'IMG') return;
         activeImage = event.target;
@@ -1552,6 +1871,11 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 continue;
             }
             for (const attribute of [...element.attributes]) {
+                if (attribute.name === 'class' && element.tagName === 'TABLE') {
+                    element.className = [...element.classList].filter(name => name === 'se-layout-columns'
+                        || tableThemes.some(theme => name === 'se-table-' + theme)).join(' ');
+                    continue;
+                }
                 if (!['href','alt','colspan','rowspan','style','src','title'].includes(attribute.name)) element.removeAttribute(attribute.name);
             }
             if (element.hasAttribute('href') && !/^(https?:\/\/|mailto:|tel:)/i.test(element.getAttribute('href'))) element.removeAttribute('href');
@@ -1601,12 +1925,16 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         event.target.value = '';
         markDirty();
     });
-    byId('se-color')?.addEventListener('change', event => {
-        editor.focus(); restoreSelection();
-        document.execCommand('styleWithCSS', false, true);
-        document.execCommand('foreColor', false, event.target.value);
-        markDirty();
-    });
+    for (const [id, command] of [['se-color','foreColor'], ['se-highlight-color','hiliteColor']]) {
+        byId(id)?.addEventListener('change', event => {
+            event.target.parentElement.style.setProperty('--swatch', event.target.value);
+            editor.focus({preventScroll:true});
+            restoreSelection();
+            document.execCommand('styleWithCSS', false, true);
+            document.execCommand(command, false, event.target.value);
+            markDirty();
+        });
+    }
     byId('se-zoom')?.addEventListener('change', event => { if (!byId('se-paper-preview')) editor.style.zoom = event.target.value === 'fit' ? '1' : event.target.value; });
     byId('se-signatory')?.addEventListener('click', event => {
         byId('letter-signatory').value = event.currentTarget.dataset.name;
@@ -1648,6 +1976,8 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         const nextPage = byId('se-page-next');
         const pageStatus = byId('se-page-status');
         const zoomControl = byId('se-zoom');
+        const verticalPages = CSS.supports('column-wrap', 'wrap') && CSS.supports('column-height', '100px');
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
         let gesture = null;
         let pan = null;
         let customZoom = null;
@@ -1661,25 +1991,43 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         let numberedPages = true;
 
         function currentPage() {
-            return Math.min(pageCount - 1, Math.max(0, Math.round(stage.scrollLeft / (pagePitch || 1))));
+            const bounds = paper.getBoundingClientRect();
+            if (verticalPages && stage.scrollTop > 0 && stage.scrollHeight - stage.clientHeight - stage.scrollTop < 2) return pageCount - 1;
+            const offset = verticalPages
+                ? stage.getBoundingClientRect().top + Math.min(100, stage.clientHeight * .2) - bounds.top
+                : stage.scrollLeft;
+            const index = verticalPages ? Math.floor(offset / (pagePitch || 1)) : Math.round(offset / (pagePitch || 1));
+            return Math.min(pageCount - 1, Math.max(0, index));
         }
         function updatePageNavigation() {
             const index = currentPage();
-            const label = 'Página ' + (index + 1) + ' de ' + pageCount;
-            if (pageStatus.textContent !== label) pageStatus.textContent = label;
+            const label = (index + 1) + ' / ' + pageCount;
+            if (pageStatus.textContent !== label) {
+                pageStatus.textContent = label;
+                pageStatus.setAttribute('aria-label', 'Página ' + (index + 1) + ' de ' + pageCount);
+            }
             previousPage.disabled = index === 0;
             nextPage.disabled = index >= pageCount - 1;
         }
-        function goToPage(index) {
-            stage.scrollLeft = Math.max(0, Math.min(pageCount - 1, index)) * pagePitch;
-            updatePageNavigation();
+        function goToPage(index, smooth = false) {
+            const offset = Math.max(0, Math.min(pageCount - 1, index)) * pagePitch;
+            const behavior = smooth && !reducedMotion.matches ? 'smooth' : 'instant';
+            if (verticalPages) {
+                stage.scrollBy({top:paper.getBoundingClientRect().top + offset - stage.getBoundingClientRect().top - 8,
+                    behavior});
+            } else {
+                stage.scrollTo({left:offset,behavior});
+            }
+            if (behavior === 'instant') updatePageNavigation();
         }
-        function indexAt(left) {
-            return Math.max(0, Math.floor((left - flow.getBoundingClientRect().left + 1) / (pagePitch || 1)));
+        function indexAt(rect) {
+            const origin = flow.getBoundingClientRect();
+            const offset = verticalPages ? rect.top - origin.top : rect.left - origin.left;
+            return Math.max(0, Math.floor((offset + 1) / (pagePitch || 1)));
         }
         function paginate() {
             pageFrame = 0;
-            const total = indexAt(endMarker.getBoundingClientRect().left) + 1;
+            const total = indexAt(endMarker.getBoundingClientRect()) + 1;
             if (pageCount !== total || decorationsDirty || !surfaces.childElementCount) {
                 pageCount = total;
                 decorationsDirty = false;
@@ -1688,7 +2036,8 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 const sheets = document.createDocumentFragment();
                 for (let index = 0; index < pageCount; index++) {
                     const sheet = element('div', '', 'se-paper-surface');
-                    sheet.style.left = 'calc((var(--paper-width) + var(--paper-gap)) * ' + index + ')';
+                    if (verticalPages) sheet.style.top = 'calc((var(--paper-height) + var(--paper-gap)) * ' + index + ')';
+                    else sheet.style.left = 'calc((var(--paper-width) + var(--paper-gap)) * ' + index + ')';
                     for (const source of [paper.dataset.repeatHeader === 'true' ? header : null, footer.hidden ? null : footer]) {
                         if (!source) continue;
                         const copy = source.cloneNode(true);
@@ -1700,13 +2049,20 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 }
                 surfaces.replaceChildren(sheets);
             }
-            rail.style.width = Math.ceil(pagePitch * (pageCount - 1) + paper.getBoundingClientRect().width + 2 * pageInset) + 'px';
+            const extraWidth = verticalPages ? 0 : pagePitch * (pageCount - 1);
+            rail.style.width = Math.ceil(extraWidth + paper.getBoundingClientRect().width + 2 * pageInset) + 'px';
+            if (verticalPages) {
+                rail.style.height = Math.ceil(pagePitch * (pageCount - 1) + paper.getBoundingClientRect().height) + 'px';
+            }
             if (followCaret) {
                 const selection = window.getSelection();
                 if (selection?.isCollapsed && selection.rangeCount && editor.contains(selection.anchorNode)) {
                     const caret = selection.getRangeAt(0).getBoundingClientRect();
-                    if (caret.height && (caret.left < stage.getBoundingClientRect().left || caret.right > stage.getBoundingClientRect().right)) {
-                        goToPage(indexAt(caret.left));
+                    const viewport = stage.getBoundingClientRect();
+                    if (caret.height && verticalPages && (caret.top < viewport.top + 8 || caret.bottom > viewport.bottom - 24)) {
+                        stage.scrollBy({top:caret.top - viewport.top - 40,behavior:'instant'});
+                    } else if (caret.height && !verticalPages && (caret.left < stage.getBoundingClientRect().left || caret.right > stage.getBoundingClientRect().right)) {
+                        goToPage(indexAt(caret));
                     }
                 }
             }
@@ -1718,44 +2074,32 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         }
         function fitPaper() {
             const [short, long] = dimensions[byId('se-paper').value] || dimensions.a4;
-            const width = byId('se-orientation').value === 'landscape' ? long : short;
+            const landscape = byId('se-orientation').value === 'landscape';
+            const width = landscape ? long : short;
+            const height = landscape ? short : long;
             const available = stage.clientWidth - 16;
             const zoom = zoomControl.value;
             if (available <= 0) return;
+            stage.dataset.fit = String(zoom === 'fit' && customZoom === null);
             const widthInPixels = width * 96 / 25.4;
             const scale = customZoom ?? (zoom === 'fit' ? Math.min(1, available / widthInPixels) : Number(zoom));
             const activePage = currentPage();
             paper.style.zoom = scale;
             pageInset = Math.max(8, (stage.clientWidth - paper.getBoundingClientRect().width) / 2);
             rail.style.setProperty('--paper-rail-inset', pageInset + 'px');
-            const newPitch = paper.getBoundingClientRect().width + 24 * scale;
+            const newPitch = (verticalPages ? height * 96 / 25.4 : widthInPixels) * scale + 24 * scale;
             const changedSize = newPitch !== pagePitch;
+            const preservePage = pagePitch > 0 && activePage > 0;
             pagePitch = newPitch;
             if (changedSize) {
                 paginate();
-                if (!gesture) goToPage(activePage);
+                if (!gesture && preservePage) goToPage(activePage);
             } else schedulePagination();
             stage.dataset.pan = String(scale * widthInPixels > available + 2);
         }
         stage.addEventListener('scroll', updatePageNavigation, {passive:true});
-        previousPage.addEventListener('click', () => goToPage(currentPage() - 1));
-        nextPage.addEventListener('click', () => goToPage(currentPage() + 1));
-        byId('se-edit-body')?.addEventListener('click', () => {
-            const page = currentPage();
-            editor.focus({preventScroll:true});
-            const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
-            const range = document.createRange();
-            while (walker.nextNode()) {
-                range.selectNodeContents(walker.currentNode);
-                const fragment = [...range.getClientRects()].find(rect => rect.height && indexAt(rect.left) === page);
-                if (!fragment) continue;
-                const caret = document.caretRangeFromPoint?.(fragment.left + 1, fragment.top + fragment.height / 2);
-                const selection = window.getSelection();
-                if (caret && editor.contains(caret.startContainer)) selection?.collapse(caret.startContainer, caret.startOffset);
-                else if (indexAt(range.getBoundingClientRect().left) === page) selection?.collapse(walker.currentNode, 0);
-                break;
-            }
-        });
+        previousPage.addEventListener('click', () => goToPage(currentPage() - 1, true));
+        nextPage.addEventListener('click', () => goToPage(currentPage() + 1, true));
         editor.addEventListener('input', () => { followCaret = true; schedulePagination(); });
         editor.addEventListener('load', schedulePagination, true);
         new MutationObserver(schedulePagination).observe(editor, {subtree:true,childList:true,characterData:true,attributes:true});
@@ -1778,10 +2122,10 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
             const nodes = [];
             while (walker.nextNode()) nodes.push(walker.currentNode);
             for (const node of nodes) {
-                const replacements = node.data.split(/(\{\{[a-z._]+\}\})/).map(text => {
-                    const key = text.slice(2, -2);
+                const replacements = node.data.split(/(\{\{\s*[a-z._]+\s*\}\})/).map(text => {
+                    const key = text.slice(2, -2).trim();
                     const isVariable = text.startsWith('{'.repeat(2));
-                    if (isVariable && ['organization.logo','cooperativa.logo_img'].includes(key) && showLogo) return logo();
+                    if (isVariable && ['organization.logo','cooperativa.logo_img'].includes(key)) return showLogo ? logo() : document.createTextNode('');
                     return document.createTextNode(isVariable && Object.hasOwn(values, key) ? values[key] || '' : text);
                 });
                 node.replaceWith(...replacements);
@@ -1824,9 +2168,13 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 'organization.name':name, 'organization.acronym':layout.acronym || branding.acronym, 'organization.address':branding.address,
                 'organization.document_number':branding.documentNumber, 'organization.logo':'', 'document.number':fixedNumber,
                 'document.date_long':date, 'document.subject':letter.subject, 'recipient.name':letter.recipient,
+                'document.city':letter.city, 'document.title':byId('se-title').value, 'documento.titulo':byId('se-title').value,
                 'recipient.position':letter.recipient_position, 'recipient.institution':letter.institution,
                 'signatory.name':letter.signatory, 'signatory.position':letter.signatory_position,
                 'cooperativa.nome':name, 'cooperativa.cnpj':branding.documentNumber, 'cooperativa.logo_img':'',
+                'cooperativa.cidade':branding.city, 'cooperativa.estado':branding.state,
+                'cooperativa.endereco':branding.address, 'cooperativa.telefone':branding.phone,
+                'cooperativa.email':branding.email, 'cooperativa.site':branding.website,
             };
             const header = byId('se-paper-header');
             header.style.textAlign = layout.header_alignment;
@@ -1965,7 +2313,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 event.preventDefault();
                 pan = {x:touch.clientX, y:touch.clientY, active:true};
                 stage.scrollLeft += dx;
-                window.scrollBy({top:dy, behavior:'instant'});
+                (verticalPages ? stage : window).scrollBy({top:dy, behavior:'instant'});
                 return;
             }
             if (!gesture || !gesture.distance || event.touches.length !== 2 || !event.cancelable) return;
@@ -1974,7 +2322,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
             fitPaper();
             const rect = paper.getBoundingClientRect();
             stage.scrollLeft += rect.left + rect.width * gesture.left - gesture.x;
-            window.scrollBy({top:rect.top + rect.height * gesture.top - gesture.y, behavior:'instant'});
+            (verticalPages ? stage : window).scrollBy({top:rect.top + rect.height * gesture.top - gesture.y, behavior:'instant'});
         }, {passive:false});
         const stopZoom = () => {
             if (!gesture) return;

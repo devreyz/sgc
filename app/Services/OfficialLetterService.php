@@ -105,6 +105,8 @@ class OfficialLetterService
             ])),
             'registration' => $tenant->cnpj ? 'CNPJ '.$tenant->cnpj : '',
             'documentNumber' => $tenant->cnpj,
+            'city' => $tenant->city,
+            'state' => $tenant->state,
             'phone' => $tenant->phone ?: $tenant->mobile,
             'email' => $tenant->email,
             'website' => $tenant->website,
@@ -259,7 +261,7 @@ class OfficialLetterService
         }
     }
 
-    public function render(Tenant $tenant, GeneratedDocument $document, ?string $number = null): array
+    public function render(Tenant $tenant, GeneratedDocument $document, ?string $number = null, ?PdfLayoutTemplate $sampleLayout = null): array
     {
         $settings = $document->document_settings ?? [];
         $letter = $settings['letter'] ?? [];
@@ -298,22 +300,26 @@ class OfficialLetterService
             'data.ano_atual_extenso' => app(NumberInWordsService::class)->number($referenceDate->year),
             'data.hora_atual' => now('America/Sao_Paulo')->format('H:i'),
         ], $logo);
-        $content = $resolve($this->assets->clean($tenant, $document->content, true));
+        $coverSample = $sampleLayout && in_array($sampleLayout->layout_type, ['cover', 'back_cover'], true);
+        $content = $resolve($this->assets->clean($tenant, $coverSample ? $sampleLayout->content : $document->content, true));
         $partials = [];
         $fragmentHeights = [];
         foreach (['header', 'footer'] as $kind) {
             $id = $settings[$kind.'_layout_id'] ?? null;
             $partial = $id ? PdfLayoutTemplate::query()->where('tenant_id', $tenant->id)->whereIn('layout_type', [$kind, 'both'])->find($id) : null;
+            if ($sampleLayout && in_array($sampleLayout->layout_type, [$kind, 'both'], true)) {
+                $partial = $sampleLayout;
+            }
             $partials[$kind] = $partial ? $resolve($this->assets->clean($tenant, $partial->content, true, $partial->content)) : null;
             $fragmentHeights[$kind] = (int) ($partial?->estimated_height_mm ?: ($kind === 'header' ? 26 : 13));
         }
         $contacts = array_filter(array_intersect_key($branding, array_filter(array_intersect_key($layout, array_flip(['address', 'registration', 'phone', 'email', 'website'])))));
         $headerHeight = $partials['header'] ? $fragmentHeights['header'] + 3 : ($layout['header_style'] === 'centered' ? 36 : 26);
         $footerHeight = $fragmentHeights['footer'] + ($partials['footer'] && ($contacts || $layout['footer']) ? 13 : 0);
-        $pdf = Pdf::loadView('pdf.secretary-official-letter', compact('document', 'layout', 'letter', 'number', 'date', 'name', 'logo', 'contacts', 'content', 'partials', 'branding', 'fontFamily', 'isLetter', 'type', 'typeLabel', 'headerHeight', 'footerHeight'))
+        $pdf = Pdf::loadView('pdf.secretary-official-letter', compact('document', 'layout', 'letter', 'number', 'date', 'name', 'logo', 'contacts', 'content', 'partials', 'branding', 'fontFamily', 'isLetter', 'type', 'typeLabel', 'headerHeight', 'footerHeight', 'coverSample'))
             ->setOption(['isRemoteEnabled' => false, 'isPhpEnabled' => false])
             ->setPaper($settings['paper_size'] ?? 'a4', $settings['paper_orientation'] ?? 'portrait');
-        if ($layout['page_numbers']) {
+        if ($layout['page_numbers'] && ! $coverSample) {
             app(PdfUpdateFooterService::class)->paginate($pdf);
         }
 
