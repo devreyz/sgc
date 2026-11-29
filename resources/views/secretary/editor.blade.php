@@ -634,11 +634,57 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
 }
 @media(prefers-reduced-motion:reduce){#se-format-toolbar .se-more-caret{transition:none!important}}
 
-#se-format-toolbar .se-expanded-grid{display:flex;flex-wrap:wrap;gap:4px 8px;padding:5px 8px}
-#se-format-toolbar .se-toolset{border:0;padding:0;min-width:0}
+body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;scrollbar-gutter:auto;box-shadow:none;touch-action:pan-x pan-y}
+#se-format-toolbar .se-expanded-grid{display:flex;align-items:center;gap:.4rem;padding:3px 8px;min-width:0}
+#se-format-toolbar .se-toolset{flex:1;min-width:0;border:0;padding:0;overflow-x:auto;overscroll-behavior-inline:contain;touch-action:pan-x;scrollbar-width:thin}
 #se-format-toolbar .se-toolset h3{display:none}
-#se-format-toolbar .se-toolset-controls{gap:3px}
-#se-format-toolbar .se-toolset .se-select{flex:0 1 auto;width:auto!important}
+#se-format-toolbar .se-toolset-controls,#se-format-toolbar .se-page-tools .se-paper-options{flex-wrap:nowrap!important;width:max-content;gap:3px}
+#se-format-toolbar .se-toolset .se-select{flex:none;width:auto!important}
+#se-format-toolbar #se-tool-category{flex:none;width:auto;max-width:7.2rem;height:35px;background:var(--se-surface);color:var(--se-text);border:1px solid var(--se-border);border-radius:8px;padding:0 .4rem;font:inherit;font-size:.8rem}
+#se-format-toolbar :is(.se-toolset,.se-quick-group)[hidden]{display:none!important}
+@media(max-width:560px){#se-format-toolbar .se-toolset{scrollbar-width:none}}
+.se-paper-navigation{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:4px clamp(8px,3vw,28px);background:var(--se-surface);color:var(--se-muted);border-bottom:1px solid var(--se-border);font-size:.76rem}
+.se-page-navigation-actions{display:flex;align-items:center;gap:.45rem;white-space:nowrap}
+.se-paper-navigation button{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:36px;min-height:34px;padding:0 .4rem;border-radius:7px;color:var(--se-strong);font-weight:700}
+.se-paper-navigation button:hover:not(:disabled),.se-paper-navigation button:focus-visible{background:var(--se-subtle);outline:1px solid var(--se-focus)}
+.se-paper-navigation button:disabled{opacity:.4}
+.se-paper-navigation #se-edit-body{padding-inline:.65rem;background:var(--se-subtle)}
+.se-document-stage{padding:8px 0 16px!important;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
+.se-paper-rail{box-sizing:border-box;padding-inline:var(--paper-rail-inset,8px);width:max-content}
+#se-paper-preview{--paper-gap:24px;box-sizing:border-box;position:relative;display:block;margin:0;padding:0;height:var(--paper-height);border:0;background:none;box-shadow:none;isolation:isolate}
+.se-paper-flow{position:relative;padding:0;margin-inline-start:var(--paper-left);width:calc(var(--paper-width) - var(--paper-left) - var(--paper-right));height:calc(var(--paper-height) - var(--paper-top) - var(--paper-bottom) - var(--paper-header-reserve,0mm) - var(--paper-footer-reserve,0mm));top:calc(var(--paper-top) + var(--paper-header-reserve,0mm));column-width:1000mm;column-count:1;column-gap:calc(var(--paper-left) + var(--paper-right) + var(--paper-gap));column-fill:auto}
+.se-paper-surfaces{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.se-paper-surface{position:absolute;top:0;width:100%;height:100%;background:#fff;box-shadow:0 2px 12px #12261b14;outline:1px solid #dce0d9}
+.se-paper-surface .se-paper-header{position:absolute;top:var(--paper-top);left:var(--paper-left);right:var(--paper-right);margin:0}
+.se-paper-surface .se-paper-footer{position:absolute;bottom:calc(var(--paper-bottom) - 3mm);left:var(--paper-left);right:var(--paper-right);padding:0}
+.se-paper-folio{position:absolute;right:15mm;bottom:8mm;color:#58665e;font-size:7pt}
+#se-paper-preview > .se-paper-footer,#se-paper-preview[data-repeat-header="true"] #se-paper-header{display:none!important}
+.se-paper-flow > .se-letter-chrome,.se-paper-end{display:block}
+.se-paper-end{padding:0}
+.se-paper-signature,.se-paper-body figure,.se-paper-body tr{break-inside:avoid}
+.se-paper-body :is(h1,h2,h3){break-after:avoid}
+.se-paper-body h2{font-size:12pt;margin:4mm 0 2mm}
+.se-paper-body img{max-height:calc(var(--paper-height) - var(--paper-top) - var(--paper-bottom) - var(--paper-header-reserve,0mm) - var(--paper-footer-reserve,0mm) - 12mm);object-fit:contain}
+.se-paper-body [style*="page-break-after:always"],.se-paper-body [style*="page-break-after: always"]{break-after:column!important;border:0;margin:0;line-height:0;font-size:0}
+.se-paper-body [style*="page-break-before:always"],.se-paper-body [style*="page-break-before: always"]{break-before:column!important}
+#se-paper-end-marker{display:block;height:0;width:1px}
+.se-paper-title{font-size:15pt;line-height:1.18;font-weight:700;margin:0 0 3mm}
+.se-paper-header .se-paper-brand img{max-width:var(--paper-logo-width,18mm)}
+.se-paper-header.has-rule{border-bottom:1.45px solid #314e42;padding-bottom:2.5mm}
+.se-paper-brand strong,.se-paper-number{color:#223e33}
+.se-paper-header[data-style="centered"]{text-align:center!important}
+.se-paper-header[data-style="centered"] .se-paper-brand{flex-direction:column;gap:1.5mm;text-align:center}
+.se-paper-header[data-style="compact"] .se-paper-brand img{max-width:11mm;max-height:11mm}
+.se-paper-heading{break-inside:avoid;break-after:avoid}
+.se-paper-heading[data-centered="true"]{text-align:center}
+.se-paper-heading[data-titled="true"] .se-paper-number{font-size:9pt;margin:0 0 2mm;letter-spacing:.6pt;color:#426054}
+.se-layout-stage{max-width:880px;margin-inline:auto}
+.se-layout-stage .se-layout-paper{min-height:0;padding:clamp(.9rem,3vw,2rem);width:100%}
+.se-layout-stage .se-layout-region{border:1px solid #a8baad;border-radius:5px;padding:.8rem;min-height:4rem}
+.se-layout-stage .se-layout-region table{width:100%;border-collapse:collapse}
+.se-layout-stage .se-layout-reference{background:#f2f4ef;border-radius:5px;padding:.8rem 1rem;margin:.6rem 0;color:#526057}
+.se-layout-stage .se-layout-reference span{display:block;height:1px;background:#cdd7ce;margin:.7rem 0}
+.se-layout-stage .se-layout-reference span:last-child{width:65%}
 .se-workspace [hidden],.se-sheet [hidden]{display:none!important}
 .se-number-field{padding:.7rem;border:1px solid var(--se-border);border-radius:.65rem;background:var(--se-bg)}
 </style>
@@ -710,7 +756,13 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                     </div>
                     <div class="se-expanded" id="se-toolbar-extra" hidden>
                         <div class="se-expanded-grid">
-                            <section class="se-toolset" aria-label="Texto">
+                            <select id="se-tool-category" aria-label="Categoria de ferramentas">
+                                <option value="text">Texto</option>
+                                <option value="paragraph">Parágrafo</option>
+                                <option value="insert">Inserir</option>
+                                <option value="page">Página</option>
+                            </select>
+                            <section class="se-toolset" data-tool-category="text" aria-label="Texto">
                                 <h3><i class="ph ph-text-aa" aria-hidden="true"></i> Texto</h3>
                                 <div class="se-toolset-controls">
                                     <select class="se-select se-style-select" id="se-format" aria-label="Estilo do texto"><option value="p">Texto</option><option value="h1">Título 1</option><option value="h2">Título 2</option><option value="h3">Título 3</option></select>
@@ -721,7 +773,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                                     <button class="se-tool" type="button" data-command="removeFormat" title="Limpar formatação" aria-label="Limpar formatação"><i class="ph ph-eraser" aria-hidden="true"></i></button>
                                 </div>
                             </section>
-                            <section class="se-toolset" aria-label="Parágrafo e alinhamento">
+                            <section class="se-toolset" data-tool-category="paragraph" aria-label="Parágrafo e alinhamento" hidden>
                                 <h3><i class="ph ph-text-align-left" aria-hidden="true"></i> Parágrafo</h3>
                                 <div class="se-toolset-controls">
                                     <button class="se-tool" type="button" data-command="justifyLeft" title="Alinhar à esquerda" aria-label="Alinhar à esquerda"><i class="ph ph-text-align-left" aria-hidden="true"></i></button>
@@ -735,7 +787,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                                     <button class="se-tool" type="button" id="se-quote" title="Citação" aria-label="Inserir citação"><i class="ph ph-quotes" aria-hidden="true"></i></button>
                                 </div>
                             </section>
-                            <section class="se-toolset" aria-label="Inserir elementos">
+                            <section class="se-toolset" data-tool-category="insert" aria-label="Inserir elementos" hidden>
                                 <h3><i class="ph ph-plus-circle" aria-hidden="true"></i> Inserir</h3>
                                 <div class="se-toolset-controls">
                                     <button class="se-tool" type="button" id="se-link" title="Inserir link" aria-label="Inserir link"><i class="ph ph-link-simple" aria-hidden="true"></i></button>
@@ -747,7 +799,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                                     @unless($isLayout)<button class="se-tool" type="button" id="se-snippets-open" title="Trechos reutilizáveis" aria-label="Trechos reutilizáveis"><i class="ph ph-text-t" aria-hidden="true"></i></button>@endunless
                                 </div>
                             </section>
-                            <section class="se-toolset" aria-label="Página e visualização">
+                            <section class="se-toolset" data-tool-category="page" aria-label="Página e visualização" hidden>
                                 <h3><i class="ph ph-file-text" aria-hidden="true"></i> Página e visualização</h3>
                                 <div class="se-toolset-controls se-page-tools" id="se-page-tools">
                                     @unless($isOrganizationDocument || $isTemplate)
@@ -763,11 +815,15 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                 @if($isOrganizationDocument || $isTemplate)
                     @include('secretary.letter-paper')
                 @elseif($isLayout)
-                    <div class="se-page-wrap"><article class="se-page se-layout-paper">
-                        <p class="se-layout-reference" id="se-layout-reference" @unless(($record['layout_type'] ?? '') === 'footer') hidden @endunless>Corpo do documento</p>
+                    <div class="se-paper-navigation">
+                        <span>Layout reutilizável</span>
+                        <button id="se-edit-layout" type="button"><i class="ph ph-pencil-simple" aria-hidden="true"></i> <span id="se-layout-action">{{ ($record['layout_type'] ?? '') === 'footer' ? 'Editar rodapé' : 'Editar cabeçalho' }}</span></button>
+                    </div>
+                    <div class="se-page-wrap se-layout-stage"><article class="se-page se-layout-paper">
+                        <div class="se-layout-reference" id="se-layout-reference" @unless(($record['layout_type'] ?? '') === 'footer') hidden @endunless>Corpo do documento<span></span><span></span></div>
                         <div id="se-editor" class="se-layout-region" data-layout-position="{{ $record['layout_type'] ?? 'header' }}"
                             contenteditable="true" spellcheck="true" role="textbox" aria-label="Conteúdo do cabeçalho ou rodapé" aria-multiline="true" data-placeholder="Escreva o conteúdo do layout…">{!! $record['content'] ?? '<p><br></p>' !!}</div>
-                        <p class="se-layout-reference" id="se-layout-reference-after" @if(($record['layout_type'] ?? '') === 'footer') hidden @endif>Corpo do documento</p>
+                        <div class="se-layout-reference" id="se-layout-reference-after" @if(($record['layout_type'] ?? '') === 'footer') hidden @endif>Corpo do documento<span></span><span></span></div>
                     </article></div>
                 @else
                     <div class="se-page-wrap"><div id="se-editor" class="se-page" data-paper="{{ $record['paper_orientation'] ?? 'portrait' }}" contenteditable="{{ $closed ? 'false' : 'true' }}" spellcheck="true" autocapitalize="sentences" role="textbox" aria-label="Conteúdo do documento" aria-multiline="true" data-placeholder="Escreva o conteúdo do documento…">{!! $record['content'] ?? '<p><br></p>' !!}</div></div>
@@ -1076,6 +1132,12 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         });
     });
     toolbarToggle?.addEventListener('click', () => setToolbarExpanded(toolbar.dataset.expanded !== 'true'));
+    byId('se-tool-category')?.addEventListener('change', event => {
+        for (const group of toolbarDrawer.querySelectorAll('[data-tool-category]')) {
+            group.hidden = group.dataset.toolCategory !== event.target.value;
+        }
+        syncToolbarLayout();
+    });
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || toolbar?.dataset.expanded !== 'true') return;
         if (document.querySelector('dialog[open]')) return;
@@ -1551,15 +1613,13 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         byId('letter-signatory_position').value = event.currentTarget.dataset.position;
         markDirty();
     });
-    byId('se-type')?.addEventListener('change', event => {
-        const panel = byId('se-institutional-layout');
-        if (panel) panel.hidden = event.target.value !== 'official_letter';
-    });
+    byId('se-edit-layout')?.addEventListener('click', () => editor.focus({preventScroll:true}));
     byId('se-layout-type')?.addEventListener('change', event => {
         const position = event.target.value;
         editor.dataset.layoutPosition = position;
         byId('se-layout-reference').hidden = position !== 'footer';
         byId('se-layout-reference-after').hidden = position === 'footer';
+        byId('se-layout-action').textContent = position === 'footer' ? 'Editar rodapé' : 'Editar cabeçalho';
     });
     byId('se-markdown')?.addEventListener('click', () => { rememberSelection(); byId('se-markdown-dialog').showModal(); });
     byId('se-markdown-insert').addEventListener('click', async event => {
@@ -1580,23 +1640,125 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         const fragments = new Map();
         const dimensions = {a4:[210,297],a3:[297,420],letter:[215.9,279.4],legal:[215.9,355.6]};
         const stage = paper.closest('.se-document-stage');
+        const rail = paper.closest('.se-paper-rail');
+        const surfaces = paper.querySelector('.se-paper-surfaces');
+        const flow = paper.querySelector('.se-paper-flow');
+        const endMarker = byId('se-paper-end-marker');
+        const previousPage = byId('se-page-previous');
+        const nextPage = byId('se-page-next');
+        const pageStatus = byId('se-page-status');
         const zoomControl = byId('se-zoom');
         let gesture = null;
         let pan = null;
         let customZoom = null;
         let layoutRequest = 0;
+        let pageCount = 1;
+        let pagePitch = 0;
+        let pageInset = 8;
+        let pageFrame = 0;
+        let followCaret = false;
+        let decorationsDirty = true;
+        let numberedPages = true;
+
+        function currentPage() {
+            return Math.min(pageCount - 1, Math.max(0, Math.round(stage.scrollLeft / (pagePitch || 1))));
+        }
+        function updatePageNavigation() {
+            const index = currentPage();
+            const label = 'Página ' + (index + 1) + ' de ' + pageCount;
+            if (pageStatus.textContent !== label) pageStatus.textContent = label;
+            previousPage.disabled = index === 0;
+            nextPage.disabled = index >= pageCount - 1;
+        }
+        function goToPage(index) {
+            stage.scrollLeft = Math.max(0, Math.min(pageCount - 1, index)) * pagePitch;
+            updatePageNavigation();
+        }
+        function indexAt(left) {
+            return Math.max(0, Math.floor((left - flow.getBoundingClientRect().left + 1) / (pagePitch || 1)));
+        }
+        function paginate() {
+            pageFrame = 0;
+            const total = indexAt(endMarker.getBoundingClientRect().left) + 1;
+            if (pageCount !== total || decorationsDirty || !surfaces.childElementCount) {
+                pageCount = total;
+                decorationsDirty = false;
+                const header = byId('se-paper-header');
+                const footer = byId('se-paper-footer');
+                const sheets = document.createDocumentFragment();
+                for (let index = 0; index < pageCount; index++) {
+                    const sheet = element('div', '', 'se-paper-surface');
+                    sheet.style.left = 'calc((var(--paper-width) + var(--paper-gap)) * ' + index + ')';
+                    for (const source of [paper.dataset.repeatHeader === 'true' ? header : null, footer.hidden ? null : footer]) {
+                        if (!source) continue;
+                        const copy = source.cloneNode(true);
+                        copy.removeAttribute('id');
+                        sheet.append(copy);
+                    }
+                    if (numberedPages) sheet.append(element('span', 'Página ' + (index + 1) + ' de ' + pageCount, 'se-paper-folio'));
+                    sheets.append(sheet);
+                }
+                surfaces.replaceChildren(sheets);
+            }
+            rail.style.width = Math.ceil(pagePitch * (pageCount - 1) + paper.getBoundingClientRect().width + 2 * pageInset) + 'px';
+            if (followCaret) {
+                const selection = window.getSelection();
+                if (selection?.isCollapsed && selection.rangeCount && editor.contains(selection.anchorNode)) {
+                    const caret = selection.getRangeAt(0).getBoundingClientRect();
+                    if (caret.height && (caret.left < stage.getBoundingClientRect().left || caret.right > stage.getBoundingClientRect().right)) {
+                        goToPage(indexAt(caret.left));
+                    }
+                }
+            }
+            followCaret = false;
+            updatePageNavigation();
+        }
+        function schedulePagination() {
+            if (!pageFrame) pageFrame = requestAnimationFrame(paginate);
+        }
         function fitPaper() {
             const [short, long] = dimensions[byId('se-paper').value] || dimensions.a4;
             const width = byId('se-orientation').value === 'landscape' ? long : short;
-            const style = getComputedStyle(stage);
-            const available = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            const available = stage.clientWidth - 16;
             const zoom = zoomControl.value;
             if (available <= 0) return;
             const widthInPixels = width * 96 / 25.4;
             const scale = customZoom ?? (zoom === 'fit' ? Math.min(1, available / widthInPixels) : Number(zoom));
+            const activePage = currentPage();
             paper.style.zoom = scale;
+            pageInset = Math.max(8, (stage.clientWidth - paper.getBoundingClientRect().width) / 2);
+            rail.style.setProperty('--paper-rail-inset', pageInset + 'px');
+            const newPitch = paper.getBoundingClientRect().width + 24 * scale;
+            const changedSize = newPitch !== pagePitch;
+            pagePitch = newPitch;
+            if (changedSize) {
+                paginate();
+                if (!gesture) goToPage(activePage);
+            } else schedulePagination();
             stage.dataset.pan = String(scale * widthInPixels > available + 2);
         }
+        stage.addEventListener('scroll', updatePageNavigation, {passive:true});
+        previousPage.addEventListener('click', () => goToPage(currentPage() - 1));
+        nextPage.addEventListener('click', () => goToPage(currentPage() + 1));
+        byId('se-edit-body')?.addEventListener('click', () => {
+            const page = currentPage();
+            editor.focus({preventScroll:true});
+            const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            while (walker.nextNode()) {
+                range.selectNodeContents(walker.currentNode);
+                const fragment = [...range.getClientRects()].find(rect => rect.height && indexAt(rect.left) === page);
+                if (!fragment) continue;
+                const caret = document.caretRangeFromPoint?.(fragment.left + 1, fragment.top + fragment.height / 2);
+                const selection = window.getSelection();
+                if (caret && editor.contains(caret.startContainer)) selection?.collapse(caret.startContainer, caret.startOffset);
+                else if (indexAt(range.getBoundingClientRect().left) === page) selection?.collapse(walker.currentNode, 0);
+                break;
+            }
+        });
+        editor.addEventListener('input', () => { followCaret = true; schedulePagination(); });
+        editor.addEventListener('load', schedulePagination, true);
+        new MutationObserver(schedulePagination).observe(editor, {subtree:true,childList:true,characterData:true,attributes:true});
         function element(tag, text = '', className = '') {
             const node = document.createElement(tag);
             if (text) node.textContent = text;
@@ -1644,7 +1806,6 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             paper.style.setProperty('--paper-width', `${width}mm`);
             paper.style.setProperty('--paper-height', `${height}mm`);
             byId('se-paper-dimensions').textContent = `${byId('se-paper').selectedOptions[0].textContent} · ${width.toLocaleString('pt-BR')} × ${height.toLocaleString('pt-BR')} mm`;
-            fitPaper();
             for (const side of ['top','right','bottom','left']) paper.style.setProperty(`--paper-${side}`, `${Number(layout[side])}mm`);
             paper.style.setProperty('--letter-indent', `${Number(layout.indent)}mm`);
             paper.style.setProperty('--letter-spacing', `${Number(layout.spacing)}pt`);
@@ -1669,10 +1830,15 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             };
             const header = byId('se-paper-header');
             header.style.textAlign = layout.header_alignment;
-            header.classList.toggle('has-rule', Boolean(layout.separator));
             const customHeader = fragments.get(byId('se-header').value);
-            if (customHeader) {
-                header.replaceChildren(cloneLayout(customHeader, values, showLogo));
+            header.classList.toggle('has-rule', Boolean(layout.separator && !customHeader?.html));
+            header.dataset.style = customHeader?.html ? 'custom' : layout.header_style;
+            paper.dataset.repeatHeader = String(Boolean(layout.repeat_header));
+            paper.style.setProperty('--paper-header-reserve', layout.repeat_header
+                ? (customHeader?.html ? (Number(customHeader.height) || 26) + 3 : layout.header_style === 'centered' ? 36 : 26) + 'mm'
+                : '0mm');
+            if (customHeader?.html) {
+                header.replaceChildren(cloneLayout(customHeader.html, values, showLogo));
             } else {
                 const brand = element('div', '', 'se-paper-brand');
                 const lines = element('div');
@@ -1686,7 +1852,12 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             }
             const type = byId('se-type')?.value || config.type;
             const label = config.typeLabels[type] || 'Documento';
+            const heading = byId('se-paper-heading');
+            const titled = type !== 'official_letter';
+            heading.dataset.titled = String(titled);
+            heading.dataset.centered = String(['minutes','notice','declaration'].includes(type));
             setLine('se-paper-number', label.toLocaleUpperCase('pt-BR') + ' Nº ' + (fixedNumber || '____/' + (letter.date?.slice(0,4) || config.letterPreview.year)));
+            setLine('se-paper-title', titled ? byId('se-title').value.trim() : '');
             const cityDate = [letter.city,date].filter(Boolean).join(', ');
             setLine('se-paper-date', date ? cityDate + '.' : cityDate);
             if (byId('se-paper-date-label')) byId('se-paper-date-label').textContent = date ? (letter.city ? ', ' : '') + date + '.' : 'Data do ofício';
@@ -1694,7 +1865,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                 .map(key => letter[key]).filter(Boolean).map(text => element('p',text)));
             setLine('se-paper-subject', letter.subject ? 'Assunto: ' + letter.subject : '');
             setLine('se-paper-salutation', letter.salutation);
-            setLine('se-paper-closing', letter.closing);
+            setLine('se-paper-closing', type === 'official_letter' ? letter.closing : '');
             const signature = byId('se-paper-signature');
             if (signature) {
                 signature.hidden = !letter.signatory;
@@ -1710,9 +1881,14 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             const customFooter = fragments.get(byId('se-footer').value);
             const contacts = ['address','registration','phone','email','website'].filter(key => layout[key] && branding[key]).map(key => branding[key]).join(' · ');
             footer.replaceChildren();
-            if (customFooter) footer.append(cloneLayout(customFooter, values, showLogo));
+            if (customFooter?.html) footer.append(cloneLayout(customFooter.html, values, showLogo));
             for (const line of [layout.footer, contacts].filter(Boolean)) footer.append(element('p', line));
             footer.hidden = !footer.childNodes.length;
+            const footerReserve = customFooter?.html ? (Number(customFooter.height) || 13) + (layout.footer || contacts ? 13 : 0) : 13;
+            paper.style.setProperty('--paper-footer-reserve', footer.hidden ? '0mm' : footerReserve + 'mm');
+            numberedPages = Boolean(layout.page_numbers);
+            decorationsDirty = true;
+            fitPaper();
         }
         async function updateFragments() {
             const version = ++layoutRequest;
@@ -1721,7 +1897,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             await Promise.all(selected.map(async id => {
                 try {
                     const template = await request(config.letterPreview.fragmentUrl.replace(/\/0\/fragment$/, `/${id}/fragment`));
-                    fragments.set(id, template.html);
+                    fragments.set(id, template);
                 } catch (error) { if (version === layoutRequest) toast(error.message, true); }
             }));
             if (version === layoutRequest) drawPaper();
@@ -1729,6 +1905,12 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         document.querySelectorAll('[data-layout], [data-letter], #se-paper, #se-orientation, #se-type').forEach(input => {
             input.addEventListener('input', drawPaper);
             input.addEventListener('change', drawPaper);
+        });
+        byId('se-title').addEventListener('input', () => {
+            if (byId('se-paper-heading').dataset.titled === 'true') {
+                setLine('se-paper-title', byId('se-title').value.trim());
+                schedulePagination();
+            }
         });
         for (const id of ['se-header','se-footer']) byId(id).addEventListener('change', updateFragments);
         document.addEventListener('secretary:number', event => { fixedNumber = event.detail; drawPaper(); });

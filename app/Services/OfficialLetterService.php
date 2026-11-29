@@ -30,11 +30,16 @@ class OfficialLetterService
     public const LAYOUT = [
         'top' => 20, 'right' => 15, 'bottom' => 20, 'left' => 30,
         'font' => 'sans', 'font_size' => 12, 'line_height' => 1.15, 'spacing' => 6, 'indent' => 12, 'body_alignment' => 'left',
-        'logo' => true, 'logo_width' => 18, 'header_spacing' => 7, 'header_alignment' => 'left',
+        'logo' => true, 'logo_width' => 18, 'header_spacing' => 5, 'header_alignment' => 'left', 'header_style' => 'horizontal',
         'header_name' => '', 'acronym' => '', 'sector' => '', 'department' => '', 'repeat_header' => false,
-        'separator' => false, 'footer' => '', 'address' => false, 'registration' => false,
+        'separator' => true, 'footer' => '', 'address' => false, 'registration' => false,
         'phone' => false, 'email' => false, 'website' => false, 'page_numbers' => true,
         'default' => false,
+    ];
+    public const HEADER_STYLES = [
+        'horizontal' => 'Timbre horizontal',
+        'centered' => 'Timbre centralizado',
+        'compact' => 'Identificação compacta',
     ];
     public const FONTS = [
         'sans' => ['Arial / Helvetica', 'Arial, Helvetica, sans-serif', 'Helvetica'],
@@ -80,8 +85,9 @@ class OfficialLetterService
     {
         $profile = match ($type) {
             self::TYPE => ['indent' => 25, 'line_height' => 1, 'body_alignment' => 'justify'],
-            'minutes' => ['body_alignment' => 'justify'],
-            'report', 'communication', 'notice' => ['indent' => 0],
+            'minutes' => ['body_alignment' => 'justify', 'spacing' => 8],
+            'notice', 'declaration' => ['indent' => 0, 'header_style' => 'centered'],
+            'report', 'communication' => ['indent' => 0, 'header_style' => 'compact'],
             default => [],
         };
 
@@ -121,6 +127,7 @@ class OfficialLetterService
             $rules['layout.'.$field] = match ($field) {
                 'font' => ['required_with:layout', \Illuminate\Validation\Rule::in(array_keys(self::FONTS))],
                 'header_alignment' => ['required_with:layout', 'in:left,center,right'],
+                'header_style' => ['sometimes', 'in:'.implode(',', array_keys(self::HEADER_STYLES))],
                 'body_alignment' => ['sometimes', 'in:left,justify'],
                 'acronym', 'sector' => ['nullable', 'string', 'max:24', 'regex:/^[A-Za-z0-9-]+$/D'],
                 default => match (true) {
@@ -301,9 +308,9 @@ class OfficialLetterService
             $fragmentHeights[$kind] = (int) ($partial?->estimated_height_mm ?: ($kind === 'header' ? 26 : 13));
         }
         $contacts = array_filter(array_intersect_key($branding, array_filter(array_intersect_key($layout, array_flip(['address', 'registration', 'phone', 'email', 'website'])))));
-        $headerHeight = $fragmentHeights['header'] + ($partials['header'] ? 3 : 0);
+        $headerHeight = $partials['header'] ? $fragmentHeights['header'] + 3 : ($layout['header_style'] === 'centered' ? 36 : 26);
         $footerHeight = $fragmentHeights['footer'] + ($partials['footer'] && ($contacts || $layout['footer']) ? 13 : 0);
-        $pdf = Pdf::loadView('pdf.secretary-official-letter', compact('document', 'layout', 'letter', 'number', 'date', 'name', 'logo', 'contacts', 'content', 'partials', 'branding', 'fontFamily', 'isLetter', 'typeLabel', 'headerHeight', 'footerHeight'))
+        $pdf = Pdf::loadView('pdf.secretary-official-letter', compact('document', 'layout', 'letter', 'number', 'date', 'name', 'logo', 'contacts', 'content', 'partials', 'branding', 'fontFamily', 'isLetter', 'type', 'typeLabel', 'headerHeight', 'footerHeight'))
             ->setOption(['isRemoteEnabled' => false, 'isPhpEnabled' => false])
             ->setPaper($settings['paper_size'] ?? 'a4', $settings['paper_orientation'] ?? 'portrait');
         if ($layout['page_numbers']) {

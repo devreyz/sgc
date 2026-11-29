@@ -16,13 +16,29 @@
     </select>
     </div>
 </div>
+<div class="se-paper-navigation" aria-label="Páginas do editor">
+    <div class="se-page-navigation-actions">
+        <button id="se-page-previous" type="button" aria-label="Página anterior" disabled><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+        <output id="se-page-status" aria-live="polite">Página 1 de 1</output>
+        <button id="se-page-next" type="button" aria-label="Próxima página" disabled><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+    </div>
+    @unless($closed)
+        <button id="se-edit-body" type="button"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Editar texto</button>
+    @endunless
+</div>
 <div class="se-page-wrap se-document-stage">
+    <div class="se-paper-rail">
     <article class="se-document-paper" id="se-paper-preview"
         data-enabled="1"
         data-orientation="{{ $record['paper_orientation'] ?? 'portrait' }}" data-format="{{ $record['paper_size'] ?? 'a4' }}">
+        <div class="se-paper-surfaces" aria-hidden="true"></div>
+        <div class="se-paper-flow">
         <div class="se-letter-chrome">
             <header class="se-paper-header" id="se-paper-header"></header>
-            <p class="se-paper-number" id="se-paper-number">{{ $record['next_number'] ?? '' }}</p>
+            <div class="se-paper-heading" id="se-paper-heading">
+                <p class="se-paper-number" id="se-paper-number">{{ $record['next_number'] ?? '' }}</p>
+                <h2 class="se-paper-title" id="se-paper-title" hidden></h2>
+            </div>
             @if($isOfficialDocument && !$closed)
                 <div class="se-paper-date se-inline-date">
                     @include('secretary.letter-inline-field', ['field' => 'city', 'hint' => 'Local'])
@@ -60,7 +76,10 @@
                 <p class="se-paper-paragraph" id="se-paper-closing" hidden></p>
                 <div class="se-paper-signature" id="se-paper-signature" hidden></div>
             @endif
-            <footer class="se-paper-footer" id="se-paper-footer" hidden></footer>
         </div>
+        <span id="se-paper-end-marker" aria-hidden="true"></span>
+        </div>
+        <footer class="se-paper-footer" id="se-paper-footer" hidden></footer>
     </article>
+    </div>
 </div>

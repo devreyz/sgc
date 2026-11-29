@@ -15,12 +15,12 @@ return [
         'blank' => ['other', 'Documento em branco', 'Papel institucional com campos livres.', '<p><br></p>'],
     ],
     'fragments' => [
-        'identity' => ['header', 'Identidade com logotipo', '<p>{{cooperativa.logo_img}} <strong>{{cooperativa.nome}}</strong></p>'],
-        'centered' => ['header', 'Identificação centralizada', '<p style="text-align:center"><strong>{{cooperativa.nome}}</strong><br>CNPJ {{cooperativa.cnpj}}</p>'],
-        'compact' => ['header', 'Identificação compacta', '<p><strong>{{cooperativa.nome}}</strong> · {{cooperativa.cidade}}/{{cooperativa.estado}}</p>'],
-        'contact' => ['footer', 'Endereço e contato', '<p style="text-align:center">{{cooperativa.endereco}}<br>{{cooperativa.telefone}} · {{cooperativa.email}}</p>'],
-        'registration' => ['footer', 'Identificação fiscal', '<p style="text-align:center">{{cooperativa.nome}} · CNPJ {{cooperativa.cnpj}}</p>'],
-        'simple' => ['footer', 'Nome da organização', '<p style="text-align:center">{{cooperativa.nome}}</p>'],
+        'identity' => ['header', 'Timbre com logotipo', '<table style="width:100%;border-collapse:collapse;border-bottom:1.25pt solid #314e42"><tr><td style="width:17%;vertical-align:middle;padding:0 8pt 6pt 0">{{cooperativa.logo_img}}</td><td style="vertical-align:middle;padding:0 0 6pt"><strong style="color:#223e33;font-size:11pt">{{cooperativa.nome}}</strong><br><span style="color:#4c5f54;font-size:8pt">CNPJ {{cooperativa.cnpj}}</span></td></tr></table>'],
+        'centered' => ['header', 'Timbre centralizado', '<p style="text-align:center;margin:0 0 4pt">{{cooperativa.logo_img}}</p><p style="text-align:center;border-bottom:1pt solid #314e42;padding-bottom:6pt;margin:0"><strong style="color:#223e33;font-size:11pt">{{cooperativa.nome}}</strong><br><span style="color:#4c5f54;font-size:8pt">CNPJ {{cooperativa.cnpj}}</span></p>'],
+        'compact' => ['header', 'Identificação compacta', '<table style="width:100%;border-collapse:collapse;border-bottom:1pt solid #314e42"><tr><td style="width:72%;vertical-align:bottom;padding-bottom:5pt"><strong style="color:#223e33;font-size:10pt">{{cooperativa.nome}}</strong></td><td style="text-align:right;vertical-align:bottom;padding-bottom:5pt;color:#4c5f54;font-size:8pt">{{cooperativa.cidade}}/{{cooperativa.estado}}</td></tr></table>'],
+        'contact' => ['footer', 'Endereço e contato', '<p style="text-align:center;border-top:0.5pt solid #8b9d91;padding-top:5pt;margin:0;color:#4c5f54;font-size:8pt">{{cooperativa.endereco}}<br>{{cooperativa.telefone}} · {{cooperativa.email}}</p>'],
+        'registration' => ['footer', 'Identificação fiscal', '<table style="width:100%;border-collapse:collapse;border-top:0.5pt solid #8b9d91"><tr><td style="padding-top:5pt;color:#4c5f54;font-size:8pt">{{cooperativa.nome}}</td><td style="text-align:right;padding-top:5pt;color:#4c5f54;font-size:8pt">CNPJ {{cooperativa.cnpj}}</td></tr></table>'],
+        'simple' => ['footer', 'Assinatura institucional', '<p style="text-align:center;margin:0;color:#4c5f54;font-size:8pt"><strong>{{cooperativa.nome}}</strong></p>'],
     ],
     'snippets' => [
         'Saudação institucional' => 'Prezados Senhores,',

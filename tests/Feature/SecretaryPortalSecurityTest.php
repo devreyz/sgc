@@ -350,7 +350,10 @@ class SecretaryPortalSecurityTest extends TestCase
             'content' => '<p>Reunião de {{organization.name}}. Número {{document.number}}.</p>',
             'letter' => ['date' => '2026-11-22'],
         ]);
-        $this->get($root.'/create?base=assembly')->assertOk()->assertSee('Ata de assembleia')->assertSee('se-requested-sequence');
+        $this->get($root.'/create?base=assembly')->assertOk()
+            ->assertSee('Ata de assembleia')->assertSee('se-requested-sequence')
+            ->assertSee('id="se-page-status"', false)
+            ->assertSee('id="letter-layout-header_style"', false);
         $this->postJson($root.'/letter-preview?number_only=1', $minutes)->assertOk()->assertJsonPath('number', '012/2026')->assertJsonPath('next', 1);
         $first = $this->postJson($root, $minutes)->assertCreated()->json('id');
         $second = $this->postJson($root, $minutes)->assertCreated()->json('id');

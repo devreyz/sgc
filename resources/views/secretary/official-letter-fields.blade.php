@@ -11,6 +11,7 @@
             'body_alignment' => ['Alinhamento', ['left' => 'À esquerda', 'justify' => 'Justificado']],
         ],
         'Cabeçalho institucional' => [
+            'header_style' => ['Timbre padrão', \App\Services\OfficialLetterService::HEADER_STYLES],
             'header_name' => ['Nome institucional'], 'acronym' => ['Sigla da organização', 24], 'sector' => ['Sigla do setor para numeração', 24],
             'department' => ['Setor ou departamento'], 'logo' => ['Usar logo cadastrada'],
             'logo_width' => ['Largura máxima da logo (mm)', 8, 24], 'header_spacing' => ['Espaço abaixo (mm)', 0, 15],
@@ -47,7 +48,7 @@
         </div>
     </details>
 @else
-<div id="se-institutional-layout" @if (!$isOfficialDocument && ($record['type'] ?? null) !== 'official_letter') hidden @endif>
+<div id="se-institutional-layout">
     @foreach ($layoutSections as $section => $fields)
         <details class="se-panel">
             <summary>{{ $section }} <i class="ph ph-caret-down" aria-hidden="true"></i></summary>

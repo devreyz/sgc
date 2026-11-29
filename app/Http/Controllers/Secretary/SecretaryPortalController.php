@@ -489,7 +489,12 @@ class SecretaryPortalController extends Controller
         return $this->editorView($tenant, 'layout', null, [
             'name' => $preset[1] ?? '', 'layout_type' => $preset[0] ?? 'header',
             'content' => $preset[2] ?? '<p><strong>{{cooperativa.nome}}</strong></p>',
-            'estimated_height_mm' => ($preset[0] ?? 'header') === 'footer' ? 14 : 22, 'is_active' => true,
+            'estimated_height_mm' => match (true) {
+                ($preset[0] ?? 'header') === 'footer' => 14,
+                $base === 'centered' => 34,
+                $base === 'compact' => 14,
+                default => 22,
+            }, 'is_active' => true,
         ]);
     }
 
@@ -748,7 +753,10 @@ class SecretaryPortalController extends Controller
         $this->assertTenantRecord($layout, $tenant);
         abort_unless(in_array($layout->layout_type, ['header', 'footer', 'both'], true), 404);
 
-        return response()->json(['html' => $this->assets->clean($tenant, $layout->content, previousHtml: $layout->content)])
+        return response()->json([
+            'html' => $this->assets->clean($tenant, $layout->content, previousHtml: $layout->content),
+            'height' => $layout->estimated_height_mm,
+        ])
             ->header('Cache-Control', 'private, no-store');
     }
 

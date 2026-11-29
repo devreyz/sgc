@@ -14,16 +14,22 @@
         p { margin: 0 0 {{ $layout['spacing'] }}pt; }
         .institution { text-align: {{ $layout['header_alignment'] }}; margin-bottom: {{ $layout['header_spacing'] }}mm; font-size: 10pt; line-height: 1.25; page-break-inside: avoid; }
         .institution.repeat { position: fixed; top: -{{ $headerHeight }}mm; left: 0; right: 0; }
-        .institution.border { border-bottom: 1px solid #737a75; padding-bottom: 2mm; }
+        .institution.border { border-bottom: 1.1pt solid #314e42; padding-bottom: 2.5mm; }
+        .institution.centered { text-align: center; }
+        .institution.compact img { max-width: 11mm; max-height: 11mm; }
+        .institution.centered .letterhead td { text-align: center; }
+        .institution.centered img { margin: 0 0 1.5mm; }
         .letterhead { display: inline-table; width: auto; }
         .letterhead td { padding: 0; vertical-align: middle; text-align: left; }
-        .letterhead .brand-name { font-size: 11pt; line-height: 1.2; }
+        .letterhead .brand-name { font-size: 11pt; line-height: 1.2; color: #223e33; }
         .institution img { max-width: {{ $layout['logo_width'] }}mm; max-height: 17mm; }
         .letterhead img { margin-right: 4mm; }
         .letterhead small { display: block; font-size: 8.5pt; color: #526057; margin-top: 1mm; }
-        .letter-number { margin-bottom: 4mm; letter-spacing: .2pt; }
-        .document-title { text-align: center; font-size: 14pt; margin: 4mm 0 7mm; }
-        .document-title small { display: block; font-size: 10pt; margin-bottom: 2mm; }
+        .letter-number { margin-bottom: 4mm; letter-spacing: .35pt; color: #223e33; }
+        .document-heading { page-break-inside: avoid; page-break-after: avoid; margin: 0 0 3mm; }
+        .document-heading.centered { text-align: center; }
+        .document-title { font-size: 15pt; line-height: 1.18; margin: 0; }
+        .document-heading p { font-size: 9pt; font-weight: bold; text-transform: uppercase; letter-spacing: .6pt; color: #426054; margin: 0 0 2mm; }
         .body h2 { font-size: 12pt; margin: 4mm 0 2mm; page-break-after: avoid; }
         .date { text-align: right; margin-top: 4mm; }
         .recipient { margin: 5mm 0; white-space: pre-line; }
@@ -43,12 +49,15 @@
     </style>
 </head>
 <body>
-    <div @class(['institution', 'repeat' => $layout['repeat_header'], 'border' => $layout['separator']])>
+    @php($headerStyle = $partials['header'] ? 'custom' : $layout['header_style'])
+    <div @class(['institution', $headerStyle, 'repeat' => $layout['repeat_header'], 'border' => $layout['separator'] && ! $partials['header']])>
         @if ($partials['header'])
             {!! $partials['header'] !!}
         @else
-            <table class="letterhead"><tr>
-                @if ($logo)<td><img src="{{ $logo }}" alt=""></td>@endif
+            <table class="letterhead">
+                @if ($headerStyle === 'centered' && $logo)<tr><td><img src="{{ $logo }}" alt=""></td></tr>@endif
+                <tr>
+                @if ($headerStyle !== 'centered' && $logo)<td><img src="{{ $logo }}" alt=""></td>@endif
                 <td>
                     <strong class="brand-name">{{ $name }}{{ $layout['acronym'] && !\Illuminate\Support\Str::contains($name, $layout['acronym'], ignoreCase: true) ? ' · '.$layout['acronym'] : '' }}</strong>
                     @if ($layout['department'])<br>{{ $layout['department'] }}@endif
@@ -67,7 +76,10 @@
     @if ($isLetter)
         <p class="letter-number"><strong>OFÍCIO Nº {{ $number }}</strong></p>
     @else
-        <h1 class="document-title"><small>{{ $typeLabel }} nº {{ $number }}</small>{{ $document->title }}</h1>
+        <div @class(['document-heading', 'centered' => in_array($type, ['minutes', 'notice', 'declaration'], true)])>
+            <p>{{ $typeLabel }} nº {{ $number }}</p>
+            <h1 class="document-title">{{ $document->title }}</h1>
+        </div>
     @endif
     @if (!empty($letter['city']) || $date)
         <p class="date">{{ implode(', ', array_filter([$letter['city'] ?? '', $date])) }}{{ $date ? '.' : '' }}</p>
