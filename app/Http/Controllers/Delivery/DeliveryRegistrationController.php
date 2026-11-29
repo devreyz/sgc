@@ -27,6 +27,7 @@ use App\Services\AssociateProjectLimitService;
 use App\Services\AssociateReceiptDriveState;
 use App\Services\AssociateReceiptService;
 use App\Services\BuyerRequestFulfillmentService;
+use App\Services\DeliveryDistributionOperation;
 use App\Services\DeliveryParentRecoveryService;
 use App\Services\DeliveryProjectIntegrityService;
 use App\Services\DeliveryQuantityAdjustmentService;
@@ -853,7 +854,7 @@ class DeliveryRegistrationController extends Controller
         $validated = $request->validate([
             'distributions' => 'required|array|min:1|max:50',
             'distributions.*.customer_id' => 'required|integer|exists:customers,id',
-            'distributions.*.quantity' => 'required|numeric|min:0.001',
+            'distributions.*.quantity' => 'required|numeric|min:0.001|decimal:0,4',
             'distributions.*.consumption' => 'sometimes|array',
             'distributions.*.pre_distribution_item_id' => 'sometimes|nullable|integer|min:1',
             'distributions.*.pre_distribution_version' => 'required_with:distributions.*.pre_distribution_item_id|integer|min:1',
@@ -861,8 +862,15 @@ class DeliveryRegistrationController extends Controller
 
         $hasSnippets = collect($validated['distributions'])->contains(fn ($row) => ! empty($row['pre_distribution_item_id']));
         $reconciliation = $hasSnippets ? app(\App\Services\PreDistributions\PreDistributionReconciliationService::class) : null;
-        $operationKey = (string) ($request->header('Idempotency-Key') ?: $request->input('operation_key', ''));
+        $operationKey = $request->header('Idempotency-Key') ?: $request->input('operation_key', '');
+        abort_unless(is_string($operationKey), 422, 'Chave de operação inválida.');
         if ($reconciliation && ($replay = $reconciliation->replay((int) $tenantId, $request->user(), $operationKey, $deliveryId, $validated['distributions'])) !== null) {
+            return response()->json($replay);
+        }
+        $operation = ! $hasSnippets && $operationKey !== '' ? new DeliveryDistributionOperation(
+            (int) $tenantId, $deliveryId, (int) $request->user()->id, $operationKey, $validated['distributions'],
+        ) : null;
+        if (($replay = $operation?->replay()) !== null) {
             return response()->json($replay);
         }
 
@@ -881,20 +889,10 @@ class DeliveryRegistrationController extends Controller
             return response()->json(['success' => false, 'message' => 'Somente entregas aprovadas podem ser distribuídas.'], 422);
         }
 
-        // Sum of already-distributed quantities for this reception
-        $alreadyDistributed = ProductionDelivery::where('tenant_id', $tenantId)
-            ->where('parent_delivery_id', $deliveryId)
-            ->sum('quantity');
-
-        $newTotal = collect($validated['distributions'])->sum('quantity');
-
-        if (($alreadyDistributed + $newTotal) > $reception->quantity) {
-            return response()->json([
-                'success' => false,
-                'message' => 'A soma das distribuições ('.number_format($alreadyDistributed + $newTotal, 3, ',', '.').
-                    ') excede a quantidade recebida ('.number_format($reception->quantity, 3, ',', '.').').',
-            ], 422);
-        }
+        $newTotal = collect($validated['distributions'])->reduce(
+            fn (string $total, array $row) => bcadd($total, (string) $row['quantity'], 4),
+            '0',
+        );
 
         // Validate customers belong to this tenant
         $customerIds = collect($validated['distributions'])->pluck('customer_id')->unique();
@@ -927,14 +925,15 @@ class DeliveryRegistrationController extends Controller
                 ->whereNull('parent_delivery_id')
                 ->lockForUpdate()
                 ->findOrFail($deliveryId);
-            if ($reconciliation && ($reception->status !== DeliveryStatus::APPROVED || ! $reception->sales_project_id)) {
-                throw ValidationException::withMessages(['distributions' => 'A entrega oficial deixou de estar aprovada. Atualize os dados antes de conciliar.']);
+            if (($replay = $operation?->replay()) !== null) {
+                DB::commit();
+                return response()->json($replay);
             }
-            $lockedDistributed = (float) ProductionDelivery::where('tenant_id', $tenantId)
-                ->where('parent_delivery_id', $reception->id)
-                ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
-                ->sum('quantity');
-            if ($lockedDistributed + (float) $newTotal > (float) $reception->quantity + 0.0005) {
+            if ($reception->status !== DeliveryStatus::APPROVED || ! $reception->sales_project_id) {
+                throw ValidationException::withMessages(['distributions' => 'A entrega oficial deixou de estar aprovada. Atualize os dados antes de continuar.']);
+            }
+            $lockedDistributed = $this->lockedDistributionQuantity((int) $tenantId, $reception->id);
+            if (bccomp(bcadd($lockedDistributed, $newTotal, 4), (string) $reception->quantity, 4) > 0) {
                 throw ValidationException::withMessages([
                     'distributions' => 'Os dados desta entrega foram atualizados por outro usuario. Revise o saldo disponivel antes de continuar.',
                 ]);
@@ -947,7 +946,6 @@ class DeliveryRegistrationController extends Controller
 
             $created = [];
             $affectedOrganizations = collect();
-            $plannedAgainstRequests = [];
             foreach ($validated['distributions'] as $dist) {
                 $customer = Customer::where('tenant_id', $tenantId)
                     ->with('organization')
@@ -961,21 +959,17 @@ class DeliveryRegistrationController extends Controller
                         (int) $reception->product_id,
                         (int) $customer->id
                     );
-                    $limitKey = $customer->organization_id.'-'.$customer->id.'-'.$reception->product_id;
-                    $alreadyPlanned = (float) ($plannedAgainstRequests[$limitKey] ?? 0);
-
-                    if ($alreadyPlanned + (float) $dist['quantity'] > $remaining) {
+                    if ((float) $dist['quantity'] > $remaining + 0.00005) {
                         DB::rollBack();
 
                         return response()->json([
                             'success' => false,
                             'message' => 'Esta organizacao limita a distribuicao ao solicitado. Saldo disponivel para '
                                 .($customer->trade_name ?: $customer->name).': '
-                                .number_format(max(0, $remaining - $alreadyPlanned), 3, ',', '.').'.',
+                                .number_format($remaining, 3, ',', '.').'.',
                         ], 422);
                     }
 
-                    $plannedAgainstRequests[$limitKey] = $alreadyPlanned + (float) $dist['quantity'];
                 }
 
                 // 1. Resolve o preço de venda pelo motor de preços
@@ -1051,14 +1045,14 @@ class DeliveryRegistrationController extends Controller
             $result = ['success' => true, 'message' => count($created).' distribuição(ões) criada(s).',
                 'delivery_id' => $reception->id, 'created_ids' => $created];
             if ($reconciliation) $reconciliation->finish($preContext, $request->user(), $result);
+            $operation?->record($result);
             DB::commit();
 
-            app(NotificationService::class)
-                ->notifyDistributionCompleted($reception, count($created));
+            rescue(fn () => app(NotificationService::class)->notifyDistributionCompleted($reception, count($created)));
 
             $affectedOrganizations->unique()->each(function (int $organizationId) use ($requestFulfillment, $tenantId, $project) {
                 if ($project) {
-                    $requestFulfillment->updateProjectOrganizationStatuses((int) $tenantId, (int) $project->id, $organizationId);
+                    rescue(fn () => $requestFulfillment->updateProjectOrganizationStatuses((int) $tenantId, (int) $project->id, $organizationId));
                 }
             });
 
@@ -1309,7 +1303,7 @@ class DeliveryRegistrationController extends Controller
 
         $validated = $request->validate([
             'customer_id' => 'required|integer|exists:customers,id',
-            'quantity' => 'required|numeric|min:0.001',
+            'quantity' => 'required|numeric|min:0.001|decimal:0,4',
         ]);
 
         $distribution = ProductionDelivery::where('tenant_id', $tenantId)
@@ -1354,19 +1348,7 @@ class DeliveryRegistrationController extends Controller
             }
         }
 
-        $siblingsTotal = (float) ProductionDelivery::where('tenant_id', $tenantId)
-            ->where('parent_delivery_id', $parent->id)
-            ->where('id', '!=', $distribution->id)
-            ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
-            ->sum('quantity');
-
         $newQuantity = (float) $validated['quantity'];
-        if ($siblingsTotal + $newQuantity > (float) $parent->quantity + 0.0005) {
-            return response()->json([
-                'success' => false,
-                'message' => 'A soma das distribuicoes excede a quantidade recebida.',
-            ], 422);
-        }
 
         $requestFulfillment = app(BuyerRequestFulfillmentService::class);
         if ($project && $customer->organization && $requestFulfillment->limitIsEnabled($project, $customer->organization)) {
@@ -1404,7 +1386,7 @@ class DeliveryRegistrationController extends Controller
             ], 422);
         }
 
-        $qty = (string) $newQuantity;
+        $qty = (string) $validated['quantity'];
         $unitPrice = $priceResult['sale_price'];
         $gross = bcmul($qty, $unitPrice, 8);
         $financial = $project ? $calculator->calculate($project, $gross) : [
@@ -1420,12 +1402,16 @@ class DeliveryRegistrationController extends Controller
                 ->whereNull('parent_delivery_id')
                 ->lockForUpdate()
                 ->findOrFail($parent->id);
-            $lockedSiblingTotal = (float) ProductionDelivery::where('tenant_id', $tenantId)
-                ->where('parent_delivery_id', $lockedParent->id)
-                ->where('id', '!=', $distribution->id)
-                ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
-                ->sum('quantity');
-            if ($lockedSiblingTotal + (float) $qty > (float) $lockedParent->quantity + 0.0005) {
+            $distribution->refresh();
+            if ($lockedParent->status !== DeliveryStatus::APPROVED
+                || $distribution->status !== DeliveryStatus::APPROVED
+                || $distribution->paid || $distribution->billing_status !== BillingStatus::UNBILLED
+                || $distribution->billing_receipt_id || $distribution->associateReceipt?->isLocked()) {
+                throw ValidationException::withMessages(['quantity' => 'A distribuição foi alterada, faturada ou bloqueada. Atualize o registro antes de continuar.']);
+            }
+
+            $lockedSiblingTotal = $this->lockedDistributionQuantity((int) $tenantId, $lockedParent->id, $distribution->id);
+            if (bccomp(bcadd($lockedSiblingTotal, $qty, 4), (string) $lockedParent->quantity, 4) > 0) {
                 throw ValidationException::withMessages([
                     'quantity' => 'Os dados desta entrega foram atualizados por outro usuario. Revise o saldo disponivel antes de continuar.',
                 ]);
@@ -2217,54 +2203,40 @@ class DeliveryRegistrationController extends Controller
             return response()->json(['success' => false, 'message' => 'Sessão expirada.'], 403);
         }
 
-        $delivery = ProductionDelivery::where('tenant_id', $tenantId)
-            ->with('salesProject')
-            ->findOrFail($deliveryId);
-
-        if (! in_array($delivery->status, [DeliveryStatus::PENDING, DeliveryStatus::APPROVED])) {
-            return response()->json(['success' => false, 'message' => 'Apenas entregas pendentes ou aprovadas podem ser editadas.'], 400);
-        }
-
-        if ($delivery->salesProject && ! $delivery->salesProject->status?->allowsFinancial()) {
-            return response()->json(['success' => false, 'message' => 'Não é possível editar entregas de um projeto que não está em fase financeira ativa.'], 400);
-        }
-
         $validated = $request->validate([
             'delivery_date' => 'required|date',
-            'quantity' => 'required|numeric|min:0.001',
-            'unit_price' => 'nullable|numeric|min:0',
+            'quantity' => 'required|numeric|min:0.001|decimal:0,4',
             'quality_grade' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        if ($delivery->parent_delivery_id && (
-            $delivery->paid
-            || $delivery->billing_status !== BillingStatus::UNBILLED
-            || $delivery->associate_receipt_id
-            || $delivery->billing_receipt_id
-        )) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Esta distribuicao nao pode ser alterada porque ja esta em comprovante, faturada ou paga.',
-            ], 422);
-        }
+        return DB::transaction(function () use ($deliveryId, $tenantId, $validated) {
+            $delivery = ProductionDelivery::where('tenant_id', $tenantId)
+                ->whereNull('parent_delivery_id')
+                ->with('salesProject')
+                ->lockForUpdate()
+                ->findOrFail($deliveryId);
 
-        if (! $delivery->parent_delivery_id) {
+            if (! in_array($delivery->status, [DeliveryStatus::PENDING, DeliveryStatus::APPROVED], true)) {
+                return response()->json(['success' => false, 'message' => 'Apenas entregas pendentes ou aprovadas podem ser editadas.'], 400);
+            }
+
+            if ($delivery->salesProject && ! $delivery->salesProject->status?->allowsFinancial()) {
+                return response()->json(['success' => false, 'message' => 'Não é possível editar entregas de um projeto que não está em fase financeira ativa.'], 400);
+            }
+
             if (Schema::hasTable('production_delivery_quantity_adjustments')
                 && $delivery->quantityAdjustments()->exists()
-                && abs((float) $validated['quantity'] - (float) $delivery->quantity) > 0.00005) {
+                && bccomp((string) $validated['quantity'], (string) $delivery->quantity, 4) !== 0) {
                 return response()->json([
                     'success' => false,
                     'message' => 'A quantidade desta entrega possui histórico de rejeição ou devolução. Use a ação de devolução para preservar a auditoria.',
                 ], 422);
             }
 
-            $distributedQuantity = (float) ProductionDelivery::where('tenant_id', $tenantId)
-                ->where('parent_delivery_id', $delivery->id)
-                ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
-                ->sum('quantity');
+            $distributedQuantity = $this->lockedDistributionQuantity((int) $tenantId, $delivery->id);
 
-            if ((float) $validated['quantity'] + 0.0001 < $distributedQuantity) {
+            if (bccomp((string) $validated['quantity'], $distributedQuantity, 4) < 0) {
                 return response()->json([
                     'success' => false,
                     'message' => sprintf(
@@ -2274,44 +2246,39 @@ class DeliveryRegistrationController extends Controller
                     ),
                 ], 422);
             }
-        }
-
-        DB::transaction(function () use ($delivery, $validated, $tenantId) {
-            if (! $delivery->parent_delivery_id && $delivery->salesProject) {
-                $associate = Associate::where('tenant_id', $tenantId)->findOrFail($delivery->associate_id);
-                app(AssociateProjectLimitService::class)->validateDelivery(
-                    $delivery->salesProject,
-                    $associate,
-                    (int) $delivery->product_id,
-                    (float) $validated['quantity'],
-                    $delivery->id
-                );
-            }
-
             $delivery->update([
                 'delivery_date' => $validated['delivery_date'],
                 'quantity' => $validated['quantity'],
-                'unit_price' => $validated['unit_price'] ?? $delivery->unit_price,
                 'quality_grade' => $validated['quality_grade'] ?? null,
                 'notes' => array_key_exists('notes', $validated)
                     ? $validated['notes']
                     : $delivery->notes,
             ]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Entrega atualizada com sucesso.',
+                'delivery' => [
+                    'id' => $delivery->id,
+                    'delivery_date' => $delivery->delivery_date->format('d/m/Y'),
+                    'quantity' => (float) $delivery->quantity,
+                    'net_value' => (float) $delivery->net_value,
+                    'quality_grade' => $delivery->quality_grade,
+                ],
+            ]);
         });
+    }
 
-        $delivery->refresh();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Entrega atualizada com sucesso.',
-            'delivery' => [
-                'id' => $delivery->id,
-                'delivery_date' => $delivery->delivery_date->format('d/m/Y'),
-                'quantity' => (float) $delivery->quantity,
-                'net_value' => (float) $delivery->net_value,
-                'quality_grade' => $delivery->quality_grade,
-            ],
-        ]);
+    private function lockedDistributionQuantity(int $tenantId, int $receptionId, ?int $exceptId = null): string
+    {
+        // Use a current read even if a reconciliation already opened a read snapshot.
+        return ProductionDelivery::where('tenant_id', $tenantId)
+            ->where('parent_delivery_id', $receptionId)
+            ->when($exceptId, fn (Builder $query) => $query->whereKeyNot($exceptId))
+            ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('quantity')
+            ->reduce(fn (string $total, mixed $quantity) => bcadd($total, (string) $quantity, 4), '0');
     }
 
     /**
@@ -4114,7 +4081,11 @@ class DeliveryRegistrationController extends Controller
         $project = SalesProject::where('tenant_id', $tenantId)->findOrFail($projectId);
         $associate = Associate::where('tenant_id', $tenantId)->with('user')->findOrFail($associateId);
         $tenant = $this->currentTenant();
-        app(AssociateReceiptService::class)->releaseCancelledDistributionLinks((int) $tenantId, $projectId, $associateId);
+        $preview = $request->isMethod('GET') || $request->boolean('preview');
+        $receiptService = app(AssociateReceiptService::class);
+        if (! $preview) {
+            $receiptService->releaseCancelledDistributionLinks((int) $tenantId, $projectId, $associateId);
+        }
 
         // Comprovante usa DISTRIBUIÇÕES: verdade financeira (customer, price, net_value)
         $distributions = ProductionDelivery::where('tenant_id', $tenantId)
@@ -4122,11 +4093,23 @@ class DeliveryRegistrationController extends Controller
             ->where('associate_id', $associateId)
             ->where('status', DeliveryStatus::APPROVED)
             ->whereNotNull('parent_delivery_id')
-            ->whereNull('associate_receipt_id')
+            ->where(function (Builder $query) use ($preview, $tenantId, $projectId, $associateId): void {
+                $query->whereNull('associate_receipt_id');
+                if ($preview) {
+                    $query->orWhereIn('associate_receipt_id', AssociateReceipt::query()
+                        ->where('tenant_id', $tenantId)->where('sales_project_id', $projectId)
+                        ->where('associate_id', $associateId)->where('status', ReceiptStatus::CANCELLED)
+                        ->select('id'));
+                }
+            })
             ->with(['product', 'customer', 'parentDelivery'])
             ->orderBy('delivery_date')
             ->orderBy('id')
             ->get();
+
+        if ($preview) {
+            $distributions->each(fn (ProductionDelivery $distribution) => $distribution->associate_receipt_id = null);
+        }
 
         if ($distributions->isEmpty()) {
             return redirect()->back()->with('error', 'Nenhuma distribuição aprovada encontrada para este membro. Distribua as recepções antes de gerar o comprovante.');
@@ -4137,7 +4120,7 @@ class DeliveryRegistrationController extends Controller
         }
 
         // Criar novo comprovante apenas com distribuicoes pendentes.
-        $receipt = DB::transaction(function () use (
+        $receipt = $preview ? null : DB::transaction(function () use (
             $tenantId,
             $projectId,
             $associateId,
@@ -4162,8 +4145,9 @@ class DeliveryRegistrationController extends Controller
             return $receipt->refresh();
         });
 
-        $receiptData = ReceiptDataBuilder::fromDeliveries($distributions, null, $project, $receipt->fee_snapshot);
-        $visibleColumns = $this->associateReceiptColumns(null, $project, $receipt->fee_snapshot);
+        $feeSnapshot = $preview ? $receiptService->computeSnapshot($distributions, $project)['fee_snapshot'] : $receipt->fee_snapshot;
+        $receiptData = ReceiptDataBuilder::fromDeliveries($distributions, null, $project, $feeSnapshot);
+        $visibleColumns = $this->associateReceiptColumns(null, $project, $feeSnapshot);
         $tableScale = $this->receiptTableScale(null, $project);
 
         $pdfService = app(TemplatedPdfService::class);
@@ -4172,6 +4156,7 @@ class DeliveryRegistrationController extends Controller
             'project' => $project,
             'associate' => $associate,
             'receipt' => $receipt,
+            'is_preview' => $preview,
             'summary' => $receiptData['summary'],
             'productsSummary' => $receiptData['productsSummary'],
             'productsByDate' => $receiptData['productsByDate'],
@@ -4183,22 +4168,22 @@ class DeliveryRegistrationController extends Controller
             'table_scale' => $tableScale,
         ], $pdfService->systemPdfOptions(
             'pdf.project-associate-receipt',
-            'Comprovante de Entrega',
+            $preview ? 'Prévia do comprovante de entrega' : 'Comprovante de Entrega',
             $project->type,
             (int) $tenant->id,
         ));
 
         $safeName = Str::slug($associate->display_name ?? 'associado');
-        $receiptLabel = str_replace('/', '-', $receipt->formatted_number);
-
-        $filename = "comprovante-{$receiptLabel}-{$safeName}.pdf";
-        if ($request->boolean('preview')) {
+        if ($preview) {
             return response($pdf->output(), 200, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+                'Content-Disposition' => 'inline; filename="previa-comprovante-'.$safeName.'.pdf"',
                 'Cache-Control' => 'no-store, private',
             ]);
         }
+
+        $receiptLabel = str_replace('/', '-', $receipt->formatted_number);
+        $filename = "comprovante-{$receiptLabel}-{$safeName}.pdf";
 
         return response()->streamDownload(function () use ($pdf) {
             echo $pdf->output();

@@ -41,7 +41,7 @@ $fmtQtyBilling = static fn (float $number): string => \App\Support\PdfQuantityFo
 <head>
 <meta charset="UTF-8">
 <style>
-@page { size: A4 portrait; margin: 0; }
+@page { size: {{ $system_pdf_paper ?? 'a4' }} {{ $system_pdf_orientation ?? 'portrait' }}; margin: 0; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
     font-family: 'DejaVu Sans', Arial, sans-serif;
@@ -114,6 +114,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
 
 {{-- ═══ CABEÇALHO ═══ --}}
 <div class="hdr" style="table-layout:fixed;">
+        @unless($suppress_internal_header ?? false)
         <div style="display:table-cell;width:63%;vertical-align:top;text-align:left;">
             <div style="position:relative;@if(filled($pdf_brand_logo_html ?? null) || $hasLogo) padding-left:58px;min-height:50px; @endif">
     <div class="hdr-logo" style="position:absolute;display:block;left:0;top:0;width:48px;padding:0;">
@@ -128,6 +129,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
     </div>
             </div>
         </div>
+        @endunless
     <div class="hdr-right" style="white-space:normal;padding-left:14px;">
         <span class="doc-type">Faturamento de Produtos — Cliente</span>
         @if($showSection('document_info'))
@@ -403,10 +405,12 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
 @include('pdf.partials.financial-document-qr')
 
 {{-- ═══ RODAPÉ ═══ --}}
+@unless($suppress_internal_footer ?? false)
 <div class="ftr">
     {{ $tenant->name ?? '' }}
     @unless($suppress_generation_timestamp ?? false)&nbsp;|&nbsp; Emitido em {{ now()->format('d/m/Y H:i') }}@endunless
 </div>
+@endunless
 
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 const OFFLINE_CACHE = 'sgc-offline-3';
 const STATIC_PREFIX = 'sgc-static-day-';
-const PROVIDER_CACHE = 'sgc-provider-shell-6';
+const PROVIDER_CACHE = 'sgc-provider-shell-7';
 const OFFLINE_URL = '/offline';
 const PROVIDER_PAGE = '/provider-offline.html';
 const PROVIDER_ASSETS = [PROVIDER_PAGE, '/assets/provider-offline.css', '/assets/provider-offline.js',

@@ -8,9 +8,10 @@
 @php
     $isTemplate = $mode === 'template';
     $isLayout = $mode === 'layout';
-    $isOfficialDocument = $mode === 'document' && !empty($record['official']);
+    $isOrganizationDocument = $mode === 'document';
+    $isOfficialDocument = $isOrganizationDocument && ($record['type'] ?? null) === 'official_letter';
     $closed = (bool) ($record['signed'] ?? false);
-    $archiveOnly = $isOfficialDocument && in_array($record['status'] ?? '', ['issued', 'cancelled'], true);
+    $archiveOnly = $isOrganizationDocument && !empty($record['archived']);
     $editing = $recordId !== null;
     $bentoNavigation = [];
     $saveUrl = $isLayout
@@ -36,38 +37,27 @@
         'signed' => (bool) ($record['signed'] ?? false),
         'saveUrl' => $saveUrl,
         'previewUrl' => $previewUrl,
-        'livePdfUrl' => $isOfficialDocument && !$closed ? route('secretary.documents.letter-preview', ['tenant' => $tenant->slug]) : null,
+        'livePdfUrl' => !$isLayout && !$closed ? route('secretary.documents.letter-preview', ['tenant' => $tenant->slug]) : null,
         'deleteUrl' => $deleteUrl,
         'backUrl' => route('secretary.index', ['tenant' => $tenant->slug, 'section' => $isLayout ? 'layouts' : ($isTemplate ? 'templates' : 'documents')]),
         'imageUrl' => route('secretary.images.store', ['tenant' => $tenant->slug]),
         'csrf' => csrf_token(),
         'variables' => $variables,
-        'templateOptions' => $mode === 'document' && !$isOfficialDocument
-            ? collect($templates)->map(static function ($template) {
-                // The list may be fetched with only id/name; missing content is handled in the UI.
-                $attributes = method_exists($template, 'getAttributes') ? $template->getAttributes() : (array) $template;
-                return [
-                    'id' => (string) $template->id,
-                    'name' => (string) $template->name,
-                    'content' => array_key_exists('content', $attributes) ? $template->content : null,
-                    'paper_size' => $attributes['paper_size'] ?? null,
-                    'paper_orientation' => $attributes['paper_orientation'] ?? null,
-                    'header_layout_id' => $attributes['header_layout_id'] ?? null,
-                    'footer_layout_id' => $attributes['footer_layout_id'] ?? null,
-                ];
-            })->values()->all()
-            : [],
-        'official' => $isOfficialDocument,
+        'type' => $record['type'] ?? 'other',
+        'templateId' => $sourceTemplate?->id,
+        'typeLabels' => \App\Models\DocumentTemplate::TYPES,
+        'defaultFields' => $defaultFields,
+        'snippetUrl' => $abilities['templates'] ? route('secretary.snippets.store', ['tenant' => $tenant->slug]) : null,
         'revision' => $record['revision'] ?? 0,
-        'recoveryKey' => $isOfficialDocument && !$closed ? 'sgc-secretary:'.auth()->id().':'.$tenant->id.':'.($recordId ?? 'new-'.substr(sha1(request()->getRequestUri()), 0, 12)) : null,
-        'issueUrl' => $isOfficialDocument && $editing ? route('secretary.documents.issue', ['tenant' => $tenant->slug, 'document' => $recordId]) : null,
-        'cancelUrl' => $isOfficialDocument && $editing ? route('secretary.documents.cancel', ['tenant' => $tenant->slug, 'document' => $recordId]) : null,
+        'recoveryKey' => $isOrganizationDocument && !$closed ? 'sgc-secretary:'.auth()->id().':'.$tenant->id.':'.($recordId ?? 'new-'.substr(sha1(request()->getRequestUri()), 0, 12)) : null,
+        'issueUrl' => $isOrganizationDocument && $editing ? route('secretary.documents.issue', ['tenant' => $tenant->slug, 'document' => $recordId]) : null,
+        'cancelUrl' => $isOrganizationDocument && $editing ? route('secretary.documents.cancel', ['tenant' => $tenant->slug, 'document' => $recordId]) : null,
         'number' => $record['number'] ?? null,
         'markdownUrl' => route('secretary.markdown', ['tenant' => $tenant->slug]),
-        'letterPreview' => (!$archiveOnly && $isOfficialDocument) || ($isTemplate) ? [
+        'letterPreview' => (!$archiveOnly && $isOrganizationDocument) || ($isTemplate) ? [
             'branding' => $branding,
             'logo' => $letterLogo,
-            'number' => $record['number'] ?? null,
+            'number' => $record['number'] ?? $record['next_number'] ?? null,
             'year' => now('America/Sao_Paulo')->year,
             'fonts' => array_map(fn ($font) => $font[1], \App\Services\OfficialLetterService::FONTS),
             'fragmentUrl' => route('secretary.layouts.fragment', ['tenant' => $tenant->slug, 'layout' => 0]),
@@ -644,6 +634,13 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
 }
 @media(prefers-reduced-motion:reduce){#se-format-toolbar .se-more-caret{transition:none!important}}
 
+#se-format-toolbar .se-expanded-grid{display:flex;flex-wrap:wrap;gap:4px 8px;padding:5px 8px}
+#se-format-toolbar .se-toolset{border:0;padding:0;min-width:0}
+#se-format-toolbar .se-toolset h3{display:none}
+#se-format-toolbar .se-toolset-controls{gap:3px}
+#se-format-toolbar .se-toolset .se-select{flex:0 1 auto;width:auto!important}
+.se-workspace [hidden],.se-sheet [hidden]{display:none!important}
+.se-number-field{padding:.7rem;border:1px solid var(--se-border);border-radius:.65rem;background:var(--se-bg)}
 </style>
 @endpush
 
@@ -659,9 +656,9 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             </div>
         </div>
         <div class="se-actions">
-            @if(!$isLayout && !$archiveOnly)<button class="se-btn" id="se-preview" type="button" @disabled(!$editing && !$isOfficialDocument) title="Visualizar PDF" aria-label="Visualizar PDF"><i class="ph ph-file-pdf" aria-hidden="true"></i><span>Prévia PDF</span></button>@endif
+            @if(!$isLayout && !$archiveOnly && (!$closed || $editing))<button class="se-btn" id="se-preview" type="button" title="Visualizar PDF" aria-label="Visualizar PDF"><i class="ph ph-file-pdf" aria-hidden="true"></i><span>Prévia PDF</span></button>@endif
             @if(!$closed)<button class="se-btn se-btn-primary" id="se-save" type="button" aria-label="Salvar" title="Salvar"><i class="ph ph-floppy-disk" aria-hidden="true"></i><span>Salvar</span></button>@endif
-            @if($isOfficialDocument)<button class="se-btn" type="button" data-se-open="se-letter-data" aria-controls="se-letter-data" aria-haspopup="dialog" title="Dados do ofício" aria-label="Dados do ofício"><i class="ph ph-identification-card" aria-hidden="true"></i><span>Dados</span></button>@endif
+            @if($isOrganizationDocument && !$archiveOnly)<button class="se-btn" type="button" data-se-open="se-letter-data" aria-controls="se-letter-data" aria-haspopup="dialog"><i class="ph ph-identification-card" aria-hidden="true"></i><span>Dados</span></button>@endif
             <button class="se-btn" type="button" data-se-open="se-settings" aria-controls="se-settings" aria-haspopup="dialog" title="Configurações e ações" aria-label="Configurações e ações"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i><span>Opções</span></button>
         </div>
         </div>
@@ -747,12 +744,13 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                                     <button class="se-tool" type="button" id="se-image-library" title="Biblioteca de imagens" aria-label="Biblioteca de imagens"><i class="ph ph-images" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" id="se-pagebreak" title="Quebra de página" aria-label="Quebra de página"><i class="ph ph-arrows-out-line-vertical" aria-hidden="true"></i></button>
                                     <button class="se-tool" type="button" id="se-markdown" title="Importar Markdown" aria-label="Importar Markdown"><i class="ph ph-markdown-logo" aria-hidden="true"></i></button>
+                                    @unless($isLayout)<button class="se-tool" type="button" id="se-snippets-open" title="Trechos reutilizáveis" aria-label="Trechos reutilizáveis"><i class="ph ph-text-t" aria-hidden="true"></i></button>@endunless
                                 </div>
                             </section>
                             <section class="se-toolset" aria-label="Página e visualização">
                                 <h3><i class="ph ph-file-text" aria-hidden="true"></i> Página e visualização</h3>
                                 <div class="se-toolset-controls se-page-tools" id="se-page-tools">
-                                    @unless($isOfficialDocument || $isTemplate)
+                                    @unless($isOrganizationDocument || $isTemplate)
                                         <select id="se-zoom" class="se-select" aria-label="Zoom da folha"><option value="fit">Ajustar folha</option><option value=".75">75%</option><option value="1">100%</option><option value="1.25">125%</option></select>
                                     @endunless
                                 </div>
@@ -762,7 +760,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                 </div>
                 <div class="se-toolbar-spacer" id="se-toolbar-spacer" aria-hidden="true"></div>
                 @endif
-                @if($isOfficialDocument || ($isTemplate))
+                @if($isOrganizationDocument || $isTemplate)
                     @include('secretary.letter-paper')
                 @elseif($isLayout)
                     <div class="se-page-wrap"><article class="se-page se-layout-paper">
@@ -779,13 +777,18 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
     </div>
 </div>
 
-    @if($isOfficialDocument)
+    @if($isOrganizationDocument && !$archiveOnly)
         <dialog id="se-letter-data" class="se-sheet" aria-labelledby="se-letter-data-title">
             <div class="se-settings-head">
-                <h2 id="se-letter-data-title">Dados do ofício</h2>
-                <form method="dialog"><button class="se-icon-btn" aria-label="Fechar dados do ofício"><i class="ph ph-x" aria-hidden="true"></i></button></form>
+                <h2 id="se-letter-data-title">{{ $isOfficialDocument ? 'Dados do ofício' : 'Dados do documento' }}</h2>
+                <form method="dialog"><button class="se-icon-btn" aria-label="Fechar dados do documento"><i class="ph ph-x" aria-hidden="true"></i></button></form>
             </div>
-            <div class="se-sheet-scroll" tabindex="0" aria-label="Campos do ofício; role para ver mais opções">
+            <div class="se-sheet-scroll" tabindex="0" aria-label="Campos do documento">
+                <div class="se-field se-number-field">
+                    <label for="se-requested-sequence">Número de emissão</label>
+                    <input class="se-control" type="number" min="1" max="999999999" id="se-requested-sequence" value="{{ $record['requested_sequence'] ?? '' }}" @disabled($closed)>
+                    <p class="se-help">Prévia <strong id="se-next-number">{{ $record['next_number'] ?? '' }}</strong>. O número é reservado ao emitir. Deixe vazio para usar o próximo da série.</p>
+                </div>
                 @include('secretary.official-letter-fields', ['letterFieldsOnly' => true, 'expandLetterFields' => true])
             </div>
         </dialog>
@@ -800,21 +803,9 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             <details class="se-panel" open><summary>Documento <i class="ph ph-caret-down" aria-hidden="true" style="width:15px"></i></summary><div class="se-panel-body">
                 @if($isTemplate)<div class="se-field"><label for="se-type">Tipo</label><select id="se-type" class="se-control">@foreach(\App\Models\DocumentTemplate::TYPES as $value => $label)<option value="{{ $value }}" @selected(($record['type'] ?? 'minutes') === $value)>{{ $label }}</option>@endforeach</select></div>@endif
                 @if($isLayout)<div class="se-field"><label for="se-layout-type">Aplicação</label><select id="se-layout-type" class="se-control">@foreach(\App\Models\PdfLayoutTemplate::LAYOUT_TYPES as $value => $label)<option value="{{ $value }}" @selected(($record['layout_type'] ?? 'header') === $value)>{{ $label }}</option>@endforeach</select></div><div class="se-field"><label for="se-layout-height">Altura reservada (mm)</label><input id="se-layout-height" class="se-control" type="number" min="8" max="100" value="{{ $record['estimated_height_mm'] ?? 22 }}"></div>@endif
-                @if(!$isTemplate && !$isLayout)<div class="se-field se-template-field">
-                    <label for="se-template">Modelo de origem</label>
-                    <select id="se-template" class="se-control" @disabled($closed || $isOfficialDocument)>
-                        <option value="">{{ $isOfficialDocument ? 'Ofício institucional' : 'Documento avulso (sem modelo)' }}</option>
-                        @foreach($templates as $template)
-                            <option value="{{ $template->id }}" @selected((string)($record['template_id'] ?? '') === (string)$template->id)>{{ $template->name }}</option>
-                        @endforeach
-                    </select>
-                    @if($isOfficialDocument)
-                        <p class="se-help">O ofício institucional utiliza a estrutura oficial do documento.</p>
-                    @elseif(!$closed)
-                        <p class="se-help" id="se-template-help">Mudar o modelo altera a referência de origem; o texto atual permanece até você aplicar o conteúdo.</p>
-                        <button type="button" class="se-btn se-template-apply" id="se-template-apply" disabled><i class="ph ph-file-arrow-down" aria-hidden="true"></i> Usar conteúdo do modelo</button>
-                    @endif
-                </div>@endif
+                @if($isOrganizationDocument)
+                    <p class="se-field"><span>Modelo de origem</span>{{ $sourceTemplate?->name ?? 'Base institucional de '.(\App\Models\DocumentTemplate::TYPES[$record['type'] ?? 'other'] ?? 'documento') }}</p>
+                @endif
                 @if($isTemplate)<div class="se-field"><label for="se-description">Descrição</label><textarea id="se-description" class="se-control" rows="3" maxlength="500">{{ $record['description'] ?? '' }}</textarea></div>@endif
                 @if($isTemplate || $isLayout)<label class="se-check"><input id="se-active" type="checkbox" @checked($record['is_active'] ?? true)> {{ $isLayout ? 'Layout ativo' : 'Modelo ativo' }}</label>@endif
             </div></details>
@@ -823,6 +814,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                 <div class="se-field"><label for="se-orientation">Orientação</label><select id="se-orientation" class="se-control" @disabled($closed)>@foreach(\App\Models\DocumentTemplate::PAPER_ORIENTATIONS as $value => $label)<option value="{{ $value }}" @selected(($record['paper_orientation'] ?? 'portrait') === $value)>{{ $label }}</option>@endforeach</select></div>
                 <div class="se-field"><label for="se-header">Modelo de cabeçalho</label><select id="se-header" class="se-control" @disabled($closed)><option value="">Padrão do documento</option>@foreach(($layouts['header'] ?? collect()) as $layout)<option value="{{ $layout->id }}" @selected((int)($record['header_layout_id'] ?? 0) === (int)$layout->id)>{{ $layout->name }}</option>@endforeach</select></div>
                 <div class="se-field"><label for="se-footer">Modelo de rodapé</label><select id="se-footer" class="se-control" @disabled($closed)><option value="">Padrão do documento</option>@foreach(($layouts['footer'] ?? collect()) as $layout)<option value="{{ $layout->id }}" @selected((int)($record['footer_layout_id'] ?? 0) === (int)$layout->id)>{{ $layout->name }}</option>@endforeach</select></div>
+                @if($abilities['templates'])<a class="se-help" href="{{ route('secretary.index', ['tenant' => $tenant->slug, 'section' => 'layouts']) }}" target="_blank" rel="noopener">Gerenciar cabeçalhos e rodapés</a>@endif
             </div></details>@endif
             @if(!$isLayout)
                 @include('secretary.official-letter-fields')
@@ -841,14 +833,14 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                 <details class="se-panel"><summary>Variáveis <i class="ph ph-caret-down" aria-hidden="true" style="width:15px"></i></summary><div class="se-panel-body"><div class="se-vars">@foreach($variables as $group => $items)<div class="se-var-group"><strong>{{ $group }}</strong><div class="se-var-list">@foreach($items as $token => $label)<button class="se-var" type="button" data-variable="{{ $token }}" title="{{ $label }}">{{ $token }}</button>@endforeach</div></div>@endforeach</div></div></details>
             @endif
             <div class="se-settings-actions">
-                @if(!$isLayout && !$archiveOnly && ($editing || $isOfficialDocument))
+                @if(!$isLayout && !$archiveOnly)
                     <button class="se-btn se-compact-preview" type="button" id="se-compact-preview"><i class="ph ph-file-pdf" aria-hidden="true"></i> Prévia PDF</button>
                 @endif
-                @if($isOfficialDocument && $editing)
+                @if($isOrganizationDocument && $editing)
                     @if($archiveOnly)<a class="se-btn" href="{{ $previewUrl }}?download=1" download><i class="ph ph-download-simple" aria-hidden="true"></i> Baixar PDF</a>@endif
-                    @if(!$closed && ($record['status'] ?? '') === 'draft' && $abilities['issue'])<button class="se-btn se-btn-primary" type="button" id="se-issue"><i class="ph ph-stamp" aria-hidden="true"></i> Emitir ofício</button>@endif
-                    @if($abilities['create'])<a class="se-btn" href="{{ route('secretary.documents.create', ['tenant' => $tenant->slug, 'from_document' => $recordId]) }}"><i class="ph ph-copy" aria-hidden="true"></i> Duplicar ofício</a>@endif
-                    @if(($record['status'] ?? '') === 'issued' && $abilities['cancel'])<button type="button" class="se-btn se-btn-danger" id="se-cancel">Cancelar ofício</button>@endif
+                    @if(!$closed && ($record['status'] ?? '') === 'draft' && $abilities['issue'])<button class="se-btn se-btn-primary" type="button" id="se-issue"><i class="ph ph-stamp" aria-hidden="true"></i> Emitir documento</button>@endif
+                    @if($abilities['create'])<a class="se-btn" href="{{ route('secretary.documents.create', ['tenant' => $tenant->slug, 'from_document' => $recordId]) }}"><i class="ph ph-copy" aria-hidden="true"></i> Duplicar documento</a>@endif
+                    @if($archiveOnly && ($record['status'] ?? '') === 'issued' && $abilities['cancel'])<button type="button" class="se-btn se-btn-danger" id="se-cancel">Cancelar documento</button>@endif
                 @elseif($isTemplate && $editing && $abilities['templates'])
                     <a class="se-btn" href="{{ route('secretary.templates.create', ['tenant' => $tenant->slug, 'from' => $recordId]) }}">Duplicar modelo</a>
                 @endif
@@ -868,6 +860,21 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
 <dialog class="se-sheet" id="se-images-dialog">
     <h2>Imagens da organização</h2><div id="se-image-results" aria-live="polite"></div>
     <form method="dialog" class="se-sheet-actions"><button type="submit" class="se-btn">Fechar</button></form>
+</dialog>
+<dialog class="se-sheet" id="se-snippets-dialog" aria-labelledby="se-snippets-title">
+    <h2 id="se-snippets-title">Trechos reutilizáveis</h2>
+    <label class="se-field">Trecho<select id="se-snippet-select" class="se-control">
+        @foreach($snippets as $name => $text)<option value="{{ $text }}">{{ $name }}</option>@endforeach
+    </select></label>
+    <label class="se-field">Texto<textarea id="se-snippet-text" class="se-control" rows="4" maxlength="4000"></textarea></label>
+    @if($abilities['templates'])
+        <label class="se-field">Nome para guardar ou atualizar<input id="se-snippet-name" class="se-control" maxlength="80"></label>
+    @endif
+    <form method="dialog" class="se-sheet-actions">
+        <button class="se-btn" type="submit">Fechar</button>
+        @if($abilities['templates'])<button class="se-btn" type="button" id="se-snippet-save">Guardar trecho</button>@endif
+        <button class="se-btn se-btn-primary" type="button" id="se-snippet-insert">Inserir</button>
+    </form>
 </dialog>
 <dialog class="se-sheet" id="se-image-edit">
     <h2>Configurar imagem</h2>
@@ -902,7 +909,8 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
 <script>
 (() => {
     const config = @json($editorClientConfig);
-    const editor = document.getElementById('se-editor');
+    const byId = id => document.getElementById(id);
+    const editor = byId('se-editor');
     const saveButton = document.getElementById('se-save');
     const previewButton = document.getElementById('se-preview');
     const loading = document.getElementById('se-loading');
@@ -1075,9 +1083,6 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         setToolbarExpanded(false);
         toolbarToggle?.focus();
     });
-    document.addEventListener('pointerdown', event => {
-        if (toolbar?.dataset.expanded === 'true' && !toolbar.contains(event.target)) setToolbarExpanded(false);
-    });
     if (toolbar && 'ResizeObserver' in window) {
         // Observa a barra COMPLETA: ao abrir, recolher, redimensionar ou mudar
         // o tamanho dos controles, a folha recebe automaticamente o espaço certo.
@@ -1100,16 +1105,19 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
     function checkpoint() {
         if (!config.recoveryKey) return;
         try {
-            if (!dirty) sessionStorage.removeItem(config.recoveryKey);
-            else sessionStorage.setItem(config.recoveryKey, JSON.stringify({revision, expires:Date.now() + 86400000, fields:payload()}));
+            if (!dirty) {
+                localStorage.removeItem(config.recoveryKey);
+                sessionStorage.removeItem(config.recoveryKey);
+            } else localStorage.setItem(config.recoveryKey, JSON.stringify({revision, expires:Date.now() + 86400000, fields:payload()}));
         } catch {}
     }
     function scheduleAutosave() {
         clearTimeout(autosaveTimer);
-        if (config.official && config.editing && dirty && !onlineConflict && navigator.onLine) {
-            autosaveTimer = setTimeout(() => save(false, true), 1600);
+        if (config.mode === 'document' && config.editing && dirty && !onlineConflict && navigator.onLine) {
+            autosaveTimer = setTimeout(() => save(true), 4000);
         }
     }
+    let checkpointTimer;
     function markDirty() {
         if (config.signed) return;
         dirty = true;
@@ -1117,6 +1125,8 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         changeCount++;
         if (!onlineConflict && state.textContent !== 'Alterações pendentes') state.textContent = 'Alterações pendentes';
         scheduleAutosave();
+        clearTimeout(checkpointTimer);
+        checkpointTimer = setTimeout(checkpoint, 500);
     }
     function readFields(attribute) {
         return Object.fromEntries([...document.querySelectorAll(`[data-${attribute}]`)].map(input => [
@@ -1128,11 +1138,11 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
     function payload() {
         if (config.mode === 'layout') return {name:document.getElementById('se-title').value.trim(),layout_type:document.getElementById('se-layout-type').value,content:editor.innerHTML,estimated_height_mm:Number(document.getElementById('se-layout-height').value),is_active:document.getElementById('se-active').checked};
         const common = {paper_size:document.getElementById('se-paper').value,paper_orientation:document.getElementById('se-orientation').value,header_layout_id:nullableValue('se-header'),footer_layout_id:nullableValue('se-footer')};
-        if (config.mode === 'document') return {...common,title:document.getElementById('se-title').value.trim(),content:editor.innerHTML || '<p><br></p>',template_id:nullableValue('se-template'),
-            ...(config.official ? {letter:readFields('letter'),layout:readFields('layout'),revision} : {})};
+        if (config.mode === 'document') return {...common,title:document.getElementById('se-title').value.trim(),content:editor.innerHTML || '<p><br></p>',template_id:config.templateId,
+            type:config.type,letter:readFields('letter'),layout:readFields('layout'),revision,requested_sequence:nullableValue('se-requested-sequence')};
         const type = document.getElementById('se-type').value;
         return {...common,name:document.getElementById('se-title').value.trim(),description:document.getElementById('se-description').value.trim(),is_active:document.getElementById('se-active').checked,type,content:editor.innerHTML || '<p><br></p>',
-            ...(type === 'official_letter' ? {layout:readFields('layout')} : {})};
+            layout:readFields('layout')};
     }
     async function request(url, options = {}) {
         const response = await fetch(url, {headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':config.csrf,'X-Requested-With':'XMLHttpRequest'},...options});
@@ -1144,65 +1154,55 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         }
         return data;
     }
-    async function save(openPreview = false, automatic = false) {
+    async function save(automatic = false) {
         if (config.signed) return !dirty;
-        const previewWindow = openPreview ? window.open('about:blank', '_blank') : null;
-        let previewNavigated = false;
-        try {
-            if (activeSave && !await activeSave) return false;
-            if (automatic && !dirty) return true;
-            if (openPreview && config.editing && !dirty) {
-                if (previewWindow) { previewWindow.location.replace(config.previewUrl); previewNavigated = true; }
-                else location.assign(config.previewUrl);
-                return true;
-            }
-            clearTimeout(autosaveTimer);
-            const changesAtStart = changeCount;
-            const fields = payload();
-            saving = true;
-            if (!automatic) {
-                saveButton.disabled = true;
-                state.textContent = 'Salvando…';
-                saveState('saving');
-            }
-            activeSave = (async () => {
-                try {
-                    const data = await request(config.saveUrl, {method:config.editing ? 'PUT' : 'POST',globalLoader:false,body:JSON.stringify({...fields, autosave:automatic})});
-                    if (data.revision != null) revision = Number(data.revision);
-                    dirty = changesAtStart !== changeCount;
-                    if (!dirty) { state.textContent = 'Salvo'; saveState('saved'); }
-                    else saveState('dirty');
-                    checkpoint();
-                    if (!automatic) toast(data.message || 'Salvo.');
-                    if (openPreview && (data.preview_url || config.previewUrl)) {
-                        if (previewWindow) { previewWindow.location.replace(data.preview_url || config.previewUrl); previewNavigated = true; }
-                        else { dirty = false; location.assign(data.preview_url || config.previewUrl); return true; }
-                    }
-                    if (!config.editing && data.redirect_url) {
-                        if (dirty && config.recoveryKey && data.recovery_key) {
-                            try { sessionStorage.setItem(data.recovery_key, sessionStorage.getItem(config.recoveryKey)); sessionStorage.removeItem(config.recoveryKey); } catch {}
-                        }
-                        dirty = false;
-                        window.location.replace(data.redirect_url);
-                    } else if (dirty) scheduleAutosave();
-                    return true;
-                } catch (error) {
-                    onlineConflict = error.status === 409;
-                    state.textContent = onlineConflict ? 'Rascunho alterado em outra janela' : 'Salvamento pendente';
-                    saveState('error');
-                    checkpoint();
-                    if (!automatic || onlineConflict) toast(error.message, true);
-                    return false;
-                } finally {
-                    activeSave = null;
-                    saving = false;
-                    if (!automatic) saveButton.disabled = false;
-                }
-            })();
-            return await activeSave;
-        } finally {
-            if (previewWindow && !previewNavigated) previewWindow.close();
+        if (activeSave && !await activeSave) return false;
+        if (automatic && !dirty) return true;
+        clearTimeout(autosaveTimer);
+        const changesAtStart = changeCount;
+        const fields = payload();
+        saving = true;
+        if (!automatic) {
+            saveButton.disabled = true;
+            state.textContent = 'Salvando…';
+            saveState('saving');
         }
+        activeSave = (async () => {
+            try {
+                const data = await request(config.saveUrl, {method:config.editing ? 'PUT' : 'POST',globalLoader:false,body:JSON.stringify({...fields, autosave:automatic})});
+                onlineConflict = false;
+                if (data.revision != null) revision = Number(data.revision);
+                dirty = changesAtStart !== changeCount;
+                if (!dirty) { state.textContent = 'Salvo'; saveState('saved'); }
+                else saveState('dirty');
+                checkpoint();
+                if (!automatic) toast(data.message || 'Salvo.');
+                if (!config.editing && data.redirect_url) {
+                    if (dirty && config.recoveryKey && data.recovery_key) {
+                        try {
+                            const pending = localStorage.getItem(config.recoveryKey);
+                            if (pending) localStorage.setItem(data.recovery_key, pending);
+                            localStorage.removeItem(config.recoveryKey);
+                        } catch {}
+                    }
+                    dirty = false;
+                    window.location.replace(data.redirect_url);
+                } else if (dirty) scheduleAutosave();
+                return true;
+            } catch (error) {
+                onlineConflict = error.status === 409;
+                state.textContent = onlineConflict ? 'Rascunho alterado em outra janela' : 'Salvamento pendente';
+                saveState('error');
+                checkpoint();
+                if (!automatic || onlineConflict) toast(error.message, true);
+                return false;
+            } finally {
+                activeSave = null;
+                saving = false;
+                if (!automatic) saveButton.disabled = false;
+            }
+        })();
+        return await activeSave;
     }
     function restoreSelection() { if (!lastRange || !editor.contains(lastRange.commonAncestorContainer)) return; const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(lastRange); }
     const toggles = Array.from(document.querySelectorAll('[data-command]')).filter(button =>
@@ -1219,93 +1219,157 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         if (event.target.closest('button')) event.preventDefault();
     });
     function insertHtml(html) { editor.focus(); restoreSelection(); document.execCommand('insertHTML', false, html); markDirty(); rememberSelection(); }
+    const snippetDialog = byId('se-snippets-dialog');
+    const snippetSelect = byId('se-snippet-select');
+    const snippetText = byId('se-snippet-text');
+    const snippetName = byId('se-snippet-name');
+    const loadSnippet = () => {
+        snippetText.value = snippetSelect.value;
+        if (snippetName) snippetName.value = snippetSelect.selectedOptions[0]?.text ?? '';
+    };
+    byId('se-snippets-open')?.addEventListener('click', () => {
+        rememberSelection();
+        loadSnippet();
+        snippetDialog.showModal();
+    });
+    snippetSelect.addEventListener('change', loadSnippet);
+    byId('se-snippet-insert').addEventListener('click', () => {
+        if (!snippetText.value.trim()) return;
+        snippetDialog.close();
+        editor.focus();
+        restoreSelection();
+        document.execCommand('insertText', false, snippetText.value);
+        markDirty();
+    });
+    byId('se-snippet-save')?.addEventListener('click', async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            const result = await request(config.snippetUrl, {method:'POST',body:JSON.stringify({name:snippetName.value.trim(),text:snippetText.value.trim()})});
+            const existing = [...snippetSelect.options].find(option => option.text === result.name);
+            const option = existing || new Option(result.name, result.text);
+            option.value = result.text;
+            if (!existing) snippetSelect.add(option);
+            option.selected = true;
+            toast('Trecho guardado na organização.');
+        } catch (error) { toast(error.message, true); }
+        finally { button.disabled = false; }
+    });
 
-    saveButton?.addEventListener('click', () => save(false));
+    saveButton?.addEventListener('click', () => save());
     previewButton?.addEventListener('click', async () => {
         if (!config.livePdfUrl) {
-            if (config.signed) window.open(config.previewUrl, '_blank', 'noopener');
-            else await save(true);
+            window.open(config.previewUrl, '_blank', 'noopener');
             return;
         }
         previewButton.disabled = true;
         try {
             const response = await fetch(config.livePdfUrl, {
                 method:'POST', headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':config.csrf},
-                body:JSON.stringify(payload()),
+                body:JSON.stringify(previewFields()),
             });
             if (!response.ok || !response.headers.get('Content-Type')?.includes('application/pdf')) {
                 const data = await response.json().catch(() => ({}));
                 throw new Error(Object.values(data.errors || {})[0]?.[0] || data.message || 'Não foi possível gerar a prévia.');
             }
             const blob = await response.blob();
-            await window.SgcDocuments.openPdf(blob, 'previa-oficio.pdf', 'Prévia do ofício');
+            const title = byId('se-title').value.trim();
+            await window.SgcDocuments.openPdf(blob, 'previa-documento.pdf', title || 'Prévia do documento');
         } catch (error) {
             toast(error.message, true);
         } finally {
             previewButton.disabled = false;
         }
     });
+    function previewFields() {
+        const fields = payload();
+        return config.mode === 'template' ? {...fields,title:fields.name || 'Prévia do modelo',letter:config.defaultFields} : fields;
+    }
+    let numberTimer;
+    let numberVersion = 0;
+    function scheduleNumber() {
+        if (config.mode !== 'document' || !config.livePdfUrl) return;
+        clearTimeout(numberTimer);
+        const version = ++numberVersion;
+        numberTimer = setTimeout(async () => {
+            try {
+                const url = new URL(config.livePdfUrl, location.href);
+                url.searchParams.set('number_only', '1');
+                const result = await request(url, {method:'POST',body:JSON.stringify({...previewFields(), content:'<p><br></p>'})});
+                if (version !== numberVersion) return;
+                const input = byId('se-requested-sequence');
+                input.min = result.next;
+                input.placeholder = String(result.next);
+                input.setCustomValidity(input.value && Number(input.value) < result.next ? 'Informe um número a partir de ' + result.next + '.' : '');
+                byId('se-next-number').textContent = result.number;
+                document.dispatchEvent(new CustomEvent('secretary:number', {detail:result.number}));
+            } catch (error) {
+                if (version === numberVersion && navigator.onLine) byId('se-next-number').textContent = 'indisponível';
+            }
+        }, 600);
+    }
+    for (const selector of ['#se-requested-sequence','[data-letter="date"]','[data-layout="acronym"]','[data-layout="sector"]']) {
+        document.querySelector(selector)?.addEventListener('input', scheduleNumber);
+    }
+    byId('se-requested-sequence')?.addEventListener('input', markDirty);
+    byId('se-letter-data')?.addEventListener('focusin', event => {
+        if (event.target === byId('se-requested-sequence')) scheduleNumber();
+    });
     document.querySelectorAll('.se-side input,.se-side select,.se-side textarea').forEach(input => input.addEventListener('change', () => {
         if (!input.matches('[data-layout]')) markDirty();
         if (input.id === 'se-orientation' && editor) editor.dataset.paper = input.value;
     }));
     document.getElementById('se-title').addEventListener('input', markDirty);
-    // Origin reference and document body are separate operations.
-    // Applying a model is opt-in and never silently erases unsaved writing.
-    const templateSelect = document.getElementById('se-template');
-    const templateApply = document.getElementById('se-template-apply');
-    const templateHelp = document.getElementById('se-template-help');
-    const templateCatalog = new Map((config.templateOptions || []).map(item => [String(item.id), item]));
-    function updateTemplateChoice() {
-        if (!templateSelect) return;
-        const choice = templateCatalog.get(String(templateSelect.value));
-        const available = Boolean(choice && typeof choice.content === 'string' && choice.content.trim());
-        if (templateApply) {
-            templateApply.disabled = !available || config.signed;
-            templateApply.title = available ? 'Substituir o corpo do documento após confirmação' : 'Este modelo não teve seu conteúdo enviado pela página';
-        }
-        if (templateHelp) templateHelp.textContent = !templateSelect.value
-            ? 'Documento avulso: sem modelo vinculado. O texto atual será mantido.'
-            : available
-                ? 'Modelo vinculado. Se quiser substituir o texto atual, use “Usar conteúdo do modelo”.'
-                : 'Modelo vinculado, mas o servidor enviou apenas seus dados de identificação. O texto atual será mantido.';
-    }
-    templateSelect?.addEventListener('change', updateTemplateChoice);
-    templateApply?.addEventListener('click', () => {
-        const choice = templateCatalog.get(String(templateSelect.value));
-        if (!choice?.content || config.signed || !editor?.isContentEditable) return;
-        const existing = editor.textContent?.trim() || editor.querySelector('img,table,hr');
-        if (existing && !window.confirm(`Aplicar o conteúdo de “${choice.name}”? O texto atual será substituído. Você pode desfazer logo após aplicar.`)) return;
-        const sanitized = cleanPastedHtml(choice.content, true);
-        if (!sanitized.trim()) { toast('O conteúdo deste modelo está vazio ou não pode ser aplicado.', true); return; }
-        settingsDialog?.close();
-        editor.focus();
-        // execCommand preserves the native undo stack of the contenteditable where supported.
-        const selection = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(editor);
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-        const applied = document.execCommand('insertHTML', false, sanitized);
-        if (!applied) editor.innerHTML = sanitized;
-        lastRange = null;
-        for (const [id, key] of [['se-paper','paper_size'],['se-orientation','paper_orientation'],['se-header','header_layout_id'],['se-footer','footer_layout_id']]) {
-            const field = document.getElementById(id);
-            const value = choice[key];
-            if (field && value != null && [...field.options].some(option => String(option.value) === String(value))) {
-                field.value = String(value);
-                field.dispatchEvent(new Event('change', {bubbles:true}));
-            }
-        }
-        markDirty();
-        toast('Conteúdo do modelo aplicado. Salve para confirmar.');
-    });
-    updateTemplateChoice();
     document.querySelectorAll('[data-letter], [data-layout]').forEach(input => input.addEventListener('input', markDirty));
     editor?.addEventListener('input', () => { markDirty(); rememberSelection(); showVariableSuggestions(); });
     document.querySelectorAll('.se-mini-editor').forEach(element => element.addEventListener('input', markDirty));
     editor?.addEventListener('keyup', rememberSelection); editor?.addEventListener('mouseup', rememberSelection);
-    document.querySelectorAll('[data-command]').forEach(button => button.addEventListener('click', () => { editor.focus(); restoreSelection(); document.execCommand(button.dataset.command, false); markDirty(); }));
+    const history = {past:[], current:editor?.innerHTML ?? '', future:[], typingUntil:0};
+    const syncHistory = (typing = false) => {
+        if (!editor || editor.innerHTML === history.current) return;
+        const now = Date.now();
+        if (!typing || now > history.typingUntil) {
+            history.past.push(history.current);
+            if (history.past.length > 30) history.past.shift();
+        }
+        history.current = editor.innerHTML;
+        history.future = [];
+        history.typingUntil = typing ? now + 700 : 0;
+    };
+    if (editor) new MutationObserver(() => syncHistory()).observe(editor, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['style','src','width','alt']});
+    const stepHistory = command => {
+        syncHistory();
+        const [from, to] = command === 'undo' ? [history.past, history.future] : [history.future, history.past];
+        if (!from.length) return;
+        to.push(history.current);
+        history.current = from.pop();
+        history.typingUntil = 0;
+        editor.innerHTML = history.current;
+        lastRange = null;
+        markDirty();
+    };
+    editor?.addEventListener('input', event => syncHistory(['insertText','deleteContentBackward','deleteContentForward','insertCompositionText'].includes(event.inputType)));
+    editor?.addEventListener('beforeinput', event => {
+        if (!['historyUndo','historyRedo'].includes(event.inputType)) return;
+        event.preventDefault();
+        stepHistory(event.inputType === 'historyUndo' ? 'undo' : 'redo');
+    });
+    editor?.addEventListener('keydown', event => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || !['z','y'].includes(event.key.toLowerCase())) return;
+        event.preventDefault();
+        stepHistory(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo');
+    });
+    document.querySelectorAll('[data-command]').forEach(button => button.addEventListener('click', () => {
+        const command = button.dataset.command;
+        if (command === 'undo' || command === 'redo') {
+            stepHistory(command);
+            return;
+        }
+        editor.focus();
+        restoreSelection();
+        document.execCommand(command, false);
+        markDirty();
+    }));
     document.getElementById('se-format')?.addEventListener('change', event => { editor.focus(); restoreSelection(); document.execCommand('formatBlock', false, event.target.value); markDirty(); });
     const tableDialog = document.getElementById('se-table-dialog');
     document.getElementById('se-table')?.addEventListener('click', () => { rememberSelection(); tableDialog.showModal(); });
@@ -1331,7 +1395,6 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
     document.getElementById('se-link-confirm')?.addEventListener('click', event => { const url = document.getElementById('se-link-url').value.trim(); event.preventDefault(); if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) { toast('Informe um endereço começando com https://, http://, mailto: ou tel:.', true); return; } linkDialog.close(); editor.focus(); restoreSelection(); document.execCommand('createLink', false, url); markDirty(); });
 
     const imageInput = document.getElementById('se-image-input');
-    const byId = id => document.getElementById(id);
     const imageEdit = byId('se-image-edit');
     let activeImage = null;
     let replacing = false;
@@ -1513,7 +1576,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
     if (config.letterPreview && byId('se-paper-preview')) {
         const paper = byId('se-paper-preview');
         const branding = config.letterPreview.branding;
-        const fixedNumber = config.letterPreview.number;
+        let fixedNumber = config.letterPreview.number;
         const fragments = new Map();
         const dimensions = {a4:[210,297],a3:[297,420],letter:[215.9,279.4],legal:[215.9,355.6]};
         const stage = paper.closest('.se-document-stage');
@@ -1571,13 +1634,12 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
         }
         function drawPaper() {
             const layout = readFields('layout');
-            const letter = readFields('letter');
+            const letter = config.mode === 'template' ? config.defaultFields : readFields('letter');
             const size = byId('se-paper').value;
             const orientation = byId('se-orientation').value;
             const [short, long] = dimensions[size] || dimensions.a4;
             const width = orientation === 'landscape' ? long : short;
             const height = orientation === 'landscape' ? short : long;
-            paper.dataset.enabled = config.official || byId('se-type')?.value === 'official_letter' ? '1' : '0';
             paper.dataset.orientation = orientation;
             paper.style.setProperty('--paper-width', `${width}mm`);
             paper.style.setProperty('--paper-height', `${height}mm`);
@@ -1588,11 +1650,11 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             paper.style.setProperty('--letter-spacing', `${Number(layout.spacing)}pt`);
             paper.style.setProperty('--letter-size', `${Number(layout.font_size)}pt`);
             paper.style.setProperty('--letter-line', Number(layout.line_height));
+            editor.style.textAlign = layout.body_alignment;
             paper.style.setProperty('--letter-font', config.letterPreview.fonts[layout.font] || config.letterPreview.fonts.sans);
             if (byId('se-paper-font')) byId('se-paper-font').value = layout.font || 'sans';
             paper.style.setProperty('--paper-logo-width', `${Number(layout.logo_width)}mm`);
             paper.style.setProperty('--paper-header-spacing', `${Number(layout.header_spacing)}mm`);
-            if (paper.dataset.enabled === '0') return;
 
             const name = layout.header_name || branding.name;
             const showLogo = Boolean(layout.logo && config.letterPreview.logo);
@@ -1622,7 +1684,9 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
                 brand.append(lines);
                 header.replaceChildren(brand);
             }
-            setLine('se-paper-number', 'OFÍCIO Nº ' + (fixedNumber || '____/' + (letter.date?.slice(0,4) || config.letterPreview.year)));
+            const type = byId('se-type')?.value || config.type;
+            const label = config.typeLabels[type] || 'Documento';
+            setLine('se-paper-number', label.toLocaleUpperCase('pt-BR') + ' Nº ' + (fixedNumber || '____/' + (letter.date?.slice(0,4) || config.letterPreview.year)));
             const cityDate = [letter.city,date].filter(Boolean).join(', ');
             setLine('se-paper-date', date ? cityDate + '.' : cityDate);
             if (byId('se-paper-date-label')) byId('se-paper-date-label').textContent = date ? (letter.city ? ', ' : '') + date + '.' : 'Data do ofício';
@@ -1667,6 +1731,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             input.addEventListener('change', drawPaper);
         });
         for (const id of ['se-header','se-footer']) byId(id).addEventListener('change', updateFragments);
+        document.addEventListener('secretary:number', event => { fixedNumber = event.detail; drawPaper(); });
         byId('se-signatory')?.addEventListener('click', drawPaper);
         byId('se-paper-font')?.addEventListener('change', event => {
             const field = byId('letter-layout-font');
@@ -1753,8 +1818,9 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
 
     if (config.recoveryKey) {
         try {
-            recovery = JSON.parse(sessionStorage.getItem(config.recoveryKey));
+            recovery = JSON.parse(localStorage.getItem(config.recoveryKey) || sessionStorage.getItem(config.recoveryKey));
             if (recovery && recovery.expires <= Date.now()) {
+                localStorage.removeItem(config.recoveryKey);
                 sessionStorage.removeItem(config.recoveryKey);
                 recovery = null;
             }
@@ -1763,11 +1829,11 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'se-btn';
-            button.textContent = 'Recuperar alterações desta aba';
+            button.textContent = 'Recuperar cópia local';
             button.addEventListener('click', () => {
-                if (recovery.revision !== revision && !window.confirm('Existe uma versão mais recente no servidor. Deseja revisar e aplicar o conteúdo desta aba?')) return;
+                if (recovery.revision !== revision && !window.confirm('Existe uma versão mais recente no servidor. Deseja recuperar a cópia local para revisar?')) return;
                 const {fields} = recovery;
-                for (const [id, value] of Object.entries({'se-title':fields.title,'se-paper':fields.paper_size,'se-orientation':fields.paper_orientation,'se-header':fields.header_layout_id,'se-footer':fields.footer_layout_id})) {
+                for (const [id, value] of Object.entries({'se-title':fields.title,'se-paper':fields.paper_size,'se-orientation':fields.paper_orientation,'se-header':fields.header_layout_id,'se-footer':fields.footer_layout_id,'se-requested-sequence':fields.requested_sequence})) {
                     byId(id).value = value ?? '';
                 }
                 editor.dataset.paper = fields.paper_orientation;
@@ -1792,8 +1858,8 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
     let letterAction = null;
     const actionDialog = byId('se-letter-action');
     const actionCopy = {
-        issue:['Emitir ofício','O ofício receberá um número definitivo e o PDF será arquivado.','Emitir'],
-        cancel:['Cancelar ofício','O número e o PDF original ficam no histórico do documento cancelado.','Cancelar ofício'],
+        issue:['Emitir documento','O documento receberá um número definitivo e o PDF será arquivado.','Emitir'],
+        cancel:['Cancelar documento','O número e o PDF original ficam no histórico do documento cancelado.','Cancelar documento'],
         delete:config.mode === 'document'
             ? ['Excluir rascunho','O rascunho será removido do Acervo.','Excluir rascunho']
             : ['Excluir','O item será removido da Secretaria.','Excluir'],
@@ -1833,7 +1899,7 @@ body:has(.se-shell) #se-format-toolbar[data-expanded="true"] .se-expanded:not([h
             const confirmation = byId('se-cancel-number').value.trim();
             if (letterAction === 'cancel' && confirmation !== config.number) {
                 byId('se-cancel-number').focus();
-                throw new Error('Digite o número do ofício para confirmar.');
+                throw new Error('Digite o número do documento para confirmar.');
             }
             await request(letterAction === 'issue' ? config.issueUrl : config.cancelUrl, {
                 method:'POST',body:JSON.stringify({revision,reason:byId('se-cancel-reason').value.trim(),confirmation}),

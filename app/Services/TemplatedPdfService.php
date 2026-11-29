@@ -467,6 +467,10 @@ HTML;
                 $viewData['table_scale'] = $configured['table_scale'];
             }
             $viewData['system_pdf_template'] = $configured['template'] ?? null;
+            if ($authoritative) {
+                $viewData['system_pdf_paper'] = array_key_exists($paper, DocumentTemplate::PAPER_SIZES) ? $paper : 'a4';
+                $viewData['system_pdf_orientation'] = array_key_exists($orientation, DocumentTemplate::PAPER_ORIENTATIONS) ? $orientation : 'portrait';
+            }
         }
 
         // When NO custom layout is configured, preserve the blade view's own

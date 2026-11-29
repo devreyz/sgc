@@ -9,6 +9,7 @@
         customer: $customer ?? null,
         organization: $organization ?? null,
         position: $consentPosition ?? 'after',
+        configuration: $receiptConsentTemplate ?? null,
     );
 @endphp
 

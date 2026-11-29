@@ -8,6 +8,35 @@ const vm = require('node:vm');
 const script = readFileSync(path.join(__dirname, '../../public/assets/provider-offline.js'), 'utf8');
 const saveFunction = script.slice(script.indexOf('async function save(action)'), script.indexOf('let redrawVersion'));
 
+test('the order wizard keeps one panel visible and validates it before advancing', () => {
+    const controls = new Map();
+    const summary = {};
+    const actions = {};
+    let valid = false;
+    const panels = ['Serviço', 'Agendamento', 'Revisão'].map(title => ({
+        dataset: {orderStep: title},
+        querySelector: () => ({focus() {}}),
+        querySelectorAll: () => [{reportValidity: () => valid}],
+    }));
+    const functions = script.slice(script.indexOf('function showOrderStep('), script.indexOf('function collectOrderSteps('));
+    const result = vm.runInNewContext(functions + '\n({showOrderStep, advanceOrderStep})', {
+        orderStep: 0, orderSteps: panels, actions,
+        get: id => controls.get(id) || controls.set(id, {scrollIntoView() {}}).get(id),
+        currentOrder: () => ({service: 'Trator', beneficiary: 'Maria', scheduled: '2026-11-24T08:30'}),
+        form: {querySelector: () => summary}, displayDate: () => '24/11/2026', preview() {},
+    });
+    result.showOrderStep(0);
+    result.advanceOrderStep();
+    assert.deepEqual(panels.map(panel => panel.hidden), [false, true, true]);
+    assert.equal(actions.hidden, true);
+    valid = true;
+    result.advanceOrderStep();
+    result.advanceOrderStep();
+    assert.deepEqual(panels.map(panel => panel.hidden), [true, true, false]);
+    assert.equal(actions.hidden, false);
+    assert.match(summary.textContent, /24\/11\/2026 às 08:30/);
+});
+
 function setup(extra = []) {
     const rows = [];
     const message = {};

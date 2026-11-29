@@ -161,6 +161,9 @@ class ReceiptConsentCustomizationTest extends TestCase
 
         $document = Mockery::mock(DomPdfDocument::class);
         $document->shouldReceive('setPaper')->once()->with('a4', 'portrait')->andReturnSelf();
+        $document->shouldReceive('setOption')->once()->with([])->andReturnSelf();
+        $document->shouldReceive('render')->once();
+        $document->shouldReceive('getDomPDF')->once()->andReturn(new \Dompdf\Dompdf());
 
         Pdf::shouldReceive('loadView')
             ->once()
@@ -169,6 +172,8 @@ class ReceiptConsentCustomizationTest extends TestCase
                 $this->assertSame(['fee:associate:7', 'net'], $data['visibleColumns']);
                 $this->assertSame(90, $data['table_scale']);
                 $this->assertSame(['associate_info', 'deliveries'], $data['visible_sections']);
+                $this->assertSame('a4', $data['system_pdf_paper']);
+                $this->assertSame('portrait', $data['system_pdf_orientation']);
 
                 return true;
             }))
@@ -195,7 +200,12 @@ class ReceiptConsentCustomizationTest extends TestCase
 
         $document = Mockery::mock(DomPdfDocument::class);
         $document->shouldReceive('setPaper')->once()->with('a4', 'portrait')->andReturnSelf();
-        Pdf::shouldReceive('loadView')->once()->with('pdf.project-associate-receipt', Mockery::type('array'))->andReturn($document);
+        $document->shouldReceive('setOption')->once()->with([])->andReturnSelf();
+        $document->shouldReceive('render')->once();
+        $document->shouldReceive('getDomPDF')->once()->andReturn(new \Dompdf\Dompdf());
+        Pdf::shouldReceive('loadView')->once()->with('pdf.project-associate-receipt', Mockery::on(
+            fn (array $data): bool => $data['system_pdf_orientation'] === 'portrait',
+        ))->andReturn($document);
 
         $result = app(TemplatedPdfService::class)->generateSystemPdf('pdf.project-associate-receipt', [
             'tenant' => $tenant, 'project' => $project,

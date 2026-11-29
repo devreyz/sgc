@@ -61,7 +61,7 @@
 <head>
 <meta charset="UTF-8">
 <style>
-@page { size: A4 portrait; margin: 0; }
+@page { size: {{ $system_pdf_paper ?? 'a4' }} {{ $system_pdf_orientation ?? 'portrait' }}; margin: 0; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
     font-family: 'DejaVu Sans', Arial, sans-serif;
@@ -143,6 +143,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
 
 {{-- ═══ CABEÇALHO ═══ --}}
 <div class="hdr" style="table-layout:fixed;">
+        @unless($suppress_internal_header ?? false)
         <div style="display:table-cell;width:63%;vertical-align:top;text-align:left;">
             <div style="position:relative;@if(filled($pdf_brand_logo_html ?? null) || $hasLogo) padding-left:58px;min-height:50px; @endif">
     <div class="hdr-logo" style="position:absolute;display:block;left:0;top:0;width:48px;padding:0;">
@@ -164,9 +165,10 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
     </div>
             </div>
         </div>
+        @endunless
     <div class="hdr-right" style="white-space:normal;padding-left:14px;">
         <span class="doc-type">Comprovante de Entrega{{ $copyLabel ? ' — '.$copyLabel : '' }}</span>
-        <span class="doc-num">Nº {{ $receiptLabel }}</span>
+        <span class="doc-num">{{ ($is_preview ?? false) ? 'PRÉVIA • SEM VALIDADE' : 'Nº '.$receiptLabel }}</span>
     
         @if($showSection('financial'))
         <div style="text-align:right; margin-top:6px;">
@@ -541,12 +543,14 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
     @endif
 
 {{-- ═══ RODAPÉ ═══ --}}
+@unless($suppress_internal_footer ?? false)
 <div class="ftr">
     {{ $tenant->name ?? '' }}
     @if($copyLabel)
         &nbsp;&nbsp;|&nbsp;&nbsp; <strong>{{ $copyLabel }}</strong>
     @endif
 </div>
+@endunless
 
 </div>
 @if(!$loop->last)

@@ -15,9 +15,9 @@
 @section('content')
 <main class="mx-auto grid max-w-5xl gap-6">
     <header class="grid gap-2">
-        <h1 class="text-xl font-bold">PDFs do sistema</h1>
+        <h1 class="text-xl font-bold">Documentos do sistema</h1>
         <p class="text-sm text-[var(--color-text-secondary)]">Configure a apresentação dos relatórios, comprovantes e formulários gerados pelo SGC.</p>
-        <a class="text-sm font-semibold sm:self-start" href="{{ route('secretary.index', ['tenant' => $tenant->slug]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Acervo</a>
+        <a class="text-sm font-semibold sm:self-start" href="{{ route('secretary.index', ['tenant' => $tenant->slug]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Documentos da organização</a>
     </header>
     <nav class="flex flex-wrap gap-2" aria-label="Categorias de PDFs">
         @foreach($groups as $label => $entries)

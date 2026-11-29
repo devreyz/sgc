@@ -1,0 +1,46 @@
+# Catálogo de ferramentas
+
+## Contrato inicial
+
+Cada chamada tem limite explícito, JSON Schema por ferramenta e projeção de saída. As chaves do exemplo abaixo representam schemas independentes para `tools/list`. Em produção, publicar schemas autocontidos, validá-los no servidor e rejeitar propriedades extras. IDs de entidades são referências opacas obtidas no contexto. Onde `maxItems` ou `limit` aparecem, adotar tetos iniciais revisáveis de 50 linhas, 50 itens por página, 31 dias de consulta detalhada e 128 KiB por lote.
+
+```json
+{
+  "list_tenants": {"type":"object","additionalProperties":false,"properties":{}},
+  "get_context": {"type":"object","additionalProperties":false,"required":["tenant_ref"],"properties":{"tenant_ref":{"type":"string"},"project_ref":{"type":"string"},"catalog_version":{"type":"string"}}},
+  "query_deliveries": {"type":"object","additionalProperties":false,"required":["tenant_ref","project_ref","kind","from","to"],"properties":{"tenant_ref":{"type":"string"},"project_ref":{"type":"string"},"kind":{"enum":["reception","distribution"]},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"recipient_ref":{"type":"string"},"cursor":{"type":"string"},"limit":{"type":"integer","minimum":1,"maximum":50}}},
+  "validate_batch": {"type":"object","additionalProperties":false,"required":["tenant_ref","project_ref","schema_version","request_id","rows"],"properties":{"tenant_ref":{"type":"string"},"project_ref":{"type":"string"},"schema_version":{"const":"1"},"request_id":{"type":"string","format":"uuid"},"rows":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","additionalProperties":false,"required":["line_ref","operation","quantity"],"properties":{"line_ref":{"type":"string","maxLength":40},"operation":{"enum":["receive_product","distribute_product","record_pre_distribution"]},"quantity":{"type":"string","pattern":"^[0-9]{1,8}([.][0-9]{1,4})?$"},"date":{"type":"string","format":"date"},"producer_ref":{"type":"string"},"product_ref":{"type":"string"},"reception_ref":{"type":"string"},"recipient_ref":{"type":"string"},"sheet_item_ref":{"type":"string"},"version":{"type":"integer","minimum":1}}}}}},
+  "commit_batch": {"type":"object","additionalProperties":false,"required":["tenant_ref","batch_ref"],"properties":{"tenant_ref":{"type":"string"},"batch_ref":{"type":"string"}}},
+  "get_batch_status": {"type":"object","additionalProperties":false,"required":["tenant_ref","batch_ref"],"properties":{"tenant_ref":{"type":"string"},"batch_ref":{"type":"string"}}},
+  "generate_report": {"type":"object","additionalProperties":false,"required":["tenant_ref","report","from","to"],"properties":{"tenant_ref":{"type":"string"},"project_ref":{"type":"string"},"report":{"enum":["delivery_summary","distribution_summary","service_summary"]},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"format":{"enum":["summary","xlsx","pdf"]}}}
+}
+```
+
+O schema final aplica `if/then` ou `oneOf` por operação. `receive_product` exige `date`, `producer_ref`, `product_ref` e quantidade positiva. `distribute_product` exige recepção oficial existente e destinatário elegível, com quantidade positiva. `record_pre_distribution` exige item e versão. Zero é permitido no último caso. A data de recepção e a unidade vêm de regras do SGC. No piloto, usar um tipo de operação por lote. Valores, taxas, estado, identificadores do ator e permissões são determinados pelo SGC.
+
+| Ferramenta | Resposta permitida, componentes e comportamento |
+|---|---|
+| `list_tenants` | Escopo `sgc:context:read`. Retorna `organizations[{tenant_ref,name}]` e paginação se necessária. Interseção do consentimento com membros ativos. Consulta idempotente. Exemplo “quais associações posso acessar?”. |
+| `get_context` | `sgc:context:read` e permissão da área consultada. Retorna organização, projeto, `capabilities`, versão de schema e catálogos mínimos com referências, nomes operacionais e unidades. Filtrar acesso individual e destinatários usando `ProjectDistributionCustomerService`. Paginar catálogo por ferramenta de consulta quando necessário. Exemplo “produtos e escolas do projeto”. |
+| `query_deliveries` | `sgc:deliveries:read` e autorização de registrador ou visualizador no contexto. Retorna `items[{ref,date,product,unit,quantity,status,recipient_ref}]`, nome de produtor somente quando necessário e cursor opaco. Projetar dados de `ProductionDelivery`, mantendo a granularidade solicitada. Sem efeitos. Exemplo “distribuições da Escola Cedro nesta semana”. |
+| `validate_batch` | `sgc:batches:prepare` e papel correspondente a cada linha. Retorna `batch_ref, state, expires_at, rows[{line_ref,state,problem_code}], totals_by_unit, review_url`. Persiste rascunho privado. Usa `PreDistributionSheetService` como referência de versões e regras públicas compartilhadas com a recepção/distribuição. Repetição pelo mesmo `request_id` retorna a mesma validação. Conflito se o conteúdo mudou. |
+| `commit_batch` | `sgc:batches:commit` e permissões atuais de escrita. Retorna `batch_ref,state,result_refs` ou `confirmation_required`. Confirmação no SGC deve estar vinculada a usuário, cliente, tenant, versão e hash. Usa comandos extraídos de `store` e `distribute` ou pré-distribuição existente. Repetição com mesmo lote retorna resultado e evita nova gravação. |
+| `get_batch_status` | `sgc:batches:prepare`; mesma conexão e tenant. Retorna estado, resultado, referências, erros por linha e data de expiração. Consulta sem efeitos. Exemplo “o lote que perdeu conexão foi aplicado?”. |
+| `generate_report` | `sgc:reports:read` e permissão do relatório, como `view_service_reports`. Retorna período, unidade, contagens, totais, estado e link privado para relatório sanitizado quando disponível. Usar `DeliveryReportService` ou `ServiceReportService`. Começar com resumo e acrescentar PDF/XLSX privado na fase 2. Deduplicar exportações por filtros e snapshot dentro do escopo. |
+
+Respostas de negócio usam códigos estáveis como `validation_failed`, `confirmation_required`, `stale_data`, `idempotency_conflict`, `not_found` e `temporary_failure`, com referência de correlação e mensagem curta. Distinguir falha OAuth HTTP de erro de execução MCP. Interceptar detalhes do banco e do framework. [Privacidade](06-privacy-and-data-protection.md)
+
+## Possibilidades por módulo
+
+| Família e exemplo | Base do SGC e adaptação | Permissão e risco | Prioridade e custo |
+|---|---|---|---|
+| Membros e destinos, “qual produtor aparece como Zé?” | `TenantIdentityService`, `Associate`, `ProjectDistributionCustomerService`; busca mínima, sem identificadores pessoais | Leitura da área. Homônimos devem ser resolvidos no SGC. | MVP, baixo a médio. Evita cadastro e destino duplicados. |
+| Projetos PAA/PNAE e limites, “quanto resta por produto?” | `AssociateProjectLimitService`, `ProjectPlanningService`; DTO, unidade e competência explícitas | Permissão do projeto. Evitar apresentar estimativa como saldo oficial. | MVP/expansão, médio. Reduz conferência manual. |
+| Recepção e distribuição, “lançar as entregas da lista” | `DeliveryRegistrationController`; extrair comandos de gravação e preservar preços, limites e transação | Registrador. Risco de duplicidade e corrida. | MVP com portão de segurança, alto. Reduz digitação. |
+| Pré-distribuição, “registrar quantidades por escola” | `PreDistributionSheetService`, `PreDistributionReconciliationService`; manter escopo de planilha e versão | `record_pre_distributions` ou `manage_pre_distributions`, conforme ação. | MVP, médio. Cobre rotina de campo. |
+| Integridade e consumo, “o que falta conferir?” | `DeliveryProjectIntegrityService`, `ConsumptionReportService`, `MenuReportService`; listar avisos e origem sanitizados | Gestão e leitura de relatório. Risco de confundir previsto, entregue e consumido. | MVP leitura simples, expansão para conformidade. |
+| Comprovantes, notas e dossiê, “quais aguardam emissão?” | `AssociateReceiptService`, `AccountingBillingService`, `BillingDossierReportService`; status e totais por lado | Acesso contábil. Documentos podem conter PII. | Fase 2, médio a alto. Emissão oficial pela web. |
+| Pagamentos, recebimentos, saldos e acordos | `ServicePaymentService`, `ServiceNegotiationService`, `CustomerBillingReceiptService`; projeção financeira | Escopo financeiro separado e autorização do módulo. | Fase 2 leitura, médio. Escrita posterior com avaliação específica. |
+| OS, agenda e catálogo, “agenda de amanhã” | `CreateServiceOrder`, `ServiceExecutionWorkflow`, `ServiceCatalogService`, portal do prestador; respeitar atribuição e versão | Papel e permissão do serviço e prestador. Evidências e pagamentos têm controles próprios. | Fase 2, médio a alto. Reduz digitação e consultas dispersas. |
+| Estoque, compras, PDV e indicadores | `StockService`, `PurchaseOrder`, `PdvService`; consultas paginadas e agrupadas | Permissão por módulo. Evitar exposição a quem acessa só entregas. | Fase 2/3, médio. Conciliação gerencial. |
+| Administração de usuários, sessões e integrações | `SecurityController`, `TenantSecurityAuthorization`; manter ajustes de acesso na web | Alto impacto. Consultas administrativas limitadas e justificadas. | Fase 3 para leitura autorizada. Revogação web no MVP. |

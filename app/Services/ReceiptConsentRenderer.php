@@ -34,8 +34,9 @@ class ReceiptConsentRenderer
         ?Customer $customer = null,
         ?Organization $organization = null,
         string $position = 'after',
+        ?DocumentTemplate $configuration = null,
     ): HtmlString {
-        $template = $this->systemPdfConfiguration->templateForKey($kind, $tenant->getKey(), $project?->type);
+        $template = $configuration ?? $this->systemPdfConfiguration->templateForKey($kind, $tenant->getKey(), $project?->type);
 
         if ($template && ! $template->consent_enabled) {
             return new HtmlString('');

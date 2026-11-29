@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <style>
-@page { size: A4 portrait; margin: 0; }
+@page { size: {{ $system_pdf_paper ?? 'a4' }} {{ $system_pdf_orientation ?? 'portrait' }}; margin: 0; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
     font-family: 'DejaVu Sans', Arial, sans-serif;
@@ -130,6 +130,7 @@ body {
 </head>
 <body>
 <div class="portal-header" style="table-layout:fixed;">
+        @unless($suppress_internal_header ?? false)
         <div style="display:table-cell;width:63%;vertical-align:top;text-align:left;">
             <div style="position:relative;@if(filled($pdf_brand_logo_html ?? null) || $logoPath) padding-left:58px;min-height:50px; @endif">
     <div class="portal-logo" style="position:absolute;display:block;left:0;top:0;width:48px;padding:0;">
@@ -141,6 +142,7 @@ body {
     </div>
             </div>
         </div>
+        @endunless
     <div class="portal-doc" style="white-space:normal;padding-left:14px;">
         <span>Comprovante</span>
         <strong>{{ $receiptLabel }}</strong>
@@ -263,8 +265,10 @@ body {
 
 @include('pdf.partials.financial-document-qr')
 
+@unless($suppress_internal_footer ?? false)
 <div class="portal-footer">
     {{ $tenant->name ?? '' }}@unless($suppress_generation_timestamp ?? false) · Documento consultado em {{ now()->format('d/m/Y H:i') }}@endunless
 </div>
+@endunless
 </body>
 </html>

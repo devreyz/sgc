@@ -28,8 +28,8 @@ class InjectGlobalLoadingOverlay
             return $response;
         }
 
-        $assets = '<link rel="stylesheet" href="/assets/sgc-loading-overlay.css">'
-            .'<script src="/assets/sgc-loading-overlay.js" defer></script>'
+        $assets = '<link rel="stylesheet" href="/assets/sgc-loading-overlay.css?v='.filemtime(public_path('assets/sgc-loading-overlay.css')).'">'
+            .'<script src="/assets/sgc-loading-overlay.js?v='.filemtime(public_path('assets/sgc-loading-overlay.js')).'" defer></script>'
             .'<script src="/assets/sgc-native-share.js" defer></script>';
 
         if (str_contains($content, '</head>')) {

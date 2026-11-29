@@ -10,6 +10,9 @@ const picker = get('field-picker');
 const pickerSearch = get('field-picker-search');
 const pickerOptions = get('field-picker-options');
 let pickerSelect, pickerButton;
+const datePicker = get('date-picker');
+let dateInput, dateButton, chosenDay, dateMonth;
+let orderSteps = [], orderStep = 0;
 const initialLink = new URL(location.href);
 const oldOrder = initialLink.searchParams.get('os') || location.pathname.match(/\/provider\/orders\/(\d+)\/?$/)?.[1];
 const initialRoute = oldOrder && /^\d+$/.test(oldOrder) ? 'os/'+oldOrder
@@ -34,13 +37,15 @@ function button(text, action, primary = false) {
 }
 
 function field(parent, label, name, value = '', type = 'text') {
-    const wrapper = element('label', label);
+    const customDate = ['date', 'datetime-local'].includes(type) && typeof datePicker.showModal === 'function';
+    const wrapper = element(customDate ? 'div' : 'label', label);
     const input = element(type === 'textarea' ? 'textarea' : 'input');
     if (input.tagName === 'INPUT') input.type = type;
     input.name = name;
     if (type !== 'file') input.value = value ?? '';
     wrapper.append(input);
     parent.append(wrapper);
+    if (customDate) enhanceDate(wrapper, input, label);
     return input;
 }
 
@@ -101,6 +106,14 @@ function refreshSelectTriggers(scope = form) {
         trigger.disabled = select.disabled;
         trigger.setAttribute('aria-label', trigger.dataset.fieldSelect + ': ' + trigger.textContent);
     }
+    for (const trigger of scope.querySelectorAll('[data-field-date]')) {
+        const input = trigger.parentElement.querySelector('input');
+        trigger.disabled = input.disabled;
+        trigger.textContent = input.value
+            ? [displayDate(input.value), input.value.slice(11, 16)].filter(Boolean).join(' às ')
+            : 'Selecione a data'+(input.type === 'datetime-local' ? ' e o horário' : '');
+        trigger.setAttribute('aria-label', trigger.dataset.fieldDate + ': ' + trigger.textContent);
+    }
 }
 
 function renderPicker() {
@@ -121,12 +134,61 @@ function renderPicker() {
     if (!pickerOptions.childElementCount) pickerOptions.append(element('p', 'Nenhuma opção encontrada.'));
 }
 
-function formGroup(label) {
+function formGroup(label, parent = form) {
     const group = element('fieldset');
     group.className = 'order-field-group';
     group.append(element('legend', label));
-    form.append(group);
+    parent.append(group);
     return group;
+}
+
+function step(title) {
+    const panel = element('div');
+    panel.dataset.orderStep = title;
+    const heading = element('h3', title);
+    heading.tabIndex = -1;
+    panel.append(heading);
+    form.append(panel);
+    return panel;
+}
+
+function showOrderStep(index, focus = false) {
+    orderStep = index;
+    const last = orderStep === orderSteps.length - 1;
+    orderSteps.forEach((panel, pos) => { panel.hidden = pos !== orderStep; });
+    get('order-progress').textContent = 'Etapa '+(orderStep + 1)+' de '+orderSteps.length+' · '+orderSteps[orderStep].dataset.orderStep;
+    get('previous-step').hidden = orderStep === 0;
+    get('next-step').hidden = last;
+    get('order-step-actions').hidden = orderSteps.length === 1;
+    get('estimate').hidden = !last;
+    actions.hidden = !last;
+    if (last) {
+        const model = currentOrder();
+        const summary = form.querySelector('[data-order-review]');
+        if (summary) summary.textContent = [
+            model.service, model.beneficiary, [displayDate(model.scheduled), model.scheduled?.slice(11, 16)].filter(Boolean).join(' às '), model.location,
+        ].filter(Boolean).join(' · ');
+        preview();
+    }
+    if (focus) {
+        orderSteps[orderStep].querySelector('h3').focus({preventScroll:true});
+        get('editor-title').scrollIntoView({block:'start'});
+    }
+}
+
+function advanceOrderStep() {
+    if (orderStep === orderSteps.length - 1) return;
+    if ([...orderSteps[orderStep].querySelectorAll('input, select, textarea')].every(input => input.reportValidity())) {
+        showOrderStep(orderStep + 1, true);
+    }
+}
+
+function collectOrderSteps() {
+    orderSteps = [...form.querySelectorAll('[data-order-step]')].filter(panel => {
+        const fields = panel.querySelector('[data-optional-step-fields]');
+        panel.hidden = Boolean(fields && !fields.childElementCount);
+        return !panel.hidden;
+    });
 }
 
 const editableState = order => ['draft','in_progress','rejected'].includes(order.execution);
@@ -138,6 +200,73 @@ const monthStart = (month, offset = 0) => {
     const [year, number] = month.split('-').map(Number);
     return new Date(Date.UTC(year, number - 1 + offset, 1)).toISOString().slice(0, 7);
 };
+
+function enhanceDate(wrapper, input, label) {
+    wrapper.classList.add('field-select');
+    input.classList.add('field-select-native');
+    input.tabIndex = -1;
+    input.setAttribute('aria-hidden', 'true');
+    const trigger = button('', () => {
+        dateInput = input;
+        dateButton = trigger;
+        chosenDay = input.value.slice(0, 10);
+        dateMonth = (chosenDay || today()).slice(0, 7);
+        get('date-picker-title').textContent = label;
+        get('date-picker-clock').hidden = input.type !== 'datetime-local';
+        const clock = get('date-picker-time');
+        clock.value = input.value.slice(11, 16);
+        clock.required = input.type === 'datetime-local';
+        get('date-picker-clear').hidden = input.required || !input.value;
+        renderDatePicker();
+        datePicker.showModal();
+    });
+    trigger.className = 'field-select-trigger';
+    trigger.dataset.fieldDate = label;
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', 'date-picker');
+    const error = element('small', 'Informe a data para continuar.');
+    error.className = 'field-select-error';
+    error.hidden = true;
+    input.addEventListener('invalid', event => {
+        event.preventDefault();
+        error.hidden = false;
+        trigger.setAttribute('aria-invalid', 'true');
+        trigger.focus();
+    });
+    input.addEventListener('change', () => {
+        error.hidden = true;
+        trigger.removeAttribute('aria-invalid');
+        refreshSelectTriggers(wrapper);
+    });
+    wrapper.append(trigger, error);
+}
+
+function renderDatePicker(focusDay = false) {
+    const date = new Date(dateMonth+'-01T00:00:00Z');
+    const todayDate = today();
+    get('date-picker-month').textContent = new Intl.DateTimeFormat('pt-BR', {month:'long', year:'numeric', timeZone:'UTC'}).format(date);
+    const grid = get('date-picker-days');
+    grid.replaceChildren();
+    for (let slot = 0; slot < date.getUTCDay(); slot++) grid.append(element('span'));
+    while (date.toISOString().slice(0, 7) === dateMonth) {
+        const day = date.toISOString().slice(0, 10);
+        const cell = button(String(date.getUTCDate()), () => { chosenDay = day; renderDatePicker(true); });
+        cell.setAttribute('aria-label', displayDate(day));
+        cell.setAttribute('aria-pressed', String(day === chosenDay));
+        if (day === todayDate) cell.setAttribute('aria-current', 'date');
+        grid.append(cell);
+        if (focusDay && day === chosenDay) cell.focus();
+        date.setUTCDate(date.getUTCDate() + 1);
+    }
+    get('date-picker-apply').disabled = !chosenDay;
+}
+
+function applyPickedDate(value) {
+    dateInput.value = value;
+    dateInput.dispatchEvent(new Event('change', {bubbles:true}));
+    preview();
+    datePicker.close();
+}
 
 function renderCalendar(orders) {
     get('calendar').hidden = agendaView !== 'calendar';
@@ -269,11 +398,13 @@ function chosenVersion() {
     return bundle.catalog.find(item => String(item.id) === field?.value);
 }
 
-function renderFields(catalog, target, values, files, writable, isNew) {
+function renderFields(catalog, target, values, files, writable, isNew, orderFields, evidenceFields) {
     target.replaceChildren();
+    orderFields?.replaceChildren();
+    evidenceFields.replaceChildren();
     const groups = {};
     for (const item of catalog?.fields || []) {
-        if (item.phase === 'review') continue;
+        if (item.phase === 'review' || (!target.isConnected && item.phase !== 'order')) continue;
         const editable = writable && item.editable_by_provider && (isNew || item.phase !== 'order');
         const evidence = ['image','file','signature'].includes(item.type);
         if (evidence && (!editable || item.phase === 'order')) continue;
@@ -309,7 +440,8 @@ function renderFields(catalog, target, values, files, writable, isNew) {
         if (item.required && item.phase === 'order' && !item.conditional_rule) input.required = editable;
     }
     for (const phase of ['order', 'start', 'execution', 'finish', 'evidence']) {
-        if (groups[phase]) target.append(groups[phase]);
+        const destination = phase === 'order' && orderFields ? orderFields : phase === 'evidence' ? evidenceFields : target;
+        if (groups[phase]) destination.append(groups[phase]);
     }
     const startKey = catalog?.meter_pair?.[0], endKey = catalog?.meter_pair?.[1];
     if (startKey && writable && catalog.fields.some(item => item.key === endKey && item.editable_by_provider)) {
@@ -330,6 +462,7 @@ function renderFields(catalog, target, values, files, writable, isNew) {
         target.append(pauses);
     }
     refreshSelectTriggers(target);
+    if (orderFields) refreshSelectTriggers(orderFields);
 }
 
 function openOrder(order, row = null) {
@@ -340,8 +473,14 @@ function openOrder(order, row = null) {
     get('order-status').textContent = row?.error || (row ? localStatus(row) : order?.status || '');
     form.replaceChildren();
     actions.replaceChildren();
+    let orderFields;
+    const dynamic = element('div'), evidenceFields = element('div');
+    for (const fields of [dynamic, evidenceFields]) {
+        fields.className = 'order-step-fields';
+        fields.dataset.optionalStepFields = '';
+    }
     if (!order) {
-        const serviceFields = formGroup('Serviço e prestador');
+        const serviceFields = formGroup('Serviço e prestador', step('Serviço'));
         const version = select(serviceFields,'Serviço','service_version_id', bundle.catalog.map(item => [item.id,item.name]),reference.service_version_id);
         version.required = !bundle.catalog.length ? false : writable;
         version.disabled = !writable;
@@ -363,7 +502,7 @@ function openOrder(order, row = null) {
             version.addEventListener('change',updateProviders);
             updateProviders();
         }
-        const contact = formGroup('Beneficiário e contato');
+        const contact = formGroup('Beneficiário e contato', step('Beneficiário'));
         const member = select(contact,'Membro associado','associate_id', bundle.members.map(item => [item.id,item.name]),reference.associate_id);
         member.disabled = !writable;
         const beneficiary = field(contact,'Beneficiário','beneficiary_name',reference.beneficiary_name);
@@ -374,32 +513,44 @@ function openOrder(order, row = null) {
         beneficiary.required = writable;
         const whatsapp = field(contact,'WhatsApp','beneficiary_whatsapp',reference.beneficiary_whatsapp,'tel');
         whatsapp.maxLength = 25; whatsapp.disabled = !writable;
-        const schedule = formGroup('Agendamento e local');
+        const scheduleStep = step('Agendamento');
+        const schedule = formGroup('Data e local', scheduleStep);
         const scheduledDate = field(schedule,'Agendamento','scheduled_at',reference.scheduled_at || (selectedDay ? selectedDay+'T08:00' : ''),'datetime-local');
         scheduledDate.required = writable;
         scheduledDate.disabled = !writable;
         const locationField = field(schedule,'Local','location',reference.location);
         locationField.maxLength = 191;
         locationField.disabled = !writable;
+        orderFields = element('div');
+        orderFields.className = 'order-step-fields';
+        scheduleStep.append(orderFields);
         version.addEventListener('change',() => {
             member.required = Boolean(chosenVersion()?.membersOnly);
-            renderFields(chosenVersion()?.catalog, dynamic, {}, {}, writable, true);
-            preview();
+            renderFields(chosenVersion()?.catalog, dynamic, {}, {}, writable, true, orderFields, evidenceFields);
+            collectOrderSteps();
+            showOrderStep(orderStep);
         });
     } else {
         form.append(element('p',[order.beneficiary,order.service,order.location].filter(Boolean).join(' • ')));
     }
-    const dynamic = element('div');
-    dynamic.style.display = 'grid'; dynamic.style.gap = '.65rem';
-    form.append(dynamic);
+    if (order || row) {
+        step('Execução').append(dynamic);
+        step('Evidências').append(evidenceFields);
+    }
+    const review = element('p');
+    review.dataset.orderReview = '';
+    step('Revisão').append(review);
     if (!order) form.elements.namedItem('associate_id').required = !!chosenVersion()?.membersOnly && writable;
-    renderFields(order?.catalog || chosenVersion()?.catalog, dynamic, {...order?.values,...reference.order_data,...row?.payload.values},row?.files || {},writable,!order);
+    renderFields(order?.catalog || chosenVersion()?.catalog, dynamic, {...order?.values,...reference.order_data,...row?.payload.values},row?.files || {},writable,!order,orderFields,evidenceFields);
+    collectOrderSteps();
     refreshSelectTriggers();
     if (writable) {
         if (!order) actions.append(button(row ? 'Salvar ordem' : 'Criar ordem',() => save('schedule'),true));
-        actions.append(button('Salvar rascunho',() => save('draft')));
-        if (order?.execution !== 'in_progress') actions.append(button('Iniciar serviço',() => save('start')));
-        actions.append(button('Finalizar para enviar',() => save('finish'),Boolean(order)));
+        if (order || row) {
+            actions.append(button('Salvar rascunho',() => save('draft')));
+            if (order?.execution !== 'in_progress' && !row?.payload.started_at) actions.append(button('Iniciar serviço',() => save('start')));
+            actions.append(button('Finalizar para enviar',() => save('finish'),Boolean(order)));
+        }
     }
     if (row?.error && !row.sent) {
         if (row.conflict && order && editableState(order)) actions.append(button('Revisar com os dados atuais', async () => {
@@ -439,6 +590,7 @@ function openOrder(order, row = null) {
         actions.append(link);
     }
     renderList();
+    showOrderStep(0);
     get('editor-title').focus({preventScroll:true});
     window.scrollTo({top:0});
     preview();
@@ -547,7 +699,9 @@ async function redraw() {
     if (!bundle || renderedRoute !== currentRoute
         || (active && (active.scope !== bundle.scope || active.accountEpoch !== bundle.accountEpoch))) {
         if (picker.open) picker.close();
+        if (datePicker.open) datePicker.close();
         active = null;
+        orderSteps = [];
         form.replaceChildren();
         actions.replaceChildren();
     }
@@ -596,15 +750,48 @@ async function synchronize(force = false) {
 
 form.addEventListener('submit',event => {
     event.preventDefault();
+    if (!active) return;
+    if (orderStep < orderSteps.length - 1) { advanceOrderStep(); return; }
     if (active && !active.order && !active.row?.sent && !active.row?.conflict) save('schedule');
 });
+form.addEventListener('invalid', event => {
+    const panel = event.target.closest('[data-order-step]');
+    if (panel?.hidden && orderSteps.includes(panel)) showOrderStep(orderSteps.indexOf(panel));
+}, true);
 form.addEventListener('input',preview);
+get('next-step').addEventListener('click', advanceOrderStep);
+get('previous-step').addEventListener('click', () => {
+    if (orderStep > 0) showOrderStep(orderStep - 1, true);
+});
 pickerSearch.addEventListener('input', renderPicker);
 get('field-picker-close').addEventListener('click', () => picker.close());
 picker.addEventListener('close', () => {
     pickerButton?.focus();
     pickerButton = pickerSelect = null;
     pickerOptions.replaceChildren();
+});
+get('date-picker-close').addEventListener('click', () => datePicker.close());
+get('date-picker-previous').addEventListener('click', () => { dateMonth = monthStart(dateMonth, -1); renderDatePicker(); });
+get('date-picker-next').addEventListener('click', () => { dateMonth = monthStart(dateMonth, 1); renderDatePicker(); });
+get('date-picker-today').addEventListener('click', () => {
+    chosenDay = today();
+    dateMonth = chosenDay.slice(0, 7);
+    renderDatePicker(true);
+});
+get('date-picker-apply').addEventListener('click', () => {
+    if (!dateInput || !chosenDay) return;
+    const clock = get('date-picker-time');
+    if (!clock.reportValidity()) return;
+    applyPickedDate(clock.required ? chosenDay+'T'+clock.value : chosenDay);
+});
+get('date-picker-clear').addEventListener('click', () => {
+    if (dateInput && !dateInput.required) applyPickedDate('');
+});
+datePicker.addEventListener('close', () => {
+    dateButton?.focus();
+    dateInput = dateButton = null;
+    get('date-picker-time').value = '';
+    get('date-picker-days').replaceChildren();
 });
 get('order-search').addEventListener('input', renderList);
 document.querySelectorAll('[data-agenda-state]').forEach(filter => filter.addEventListener('click', () => {
@@ -620,11 +807,19 @@ get('next-month').addEventListener('click', () => {currentMonth = monthStart(cur
 get('agenda-today').addEventListener('click', () => {selectedDay = today(); currentMonth = selectedDay.slice(0, 7); renderList();});
 get('agenda-all').addEventListener('click', () => {selectedDay = ''; renderList();});
 window.sgcOverlayBack = () => {
+    if (datePicker.open) {
+        datePicker.close();
+        return true;
+    }
     if (picker.open) {
         picker.close();
         return true;
     }
     if (!active) return false;
+    if (orderStep > 0) {
+        showOrderStep(orderStep - 1, true);
+        return true;
+    }
     openRoute('agenda');
     return true;
 };

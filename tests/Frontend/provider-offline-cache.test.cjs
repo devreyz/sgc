@@ -6,6 +6,35 @@ const vm = require('node:vm');
 
 const script = readFileSync(path.join(__dirname, '../../public/sw.js'), 'utf8');
 
+test('losing the network opens the cached order without relaunching the app', async () => {
+    const source = readFileSync(path.join(__dirname, '../../public/assets/sgc-loading-overlay.js'), 'utf8');
+    const start = source.indexOf('let offlineCheck');
+    const end = source.indexOf('    /*', start);
+    const redirects = [];
+    const listeners = {};
+    const control = {};
+    const overlay = {querySelector: () => control};
+    const classList = {toggle() {}};
+    const update = vm.runInNewContext(source.slice(start, end).replace('import(script.src)', 'loadModule()') + '\nupdateConnectionState', {
+        URL, navigator: {onLine: false, serviceWorker: {controller: true}},
+        window: {caches: {match: async () => ({})}},
+        location: {origin: 'https://sgc.test', pathname: '/coop/provider/orders/19', replace: url => redirects.push(url)},
+        document: {
+            addEventListener: (event, listener) => {listeners[event] = listener;},
+            querySelector: () => ({src: '/assets/provider-offline-store.js'}),
+            documentElement: {classList}, body: {classList},
+        },
+        ensureOfflineOverlay: () => overlay, resetLoading() {},
+        loadModule: async () => ({getBundle: async () => ({tenant: 'coop'})}),
+    });
+    await update();
+    assert.deepEqual(redirects, ['https://sgc.test/provider-offline.html?tenant=coop#os/19']);
+    listeners.input({isTrusted: true, target: {form: {}, name: 'measure', type: 'text'}});
+    await update();
+    assert.equal(redirects.length, 1);
+    assert.equal(control.hidden, false);
+});
+
 function setup() {
     const events = {};
     const cacheContents = new Map();
@@ -168,7 +197,7 @@ test('an expired offline shell is removed when the app is opened', async () => {
     sw.advanceTime(8 * 86400000);
     sw.network(false);
     assert.equal((await sw.fetchPath('/provider-offline.html').response).status, 0);
-    assert.ok(!sw.cacheContents.get('sgc-provider-shell-6')?.has('/provider-offline.html'));
+    assert.ok(!sw.cacheContents.get('sgc-provider-shell-7')?.has('/provider-offline.html'));
 });
 
 test('offline identity requires the same account, sign-in epoch and expiry', () => {

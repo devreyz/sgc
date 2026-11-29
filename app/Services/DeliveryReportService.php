@@ -130,11 +130,14 @@ class DeliveryReportService
         $receptions = $query->get();
         $this->identity->namesForAssociates($receptions->pluck('associate')->filter());
         $rows = $receptions->map(fn (ProductionDelivery $delivery) => $this->mapReception($delivery));
+        $groups = $this->group($rows, $type, $preferences['grouping']);
 
         return [
             'type' => $type, 'project' => $project, 'filters' => $this->filterLabels($project, $filters, $rows),
             'preferences' => $preferences, 'columns' => $preferences['columns'], 'column_labels' => self::COLUMNS,
-            'groups' => $this->group($rows, $type, $preferences['grouping']), 'totals' => $this->totals($rows), 'rows' => $rows,
+            'groups' => $groups,
+            'totals' => $this->totals($rows, $type === 'customer' ? $groups->flatMap(fn (array $group) => $group['deliveries']) : $rows),
+            'rows' => $rows,
         ];
     }
 
@@ -264,16 +267,30 @@ class DeliveryReportService
 
     private function rowTotals(Collection $rows): array
     {
-        return ['received_quantity' => (float) $rows->sum(fn (array $row) => (float) ($row['received_quantity'] ?? 0)),
-            'distributed_quantity' => (float) $rows->sum('distributed_quantity'), 'gross' => (float) $rows->sum('gross'),
+        $quantities = $rows->groupBy('unit')->map(fn (Collection $items) => [
+            'received_quantity' => $items->contains(fn (array $row) => $row['received_quantity'] !== null)
+                ? round((float) $items->sum('received_quantity'), 4) : null,
+            'distributed_quantity' => round((float) $items->sum('distributed_quantity'), 4),
+        ])->sortKeys();
+
+        return ['received_quantity' => $quantities->count() === 1 ? $quantities->first()['received_quantity'] : null,
+            'distributed_quantity' => $quantities->count() === 1 ? $quantities->first()['distributed_quantity'] : null,
+            'quantities_by_unit' => $quantities->all(), 'gross' => (float) $rows->sum('gross'),
             'fees' => (float) $rows->sum('fees'), 'net' => (float) $rows->sum('net')];
     }
 
-    private function totals(Collection $rows): array
+    private function totals(Collection $rows, Collection $reportRows): array
     {
-        return ['receptions_count' => $rows->count(), 'distributions_count' => $rows->sum(fn (array $row) => $row['distributions']->count()),
-            'received_quantity' => (float) $rows->sum('received_quantity'), 'distributed_quantity' => (float) $rows->sum('distributed_quantity'),
-            'gross' => (float) $rows->sum('gross'), 'fees' => (float) $rows->sum('fees'), 'net' => (float) $rows->sum('net')];
+        return ['receptions_count' => $rows->count(), 'distributions_count' => $rows->sum(fn (array $row) => $row['distributions']->count())]
+            + $this->rowTotals($reportRows);
+    }
+
+    public static function formatQuantityTotal(array $totals, string $column): string
+    {
+        return collect($totals['quantities_by_unit'])
+            ->filter(fn (array $quantities) => $quantities[$column] !== null)
+            ->map(fn (array $quantities, string $unit) => number_format($quantities[$column], 3, ',', '.').' '.$unit)
+            ->implode(' + ') ?: '—';
     }
 
     private function filterLabels(SalesProject $project, array $filters, Collection $rows): array

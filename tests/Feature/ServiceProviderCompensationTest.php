@@ -875,11 +875,7 @@ class ServiceProviderCompensationTest extends TestCase
     {
         Schema::table('service_orders', function (Blueprint $table): void {
             $table->unsignedBigInteger('asset_id')->nullable();
-            $table->timestamp('scheduled_at')->nullable();
-            $table->date('scheduled_date')->nullable();
-            $table->string('location')->nullable();
             $table->string('unit')->nullable();
-            $table->json('order_data')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
         });
         Schema::create('service_order_sequences', function (Blueprint $table): void {

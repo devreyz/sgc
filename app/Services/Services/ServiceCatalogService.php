@@ -18,6 +18,8 @@ class ServiceCatalogService
         foreach (['execution_config', 'financial_config', 'evidence_config', 'document_config'] as $configKey) {
             $attributes[$configKey] = $this->arrayConfig($attributes[$configKey] ?? []);
         }
+        $attributes['allow_provider_create_order'] ??= false;
+        $attributes['members_only'] ??= false;
 
         if ($fields === []
             && blank(data_get($attributes, 'execution_config.quantity_mode'))

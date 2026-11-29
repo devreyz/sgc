@@ -870,6 +870,75 @@ class PreDistributionFoundationTest extends TestCase
         self::assertSame(0, DB::table('pre_distribution_operations')->count());
     }
 
+    public function test_manual_distribution_replays_full_balance_and_rejects_changed_payload(): void
+    {
+        (require database_path('migrations/2026_11_25_000001_create_delivery_distribution_operations.php'))->up();
+        config(['pre_distributions.enabled' => false]);
+        $this->officialSchema();
+        $this->officialEngines();
+        DB::table('production_deliveries')->where('id', 100)->update(['quantity' => 20]);
+        $payload = ['operation_key' => (string) Str::uuid(), 'distributions' => [['customer_id' => 1, 'quantity' => '20']]];
+        $url = '/tenant-a/delivery/deliveries/100/distribute';
+
+        $response = $this->postJson($url, $payload)->assertOk();
+        $this->postJson($url, $payload)->assertOk()->assertExactJson($response->json());
+        $payload['distributions'][0]['quantity'] = '1';
+        $this->postJson($url, $payload)->assertConflict();
+        $this->assertSame(1, DB::table('production_deliveries')->where('parent_delivery_id', 100)->count());
+    }
+
+    public function test_delivery_edit_rejects_distribution_rows_and_quantities_below_the_distributed_balance(): void
+    {
+        $this->officialSchema();
+        $this->official(101, '125.1234');
+        $payload = ['delivery_date' => '2026-11-25', 'quantity' => '125.1233'];
+
+        $this->putJson('/tenant-a/delivery/deliveries/101', $payload)->assertNotFound();
+        $this->putJson('/tenant-a/delivery/deliveries/100', $payload)->assertUnprocessable();
+        $this->assertEquals(500, DB::table('production_deliveries')->where('id', 100)->value('quantity'));
+    }
+
+    public function test_receipt_preview_does_not_number_a_receipt_or_detach_cancelled_links(): void
+    {
+        $this->officialSchema();
+        $this->official(101, '20.0000');
+        Schema::table('production_deliveries', function (Blueprint $table): void {
+            $table->unsignedBigInteger('associate_receipt_id')->nullable();
+            $table->string('billing_status')->default('unbilled');
+        });
+        Schema::create('associate_receipts', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('sales_project_id');
+            $table->unsignedBigInteger('associate_id');
+            $table->string('status');
+        });
+        Schema::create('project_fees', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('sales_project_id');
+            $table->boolean('active');
+            $table->integer('sort_order');
+            $table->softDeletes();
+        });
+        DB::table('associate_receipts')->insert(['id' => 11, 'tenant_id' => 1, 'sales_project_id' => 1, 'associate_id' => 7, 'status' => 'cancelled']);
+        DB::table('production_deliveries')->where('id', 101)->update(['associate_receipt_id' => 11, 'delivery_date' => '2026-11-25']);
+
+        $document = \Mockery::mock(\Barryvdh\DomPDF\PDF::class);
+        $document->shouldReceive('output')->once()->andReturn('%PDF-preview');
+        $this->mock(\App\Services\TemplatedPdfService::class, function ($pdf) use ($document): void {
+            $pdf->shouldReceive('systemPdfOptions')->once()->andReturn([]);
+            $pdf->shouldReceive('generateSystemPdf')->once()->withArgs(
+                fn (string $view, array $data) => $view === 'pdf.project-associate-receipt' && $data['is_preview'] && $data['receipt'] === null
+            )->andReturn($document);
+        });
+
+        $this->get('/tenant-a/delivery/projects/1/associates/7/receipt')
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertSee('%PDF-preview');
+        $this->assertDatabaseCount('associate_receipts', 1);
+        $this->assertDatabaseHas('production_deliveries', ['id' => 101, 'associate_receipt_id' => 11]);
+    }
+
     public static function invalidQuantities(): array
     {
         return ['negative' => ['-1'], 'precision' => ['1.00001'], 'comma' => ['1,5'], 'exponent' => ['1e3'],

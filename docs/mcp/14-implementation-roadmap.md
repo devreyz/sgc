@@ -1,0 +1,10 @@
+# Plano de implementação
+
+| Etapa | Entrega | Dependências e custo | Critérios de aceitação |
+|---|---|---|---|
+| **Fase 1A — Leitura e consentimento** | Endpoint MCP, PKCE, conexão por organização, lista de aplicativos, revogação e auditoria. Entregar `list_tenants`, `get_context` e consultas mínimas de entregas. | Validar SDK, Laravel/Passport, PHP e HTTPS na Hostinger. Definir tenant explícito e DTOs. Complexidade média. | Um cliente remoto conecta em homologação. Credenciais, cadastro cruzado, host e ACL são verificados. Sem PII proibida. |
+| **Fase 1B — Escrita confirmada** | Validação e confirmação em lote. Iniciar com pré-distribuição ou recepção pendente. Acrescentar distribuição oficial após extrair o caso de uso comum e validar regras. | Flag de pré-distribuição, permissões, confirmação web, versão, idempotência, testes MySQL e workload em campo. Complexidade alta. | Lote é aplicado uma vez, transação é atômica, origens e unidades batem e uma revogação impede a próxima gravação. |
+| **Fase 2 — Expansão** | Relatórios sanitizados, snapshots e exportações, consulta financeira, prestação de contas, catálogo, agenda e ordens de serviço. | Reconciliação de relatórios, filtros e arquivo privado. Casos de uso de serviços já extraídos reduzem custo. Complexidade média/alta. | Caixa e competência distinguíveis, projeções com permissões e total igual ao portal, status por lado do pagamento. |
+| **Fase 3 — Comercial** | Entitlements por plano, limites por tenant, administração, observabilidade e política de uso. Separar gateway ou filas se medições justificarem. | Piloto comprovado, suporte operacional, proteção de dados e análise de capacidade. Complexidade alta. | Falhas isoladas por tenant, métricas, revogação e limites mensuráveis, rollback e continuidade operacional sustentáveis. |
+
+A primeira iteração executável é uma consulta de saldos com dados fictícios em um único projeto autorizado. A segunda demonstra um lote preparado por foto e confirmado no SGC. Colher evidência de disponibilidade do cliente e de 429 antes de decidir hospedagem definitiva e oferta por assinatura.

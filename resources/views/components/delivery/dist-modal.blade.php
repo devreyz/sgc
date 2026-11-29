@@ -2281,10 +2281,20 @@ body.dm-page-locked {
 /* ── Config injetada pelo Blade ────────────────────────────────────── */
 const DM_TENANT    = @json($tenantSlug);
 const DM_PRE_ENABLED = @json((bool) (config('pre_distributions.enabled') && auth()->user()?->checkPermissionTo('manage_pre_distributions')));
-let _preOperation = null;
+let _distributionOperation = null;
 const DM_CSRF      = @json($csrf);
 const dmCsrfToken  = () => document.querySelector('meta[name="csrf-token"]')?.content || DM_CSRF;
 const DM_CUSTOMERS = @json($customers);
+
+function dmOperationKey() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
 
 /* ── State ─────────────────────────────────────────────────────────── */
 let _id        = null;  // reception delivery id
@@ -2832,7 +2842,7 @@ window.DistModal = {
     /** Open with explicit config */
     open(cfg) {
         _id       = cfg.id;
-        _preOperation = null;
+        _distributionOperation = null;
         if ($('dm-pre-distributions')) $('dm-pre-distributions').replaceChildren();
         _unit     = cfg.unit      || 'un';
         _totalQty = cfg.qty       || 0;
@@ -3204,14 +3214,15 @@ window.DistModal = {
         saveBtn.disabled  = true;
         saveBtn.textContent = 'Salvando…';
 
-        const usingPre = distributions.some(row => row.pre_distribution_item_id);
-        const signature = JSON.stringify(distributions);
-        if (usingPre && (!_preOperation || _preOperation.signature !== signature)) _preOperation = { signature, key: crypto.randomUUID() };
         try {
+            const signature = JSON.stringify(distributions);
+            if (!_distributionOperation || _distributionOperation.signature !== signature) {
+                _distributionOperation = { signature, key: dmOperationKey() };
+            }
             const res  = await fetch(`/${DM_TENANT}/delivery/deliveries/${_id}/distribute`, {
                 method:  'POST',
                 headers: { 'X-CSRF-TOKEN': dmCsrfToken(), 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body:    JSON.stringify({ distributions, ...(usingPre ? { operation_key: _preOperation.key } : {}) }),
+                body:    JSON.stringify({ distributions, operation_key: _distributionOperation.key }),
             });
             const data = await res.json();
             if (data.success) {

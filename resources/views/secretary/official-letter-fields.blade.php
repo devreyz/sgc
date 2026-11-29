@@ -8,6 +8,7 @@
             'font' => ['Fonte', array_map(fn ($font) => $font[0], \App\Services\OfficialLetterService::FONTS)],
             'font_size' => ['Tamanho (pt)', 9, 18], 'line_height' => ['Entrelinhas', 1, 2, 0.05],
             'spacing' => ['Após parágrafo (pt)', 0, 18], 'indent' => ['Recuo inicial (mm)', 0, 35],
+            'body_alignment' => ['Alinhamento', ['left' => 'À esquerda', 'justify' => 'Justificado']],
         ],
         'Cabeçalho institucional' => [
             'header_name' => ['Nome institucional'], 'acronym' => ['Sigla da organização', 24], 'sector' => ['Sigla do setor para numeração', 24],
@@ -25,9 +26,10 @@
 
 @if (!empty($letterFieldsOnly))
     <details class="se-panel se-letter-details" @if(!empty($expandLetterFields)) open @endif>
-        <summary>Dados do ofício <i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+        <summary>{{ $isOfficialDocument ? 'Dados do ofício' : 'Identificação e assinatura' }} <i class="ph ph-caret-down" aria-hidden="true"></i></summary>
         <div class="se-panel-body se-field-grid">
             @foreach (\App\Services\OfficialLetterService::FIELDS as $field => $label)
+                @continue(!$isOfficialDocument && !in_array($field, ['city', 'date', 'signatory', 'signatory_position'], true))
                 <div @class(['se-field', 'se-full' => in_array($field, ['subject', 'recipient_address'])])>
                     <label for="letter-{{ $field }}">{{ $label }}</label>
                     @if ($field === 'recipient_address')
@@ -77,7 +79,7 @@
         </details>
     @endforeach
     @if ($isTemplate)
-        <label class="se-check"><input type="checkbox" data-layout="default" @checked($layoutValues['default'])> Usar como modelo padrão de novos ofícios</label>
+        <label class="se-check"><input type="checkbox" data-layout="default" @checked($layoutValues['default'])> Usar como modelo padrão deste tipo</label>
     @endif
 </div>
 @endif

@@ -18,11 +18,11 @@
 </div>
 <div class="se-page-wrap se-document-stage">
     <article class="se-document-paper" id="se-paper-preview"
-        data-enabled="{{ $isOfficialDocument || ($record['type'] ?? null) === 'official_letter' ? '1' : '0' }}"
+        data-enabled="1"
         data-orientation="{{ $record['paper_orientation'] ?? 'portrait' }}" data-format="{{ $record['paper_size'] ?? 'a4' }}">
         <div class="se-letter-chrome">
             <header class="se-paper-header" id="se-paper-header"></header>
-            <p class="se-paper-number" id="se-paper-number"></p>
+            <p class="se-paper-number" id="se-paper-number">{{ $record['next_number'] ?? '' }}</p>
             @if($isOfficialDocument && !$closed)
                 <div class="se-paper-date se-inline-date">
                     @include('secretary.letter-inline-field', ['field' => 'city', 'hint' => 'Local'])

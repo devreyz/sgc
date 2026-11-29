@@ -53,6 +53,33 @@ class DeliveryOperationalReportTest extends TestCase
         $this->assertSame('Escola A', $report['groups']->first()['title']);
     }
 
+    public function test_mixed_units_stay_separate_in_pdf_and_excel(): void
+    {
+        session(['tenant_id' => 1]);
+        DB::table('products')->insert(['id' => 51, 'tenant_id' => 1, 'name' => 'Alface', 'unit' => 'un']);
+        $rows = DB::table('production_deliveries')->whereIn('id', [90, 91])->orderBy('id')->get();
+        foreach ($rows as $index => $row) {
+            DB::table('production_deliveries')->insert(array_replace((array) $row, [
+                'id' => 110 + $index, 'product_id' => 51, 'quantity' => 20,
+                'parent_delivery_id' => $index === 0 ? null : 110,
+            ]));
+        }
+        $project = SalesProject::query()->with('tenant')->findOrFail(10);
+        $report = app(DeliveryReportService::class)->build($project, ['type' => 'customer', 'customer_ids' => [80]]);
+
+        $this->assertNull($report['totals']['distributed_quantity']);
+        $this->assertSame(40.0, $report['totals']['quantities_by_unit']['kg']['distributed_quantity']);
+        $this->assertSame(20.0, $report['totals']['quantities_by_unit']['un']['distributed_quantity']);
+        $this->assertSame(300.0, $report['totals']['gross']);
+        $sheet = collect((new DeliveryOperationalReportExport($report))->array());
+        $this->assertSame(['Quantidade distribuída', '40,000 kg + 20,000 un'], $sheet->last());
+        $this->assertNull($sheet->first(fn (array $row) => ($row[0] ?? null) === 'TOTAL GERAL')[2]);
+        $html = view('pdf.delivery-operational-report', $report + [
+            'tenant' => $project->tenant, 'title' => 'Distribuições', 'generated_at' => '15/08/2026 10:00',
+        ])->render();
+        $this->assertStringContainsString('40,000 kg + 20,000 un', $html);
+    }
+
     public function test_filter_options_are_tenant_scoped_and_use_configured_member_term(): void
     {
         session(['tenant_id' => 1]);

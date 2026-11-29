@@ -139,6 +139,10 @@ class DocumentTemplate extends Model
         'receipt' => 'Recibo',
         'authorization' => 'Autorização',
         'minutes' => 'Ata',
+        'notice' => 'Edital',
+        'communication' => 'Comunicado',
+        'request' => 'Requerimento',
+        'term' => 'Termo',
         'report' => 'Relatório',
         'other' => 'Outro',
     ];

@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Services\DeliveryReportService;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -35,6 +36,10 @@ class DeliveryOperationalReportExport implements FromArray, ShouldAutoSize, With
         $this->columns = $report['columns'];
         $labels = $report['column_labels'];
         $labels['associate'] = $report['project']->tenant?->associateTerm() ?? 'Membro';
+        if (count($report['totals']['quantities_by_unit']) > 1) {
+            $this->columns[] = 'unit';
+            $labels['unit'] = 'Unidade';
+        }
         $this->headings = array_map(fn (string $column) => $labels[$column] ?? $column, $this->columns);
         $this->build();
     }
@@ -122,20 +127,28 @@ class DeliveryOperationalReportExport implements FromArray, ShouldAutoSize, With
             $this->rows[] = [$group['title'].($group['subtitle'] ? ' - '.$group['subtitle'] : '').' | Líquido: R$ '.number_format($group['totals']['net'], 2, ',', '.')];
             $this->groupRows[] = count($this->rows);
             foreach ($group['sections'] as $section) {
-                $this->rows[] = [$section['title'].' | Distribuído: '.number_format($section['totals']['distributed_quantity'], 3, ',', '.').' | Bruto: R$ '.number_format($section['totals']['gross'], 2, ',', '.')];
+                $this->rows[] = [$section['title'].' | Distribuído: '.DeliveryReportService::formatQuantityTotal($section['totals'], 'distributed_quantity').' | Bruto: R$ '.number_format($section['totals']['gross'], 2, ',', '.')];
                 $this->sectionRows[] = count($this->rows);
                 $firstDataRow = count($this->rows) + 1;
                 foreach ($section['rows'] as $row) {
                     $this->rows[] = array_map(fn (string $column) => $this->value($row, $column), $this->columns);
                 }
                 $lastDataRow = count($this->rows);
-                $this->rows[] = $this->formulaRow('Subtotal', $firstDataRow, $lastDataRow);
+                $this->rows[] = $this->formulaRow('Subtotal', $firstDataRow, $lastDataRow, $section['totals']);
                 $this->subtotalRows[] = count($this->rows);
             }
         }
 
-        $this->rows[] = $this->referenceFormulaRow('TOTAL GERAL', $this->subtotalRows);
+        $totals = $this->report['totals'];
+        $this->rows[] = $this->referenceFormulaRow('TOTAL GERAL', $this->subtotalRows, $totals);
         $this->totalRow = count($this->rows);
+        if (count($totals['quantities_by_unit']) > 1) {
+            foreach (['received_quantity' => 'Quantidade recebida', 'distributed_quantity' => 'Quantidade distribuída'] as $column => $label) {
+                if (in_array($column, $this->columns, true)) {
+                    $this->rows[] = [$label, DeliveryReportService::formatQuantityTotal($totals, $column)];
+                }
+            }
+        }
     }
 
     private function value(array $row, string $column): mixed
@@ -145,14 +158,17 @@ class DeliveryOperationalReportExport implements FromArray, ShouldAutoSize, With
             'destinations' => $row['destinations'] ?: null, 'received_quantity' => $row['received_quantity'],
             'distributed_quantity' => $row['distributed_quantity'], 'unit_value' => $row['unit_price'],
             'gross_value' => $row['gross'], 'admin_fee' => $row['fees'], 'net_value' => $row['net'],
-            'status' => $row['status'], default => null,
+            'status' => $row['status'], 'unit' => $row['unit'], default => null,
         };
     }
 
-    private function formulaRow(string $label, int $firstRow, int $lastRow): array
+    private function formulaRow(string $label, int $firstRow, int $lastRow, array $totals): array
     {
-        return array_map(function (string $column, int $index) use ($label, $firstRow, $lastRow): mixed {
+        return array_map(function (string $column, int $index) use ($label, $firstRow, $lastRow, $totals): mixed {
             if ($this->isSummable($column)) {
+                if (array_key_exists($column, $totals) && $totals[$column] === null) {
+                    return null;
+                }
                 $letter = Coordinate::stringFromColumnIndex($index + 1);
 
                 return $lastRow >= $firstRow ? "=SUM({$letter}{$firstRow}:{$letter}{$lastRow})" : 0;
@@ -162,10 +178,13 @@ class DeliveryOperationalReportExport implements FromArray, ShouldAutoSize, With
         }, $this->columns, array_keys($this->columns));
     }
 
-    private function referenceFormulaRow(string $label, array $rows): array
+    private function referenceFormulaRow(string $label, array $rows, array $totals): array
     {
-        return array_map(function (string $column, int $index) use ($label, $rows): mixed {
+        return array_map(function (string $column, int $index) use ($label, $rows, $totals): mixed {
             if ($this->isSummable($column)) {
+                if (array_key_exists($column, $totals) && $totals[$column] === null) {
+                    return null;
+                }
                 if ($rows === []) {
                     return 0;
                 }

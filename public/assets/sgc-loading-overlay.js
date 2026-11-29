@@ -90,7 +90,8 @@
         overlay.innerHTML = `
             <section class="sgc-offline-card">
                 <strong>Sem conexão com a internet</strong>
-                <p>O SGC funciona somente online. Reconecte-se para continuar com segurança.</p>
+                <p>Você pode continuar nos portais preparados para uso offline.</p>
+                <a class="sgc-offline-open" href="/provider-offline.html#inicio">Abrir SGC offline</a>
                 <button type="button" id="sgc-offline-retry">Tentar novamente</button>
             </section>
         `;
@@ -101,13 +102,62 @@
         return overlay;
     }
 
-    function updateConnectionState() {
+    let offlineCheck = 0;
+    let editingProviderOrder = false;
+    document.addEventListener("input", event => {
+        if (event.isTrusted && event.target.form && event.target.name
+            && !["button", "hidden", "search", "submit"].includes(event.target.type)
+            && /\/provider\/orders\/(?:create|\d+)\/?$/.test(location.pathname)) {
+            editingProviderOrder = true;
+        }
+    }, true);
+
+    async function updateConnectionState() {
+        const check = ++offlineCheck;
         const offline = !navigator.onLine;
         const overlay = ensureOfflineOverlay();
         if (offline) resetLoading();
         overlay.hidden = !offline;
         document.documentElement.classList.toggle("sgc-loading-lock", offline);
         document.body.classList.toggle("sgc-loading-lock", offline);
+        if (!offline) return;
+
+        const link = overlay.querySelector(".sgc-offline-open");
+        const instruction = overlay.querySelector("p");
+        instruction.textContent = "Você pode continuar nos portais preparados para uso offline.";
+        const script = document.querySelector("[data-provider-offline-url]");
+        const native = window.Capacitor?.isNativePlatform?.() === true;
+        const path = new URL("/provider-offline.html", location.origin);
+        if (native) link.href = "/__sgc_android_offline/provider-offline.html#inicio";
+        try {
+            const module = script ? await import(script.src) : null;
+            const [profile, shell] = await Promise.all([
+                module?.getBundle(),
+                navigator.serviceWorker?.controller && window.caches?.match(path.pathname),
+            ]);
+            if (check !== offlineCheck || navigator.onLine) return;
+            const prepared = native || Boolean(shell);
+            if (native && !shell) {
+                path.pathname = "/__sgc_android_offline/provider-offline.html";
+            }
+            const provider = location.pathname.match(/^\/([a-z0-9_-]+)\/provider\/(?:dashboard|orders(?:\/(create|\d+))?)\/?$/i);
+            const fieldwork = profile && provider && provider[1] === profile.tenant;
+            if (fieldwork) path.searchParams.set("tenant", profile.tenant);
+            path.hash = fieldwork ? provider[2] === "create" ? "nova" : provider[2] ? "os/" + provider[2] : "agenda" : "inicio";
+            link.href = path.href;
+            link.hidden = !prepared;
+            if (!prepared) {
+                instruction.textContent = "Abra o portal com internet uma vez para preparar este aparelho.";
+            } else if (editingProviderOrder) {
+                instruction.textContent = "Ao abrir o modo offline, você continuará com os dados já salvos no aparelho.";
+            }
+            if (!editingProviderOrder && prepared && profile && (fieldwork || /^\/app\/?$/.test(location.pathname))) {
+                location.replace(path.href);
+            }
+        } catch {
+            if (check !== offlineCheck || navigator.onLine) return;
+            if (native) link.href = "/__sgc_android_offline/provider-offline.html#inicio";
+        }
     }
 
     /*

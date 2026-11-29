@@ -48,18 +48,18 @@
 
 <main class="sec-shell">
     <header class="sec-head">
-        <div><h1>{{ ['documents' => 'Acervo', 'templates' => 'Modelos de documentos', 'layouts' => 'Cabeçalhos e rodapés'][$section] }}</h1></div>
+        <div><h1>{{ ['documents' => 'Documentos da organização', 'templates' => 'Modelos da organização', 'layouts' => 'Cabeçalhos e rodapés'][$section] }}</h1></div>
         <div class="sec-actions">
             @if($canCreate && $section === 'documents')
-                <a class="sec-btn sec-btn-primary" href="{{ route('secretary.documents.create', ['tenant' => $tenant->slug]) }}"><i class="ph ph-file-plus"></i><span>Novo ofício</span></a>
+                <button class="sec-btn sec-btn-primary" type="button" id="sec-new-document"><i class="ph ph-file-plus" aria-hidden="true"></i><span>Novo documento</span></button>
             @endif
         </div>
     </header>
     <nav class="sec-tabs" aria-label="Seções da Secretaria">
-        <a class="sec-btn" href="{{ route('secretary.index', ['tenant' => $tenant->slug]) }}" @if($section === 'documents') aria-current="page" @endif>Acervo</a>
+        <a class="sec-btn" href="{{ route('secretary.index', ['tenant' => $tenant->slug]) }}" @if($section === 'documents') aria-current="page" @endif>Organização</a>
         <a class="sec-btn" href="{{ route('secretary.index', ['tenant' => $tenant->slug, 'section' => 'templates']) }}" @if($section === 'templates') aria-current="page" @endif>Modelos</a>
         <a class="sec-btn" href="{{ route('secretary.index', ['tenant' => $tenant->slug, 'section' => 'layouts']) }}" @if($section === 'layouts') aria-current="page" @endif>Layouts</a>
-        <a class="sec-btn" href="{{ route('secretary.system.index', ['tenant' => $tenant->slug]) }}">PDFs do sistema</a>
+        <a class="sec-btn" href="{{ route('secretary.system.index', ['tenant' => $tenant->slug]) }}">Documentos do sistema</a>
     </nav>
     <div class="sec-toolbar">
         <input class="sec-control" id="sec-search" type="search" maxlength="120" placeholder="Buscar assunto, número ou destinatário" aria-label="Buscar documentos e modelos" autocomplete="off">
@@ -92,6 +92,34 @@
         @endif
         <div class="sec-list" id="sec-templates"><div class="sec-loading">Carregando...</div></div>
     </section>
+    @if($section === 'layouts' && $canManageTemplates)
+        <section class="sec-section">
+            <div class="sec-section-head"><h2>Bases de cabeçalho e rodapé</h2></div>
+            <div class="sec-preset-grid">
+                @foreach(config('secretary.fragments') as $key => [$kind, $label])
+                    <a class="sec-preset" href="{{ route('secretary.layouts.create', ['tenant' => $tenant->slug, 'base' => $key]) }}">
+                        <strong>{{ $label }}</strong><small>{{ $kind === 'header' ? 'Cabeçalho' : 'Rodapé' }}</small>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+    @if($canCreate && $section === 'documents')
+        <dialog class="sec-picker" id="sec-document-picker" aria-labelledby="sec-picker-title">
+            <div class="sec-section-head">
+                <h2 id="sec-picker-title">Novo documento da organização</h2>
+                <form method="dialog"><button class="sec-btn" aria-label="Fechar"><i class="ph ph-x" aria-hidden="true"></i></button></form>
+            </div>
+            <div class="sec-preset-grid">
+                @foreach(collect(config('secretary.models'))->unique(0) as [$type, $name])
+                    <a class="sec-preset" href="{{ route('secretary.documents.create', ['tenant' => $tenant->slug, 'type' => $type]) }}">
+                        <i class="ph ph-file-text" aria-hidden="true"></i> {{ \App\Models\DocumentTemplate::TYPES[$type] }}
+                    </a>
+                @endforeach
+            </div>
+            <div class="sec-section-head"><a class="sec-btn" href="{{ route('secretary.index', ['tenant' => $tenant->slug, 'section' => 'templates']) }}">Ver todos os modelos</a></div>
+        </dialog>
+    @endif
 </main>
 <style>
     .sec-toolbar { grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,auto)) }
@@ -100,6 +128,13 @@
     .sec-tabs { display:flex;flex-wrap:wrap;gap:.4rem }
     .sec-tabs [aria-current="page"], .sec-btn-primary { background:var(--campo-lime,#d6ef74);border-color:transparent;color:#203519 }
     .sec-section-actions { justify-content:flex-end;flex-wrap:wrap }
+    .sec-picker{width:min(38rem,calc(100% - 2rem));max-height:85dvh;padding:0;border:1px solid var(--color-border);border-radius:1rem;background:var(--color-surface);color:var(--color-text)}
+    .sec-picker::backdrop{background:#15221899}
+    .sec-preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.55rem;padding:.85rem}
+    .sec-preset{display:grid;align-content:center;min-height:3rem;gap:.2rem;padding:.55rem .75rem;border:1px solid var(--color-border);border-radius:.55rem;background:var(--color-bg);font-size:.85rem}
+    .sec-picker .sec-preset{display:flex;align-items:center;gap:.4rem}
+    .sec-preset:hover,.sec-preset:focus-visible{border-color:var(--campo-lime,#d6ef74)}
+    .sec-preset small{color:var(--color-text-secondary)}
     .sec-document-table { width:100%;border-collapse:collapse;text-align:left }
     .sec-document-table th,.sec-document-table td { padding:.7rem .75rem;vertical-align:top }
     .sec-document-table th { font-size:.78rem;color:var(--color-text-secondary);background:var(--color-bg) }
@@ -124,6 +159,7 @@
 
 <script>
 (() => {
+    document.getElementById('sec-new-document')?.addEventListener('click', () => document.getElementById('sec-document-picker').showModal());
     const endpoint = @js(route('secretary.data', ['tenant' => $tenant->slug]));
     const search = document.getElementById('sec-search');
     const kind = @js($section);
@@ -187,7 +223,14 @@
             if (!response.ok) throw new Error('Não foi possível carregar o acervo.');
             const data = await response.json();
             if (kind === 'documents') renderDocuments(data.documents?.data || []);
-            renderRows(templates, data.templates || [], row => `<article class="sec-row"><div class="sec-title"><strong>${esc(row.name)}</strong><span>${esc(row.description || row.type)}</span></div><span class="sec-badge">${row.category === 'system' ? 'PDF do sistema' : esc(row.type)}</span><span class="sec-meta">${esc(row.updated_at)}</span><span class="sec-row-actions">${canCreate && row.active && row.use_url ? `<a class="sec-action" href="${esc(row.use_url)}" aria-label="Usar modelo" title="Usar modelo"><i class="ph ph-file-plus"></i></a>` : ''}${canManageTemplates ? `<a class="sec-action sec-action-primary" href="${esc(row.edit_url)}" title="${row.id ? 'Configurar modelo' : 'Personalizar uma cópia'}" aria-label="${row.id ? 'Configurar modelo' : 'Personalizar uma cópia'}"><i class="ph ph-gear"></i></a>` : ''}</span></article>`);
+            renderRows(templates, data.templates || [], row => `<article class="sec-row">
+                <div class="sec-title"><strong>${esc(row.name)}</strong><span>${esc(row.description || row.type)}</span></div>
+                <span class="sec-badge">${esc(row.type)}</span><span class="sec-meta">${esc(row.updated_at)}</span>
+                <span class="sec-row-actions">
+                    ${row.preview_url ? `<a class="sec-action" href="${esc(row.preview_url)}" aria-label="Ver prévia do modelo" title="Ver prévia do modelo" target="_blank" rel="noopener" data-sgc-pdf><i class="ph ph-file-pdf" aria-hidden="true"></i></a>` : ''}
+                    ${canCreate && row.active && row.use_url ? `<a class="sec-action" href="${esc(row.use_url)}" aria-label="Usar modelo" title="Usar modelo"><i class="ph ph-file-plus" aria-hidden="true"></i></a>` : ''}
+                    ${canManageTemplates ? `<a class="sec-action sec-action-primary" href="${esc(row.edit_url)}" title="${row.id ? 'Configurar modelo' : 'Personalizar uma cópia'}" aria-label="${row.id ? 'Configurar modelo' : 'Personalizar uma cópia'}"><i class="ph ph-gear" aria-hidden="true"></i></a>` : ''}
+                </span></article>`);
             renderPages(data.documents);
         } catch (error) {
             if (error.name === 'AbortError') return;

@@ -111,7 +111,7 @@ class SecretaryPortalController extends Controller
         $template = new DocumentTemplate([
             'tenant_id' => $tenant->id, 'system_template_key' => $key, 'template_category' => 'system',
         ] + $this->systemSettings($request, $tenant, $definition));
-        $pdf = $pdfs->generateSystemPdf($definition['blade_view'], ['tenant' => $tenant] + $sample->data($key), [
+        $pdf = $pdfs->generateSystemPdf($definition['blade_view'], ['tenant' => $tenant, 'receiptConsentTemplate' => $template] + $sample->data($key), [
             'tenant' => $tenant, 'title' => $definition['label'], 'footer_prefix' => 'Amostra sem valor documental',
         ], $template);
 
@@ -177,8 +177,8 @@ class SecretaryPortalController extends Controller
         if (! in_array($kind, ['documents', 'layouts'], true)) {
             $templates = DocumentTemplate::query()
                 ->where('tenant_id', $tenant->id)
-                ->whereNot(fn ($query) => $query->where('type', OfficialLetterService::TYPE)
-                    ->where('name', OfficialLetterService::STANDARD_TEMPLATE)->where('is_active', false))
+                ->whereNot(fn ($query) => $query->where('is_active', false)->where(fn ($query) => $query
+                    ->where('name', OfficialLetterService::STANDARD_TEMPLATE)->orWhere('name', 'like', '% · Base SGC')))
                 ->where('template_category', $kind === 'system' ? 'system' : 'custom')
                 ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%");
@@ -187,13 +187,17 @@ class SecretaryPortalController extends Controller
                 ->limit(60)
                 ->get(['id', 'name', 'type', 'template_category', 'system_template_key', 'description', 'is_active', 'updated_at'])
                 ->map(fn (DocumentTemplate $template): array => $this->templatePayload($tenant, $template));
-            if (in_array($kind, ['all', 'templates'], true) && ($search === '' || Str::contains(Str::lower('Ofício institucional'), Str::lower($search)))) {
-                $templates->prepend([
-                    'id' => 0, 'name' => 'Ofício institucional', 'type' => 'Ofício', 'category' => 'institutional',
-                    'description' => 'Modelo institucional do SGC', 'active' => true, 'updated_at' => null,
-                    'use_url' => route('secretary.documents.create', ['tenant' => $tenant->slug, 'standard' => 1]),
-                    'edit_url' => route('secretary.templates.create', ['tenant' => $tenant->slug, 'standard' => 1]),
-                ]);
+            if (in_array($kind, ['all', 'templates'], true)) {
+                $baseModels = collect(config('secretary.models'))->map(function (array $model, string $base) use ($tenant) {
+                    [$type, $name, $description] = $model;
+                    $params = ['tenant' => $tenant->slug, 'base' => $base];
+
+                    return ['id' => 0, 'name' => $name, 'type' => DocumentTemplate::TYPES[$type], 'category' => 'institutional',
+                        'description' => $description, 'active' => true, 'updated_at' => null,
+                        'use_url' => route('secretary.documents.create', $params), 'edit_url' => route('secretary.templates.create', $params),
+                        'preview_url' => route('secretary.models.preview', $params)];
+                })->filter(fn ($model) => $search === '' || Str::contains(Str::lower($model['name'].' '.$model['description']), Str::lower($search)));
+                $templates = $baseModels->values()->concat($templates);
             }
         }
 
@@ -205,11 +209,10 @@ class SecretaryPortalController extends Controller
         }
 
         $documents = null;
+        $organizationDocuments = GeneratedDocument::query()->where('tenant_id', $tenant->id)->whereNull('documentable_type')
+            ->whereDoesntHave('template', fn ($query) => $query->where('template_category', 'system'));
         if (! in_array($kind, ['templates', 'system', 'layouts'], true)) {
-            $documents = GeneratedDocument::query()
-                ->where('tenant_id', $tenant->id)
-                ->whereNull('documentable_type')
-                ->whereDoesntHave('template', fn ($query) => $query->where('template_category', 'system'))
+            $documents = (clone $organizationDocuments)
                 ->with(['template:id,tenant_id,name,type', 'generator:id,name'])
                 ->when($validated['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
                 ->when($validated['type'] ?? null, fn ($query, $type) => $query->whereHas('template', fn ($template) => $template->where('type', $type)))
@@ -232,8 +235,8 @@ class SecretaryPortalController extends Controller
             'summary' => [
                 'templates' => DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('template_category', 'custom')->count(),
                 'system' => DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('template_category', 'system')->count(),
-                'documents' => GeneratedDocument::query()->where('tenant_id', $tenant->id)->whereNull('documentable_type')->count(),
-                'signed' => GeneratedDocument::query()->where('tenant_id', $tenant->id)->whereNull('documentable_type')
+                'documents' => (clone $organizationDocuments)->count(),
+                'signed' => (clone $organizationDocuments)
                     ->where(fn ($query) => $query->whereNotNull('signed_at')->orWhere('status', 'issued'))->count(),
                 'layouts' => PdfLayoutTemplate::query()->where('tenant_id', $tenant->id)->count(),
             ],
@@ -246,11 +249,12 @@ class SecretaryPortalController extends Controller
 
         $source = $request->integer('from') ? DocumentTemplate::query()->where('tenant_id', $tenant->id)
             ->where('template_category', 'custom')->findOrFail($request->integer('from')) : null;
+        $base = $this->baseModel($request);
 
         return $this->editorView($tenant, 'template', null, [
-            'name' => $source ? Str::limit($source->name, 160, '').' (cópia)' : ($request->boolean('standard') ? 'Ofício institucional personalizado' : ''),
-            'description' => $source?->description ?? '', 'type' => $source?->type ?? OfficialLetterService::TYPE, 'template_category' => 'custom',
-            'content' => $source?->content ?? '<p><br></p>', 'paper_size' => $source?->paper_size ?? 'a4',
+            'name' => $source ? Str::limit($source->name, 160, '').' (cópia)' : ($base[1] ?? ''),
+            'description' => $source?->description ?? $base[2] ?? '', 'type' => $source?->type ?? $base[0] ?? 'other', 'template_category' => 'custom',
+            'content' => $source?->content ?? $base[3] ?? '<p><br></p>', 'paper_size' => $source?->paper_size ?? 'a4',
             'paper_orientation' => $source?->paper_orientation ?? 'portrait',
             'header_layout_id' => $source?->header_layout_id, 'footer_layout_id' => $source?->footer_layout_id, 'is_active' => true,
             'layout' => array_replace($source?->institutional_settings ?? [], ['default' => false]),
@@ -285,11 +289,7 @@ class SecretaryPortalController extends Controller
         $validated['template_category'] = 'custom';
         $validated['created_by'] = $request->user()->id;
         $template = new DocumentTemplate();
-        if ($validated['type'] === OfficialLetterService::TYPE) {
-            $this->letters->setDefault($template, $validated, $tenant);
-        } else {
-            $template->fill($validated)->save();
-        }
+        $this->letters->setDefault($template, $validated, $tenant);
 
         $this->audit($request, $template, 'Modelo de documento criado');
 
@@ -312,11 +312,7 @@ class SecretaryPortalController extends Controller
             $validated['content'] = $this->assets->clean($tenant, $validated['content'], previousHtml: $template->content);
             abort_if($template->type !== $validated['type'] && $template->generatedDocuments()->withTrashed()->exists(), 409, 'Duplique o modelo para alterar o tipo.');
         }
-        if (($validated['type'] ?? null) === OfficialLetterService::TYPE) {
-            $this->letters->setDefault($template, $validated, $tenant);
-        } else {
-            $template->update($validated);
-        }
+        $this->letters->setDefault($template, $validated, $tenant);
 
         $this->audit($request, $template, 'Modelo de documento atualizado');
 
@@ -326,6 +322,7 @@ class SecretaryPortalController extends Controller
     public function createDocument(Request $request): View
     {
         $tenant = $this->tenant($request);
+        $base = $this->baseModel($request);
         if ($sourceId = $request->integer('from_document')) {
             $source = GeneratedDocument::query()->where('tenant_id', $tenant->id)->findOrFail($sourceId);
             $this->assertSecretaryDocument($source, $tenant);
@@ -333,20 +330,24 @@ class SecretaryPortalController extends Controller
 
             return $this->editorView($tenant, 'document', null, [
                 'title' => Str::limit($source->title, 200, '').' (cópia)', 'template_id' => $source->template_id,
-                'content' => $source->content, 'status' => 'draft', 'official' => $this->isLetter($source),
-                'letter' => array_replace($settings['letter'] ?? [], ['date' => now('America/Sao_Paulo')->toDateString()]),
+                'content' => $source->content, 'status' => 'draft', 'type' => $source->template?->type ?? 'other',
+                'letter' => array_replace($this->letters->defaults($tenant), $settings['letter'] ?? [], ['date' => now('America/Sao_Paulo')->toDateString()]),
             ] + collect($settings)->only(['layout', 'paper_size', 'paper_orientation', 'header_layout_id', 'footer_layout_id'])->all());
         }
         $template = null;
+        $preferredType = $request->validate(['type' => ['nullable', Rule::in(array_keys(DocumentTemplate::TYPES))]])['type'] ?? null;
         if ($request->integer('template')) {
             $template = DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('template_category', 'custom')
                 ->where('is_active', true)->findOrFail($request->integer('template'));
-        } elseif (! $request->boolean('standard') && ! $request->boolean('example')) {
-            $template = DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('type', OfficialLetterService::TYPE)
+        } elseif (! $base && ! $request->boolean('example')) {
+            $template = DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('type', $preferredType ?? OfficialLetterService::TYPE)->where('template_category', 'custom')
                 ->where('is_active', true)->where('institutional_settings->default', true)->first();
         }
-        $official = ! $template || $template->type === OfficialLetterService::TYPE;
-        $content = $official ? ($template?->content ?? '<p><br></p>') : $this->resolveTemplateContent($template, $tenant);
+        if ($preferredType && ! $template && ! $base) {
+            $base = collect(config('secretary.models'))->first(fn (array $model) => $model[0] === $preferredType);
+        }
+        $type = $template?->type ?? $base[0] ?? $preferredType ?? OfficialLetterService::TYPE;
+        $content = $template?->content ?? $base[3] ?? '<p><br></p>';
         $letter = $this->letters->defaults($tenant);
         if ($request->boolean('example') && $tenant->slug === 'ascoppa') {
             $letter = array_replace($letter, [
@@ -358,8 +359,8 @@ class SecretaryPortalController extends Controller
         }
 
         return $this->editorView($tenant, 'document', null, [
-            'title' => $template?->name ?? 'Ofício institucional', 'template_id' => $template?->id, 'content' => $content,
-            'official' => $official, 'letter' => $letter, 'layout' => $template?->institutional_settings ?? [],
+            'title' => $template?->name ?? $base[1] ?? DocumentTemplate::TYPES[$type], 'template_id' => $template?->id, 'content' => $content,
+            'type' => $type, 'letter' => $letter, 'layout' => $template?->institutional_settings ?? [],
             'status' => 'draft', 'paper_size' => $template?->paper_size ?: 'a4',
             'paper_orientation' => $template?->paper_orientation ?: 'portrait',
             'header_layout_id' => $template?->header_layout_id, 'footer_layout_id' => $template?->footer_layout_id,
@@ -377,16 +378,19 @@ class SecretaryPortalController extends Controller
             'title' => $document->title, 'template_id' => $document->template_id, 'content' => $document->content,
             'status' => $document->status ?: 'draft',
             'signed' => $document->signed_at !== null || $document->status !== 'draft' || ! $this->access->allows($request->user(), $tenant, 'edit'),
-            'official' => $this->isLetter($document), 'letter' => $settings['letter'] ?? [],
+            'type' => $document->template?->type ?? 'other',
+            'letter' => $settings['letter'] ?? $this->letters->defaults($tenant),
+            'requested_sequence' => $settings['requested_sequence'] ?? null,
             'layout' => $settings['layout'] ?? [], 'revision' => $settings['revision'] ?? 0,
             'number' => $settings['number'] ?? null, 'cancellation' => $settings['cancellation_reason'] ?? null,
-            'history' => $this->isLetter($document) ? DB::table('generated_document_revisions as revisions')->leftJoin('users', 'users.id', 'revisions.user_id')
+            'history' => DB::table('generated_document_revisions as revisions')->leftJoin('users', 'users.id', 'revisions.user_id')
                 ->where('generated_document_id', $document->id)->latest('revision')->limit(50)
-                ->get(['revision', 'event', 'name', 'revisions.created_at']) : [],
+                ->get(['revision', 'event', 'name', 'revisions.created_at']),
+            'archived' => ! empty($settings['pdf']),
             'paper_size' => $settings['paper_size'] ?? $document->template?->paper_size ?? 'a4',
             'paper_orientation' => $settings['paper_orientation'] ?? $document->template?->paper_orientation ?? 'portrait',
-            'header_layout_id' => $settings['header_layout_id'] ?? $document->template?->header_layout_id,
-            'footer_layout_id' => $settings['footer_layout_id'] ?? $document->template?->footer_layout_id,
+            'header_layout_id' => array_key_exists('header_layout_id', $settings) ? $settings['header_layout_id'] : $document->template?->header_layout_id,
+            'footer_layout_id' => array_key_exists('footer_layout_id', $settings) ? $settings['footer_layout_id'] : $document->template?->footer_layout_id,
         ]);
     }
 
@@ -394,21 +398,18 @@ class SecretaryPortalController extends Controller
     {
         $tenant = $this->tenant($request);
         $validated = $this->validateDocument($request, $tenant);
-        $template = ! empty($validated['letter']) && empty($validated['template_id'])
-            ? $this->letters->template($tenant, $request->user()->id)
-            : $this->documentTemplate($tenant, $validated['template_id'] ?? null, $request->user()->id);
+        $template = ! empty($validated['template_id'])
+            ? DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('template_category', 'custom')->findOrFail($validated['template_id'])
+            : $this->letters->template($tenant, $request->user()->id, $validated['type'] ?? (! empty($validated['letter']) ? OfficialLetterService::TYPE : 'other'));
         $document = DB::transaction(function () use ($validated, $template, $tenant, $request): GeneratedDocument {
-            $official = $template->type === OfficialLetterService::TYPE;
             $document = GeneratedDocument::query()->forceCreate([
                 'tenant_id' => $tenant->id, 'template_id' => $template->id, 'title' => $validated['title'],
                 'content' => $this->assets->clean($tenant, $validated['content']), 'status' => 'draft',
-                'document_settings' => $this->documentSettings($validated, $official, $template) + ($official ? ['revision' => 1] : []),
+                'document_settings' => $this->documentSettings($validated, $template) + ['revision' => 1],
                 'generated_by' => $request->user()->id,
                 'last_edited_by' => $request->user()->id,
             ]);
-            if ($official) {
-                $this->letters->snapshot($document, 'created', $request->user()->id);
-            }
+            $this->letters->snapshot($document, 'created', $request->user()->id);
             return $document;
         });
         $this->audit($request, $document, 'Documento criado');
@@ -427,22 +428,21 @@ class SecretaryPortalController extends Controller
         $validated = $this->validateDocument($request, $tenant);
         $document = DB::transaction(function () use ($request, $document, $tenant, $validated) {
             $locked = GeneratedDocument::query()->where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($document->id);
-            $official = $this->isLetter($locked);
             abort_unless($locked->status === 'draft' && $locked->signed_at === null, 409, 'Este documento está fechado para edição.');
             $revision = (int) ($locked->document_settings['revision'] ?? 0);
-            if ($official) {
-                $this->letters->assertRevision($locked, isset($validated['revision']) ? (int) $validated['revision'] : null);
+            if ($revision > 0 || isset($validated['revision'])) {
+                $this->letters->assertRevision($locked, (int) ($validated['revision'] ?? -1));
             }
             $template = empty($validated['template_id']) ? $locked->template : DocumentTemplate::query()
                 ->where('tenant_id', $tenant->id)->where('template_category', 'custom')->findOrFail($validated['template_id']);
-            abort_if($official !== ($template?->type === OfficialLetterService::TYPE), 422, 'Não é possível alterar o tipo de um documento existente.');
+            abort_if($locked->template?->type !== $template?->type, 422, 'Não é possível alterar o tipo de um documento existente.');
             $locked->update([
                 'title' => $validated['title'], 'content' => $this->assets->clean($tenant, $validated['content'], previousHtml: $locked->content),
                 'template_id' => $template?->id ?? $locked->template_id,
-                'document_settings' => $this->documentSettings($validated, $official, $template) + ($official ? ['revision' => $revision + 1] : []),
+                'document_settings' => $this->documentSettings($validated, $template) + ['revision' => $revision + 1],
                 'last_edited_by' => $request->user()->id,
             ]);
-            if ($official && empty($validated['autosave'])) {
+            if (empty($validated['autosave'])) {
                 $this->letters->snapshot($locked, 'saved', $request->user()->id);
             }
             return $locked;
@@ -483,10 +483,13 @@ class SecretaryPortalController extends Controller
     public function createLayout(Request $request): View
     {
         $tenant = $this->tenant($request);
+        $base = $request->query('base');
+        $preset = is_string($base) ? (config('secretary.fragments')[$base] ?? null) : null;
 
         return $this->editorView($tenant, 'layout', null, [
-            'name' => '', 'layout_type' => 'header', 'content' => '<p><strong>{{cooperativa.nome}}</strong></p>',
-            'estimated_height_mm' => 22, 'is_active' => true,
+            'name' => $preset[1] ?? '', 'layout_type' => $preset[0] ?? 'header',
+            'content' => $preset[2] ?? '<p><strong>{{cooperativa.nome}}</strong></p>',
+            'estimated_height_mm' => ($preset[0] ?? 'header') === 'footer' ? 14 : 22, 'is_active' => true,
         ]);
     }
 
@@ -535,6 +538,9 @@ class SecretaryPortalController extends Controller
             $query->where('header_layout_id', $layout->id)->orWhere('footer_layout_id', $layout->id)
                 ->orWhere('cover_layout_id', $layout->id)->orWhere('back_cover_layout_id', $layout->id);
         })->exists();
+        $used = $used || GeneratedDocument::withTrashed()->where('tenant_id', $tenant->id)
+            ->where(fn ($query) => $query->where('document_settings->header_layout_id', $layout->id)
+                ->orWhere('document_settings->footer_layout_id', $layout->id))->exists();
         abort_if($used, 409, 'Este layout está em uso. Substitua-o nos modelos antes de excluir.');
         $this->audit($request, $layout, 'Layout de PDF excluído');
         $layout->delete();
@@ -542,35 +548,53 @@ class SecretaryPortalController extends Controller
         return response()->json(['message' => 'Layout excluído.']);
     }
 
-    public function previewTemplate(Request $request, Tenant $routeTenant, DocumentTemplate $template, TemplatedPdfService $pdfService)
+    public function previewTemplate(Request $request, Tenant $routeTenant, DocumentTemplate $template)
     {
         $tenant = $this->tenant($request);
         $this->assertTenantRecord($template, $tenant);
         abort_unless($template->template_category === 'custom', 422, 'Use os fluxos do sistema para pré-visualizar este PDF.');
 
-        if ($template->type === OfficialLetterService::TYPE) {
-            $document = new GeneratedDocument(['title' => $template->name, 'content' => $template->content,
-                'document_settings' => $this->documentSettings(['letter' => $this->letters->defaults($tenant)], true, $template)]);
+        $document = new GeneratedDocument(['title' => $template->name, 'content' => $template->content,
+            'document_settings' => $this->documentSettings(['letter' => $this->letters->defaults($tenant)], $template)]);
 
-            return $this->pdfResponse($this->letters->render($tenant, $document)['bytes'], Str::slug($template->name).'.pdf');
-        }
-        $template->content = $this->assets->clean($tenant, $template->content, true, $template->content);
+        return $this->pdfResponse($this->letters->render($tenant, $document)['bytes'], Str::slug($template->name).'.pdf');
+    }
 
-        return $this->inlinePdf($pdfService->generateCustomTemplate($template), Str::slug($template->name).'.pdf');
+    public function previewModel(Request $request, Tenant $routeTenant, string $base)
+    {
+        $tenant = $this->tenant($request);
+        $model = config('secretary.models')[$base] ?? null;
+        abort_unless($model, 404);
+        [$type, $name, , $content] = $model;
+        $letter = array_replace($this->letters->defaults($tenant), [
+            'recipient' => 'Pessoa destinatária', 'institution' => 'Instituição de exemplo',
+            'subject' => 'Assunto de exemplo', 'salutation' => 'Prezados Senhores,',
+            'signatory' => 'Pessoa signatária', 'signatory_position' => 'Representante da organização',
+        ]);
+        $settings = $this->documentSettings(['type' => $type, 'letter' => $letter, 'layout' => ['footer' => 'Amostra de modelo']]);
+        $document = new GeneratedDocument(['title' => $name, 'content' => $content, 'document_settings' => $settings]);
+
+        return $this->pdfResponse($this->letters->render($tenant, $document, 'EXEMPLO')['bytes'], 'modelo-'.$base.'.pdf');
     }
 
     public function previewLetterContents(Request $request)
     {
         $tenant = $this->tenant($request);
         abort_unless($this->access->allows($request->user(), $tenant, 'create')
-            || $this->access->allows($request->user(), $tenant, 'edit'), 403);
+            || $this->access->allows($request->user(), $tenant, 'edit')
+            || $this->access->allows($request->user(), $tenant, 'templates'), 403);
         $fields = $this->validateDocument($request, $tenant);
+        $settings = $this->documentSettings($fields);
+        $number = $this->letters->nextNumber($tenant, $settings);
+        if ($request->boolean('number_only')) {
+            return response()->json($number)->header('Cache-Control', 'private, no-store');
+        }
         $document = new GeneratedDocument([
             'title' => $fields['title'], 'content' => $fields['content'],
-            'document_settings' => $this->documentSettings($fields, true, null),
+            'document_settings' => $settings,
         ]);
 
-        return $this->pdfResponse($this->letters->render($tenant, $document)['bytes'], 'previa-oficio.pdf');
+        return $this->pdfResponse($this->letters->render($tenant, $document, $number['number'])['bytes'], 'previa-documento.pdf');
     }
 
     public function previewDocument(Request $request, Tenant $routeTenant, GeneratedDocument $document, TemplatedPdfService $pdfService)
@@ -579,10 +603,10 @@ class SecretaryPortalController extends Controller
         $this->assertSecretaryDocument($document, $tenant);
         $document->load('template');
         $settings = $document->document_settings ?: [];
-        if ($this->isLetter($document)) {
+        if (! empty($settings['pdf']) || $this->isLetter($document) || isset($settings['type']) || $document->status === 'draft') {
             $filename = Str::slug(($settings['number'] ?? 'rascunho').' '.$document->title).'.pdf';
             $disposition = $request->boolean('download') ? 'attachment' : 'inline';
-            if (in_array($document->status, ['issued', 'cancelled'], true)) {
+            if (! empty($settings['pdf']) || ($this->isLetter($document) && in_array($document->status, ['issued', 'cancelled'], true))) {
                 $path = $settings['pdf'] ?? '';
                 abort_unless(str_starts_with($path, 'tenants/'.$tenant->id.'/secretary/issued/') && Storage::disk('local')->exists($path), 404, 'PDF arquivado não encontrado.');
 
@@ -590,6 +614,8 @@ class SecretaryPortalController extends Controller
                     'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
                 ], $disposition);
             }
+
+            $document->document_settings = $settings + $this->documentSettings(['letter' => $this->letters->defaults($tenant)], $document->template);
 
             return $this->pdfResponse($this->letters->render($tenant, $document)['bytes'], $filename, $disposition);
         }
@@ -610,12 +636,13 @@ class SecretaryPortalController extends Controller
     {
         $tenant = $this->tenant($request);
         $this->assertSecretaryDocument($document, $tenant);
-        abort_unless($this->isLetter($document), 422, 'A emissão com numeração está disponível para ofícios.');
         $data = $request->validate(['revision' => ['required', 'integer', 'min:1']]);
         $document = $this->letters->issue($tenant, $document, $request->user()->id, (int) $data['revision']);
-        $this->queueDriveCopy($document);
+        if ($this->isLetter($document)) {
+            $this->queueDriveCopy($document);
+        }
 
-        return response()->json(['message' => 'Ofício emitido.', 'number' => $document->document_settings['number']]);
+        return response()->json(['message' => 'Documento emitido.', 'number' => $document->document_settings['number']]);
     }
 
     public function cancelDocument(Request $request, Tenant $routeTenant, GeneratedDocument $document): JsonResponse
@@ -625,13 +652,13 @@ class SecretaryPortalController extends Controller
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'confirmation' => ['required', 'string', 'max:45'],
-        ], ['confirmation.required' => 'Digite o número do ofício para confirmar.']);
+        ], ['confirmation.required' => 'Digite o número do documento para confirmar.']);
         DB::transaction(function () use ($document, $tenant, $data, $request): void {
             $document = GeneratedDocument::query()->where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($document->id);
-            abort_unless($this->isLetter($document) && $document->status === 'issued', 409, 'Somente ofícios emitidos podem ser cancelados.');
+            abort_unless(! empty($document->document_settings['pdf']) && $document->status === 'issued', 409, 'Somente documentos emitidos pela secretaria podem ser cancelados.');
             $settings = $document->document_settings;
             if ($data['confirmation'] !== ($settings['number'] ?? null)) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['confirmation' => 'Digite o número do ofício para confirmar.']);
+                throw \Illuminate\Validation\ValidationException::withMessages(['confirmation' => 'Digite o número do documento para confirmar.']);
             }
             $settings['cancellation_reason'] = $data['reason'];
             $settings['cancelled_at'] = now()->toIso8601String();
@@ -648,7 +675,6 @@ class SecretaryPortalController extends Controller
     {
         $tenant = $this->tenant($request);
         $this->assertSecretaryDocument($document, $tenant);
-        abort_unless($this->isLetter($document), 404);
         $entry = DB::table('generated_document_revisions')->where('generated_document_id', $document->id)->where('revision', $revision)->first();
         abort_unless($entry, 404);
         if (in_array($entry->event, ['issued', 'cancelled'], true)) {
@@ -697,6 +723,25 @@ class SecretaryPortalController extends Controller
         return response()->json(['html' => $this->assets->clean($tenant, $html)])->header('Cache-Control', 'private, no-store');
     }
 
+    public function storeSnippet(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        abort_unless($this->access->allows($request->user(), $tenant, 'templates'), 403);
+        $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'text' => ['required', 'string', 'max:4000']]);
+        abort_if(array_key_exists($data['name'], config('secretary.snippets')), 422, 'Escolha outro nome para o trecho.');
+        DB::transaction(function () use ($tenant, $data): void {
+            $locked = Tenant::query()->lockForUpdate()->findOrFail($tenant->id);
+            $settings = $locked->document_settings ?? [];
+            $snippets = $settings['secretary_snippets'] ?? [];
+            abort_if(count($snippets) >= 100 && ! array_key_exists($data['name'], $snippets), 422, 'A organização atingiu o limite de 100 trechos.');
+            $snippets[$data['name']] = $data['text'];
+            $settings['secretary_snippets'] = $snippets;
+            $locked->update(['document_settings' => $settings]);
+        });
+
+        return response()->json($data, 201)->header('Cache-Control', 'private, no-store');
+    }
+
     public function layoutFragment(Request $request, Tenant $routeTenant, PdfLayoutTemplate $layout): JsonResponse
     {
         $tenant = $this->tenant($request);
@@ -737,8 +782,8 @@ class SecretaryPortalController extends Controller
         $validated = $request->validate($rules);
         $this->validateLayouts($tenant, $validated);
 
-        if (($validated['type'] ?? null) === OfficialLetterService::TYPE) {
-            $validated['institutional_settings'] = array_replace(OfficialLetterService::LAYOUT, $validated['layout'] ?? []);
+        if (! $system) {
+            $validated['institutional_settings'] = $this->letters->layoutFor($validated['type'], $validated['layout'] ?? []);
         }
         unset($validated['layout'], $validated['letter']);
 
@@ -753,6 +798,8 @@ class SecretaryPortalController extends Controller
             'paper_orientation' => ['required', Rule::in(array_keys(DocumentTemplate::PAPER_ORIENTATIONS))],
             'header_layout_id' => ['nullable', 'integer'], 'footer_layout_id' => ['nullable', 'integer'],
             'revision' => ['nullable', 'integer', 'min:0'], 'autosave' => ['nullable', 'boolean'],
+            'type' => ['nullable', Rule::in(array_keys(DocumentTemplate::TYPES))],
+            'requested_sequence' => ['nullable', 'integer', 'between:1,999999999'],
         ] + $this->letters->rules());
         $this->validateLayouts($tenant, $validated);
 
@@ -779,45 +826,32 @@ class SecretaryPortalController extends Controller
         }
     }
 
-    private function documentTemplate(Tenant $tenant, ?int $templateId, int $userId): DocumentTemplate
+    private function baseModel(Request $request): ?array
     {
-        if ($templateId) {
-            return DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('template_category', 'custom')->findOrFail($templateId);
-        }
+        $key = $request->query('base', $request->boolean('standard') ? 'correspondence' : null);
+        abort_if($key !== null && (! is_string($key) || ! array_key_exists($key, config('secretary.models'))), 404);
 
-        return DocumentTemplate::query()->firstOrCreate(
-            ['tenant_id' => $tenant->id, 'name' => 'Documento avulso', 'template_category' => 'custom', 'is_active' => false],
-            ['type' => 'other', 'description' => 'Modelo interno para documentos avulsos', 'content' => '<p><br></p>',
-                'paper_size' => 'a4', 'paper_orientation' => 'portrait', 'created_by' => $userId],
-        );
+        return $key === null ? null : config('secretary.models')[$key];
     }
 
-    private function documentSettings(array $data, bool $official, ?DocumentTemplate $template): array
+    private function documentSettings(array $data, ?DocumentTemplate $template = null): array
     {
-        $settings = collect($data)->only(['paper_size', 'paper_orientation', 'header_layout_id', 'footer_layout_id'])->all();
-        if ($official) {
-            $settings += ['paper_size' => $template?->paper_size ?: 'a4', 'paper_orientation' => $template?->paper_orientation ?: 'portrait',
-                'header_layout_id' => $template?->header_layout_id, 'footer_layout_id' => $template?->footer_layout_id];
-            $settings['letter'] = $data['letter'] ?? [];
-            $settings['layout'] = array_replace(OfficialLetterService::LAYOUT, $template?->institutional_settings ?? [], $data['layout'] ?? []);
-        }
+        $type = $template?->type ?? $data['type'] ?? OfficialLetterService::TYPE;
 
-        return $settings;
-    }
-
-    private function resolveTemplateContent(DocumentTemplate $template, Tenant $tenant): string
-    {
-        $variables = app(TemplatedPdfService::class)->resolveSystemVariables($tenant);
-        $content = (string) $template->content;
-        foreach ($variables as $key => $value) {
-            $content = str_replace($key, (string) $value, $content);
-        }
-
-        return $this->assets->clean($tenant, $content);
+        return collect($data)->only(['paper_size', 'paper_orientation', 'header_layout_id', 'footer_layout_id', 'requested_sequence'])->all() + [
+            'type' => $type,
+            'paper_size' => $template?->paper_size ?: 'a4', 'paper_orientation' => $template?->paper_orientation ?: 'portrait',
+            'header_layout_id' => $template?->header_layout_id, 'footer_layout_id' => $template?->footer_layout_id,
+            'letter' => $data['letter'] ?? [],
+            'layout' => $this->letters->layoutFor($type, array_replace($template?->institutional_settings ?? [], $data['layout'] ?? [])),
+        ];
     }
 
     private function editorView(Tenant $tenant, string $mode, ?int $recordId, array $record): View
     {
+        if ($mode !== 'layout') {
+            $record['layout'] = $this->letters->layoutFor($record['type'] ?? 'other', $record['layout'] ?? []);
+        }
         if (! empty($record['content'])) {
             $content = (string) $record['content'];
             $record['content'] = $this->assets->clean($tenant, $content, previousHtml: $recordId ? $content : null);
@@ -829,18 +863,20 @@ class SecretaryPortalController extends Controller
         foreach (['header', 'footer'] as $kind) {
             $layouts[$kind] = ($layouts[$kind] ?? collect())->concat($layouts['both'] ?? []);
         }
-        $templates = DocumentTemplate::query()->where('tenant_id', $tenant->id)->where('template_category', 'custom')
-            ->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $variables = DocumentTemplate::getAvailableVariables();
-        $variables['Layout e página'] = PdfLayoutTemplate::getAvailableVariables();
-        if (! empty($record['official']) || ($record['type'] ?? null) === OfficialLetterService::TYPE) {
-            $variables = ['Ofício' => collect(OfficialLetterService::VARIABLES)->mapWithKeys(fn ($key) => ['{{'.$key.'}}' => $key])->all()];
+        $sourceTemplate = ! empty($record['template_id']) ? DocumentTemplate::query()
+            ->where('tenant_id', $tenant->id)->where('template_category', 'custom')->find($record['template_id'], ['id', 'name']) : null;
+        $variables = $mode === 'layout'
+            ? ['Identidade institucional' => PdfLayoutTemplate::getAvailableVariables()]
+            : ['Campos institucionais' => collect(OfficialLetterService::VARIABLES)->mapWithKeys(fn ($key) => ['{{'.$key.'}}' => $key])->all()];
+        if ($mode === 'document' && empty($record['number'])) {
+            $record['next_number'] = $this->letters->nextNumber($tenant, $record)['number'];
         }
-        return view('secretary.editor', compact('tenant', 'mode', 'recordId', 'record', 'layouts', 'templates') + [
+        return view('secretary.editor', compact('tenant', 'mode', 'recordId', 'record', 'layouts', 'sourceTemplate') + [
             'variables' => $variables,
             'branding' => $this->letters->branding($tenant),
-            'letterLogo' => !empty($record['official']) || $mode === 'template'
-                ? $this->assets->logo($tenant) : null,
+            'letterLogo' => $mode === 'layout' ? null : $this->assets->logo($tenant),
+            'defaultFields' => $this->letters->defaults($tenant),
+            'snippets' => config('secretary.snippets') + (data_get($tenant->document_settings, 'secretary_snippets') ?? []),
             'abilities' => collect(array_keys(SecretaryAccess::PERMISSIONS))->mapWithKeys(fn ($action) => [$action => $this->access->allows(request()->user(), $tenant, $action)])->all(),
         ]);
     }
@@ -852,6 +888,8 @@ class SecretaryPortalController extends Controller
             'description' => $template->description, 'active' => (bool) $template->is_active,
             'updated_at' => $template->updated_at?->format('d/m/Y'),
             'edit_url' => route('secretary.templates.edit', ['tenant' => $tenant->slug, 'template' => $template]),
+            'preview_url' => $template->template_category === 'custom'
+                ? route('secretary.templates.preview', ['tenant' => $tenant->slug, 'template' => $template]) : null,
             'use_url' => $template->template_category === 'custom'
                 ? route('secretary.documents.create', ['tenant' => $tenant->slug, 'template' => $template]) : null];
     }
@@ -916,7 +954,7 @@ class SecretaryPortalController extends Controller
     private function assertSecretaryDocument(GeneratedDocument $document, Tenant $tenant): void
     {
         $this->assertTenantRecord($document, $tenant);
-        abort_unless($document->documentable_type === null, 404);
+        abort_unless($document->documentable_type === null && $document->template?->template_category !== 'system', 404);
     }
 
     private function assertTenantRecord($record, Tenant $tenant): void

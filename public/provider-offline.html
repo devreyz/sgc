@@ -79,9 +79,14 @@
             <a id="back" href="#agenda"><i class="ph ph-arrow-left" aria-hidden="true"></i> Agenda</a>
         </div>
         <p id="order-status"></p>
+        <div id="order-progress" class="order-progress" aria-live="polite"></div>
         <form id="order-form"></form>
         <p id="estimate" aria-live="polite"></p>
         <div id="order-actions" class="actions"></div>
+        <div id="order-step-actions" class="actions order-step-actions" hidden>
+            <button type="button" id="previous-step">Voltar etapa</button>
+            <button type="button" id="next-step" class="primary">Continuar</button>
+        </div>
     </section>
     <details id="offline-help">
         <summary>O que funciona offline</summary>
@@ -98,6 +103,18 @@
     <div class="section-head"><h2 id="field-picker-title"></h2><button type="button" id="field-picker-close">Fechar</button></div>
     <label for="field-picker-search">Buscar opção<input id="field-picker-search" type="search" autocomplete="off"></label>
     <div id="field-picker-options" class="field-picker-options"></div>
+</dialog>
+<dialog id="date-picker" class="field-picker date-picker" aria-labelledby="date-picker-title">
+    <div class="section-head"><h2 id="date-picker-title">Escolher data</h2><button type="button" id="date-picker-close">Fechar</button></div>
+    <div class="section-head">
+        <button type="button" id="date-picker-previous" aria-label="Mês anterior">‹</button>
+        <strong id="date-picker-month" aria-live="polite"></strong>
+        <button type="button" id="date-picker-next" aria-label="Próximo mês">›</button>
+    </div>
+    <div class="calendar-weekdays" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+    <div id="date-picker-days" class="calendar-days"></div>
+    <label id="date-picker-clock" for="date-picker-time">Horário<input type="time" id="date-picker-time"></label>
+    <div class="section-head"><button type="button" id="date-picker-today">Hoje</button><button type="button" id="date-picker-clear" hidden>Limpar</button><button type="button" id="date-picker-apply" class="primary">Confirmar</button></div>
 </dialog>
 <script type="module" src="./assets/provider-offline.js"></script>
 </body>

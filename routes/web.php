@@ -478,6 +478,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::put('/templates/{template}', [SecretaryPortalController::class, 'updateTemplate'])->middleware('throttle:30,1')->name('templates.update');
         Route::delete('/templates/{template}', [SecretaryPortalController::class, 'destroyTemplate'])->middleware('throttle:12,1')->name('templates.destroy');
         Route::get('/templates/{template}/preview', [SecretaryPortalController::class, 'previewTemplate'])->name('templates.preview');
+        Route::get('/models/{base}/preview', [SecretaryPortalController::class, 'previewModel'])->middleware('throttle:20,1')->name('models.preview');
         Route::get('/layouts/create', [SecretaryPortalController::class, 'createLayout'])->name('layouts.create');
         Route::post('/layouts', [SecretaryPortalController::class, 'storeLayout'])->middleware('throttle:30,1')->name('layouts.store');
         Route::get('/layouts/{layout}/edit', [SecretaryPortalController::class, 'editLayout'])->name('layouts.edit');
@@ -498,6 +499,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/images/{image}', [SecretaryPortalController::class, 'showImage'])->whereNumber('image')->name('images.show');
         Route::post('/images', [SecretaryPortalController::class, 'uploadImage'])->middleware('throttle:20,1')->name('images.store');
         Route::post('/markdown', [SecretaryPortalController::class, 'importMarkdown'])->middleware('throttle:30,1')->name('markdown');
+        Route::post('/snippets', [SecretaryPortalController::class, 'storeSnippet'])->middleware('throttle:20,1')->name('snippets.store');
     });
 
     // Report Routes (Authenticated — relying on session tenant_id)
@@ -702,6 +704,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::delete('/projects/{project}/associates/{associate}/limits/product/{product}', [AssociateProjectController::class, 'destroyProductLimit'])->name('projects.associates.limits.product.destroy');
         Route::get('/projects/{project}/associates/{associate}/receipt-check', [DeliveryRegistrationController::class, 'checkAssociateReceipt'])->name('projects.associate-receipt-check');
         Route::get('/projects/{project}/associates/{associate}/receipt', [DeliveryRegistrationController::class, 'generateAssociateReceiptPdf'])->name('projects.associate-receipt');
+        Route::post('/projects/{project}/associates/{associate}/receipt', [DeliveryRegistrationController::class, 'generateAssociateReceiptPdf'])->name('projects.associate-receipt.issue');
         Route::post('/projects/{project}/receipt-selected', [DeliveryRegistrationController::class, 'generateSelectedDeliveriesReceipt'])->name('projects.receipt-selected');
         Route::put('/projects/{project}/receipt-print-preferences', [DeliveryRegistrationController::class, 'updateAssociateReceiptPrintPreferences'])->name('projects.receipt-print-preferences.update');
         Route::post('/projects/{project}/receipts/{receipt}/regenerate', [DeliveryRegistrationController::class, 'regenerateReceipt'])->name('projects.receipt-regenerate');

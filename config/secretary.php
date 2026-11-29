@@ -1,0 +1,33 @@
+<?php
+
+return [
+    'models' => [
+        'correspondence' => ['official_letter', 'Ofício institucional', 'Correspondência dirigida a uma pessoa ou instituição.', '<p>[Apresente o motivo do expediente.]</p><p>[Descreva a solicitação e os encaminhamentos esperados.]</p>'],
+        'meeting' => ['minutes', 'Ata de reunião', 'Pauta, deliberações e encerramento.', '<p>Aos [dia] de [mês] de [ano], às [hora], em [local], reuniram-se [participantes], sob a coordenação de [nome].</p><p><strong>Pauta.</strong> [Assuntos discutidos.]</p><p><strong>Deliberações.</strong> [Decisões, responsáveis e prazos.]</p><p>Nada mais havendo a tratar, a reunião foi encerrada às [hora]. A presente ata segue para leitura e aprovação.</p>'],
+        'assembly' => ['minutes', 'Ata de assembleia', 'Convocação, quórum e registro da votação.', '<p>Em [data], às [hora], no [local], realizou-se a assembleia da {{organization.name}}, conforme convocação de [data].</p><p><strong>Instalação.</strong> [Chamada, quórum e composição da mesa.]</p><p><strong>Ordem do dia.</strong> [Pauta e deliberações.]</p><p><strong>Votação.</strong> [Resultado de cada deliberação.]</p><p><strong>Encerramento.</strong> [Horário, leitura, aprovação e assinaturas.]</p>'],
+        'notice' => ['notice', 'Edital de convocação', 'Convocação de assembleia ou reunião.', '<p>A {{organization.name}} convoca [público] para [evento], em [data], às [horário], em [local].</p><p><strong>Instalação e quórum.</strong> [Indique as condições previstas no estatuto.]</p><p><strong>Ordem do dia.</strong></p><ol><li>[Item de pauta.]</li></ol>'],
+        'declaration' => ['declaration', 'Declaração institucional', 'Registro de vínculo, comparecimento ou fato.', '<p>A {{organization.name}} declara, para fins de [finalidade], que [pessoa ou entidade] [descrição do fato].</p><p>[Período ou informações complementares, quando aplicável.]</p>'],
+        'authorization' => ['authorization', 'Autorização', 'Objeto, beneficiário e prazo da autorização.', '<p>A {{organization.name}} autoriza [nome e identificação] a [descrever a atividade], em [local], no período de [início] a [fim].</p><p><strong>Condições.</strong> [Limites e responsabilidades.]</p>'],
+        'communication' => ['communication', 'Comunicado', 'Aviso interno ou informação aos associados.', '<p><strong>Destinatários.</strong> [Público do comunicado.]</p><p>Comunicamos que [informação principal].</p><p><strong>Prazo e atendimento.</strong> [Data, local ou contato.]</p>'],
+        'request' => ['request', 'Requerimento', 'Pedido formal com justificativa e anexos.', '<p><strong>À/ao</strong> [órgão ou responsável].</p><p>A {{organization.name}} requer [objeto do pedido], pelos seguintes motivos: [justificativa].</p><p><strong>Anexos.</strong> [Relação dos documentos apresentados.]</p>'],
+        'responsibility' => ['term', 'Termo de responsabilidade', 'Compromissos e identificação das partes.', '<p><strong>Responsável.</strong> [Nome e identificação.]</p><p><strong>Objeto.</strong> [Descreva o compromisso assumido.]</p><p><strong>Prazo e condições.</strong> [Indique vigência e responsabilidades.]</p>'],
+        'activity' => ['report', 'Relatório de atividades', 'Registro institucional de atividades e resultados.', '<h2>Período e objetivo</h2><p>[Período e objetivo das atividades.]</p><h2>Atividades realizadas</h2><p>[Descreva as ações, responsáveis e resultados.]</p><h2>Encaminhamentos</h2><p>[Pendências e próximos passos.]</p>'],
+        'blank' => ['other', 'Documento em branco', 'Papel institucional com campos livres.', '<p><br></p>'],
+    ],
+    'fragments' => [
+        'identity' => ['header', 'Identidade com logotipo', '<p>{{cooperativa.logo_img}} <strong>{{cooperativa.nome}}</strong></p>'],
+        'centered' => ['header', 'Identificação centralizada', '<p style="text-align:center"><strong>{{cooperativa.nome}}</strong><br>CNPJ {{cooperativa.cnpj}}</p>'],
+        'compact' => ['header', 'Identificação compacta', '<p><strong>{{cooperativa.nome}}</strong> · {{cooperativa.cidade}}/{{cooperativa.estado}}</p>'],
+        'contact' => ['footer', 'Endereço e contato', '<p style="text-align:center">{{cooperativa.endereco}}<br>{{cooperativa.telefone}} · {{cooperativa.email}}</p>'],
+        'registration' => ['footer', 'Identificação fiscal', '<p style="text-align:center">{{cooperativa.nome}} · CNPJ {{cooperativa.cnpj}}</p>'],
+        'simple' => ['footer', 'Nome da organização', '<p style="text-align:center">{{cooperativa.nome}}</p>'],
+    ],
+    'snippets' => [
+        'Saudação institucional' => 'Prezados Senhores,',
+        'Encerramento de ata' => 'Nada mais havendo a tratar, a reunião foi encerrada. Lavrou-se a presente ata, que será submetida à leitura e à aprovação.',
+        'Relação de anexos' => 'Anexos: [identifique os documentos que acompanham este expediente].',
+        'Local e data' => '{{document.city}}, {{document.date_long}}.',
+        'Identificação da organização' => '{{organization.name}} · CNPJ {{organization.document_number}}',
+        'Identificação do signatário' => '{{signatory.name}} — {{signatory.position}}',
+    ],
+];

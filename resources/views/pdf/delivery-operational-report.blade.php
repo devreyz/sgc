@@ -51,8 +51,7 @@
     };
     $totalValue = function (array $totals, string $column) {
         return match ($column) {
-            'received_quantity' => number_format($totals['received_quantity'], 3, ',', '.'),
-            'distributed_quantity' => number_format($totals['distributed_quantity'], 3, ',', '.'),
+            'received_quantity', 'distributed_quantity' => \App\Services\DeliveryReportService::formatQuantityTotal($totals, $column),
             'gross_value' => 'R$ '.number_format($totals['gross'], 2, ',', '.'),
             'admin_fee' => 'R$ '.number_format($totals['fees'], 2, ',', '.'),
             'net_value' => 'R$ '.number_format($totals['net'], 2, ',', '.'),
@@ -69,7 +68,7 @@
 <div class="summary-cards">
     <div class="summary-card"><div class="card-value">{{ $totals['receptions_count'] }}</div><div class="card-label">Entregas</div></div>
     <div class="summary-card"><div class="card-value">{{ $totals['distributions_count'] }}</div><div class="card-label">Distribuições</div></div>
-    <div class="summary-card"><div class="card-value">{{ number_format($totals['distributed_quantity'], 3, ',', '.') }}</div><div class="card-label">Distribuído</div></div>
+    <div class="summary-card"><div class="card-value">{{ $totalValue($totals, 'distributed_quantity') }}</div><div class="card-label">Distribuído</div></div>
     <div class="summary-card"><div class="card-value">R$ {{ number_format($totals['gross'], 2, ',', '.') }}</div><div class="card-label">Valor bruto</div></div>
     <div class="summary-card"><div class="card-value">R$ {{ number_format($totals['net'], 2, ',', '.') }}</div><div class="card-label">Valor líquido</div></div>
 </div>
@@ -81,11 +80,11 @@
 @forelse($groups as $group)
 <div class="report-group">
     <strong>{{ $group['title'] }}</strong>
-    <span>{{ number_format($group['totals']['distributed_quantity'], 3, ',', '.') }} distribuído · R$ {{ number_format($group['totals']['net'], 2, ',', '.') }} líquido</span>
+    <span>{{ $totalValue($group['totals'], 'distributed_quantity') }} distribuído · R$ {{ number_format($group['totals']['net'], 2, ',', '.') }} líquido</span>
     @if($group['subtitle'])<div style="font-size:6.8px;color:#6b7280;margin-top:1px">{{ $group['subtitle'] }}</div>@endif
 </div>
 @foreach($group['sections'] as $section)
-<div class="report-section"><strong>{{ $section['title'] }}</strong><span>{{ number_format($section['totals']['distributed_quantity'], 3, ',', '.') }} · R$ {{ number_format($section['totals']['gross'], 2, ',', '.') }}</span></div>
+<div class="report-section"><strong>{{ $section['title'] }}</strong><span>{{ $totalValue($section['totals'], 'distributed_quantity') }} · R$ {{ number_format($section['totals']['gross'], 2, ',', '.') }}</span></div>
 <table class="data-table delivery-table">
     <thead><tr>@foreach($reportColumns as $column)<th class="{{ in_array($column, $numericColumns, true) ? 'text-right' : '' }}">{{ $labels[$column] ?? $column }}</th>@endforeach</tr></thead>
     <tbody>
@@ -108,7 +107,7 @@
 @if($showSection('totals') || $showSection('summary_cards') || $showSection('summary'))
 <div class="totals-box"><table>
     <tr><td class="label">Entregas físicas:</td><td class="value">{{ $totals['receptions_count'] }}</td><td class="label">Distribuições:</td><td class="value">{{ $totals['distributions_count'] }}</td></tr>
-    <tr><td class="label">Quantidade recebida:</td><td class="value">{{ number_format($totals['received_quantity'], 3, ',', '.') }}</td><td class="label">Quantidade distribuída:</td><td class="value">{{ number_format($totals['distributed_quantity'], 3, ',', '.') }}</td></tr>
+    <tr><td class="label">Quantidade recebida:</td><td class="value">{{ $totalValue($totals, 'received_quantity') }}</td><td class="label">Quantidade distribuída:</td><td class="value">{{ $totalValue($totals, 'distributed_quantity') }}</td></tr>
     <tr><td class="label">Valor bruto:</td><td class="value">R$ {{ number_format($totals['gross'], 2, ',', '.') }}</td><td class="label">Valor líquido:</td><td class="value">R$ {{ number_format($totals['net'], 2, ',', '.') }}</td></tr>
 </table></div>
 @endif

@@ -33,6 +33,7 @@ class SecretaryPortalSecurityTest extends TestCase
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();
+            $table->json('document_settings')->nullable();
             $table->boolean('active')->default(true);
             $table->timestamps();
             $table->softDeletes();
@@ -169,6 +170,20 @@ class SecretaryPortalSecurityTest extends TestCase
                 'visible_sections' => ['filters', 'summary_cards', 'deliveries', 'totals'],
                 'visible_columns' => \App\Models\DocumentTemplate::getSystemTemplateDefinitions()[$report]['default_columns'],
             ]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        }
+        $header = $this->postJson('/tenant-a/secretary/layouts', [
+            'name' => 'Cabeçalho de teste', 'layout_type' => 'header', 'content' => '<p>{{cooperativa.nome}}</p>',
+            'estimated_height_mm' => 18, 'is_active' => true,
+        ])->assertCreated()->json('id');
+        foreach (['project_associate_receipt', 'associate_portal_receipt', 'customer_billing_receipt', 'customer_organization_receipt'] as $receipt) {
+            $definition = \App\Models\DocumentTemplate::getSystemTemplateDefinitions()[$receipt];
+            $response = $this->postJson($base.'/'.$receipt.'/preview', array_replace($payload, [
+                'visible_sections' => array_keys($definition['sections']),
+                'visible_columns' => array_keys($definition['columns']),
+                'header_layout_id' => $header, 'consent_enabled' => true,
+                'consent_content' => '<p>Declaração de exemplo.</p>',
+            ]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $response->getContent());
         }
         $this->assertDatabaseMissing('document_templates', ['name' => $payload['name']]);
         $this->postJson($base.$key, $payload)->assertCreated();
@@ -314,6 +329,7 @@ class SecretaryPortalSecurityTest extends TestCase
             ->assertSee('<dialog id="se-letter-data"', false)->assertSee('<dialog id="se-settings"', false)
             ->assertDontSee('<h1 class="app-header__title">', false);
         $before = DB::table('generated_documents')->count();
+        $this->get('/tenant-a/secretary/models/correspondence/preview')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $payload = $this->letterPayload();
         $payload['layout']['font'] = 'mono';
         $this->postJson($root.'/letter-preview', $payload)->assertOk()->assertHeader('Content-Type', 'application/pdf');
@@ -322,6 +338,41 @@ class SecretaryPortalSecurityTest extends TestCase
         $this->get($root.'/'.$draft.'/edit')->assertOk()->assertSee('Excluir rascunho');
         $this->deleteJson($root.'/'.$draft)->assertOk();
         $this->assertSoftDeleted('generated_documents', ['id' => $draft]);
+    }
+
+    public function test_organization_types_have_independent_numbering_and_preview_does_not_reserve_it(): void
+    {
+        Storage::fake('local');
+        $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
+        $root = '/tenant-a/secretary/documents';
+        $minutes = array_replace($this->letterPayload(), [
+            'type' => 'minutes', 'title' => 'Ata de teste', 'requested_sequence' => 12,
+            'content' => '<p>Reunião de {{organization.name}}. Número {{document.number}}.</p>',
+            'letter' => ['date' => '2026-11-22'],
+        ]);
+        $this->get($root.'/create?base=assembly')->assertOk()->assertSee('Ata de assembleia')->assertSee('se-requested-sequence');
+        $this->postJson($root.'/letter-preview?number_only=1', $minutes)->assertOk()->assertJsonPath('number', '012/2026')->assertJsonPath('next', 1);
+        $first = $this->postJson($root, $minutes)->assertCreated()->json('id');
+        $second = $this->postJson($root, $minutes)->assertCreated()->json('id');
+        $this->postJson($root.'/letter-preview?number_only=1', $minutes)->assertJsonPath('next', 1);
+        $this->postJson($root.'/'.$first.'/issue', ['revision' => 1])->assertOk()->assertJsonPath('number', '012/2026');
+        $this->postJson($root.'/'.$second.'/issue', ['revision' => 1])->assertUnprocessable()->assertJsonValidationErrors('requested_sequence');
+        $this->putJson($root.'/'.$second, array_replace($minutes, ['requested_sequence' => null, 'revision' => 1]))
+            ->assertOk()->assertJsonPath('revision', 2);
+        $this->postJson($root.'/'.$second.'/issue', ['revision' => 2])->assertOk()->assertJsonPath('number', '013/2026');
+        $letter = $this->postJson($root, $this->letterPayload())->assertCreated()->json('id');
+        $this->postJson($root.'/'.$letter.'/issue', ['revision' => 1])->assertOk()->assertJsonPath('number', '001/2026/SEC');
+        $this->get($root.'/'.$first.'/preview')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_snippets_are_available_only_to_their_organization(): void
+    {
+        $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
+        $prefix = '/tenant-a/secretary';
+        $this->postJson($prefix.'/snippets', ['name' => 'Fecho da coordenação', 'text' => 'Texto da organização A'])->assertCreated();
+        $this->get($prefix.'/documents/create')->assertOk()->assertSee('Texto da organização A');
+        DB::table('tenant_user')->insert(['tenant_id' => 2, 'user_id' => 1, 'status' => true, 'is_admin' => true]);
+        $this->get('/tenant-b/secretary/documents/create')->assertOk()->assertDontSee('Texto da organização A');
     }
 
     public function test_official_letter_draft_autosave_issue_cancel_duplicate_and_history(): void
