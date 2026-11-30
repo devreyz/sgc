@@ -30,8 +30,9 @@ class AssociatePortalDataController extends Controller
     {
         [$tenantId, $associate] = $this->context($request);
         $financial = $this->financial->summary($tenantId, $associate->id);
-        $projects = $this->allowedProjectsQuery($tenantId, $associate->id)
-            ->where('status', ProjectStatus::ACTIVE->value)
+        $activeProjects = $this->allowedProjectsQuery($tenantId, $associate->id)
+            ->where('status', ProjectStatus::ACTIVE->value);
+        $projects = (clone $activeProjects)
             ->with('customer:id,name')
             ->select(['id', 'tenant_id', 'title', 'customer_id', 'max_total_value_per_associate'])
             ->latest('created_at')
@@ -58,7 +59,7 @@ class AssociatePortalDataController extends Controller
                 'issued_this_month' => $financial['issued_this_month'],
                 'paid_this_month' => $financial['paid_this_month'],
                 'total_net' => $financial['total_net'],
-                'active_projects' => $projects->count(),
+                'active_projects' => $activeProjects->count(),
                 'pending_deliveries' => ProductionDelivery::query()
                     ->where('tenant_id', $tenantId)
                     ->where('associate_id', $associate->id)

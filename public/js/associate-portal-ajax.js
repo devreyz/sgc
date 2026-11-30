@@ -149,231 +149,67 @@
             : "";
     }
 
+    const icon = (name) => `<i class="ph-duotone ph-${name}" aria-hidden="true"></i>`;
+    const chip = (status, label) => label
+        ? `<span class="member-chip ${statusClass(status)}">${esc(label)}</span>`
+        : "";
+    const metric = (label, value) =>
+        `<div class="member-metric"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
+    const details = (metrics, action = "") =>
+        `<details class="member-details"><summary>Ver detalhes</summary><dl class="member-metrics member-details-body">${metrics}</dl>${action}</details>`;
+    const openLink = (url, label) => `<a class="member-icon" href="${esc(url)}" aria-label="${esc(label)}" title="${esc(label)}">${icon("arrow-up-right")}</a>`;
+    const record = ({ symbol, title, subtitle, badge = "", value = "", action = "", extra = "" }) =>
+        `<article class="member-record"><header class="member-record-head">
+            <span class="member-icon">${icon(symbol)}</span>
+            <div class="member-record-copy"><strong>${esc(title)}</strong><span>${esc(subtitle)}</span></div>
+            ${badge}${value ? `<strong class="member-record-value">${esc(value)}</strong>` : ""}${action}
+        </header>${extra}</article>`;
+    const empty = (message) => `<p class="member-empty">${esc(message)}</p>`;
+
+    function limitBadge(limit) {
+        if (limit?.is_full) return chip("cancelled", "Limite atingido");
+        if (limit?.is_near) return chip("pending", "Próximo do limite");
+        return "";
+    }
+
     async function dashboard() {
-        const heroValue = root.querySelector(".finance-hero .finance-value");
-
-        const kpiValues = root.querySelectorAll(".finance-kpi > strong");
-
-        const barValues = root.querySelectorAll(".finance-bar-value");
-
-        const barFills = root.querySelectorAll(".finance-bar-fill");
-
-        const financialValues = [heroValue, ...kpiValues, ...barValues].filter(
-            Boolean
-        );
-
-        financialValues.forEach((node) =>
-            node.classList.add("portal-loading-value")
-        );
-
-        const sections = root.querySelectorAll(
-            ".dashboard-workspace > .dash-section"
-        );
-
-        sections.forEach((section) => replaceSectionBody(section, skeleton(3)));
+        const errorHost = root.querySelector("[data-member-dashboard-error]");
+        const projectHost = root.querySelector("[data-member-dashboard-projects]");
+        const deliveryHost = root.querySelector("[data-member-dashboard-deliveries]");
+        errorHost.hidden = true;
+        projectHost.innerHTML = skeleton(2);
+        deliveryHost.innerHTML = skeleton(2);
 
         try {
             const data = await request("dashboard", config.urls.dashboard);
-
-            const summary = data.summary || {};
-
-            if (heroValue) {
-                heroValue.textContent = money(summary.receivable);
-            }
-
-            [
-                summary.issued_this_month,
-                summary.paid_this_month,
-                summary.total_net,
-            ].forEach((value, index) => {
-                if (kpiValues[index]) {
-                    kpiValues[index].textContent = money(value);
-                }
-
-                if (barValues[index]) {
-                    barValues[index].textContent = money(value);
-                }
+            root.querySelectorAll("[data-member-summary]").forEach((node) => {
+                const key = node.dataset.memberSummary;
+                const value = data.summary[key];
+                node.textContent = ["active_projects", "pending_deliveries"].includes(key)
+                    ? qty(value)
+                    : money(value);
             });
-
-            const chartValues = [
-                summary.issued_this_month,
-                summary.paid_this_month,
-                summary.total_net,
-            ].map((value) => Number(value || 0));
-
-            const chartMax = Math.max(...chartValues, 1);
-
-            chartValues.forEach((value, index) => {
-                if (barFills[index]) {
-                    barFills[index].style.width = `${Math.min(
-                        100,
-                        (value / chartMax) * 100
-                    )}%`;
-                }
-            });
-
-            const paidInHero = root.querySelector(".finance-hero-foot strong");
-
-            if (paidInHero) {
-                paidInHero.textContent = money(summary.paid_this_month);
-            }
-
-            const activeProjects = root.querySelector(
-                "[data-dashboard-active-projects]"
-            );
-
-            if (activeProjects) {
-                activeProjects.textContent = `${Number(
-                    summary.active_projects || 0
-                )} ${
-                    Number(summary.active_projects || 0) === 1
-                        ? "projeto ativo"
-                        : "projetos ativos"
-                }`;
-            }
-
-            financialValues.forEach((node) =>
-                node.classList.remove("portal-loading-value")
-            );
-
-            renderDashboardProjects(sections[0], data.projects || []);
-
-            renderDashboardDeliveries(sections[1], data.deliveries || []);
+            projectHost.innerHTML = (data.projects || []).slice(0, 4).map((item) => record({
+                symbol: "folder-open",
+                title: item.title,
+                subtitle: item.customer || "",
+                badge: limitBadge(item.limit),
+                action: openLink(item.url, `Abrir projeto ${item.title}`),
+            })).join("") || empty("Nenhum projeto em andamento.");
+            deliveryHost.innerHTML = (data.deliveries || []).slice(0, 4).map((item) => record({
+                symbol: "package",
+                title: item.product,
+                subtitle: [item.date, item.project].filter(Boolean).join(" · "),
+                badge: chip(item.status, item.status_label),
+                value: `${qty(item.quantity)} ${item.unit || ""}`.trim(),
+            })).join("") || empty("Nenhuma entrega registrada.");
         } catch (error) {
-            if (error.name === "AbortError") {
-                return;
-            }
-
-            financialValues.forEach((node) =>
-                node.classList.remove("portal-loading-value")
-            );
-
-            sections.forEach((section) => {
-                replaceSectionBody(section, errorHtml(error.message));
-
-                section
-                    .querySelector(".portal-retry")
-                    ?.addEventListener("click", dashboard);
-            });
+            projectHost.innerHTML = "";
+            deliveryHost.innerHTML = "";
+            errorHost.innerHTML = errorHtml(error.message);
+            errorHost.hidden = false;
+            errorHost.querySelector(".portal-retry").addEventListener("click", dashboard);
         }
-    }
-
-    function renderDashboardProjects(section, projects) {
-        if (!section) return;
-
-        const count = section.querySelector(".section-count");
-        if (count) {
-            count.innerHTML = `<i class="ph ph-folder"></i>${projects.length}`;
-        }
-
-        if (!projects.length) {
-            return replaceSectionBody(
-                section,
-                '<div class="empty"><div><span class="empty-icon"><i class="ph-fill ph-folder-open"></i></span><strong>Nenhum projeto em execução</strong><span>Quando houver um projeto ativo, sua participação aparecerá aqui.</span></div></div>'
-            );
-        }
-
-        const attention = projects.filter(
-            (item) => item.limit?.is_near || item.limit?.is_full
-        ).length;
-
-        const notice = attention
-            ? `<div class="project-alert"><span class="project-alert-icon" aria-hidden="true"><i class="ph-fill ph-warning-circle"></i></span><div class="project-alert-copy"><strong>${attention} ${
-                  attention === 1
-                      ? "projeto requer atenção."
-                      : "projetos requerem atenção."
-              }</strong> O limite financeiro está próximo ou já foi atingido.</div></div>`
-            : "";
-
-        const rows = projects
-            .map((item) => {
-                const limit = item.limit || {};
-
-                const percent = Number(limit.percent || 0);
-                const hasLimit = limit.max !== null && limit.max !== undefined;
-                const isFull = Boolean(limit.is_full);
-                const isNear = Boolean(limit.is_near);
-                const rowTone = isFull ? "is-full" : isNear ? "is-near" : "";
-                const available = isFull
-                    ? "Atingido"
-                    : hasLimit
-                    ? money(limit.remaining)
-                    : "Livre";
-                const limitTotal = hasLimit ? money(limit.max) : "Sem limite";
-                const usage = hasLimit
-                    ? `<div class="limit-track"><span style="width:${Math.min(
-                          100,
-                          Math.max(0, percent)
-                      )}%"></span></div><div class="limit-caption"><span>${Math.round(
-                          percent
-                      )}%</span><span>${
-                          isFull ? "Atingido" : isNear ? "Atenção" : "Normal"
-                      }</span></div>`
-                    : '<span class="no-limit">Sem limite financeiro</span>';
-
-                return `<a class="project-row ${rowTone}" href="${esc(
-                    item.url
-                )}"><div class="project-main"><span class="project-icon" aria-hidden="true"><i class="ph-fill ph-folder"></i></span><div class="project-copy"><strong>${esc(
-                    item.title
-                )}</strong><span>${esc(
-                    item.customer || "Projeto em execução"
-                )}</span></div></div><div class="project-value" data-label="Utilizado">${money(
-                    limit.accumulated
-                )}</div><div class="project-value remaining" data-label="${
-                    isFull ? "Situação" : "Disponível"
-                }">${available}</div><div class="project-value total-limit" data-label="Limite total">${limitTotal}</div><div class="limit-cell" data-label="Uso do limite">${usage}</div><span class="project-open" aria-hidden="true"><i class="ph ph-arrow-right"></i></span></a>`;
-            })
-            .join("");
-
-        replaceSectionBody(
-            section,
-            `${notice}<div class="projects-wrap"><div class="projects-table"><div class="projects-head"><span>Projeto</span><span>Utilizado</span><span>Disponível</span><span class="total-limit">Limite</span><span>Uso</span><span></span></div>${rows}</div></div>`
-        );
-    }
-
-    function renderDashboardDeliveries(section, deliveries) {
-        if (!section) return;
-
-        const count = section.querySelector(".section-count");
-        if (count) {
-            count.innerHTML = `<i class="ph ph-package"></i>${deliveries.length}`;
-        }
-
-        if (!deliveries.length) {
-            return replaceSectionBody(
-                section,
-                '<div class="empty"><div><span class="empty-icon"><i class="ph-fill ph-package"></i></span><strong>Nenhuma entrega registrada</strong><span>Suas entregas mais recentes aparecerão nesta área.</span></div></div>'
-            );
-        }
-
-        const rows = deliveries
-            .map((item) => {
-                const tone = ["pending", "rejected", "cancelled"].includes(
-                    item.status
-                )
-                    ? `is-${item.status}`
-                    : "";
-
-                return `<article class="delivery-row ${tone}"><span class="delivery-date" aria-label="${esc(
-                    item.date || "Data não informada"
-                )}"><strong>${esc(item.day || "--")}</strong><span>${esc(
-                    String(item.month || "---").slice(0, 3).toUpperCase()
-                )}</span></span><div class="delivery-copy"><div class="delivery-title-line"><strong class="delivery-title">${esc(
-                    item.product || "Produto"
-                )}</strong><span class="delivery-status">${esc(
-                    item.status_label || "Registrada"
-                )}</span></div><span class="delivery-project"><i class="ph ph-folder"></i><span>${esc(
-                    item.project || "Projeto"
-                )}</span></span></div><div class="delivery-amount"><span>Quantidade</span><strong>${qty(
-                    item.quantity
-                )} ${esc(item.unit || "")}</strong></div></article>`;
-            })
-            .join("");
-
-        replaceSectionBody(
-            section,
-            `<div class="deliveries-wrap"><div class="delivery-list">${rows}</div></div>`
-        );
     }
 
     const projectState = {
@@ -385,11 +221,7 @@
     async function projects(page = 1) {
         projectState.page = page;
 
-        const sections = root.querySelectorAll(".projects-section");
-
-        const listSection = sections[1];
-
-        const results = listSection?.querySelector("[data-project-results]");
+        const results = root.querySelector("[data-project-results]");
 
         if (!results) {
             return;
@@ -412,14 +244,6 @@
                         data.total
                     } ${data.total === 1 ? "projeto" : "projetos"}`)
             );
-
-            const overviewNumber = sections[0]?.querySelector(
-                ".projects-overview-main > strong"
-            );
-
-            if (overviewNumber) {
-                overviewNumber.textContent = data.total;
-            }
 
             updateProjectFilterSummary(data);
 
@@ -475,65 +299,9 @@
     }
 
     function updateProjectFilterSummary(data) {
-        const label = root.querySelector("[data-project-filter-label]");
-
-        const counts = root.querySelector("[data-project-counts]");
-
-        if (label) {
-            label.textContent = projectFilterLabel(
-                data.filter || projectState.status
-            );
-        }
-
-        if (counts) {
-            counts.textContent = `${Number(
-                data.counts?.active || 0
-            )} em execução · ${Number(
-                data.counts?.history || 0
-            )} no histórico · ${Number(data.counts?.all || 0)} no total`;
-        }
-
-        const activeCount = root.querySelector("[data-project-active-count]");
-
-        const historyCount = root.querySelector("[data-project-history-count]");
-
-        const allCount = root.querySelector("[data-project-all-count]");
-
-        if (activeCount) {
-            activeCount.textContent = `${Number(
-                data.counts?.active || 0
-            )} em execução`;
-        }
-
-        if (historyCount) {
-            historyCount.textContent = `${Number(
-                data.counts?.history || 0
-            )} no histórico`;
-        }
-
-        if (allCount) {
-            allCount.textContent = `${Number(
-                data.counts?.all || 0
-            )} participações`;
-        }
-
-        const overviewTitle = root.querySelector(
-            ".projects-section:first-child .projects-section-copy h2"
+        root.querySelector("[data-project-filter-label]").textContent = projectFilterLabel(
+            data.filter || projectState.status
         );
-
-        const overviewLabel = root.querySelector(".projects-overview-label");
-
-        if (overviewTitle) {
-            overviewTitle.textContent = projectFilterLabel(
-                data.filter || projectState.status
-            );
-        }
-
-        if (overviewLabel) {
-            overviewLabel.innerHTML = `<i class="ph-duotone ph-folder-open"></i>${projectFilterLabel(
-                data.filter || projectState.status
-            )}`;
-        }
     }
 
     function projectQueryUrl() {
@@ -638,99 +406,24 @@
 
     function projectCard(item) {
         const limit = item.limit || {};
-
         const financial = item.financial || {};
-
-        const status = [
-            "active",
-            "suspended",
-            "deliveries_closed",
-            "completed",
-            "cancelled",
-            "archived",
-        ].includes(item.status)
-            ? item.status
-            : "active";
-
-        const isCurrent = status === "active";
-
-        const actionLabel = isCurrent
-            ? "Acompanhar projeto"
-            : "Consultar projeto";
-
-        const icon = isCurrent ? "ph-folder-open" : "ph-archive-box";
-
-        const percent = Number(limit.percent || 0);
-
-        const total = Number(financial.total || 0);
-
-        const width = (value) =>
-            total > 0 ? Math.min(100, (Number(value || 0) / total) * 100) : 0;
-
-        const limitHtml =
-            limit.max === null
-                ? '<section class="project-no-limit"><span class="project-no-limit-icon"><i class="ph-duotone ph-infinity"></i></span><span><strong>Sem limite financeiro informado</strong><span>Este projeto não possui teto financeiro definido.</span></span></section>'
-                : `<section class="project-limit"><div class="project-subhead"><span class="project-subhead-icon"><i class="ph-duotone ph-gauge"></i></span><strong>Limite financeiro</strong><span class="project-limit-percent">${Math.round(
-                      percent
-                  )}%</span></div><div class="project-limit-highlight"><span>Disponível para utilizar</span><strong>${money(
-                      limit.remaining
-                  )}</strong></div><div class="project-limit-stats"><div class="project-limit-stat"><span>Utilizado</span><strong>${money(
-                      limit.accumulated
-                  )}</strong></div><div class="project-limit-stat"><span>Limite total</span><strong>${money(
-                      limit.max
-                  )}</strong></div></div><div class="project-progress"><span style="width:${Math.min(
-                      100,
-                      percent
-                  )}%"></span></div></section>`;
-
-        const financialHtml =
-            total > 0
-                ? `<div class="project-financial-total"><span>Total distribuído</span><strong>${money(
-                      total
-                  )}</strong></div><div class="project-financial-bar"><span class="unbilled" style="width:${width(
-                      financial.unbilled
-                  )}%"></span><span class="billed" style="width:${width(
-                      financial.billed
-                  )}%"></span><span class="paid" style="width:${width(
-                      financial.paid
-                  )}%"></span></div><div class="project-financial-values"><div class="project-financial-value unbilled"><span>A faturar</span><strong>${money(
-                      financial.unbilled
-                  )}</strong></div><div class="project-financial-value billed"><span>Em comprovante</span><strong>${money(
-                      financial.billed
-                  )}</strong></div><div class="project-financial-value paid"><span>Pago</span><strong>${money(
-                      financial.paid
-                  )}</strong></div></div>`
-                : '<div class="project-financial-empty"><i class="ph-duotone ph-info"></i><span>Ainda não há distribuições financeiras.</span></div>';
-
-        return `<article class="project-entry status-${status} ${
-            limit.is_full ? "has-danger" : limit.is_near ? "has-warning" : ""
-        }"><header class="project-entry-head"><span class="project-entry-icon"><i class="ph-duotone ${icon}"></i></span><div class="project-entry-heading"><div class="project-entry-title-line"><strong class="project-entry-title">${esc(
-            item.title
-        )}</strong><span class="project-status status-${status}"><i class="ph ph-circle-fill"></i>${esc(
-            item.status_label || projectFilterLabel(status)
-        )}</span></div><div class="project-entry-meta">${
-            item.customer
-                ? `<span class="project-meta-item customer"><i class="ph ph-buildings"></i><span>${esc(
-                      item.customer
-                  )}</span></span>`
-                : ""
-        }${
-            item.type
-                ? `<span class="project-meta-item type"><i class="ph ph-tag"></i><span>${esc(
-                      String(item.type).toUpperCase()
-                  )}</span></span>`
-                : ""
-        }${
-            item.period
-                ? `<span class="project-meta-item period"><i class="ph ph-calendar-dots"></i><span>${esc(
-                      item.period
-                  )}</span></span>`
-                : ""
-        }</div></div><a class="project-open-main" href="${esc(
-            item.url
-        )}">${actionLabel}<i class="ph ph-arrow-right"></i></a></header><div class="project-entry-body">${limitHtml}<section class="project-financial"><div class="project-subhead"><span class="project-subhead-icon"><i class="ph-duotone ph-wallet"></i></span><strong>Distribuições</strong></div>${financialHtml}</section></div><footer class="project-entry-footer"><a class="project-open-main" href="${esc(
-            item.url
-        )}">${actionLabel}<i class="ph ph-arrow-right"></i></a></footer></article>`;
+        return record({
+            symbol: "folder-open",
+            title: item.title,
+            subtitle: [item.type, item.customer].filter(Boolean).join(" · "),
+            badge: chip(item.status === "active" ? "approved" : item.status, item.status_label) + limitBadge(limit),
+            action: openLink(item.url, `Abrir projeto ${item.title}`),
+            extra: details(
+                (item.period ? metric("Período", item.period) : "") +
+                metric("Limite disponível", limit.remaining == null ? "Sem limite definido" : money(limit.remaining)) +
+                metric("Limite total", limit.max == null ? "—" : money(limit.max)) +
+                metric("Bruto acumulado", money(limit.accumulated)) +
+                metric("Líquido distribuído", money(financial.total)) +
+                metric("Aguardando emissão", money(financial.unbilled)) +
+                metric("A receber", money(financial.billed)) +
+                metric("Pago", money(financial.paid))
+            ),
+        });
     }
 
     const deliveryState = {
@@ -762,6 +455,7 @@
             populateProjectFilter(payload.projects || []);
 
             const data = payload.items;
+            history.replaceState({}, "", queryUrl(deliveryState));
 
             listSection.querySelector(".delivery-result-count")?.remove();
 
@@ -789,8 +483,6 @@
             );
 
             bindPages(listSection, deliveries);
-
-            history.replaceState({}, "", queryUrl(deliveryState));
         } catch (error) {
             if (error.name === "AbortError") {
                 return;
@@ -873,50 +565,21 @@
     }
 
     function deliveryCard(item) {
-        const hasFinancial = Number(item.distribution_count || 0) > 0;
-
-        const tone =
-            item.billing_status === "paid"
-                ? "paid"
-                : item.billing_status === "billed"
-                ? "billed"
-                : "unbilled";
-
-        return `<article class="delivery-entry status-${statusClass(item.status)}"><div class="delivery-entry-head"><span class="delivery-date" aria-label="${esc(
-            item.date
-        )}"><strong>${esc(item.day || "--")}</strong><span>${esc(
-            String(item.month || "---")
-                .slice(0, 3)
-                .toUpperCase()
-        )}</span></span><div class="delivery-entry-title"><div class="delivery-entry-title-line"><strong class="delivery-product">${esc(
-            item.product || "Produto"
-        )}</strong><span class="delivery-status ${statusClass(
-            item.status
-        )}">${esc(
-            item.status_label
-        )}</span></div><span class="delivery-project"><i class="ph ph-folder"></i><span>${esc(
-            item.project || "Projeto"
-        )}</span></span></div><div class="delivery-entry-value"><span>Valor distribuído</span><strong>${
-            hasFinancial ? money(item.gross) : "Aguardando distribuição"
-        }</strong></div></div><div class="delivery-details"><div class="delivery-detail"><span>Quantidade</span><strong>${qty(
-            item.quantity
-        )} ${esc(
-            item.unit || ""
-        )}</strong></div><div class="delivery-detail"><span>Distribuído</span><strong>${qty(
-            item.distributed_quantity
-        )} ${esc(
-            item.unit || ""
-        )}</strong></div><div class="delivery-detail"><span>${
-            hasFinancial ? "Líquido" : "Financeiro"
-        }</span><strong class="billing-value ${tone}">${
-            hasFinancial ? money(item.net) : esc(item.billing_label)
-        }</strong></div>${
-            hasFinancial
-                ? `<div class="delivery-detail"><span>Faturamento</span><strong class="billing-value ${tone}">${esc(
-                      item.billing_label
-                  )}</strong></div>`
-                : ""
-        }</div></article>`;
+        const distributed = Number(item.distribution_count || 0) > 0;
+        const unit = item.unit || "";
+        return record({
+            symbol: "package",
+            title: item.product || "Produto",
+            subtitle: [item.date, item.project].filter(Boolean).join(" · "),
+            badge: chip(item.status, item.status_label),
+            value: `${qty(item.quantity)} ${unit}`.trim(),
+            extra: details(
+                metric("Quantidade distribuída", `${qty(item.distributed_quantity)} ${unit}`.trim()) +
+                metric("Bruto distribuído", distributed ? money(item.gross) : "Aguardando distribuição") +
+                (distributed ? metric("Líquido", money(item.net)) : "") +
+                metric("Faturamento", item.billing_label || "—")
+            ),
+        });
     }
 
     function setupDeliveryFilters() {
@@ -935,9 +598,11 @@
 
                 deliveryState.page = 1;
 
-                root.querySelectorAll(".delivery-status-tab").forEach((item) =>
-                    item.classList.toggle("active", item === tab)
-                );
+                root.querySelectorAll(".delivery-status-tab").forEach((item) => {
+                    item.classList.toggle("active", item === tab);
+                    if (item === tab) item.setAttribute("aria-current", "true");
+                    else item.removeAttribute("aria-current");
+                });
 
                 deliveries(1);
             })
@@ -972,64 +637,50 @@
     };
 
     async function ledger() {
-        const panels = root.querySelectorAll(".ledger-panel");
-
-        const summary = panels[0];
-
-        summary
-            .querySelectorAll(".ledger-summary-copy strong")
-            .forEach((node) => node.classList.add("portal-loading-value"));
-
-        [...panels].slice(1).forEach((panel) => panel.remove());
-
-        root.insertAdjacentHTML(
-            "beforeend",
-            '<section class="ledger-panel" id="ledger-async-panel"><nav class="portal-tabs" aria-label="Seções do extrato"><button class="portal-tab active" data-ledger-tab="receipts"><i class="ph-duotone ph-receipt"></i>Comprovantes</button><button class="portal-tab" data-ledger-tab="payments"><i class="ph-duotone ph-hand-coins"></i>Pagamentos</button><button class="portal-tab" data-ledger-tab="transactions"><i class="ph-duotone ph-clock-counter-clockwise"></i>Movimentações</button></nav><div id="ledger-tab-content">' +
-                skeleton(5) +
-                "</div></section>"
-        );
-
-        root.querySelectorAll("[data-ledger-tab]").forEach((tab) =>
-            tab.addEventListener("click", () => {
-                ledgerState.active = tab.dataset.ledgerTab;
-
-                root.querySelectorAll("[data-ledger-tab]").forEach((item) =>
-                    item.classList.toggle("active", item === tab)
-                );
-
-                loadLedgerTab();
-            })
-        );
-
-        try {
-            const data = await request(
-                "ledger-summary",
-                config.urls.ledger.replace("__SECTION__", "summary")
-            );
-
-            const values = [
-                data.total_net,
-                data.receivable,
-                data.paid,
-                data.total_fees,
-            ];
-
-            summary
-                .querySelectorAll(".ledger-summary-copy strong")
-                .forEach((node, index) => {
-                    node.classList.remove("portal-loading-value");
-
-                    node.textContent = money(values[index]);
-                });
-        } catch (error) {
-            summary
-                .querySelectorAll(".ledger-summary-copy strong")
-                .forEach((node) =>
-                    node.classList.remove("portal-loading-value")
-                );
+        const summary = root.querySelector(".ledger-panel");
+        const nodes = [...summary.querySelectorAll(".ledger-summary-copy strong")];
+        const tabButtons = [...root.querySelectorAll("[data-ledger-tab]")];
+        const requestedSection = new URLSearchParams(location.search).get("section");
+        if (tabButtons.some((tab) => tab.dataset.ledgerTab === requestedSection)) {
+            ledgerState.active = requestedSection;
         }
 
-        loadLedgerTab();
+        function selectLedgerTab(section) {
+            ledgerState.active = section;
+            tabButtons.forEach((tab) => {
+                const selected = tab.dataset.ledgerTab === section;
+                tab.classList.toggle("active", selected);
+                tab.setAttribute("aria-pressed", String(selected));
+            });
+            const url = new URL(location.href);
+            url.searchParams.set("section", section);
+            history.replaceState({}, "", url);
+            loadLedgerTab();
+        }
+
+        tabButtons.forEach((tab) =>
+            tab.addEventListener("click", () => selectLedgerTab(tab.dataset.ledgerTab))
+        );
+        selectLedgerTab(ledgerState.active);
+
+        async function loadSummary() {
+            summary.querySelector(".portal-async-error")?.remove();
+            nodes.forEach((node) => node.classList.add("portal-loading-value"));
+            try {
+                const data = await request(
+                    "ledger-summary",
+                    config.urls.ledger.replace("__SECTION__", "summary")
+                );
+                const values = [data.total_net, data.receivable, data.paid, data.total_fees];
+                nodes.forEach((node, index) => node.textContent = money(values[index]));
+            } catch (error) {
+                summary.insertAdjacentHTML("beforeend", errorHtml(error.message));
+                summary.querySelector(".portal-retry").addEventListener("click", loadSummary);
+            } finally {
+                nodes.forEach((node) => node.classList.remove("portal-loading-value"));
+            }
+        }
+        loadSummary();
     }
 
     async function loadLedgerTab(page = null) {
@@ -1057,7 +708,7 @@
 
         try {
             const data = await request(
-                `ledger-${section}`,
+                "ledger-items",
                 config.urls.ledger.replace("__SECTION__", section),
                 params
             );
@@ -1113,67 +764,38 @@
     }
 
     function ledgerRow(section, item) {
+        const subtitle = [item.date, item.project].filter(Boolean).join(" · ");
         if (section === "receipts") {
-            return `<article class="ledger-row"><span class="ledger-row-icon receipt"><i class="ph-duotone ph-receipt"></i></span><div class="ledger-row-copy"><div class="ledger-row-title-line"><strong class="ledger-row-title">${esc(
-                item.number
-            )}</strong><span class="ledger-status ${statusClass(
-                item.status
-            )}">${esc(
-                item.status_label
-            )}</span></div><div class="ledger-row-meta"><span><i class="ph ph-folder"></i>${esc(
-                item.project || "Projeto"
-            )}</span><span><i class="ph ph-calendar-blank"></i>${esc(
-                item.date || "-"
-            )}</span></div>${
-                item.preview_url
-                    ? `<a class="ledger-receipt-link" href="${esc(
-                          item.preview_url
-                      )}" target="_blank" rel="noopener"><i class="ph ph-eye"></i>Visualizar comprovante</a>`
-                    : ""
-            }</div><div class="ledger-row-values cols-3"><div class="ledger-data"><span>Líquido</span><strong>${money(
-                item.net
-            )}</strong></div><div class="ledger-data positive"><span>Pago</span><strong>${money(
-                item.paid
-            )}</strong></div><div class="ledger-data warning"><span>A receber</span><strong>${money(
-                item.remaining
-            )}</strong></div></div></article>`;
+            return record({
+                symbol: "receipt",
+                title: item.number,
+                subtitle,
+                badge: chip(item.status, item.status_label),
+                value: money(item.net),
+                action: item.preview_url
+                    ? `<a class="member-icon" href="${esc(item.preview_url)}" target="_blank" rel="noopener" aria-label="Visualizar comprovante" title="Visualizar comprovante">${icon("eye")}</a>`
+                    : "",
+                extra: details(metric("Pago", money(item.paid)) + metric("A receber", money(item.remaining))),
+            });
         }
-
         if (section === "payments") {
-            return `<article class="ledger-row"><span class="ledger-row-icon payment"><i class="ph-duotone ph-check-circle"></i></span><div class="ledger-row-copy"><div class="ledger-row-title-line"><strong class="ledger-row-title">Comprovante ${esc(
-                item.receipt || "-"
-            )}</strong><span class="ledger-status paid">Pago</span></div><div class="ledger-row-meta"><span><i class="ph ph-folder"></i>${esc(
-                item.project || "Projeto"
-            )}</span><span><i class="ph ph-calendar-blank"></i>${esc(
-                item.date || "-"
-            )}</span></div></div><div class="ledger-row-values cols-1"><div class="ledger-data positive"><span>Valor recebido</span><strong>${money(
-                item.amount
-            )}</strong></div></div></article>`;
+            return record({
+                symbol: "hand-coins",
+                title: `Comprovante ${item.receipt || "—"}`,
+                subtitle,
+                badge: chip("paid", "Pago"),
+                value: money(item.amount),
+            });
         }
-
         const credit = item.type === "credit";
-
-        return `<article class="ledger-row ledger-row-history"><span class="ledger-row-icon ${
-            credit ? "credit" : "debit"
-        }"><i class="ph-duotone ${
-            credit ? "ph-arrow-circle-down" : "ph-arrow-circle-up"
-        }"></i></span><div class="ledger-row-copy"><div class="ledger-row-title-line"><strong class="ledger-row-title">${esc(
-            item.description || item.category
-        )}</strong><span class="ledger-status ${
-            credit ? "paid" : "cancelled"
-        }">${esc(
-            item.type_label
-        )}</span></div><div class="ledger-row-meta"><span><i class="ph ph-calendar-blank"></i>${esc(
-            item.date || "-"
-        )}</span><span><i class="ph ph-tag"></i>${esc(
-            item.category || "Movimentação"
-        )}</span></div></div><div class="ledger-row-values cols-2"><div class="ledger-data ${
-            credit ? "positive" : "negative"
-        }"><span>Valor</span><strong>${credit ? "+" : "-"} ${money(
-            item.amount
-        )}</strong></div><div class="ledger-data"><span>Saldo após</span><strong>${money(
-            item.balance_after
-        )}</strong></div></div></article>`;
+        return record({
+            symbol: credit ? "arrow-circle-down" : "arrow-circle-up",
+            title: item.description || item.category,
+            subtitle: [item.date, item.category].filter(Boolean).join(" · "),
+            badge: chip(credit ? "paid" : "cancelled", item.type_label),
+            value: `${credit ? "+" : "−"} ${money(item.amount)}`,
+            extra: details(metric("Saldo após", money(item.balance_after))),
+        });
     }
 
     function queryUrl(state) {

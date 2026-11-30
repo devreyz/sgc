@@ -2065,7 +2065,7 @@
                             value="delivery_date"
                             checked
                         >
-                        Data da entrega
+                        Exibir coluna de data da entrega
                     </label>
 
                     <label>
@@ -2105,6 +2105,27 @@
                         >
                         Valor líquido
                     </label>
+                </div>
+
+                <div class="pr-scale-wrap">
+                    <label for="pr-delivery-date-mode">Preenchimento da data de entrega</label>
+                    <select id="pr-delivery-date-mode" class="pr-control" data-receipt-presentation>
+                        <option value="original">Data original de cada entrega</option>
+                        <option value="blank">Deixar em branco</option>
+                        <option value="custom">Usar uma data personalizada</option>
+                    </select>
+                </div>
+                <div class="pr-scale-wrap" id="pr-delivery-date-field" hidden>
+                    <label for="pr-delivery-date">Data de entrega personalizada no PDF</label>
+                    <input type="date" id="pr-delivery-date" class="pr-control" data-receipt-presentation>
+                </div>
+                <div class="pr-scale-wrap">
+                    <label for="pr-issued-date">Data de emissão no PDF</label>
+                    <input type="date" id="pr-issued-date" class="pr-control" aria-describedby="pr-issued-date-help" data-receipt-presentation>
+                </div>
+                <p class="pr-print-status" id="pr-issued-date-help">Deixe em branco para usar a data registrada na emissão.</p>
+                <div class="pr-column-grid">
+                    <label><input type="checkbox" id="pr-hide-verification-qr" data-receipt-presentation> Ocultar QR Code de validação</label>
                 </div>
 
                 <div class="pr-scale-wrap">
@@ -2539,7 +2560,7 @@
                 ${(receipt.can_update || receipt.can_regenerate || !['obsolete','cancelled'].includes(receipt.status)) ? `<details class="pr-receipt-secondary"><summary>Editar ou atualizar documento</summary><div class="pr-receipt-actions">
                     ${receipt.can_update ? `<button class="pr-btn" type="button" data-edit-receipt="${receipt.id}"><i class="ph-fill ph-list-checks"></i> ${receipt.status === 'obsolete' ? 'Editar e regenerar' : 'Alterar distribuições'}</button>` : ''}
                     ${receipt.can_regenerate && receipt.distribution_count > 0 ? `<button class="pr-btn danger" type="button" data-regenerate="${receipt.id}"><i class="ph-fill ph-arrows-clockwise"></i> Regenerar agora</button>` : ''}
-                    ${!['obsolete','cancelled'].includes(receipt.status) ? `<button class="pr-btn" type="button" data-refresh-document="${esc(receipt.refresh_url)}" title="Atualiza o PDF sem trocar o QR Code"><i class="ph-fill ph-arrow-clockwise"></i> Atualizar PDF</button>` : ''}
+                    ${!['obsolete','cancelled'].includes(receipt.status) ? `<button class="pr-btn" type="button" data-refresh-document="${esc(receipt.refresh_url)}" title="Atualiza a aparência e preserva o código de validação"><i class="ph-fill ph-arrow-clockwise"></i> Atualizar PDF</button>` : ''}
                 </div></details>` : ''}
             </article>`).join('') : `<div class="pr-empty">Nenhum comprovante gerado para este ${esc(memberTermLower)}.</div>`;
         $('pr-modal-primary').hidden = false;
@@ -2763,6 +2784,10 @@
         return Number($('pr-table-scale')?.value || 100);
     }
 
+    function updateDeliveryDateField() {
+        $('pr-delivery-date-field').hidden = $('pr-delivery-date-mode').value !== 'custom';
+    }
+
     function applyPrintPreferences() {
         const preferences = state.check?.print_preferences || {};
         const selected = Array.isArray(preferences.columns) ? preferences.columns : ['delivery_date', 'unit_price', 'gross'];
@@ -2773,17 +2798,35 @@
             ? Number(preferences.table_scale)
             : 100;
         $('pr-table-scale').value = String(scale);
+        const presentation = preferences.presentation || {};
+        $('pr-delivery-date-mode').value = presentation.delivery_date_mode || 'original';
+        $('pr-delivery-date').value = presentation.delivery_date || '';
+        $('pr-issued-date').value = presentation.issued_date || '';
+        $('pr-hide-verification-qr').checked = Boolean(presentation.hide_verification_qr);
+        updateDeliveryDateField();
     }
 
     async function savePrintPreferences(showFeedback = true) {
         clearTimeout(state.preferenceTimer);
         const status = $('pr-print-status');
         status.className = 'pr-print-status';
+        if ($('pr-delivery-date-mode').value === 'custom' && !$('pr-delivery-date').value) {
+            const message = 'Informe a data de entrega personalizada.';
+            status.classList.add('error');
+            status.textContent = message;
+            throw new Error(message);
+        }
         status.textContent = 'Salvando configuração do projeto...';
 
         const payload = {
             visible_columns:columns(),
             table_scale:tableScale(),
+            presentation:{
+                delivery_date_mode:$('pr-delivery-date-mode').value,
+                delivery_date:$('pr-delivery-date').value || null,
+                issued_date:$('pr-issued-date').value || null,
+                hide_verification_qr:$('pr-hide-verification-qr').checked,
+            },
         };
         const previous = state.preferencePromise;
         const request = (previous ? previous.catch(() => null) : Promise.resolve())
@@ -2900,11 +2943,12 @@
 
     async function refreshDocument(url, button) {
         if (state.busy) return;
-        const confirmed = await confirmAction('Atualizar apenas o visual deste comprovante? O QR Code, os valores e os pagamentos serão preservados.');
+        const confirmed = await confirmAction('Aplicar as configurações de aparência atuais? O código de validação, os valores e os pagamentos serão preservados.');
         if (!confirmed) return;
         state.busy = true;
         button.disabled = true;
         try {
+            await savePrintPreferences(false);
             const data = await json(url, { method:'POST' });
             toast(data.message);
             const documentPdf = await window.SgcDocuments.fetchPdf(data.reprint_url, `Comprovante · ${root.dataset.projectTitle}`);
@@ -3071,7 +3115,8 @@
         if (event.target.classList.contains('pr-dist-check')) updateSelection();
     });
     $('pr-print-settings')?.addEventListener('change', event => {
-        if (event.target.classList.contains('pr-column') || event.target.id === 'pr-table-scale') {
+        if (event.target.classList.contains('pr-column') || event.target.id === 'pr-table-scale' || event.target.matches('[data-receipt-presentation]')) {
+            updateDeliveryDateField();
             schedulePrintPreferenceSave();
         }
     });

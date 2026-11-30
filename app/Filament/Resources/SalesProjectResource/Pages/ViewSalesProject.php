@@ -16,6 +16,7 @@ use App\Models\Product;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
 use App\Models\Tenant;
+use App\Services\AssociateReceiptPresentation;
 use App\Services\AssociateReceiptService;
 use App\Services\DeliveryReportService;
 use App\Services\ReceiptDataBuilder;
@@ -489,17 +490,18 @@ class ViewSalesProject extends ViewRecord
                                 ->displayFormat('d/m/Y')
                                 ->placeholder('Sem filtro'),
                             Forms\Components\DatePicker::make('issued_at')
-                                ->label('Data de Emissão')
+                                ->label('Data registrada de emissão')
                                 ->default(today())
                                 ->displayFormat('d/m/Y')
                                 ->required(),
+                            ...$this->receiptPresentationFields(),
                             Forms\Components\CheckboxList::make('visible_columns')
                                 ->label('Colunas da tabela')
                                 ->options(function (SalesProject $record): array {
                                     $service = app(ReceiptFeeColumnService::class);
 
                                     return [
-                                        'delivery_date' => 'Data (agrupar produtos do mesmo dia)',
+                                        'delivery_date' => 'Data da entrega',
                                         'unit_price' => 'Vlr. Unitário',
                                         'gross' => 'Vlr. Bruto',
                                         'admin_fee' => 'Taxas agrupadas',
@@ -559,10 +561,11 @@ class ViewSalesProject extends ViewRecord
                                 ->displayFormat('d/m/Y')
                                 ->placeholder('Sem filtro'),
                             Forms\Components\DatePicker::make('issued_at')
-                                ->label('Data de Emissão')
+                                ->label('Data registrada de emissão')
                                 ->default(today())
                                 ->displayFormat('d/m/Y')
                                 ->required(),
+                            ...$this->receiptPresentationFields(),
                         ];
                     })
                     ->action(function (SalesProject $record, array $data) {
@@ -703,6 +706,36 @@ class ViewSalesProject extends ViewRecord
         );
     }
 
+    private function receiptPresentationFields(): array
+    {
+        return [
+            Forms\Components\Select::make('presentation.delivery_date_mode')
+                ->label('Preenchimento da data de entrega no PDF')
+                ->options([
+                    'original' => 'Data original de cada entrega',
+                    'blank' => 'Deixar em branco',
+                    'custom' => 'Usar uma data personalizada',
+                ])
+                ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['delivery_date_mode'])
+                ->required()->live(),
+            Forms\Components\DatePicker::make('presentation.delivery_date')
+                ->label('Data de entrega personalizada no PDF')
+                ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['delivery_date'])
+                ->displayFormat('d/m/Y')
+                ->visible(fn (Forms\Get $get) => $get('presentation.delivery_date_mode') === 'custom')
+                ->required(),
+            Forms\Components\DatePicker::make('presentation.issued_date')
+                ->label('Data de emissão no PDF')
+                ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['issued_date'])
+                ->displayFormat('d/m/Y')
+                ->helperText('Deixe em branco para usar a data registrada na emissão.'),
+            Forms\Components\Toggle::make('presentation.hide_verification_qr')
+                ->label('Ocultar QR Code de validação')
+                ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['hide_verification_qr'])
+                ->helperText('As opções de aparência são compartilhadas pelos comprovantes do projeto.'),
+        ];
+    }
+
     protected function generateProjectAssociateReceipt(SalesProject $record, int $associateId, array $formData = []): mixed
     {
         $tenantId = session('tenant_id');
@@ -764,13 +797,15 @@ class ViewSalesProject extends ViewRecord
         $feeColumnService = app(ReceiptFeeColumnService::class);
         $feeColumns = $feeColumnService->definitions($record, 'associate', $receipt->fee_snapshot);
         $visibleColumns = $feeColumnService->sanitize(
-            $formData['visible_columns'] ?? ReceiptFeeColumnService::DEFAULT_COLUMNS,
+            $formData['visible_columns'] ?? $record->associate_receipt_columns ?? ReceiptFeeColumnService::DEFAULT_COLUMNS,
             $feeColumns,
             ReceiptFeeColumnService::STATIC_COLUMNS,
         );
-        $tableScale = in_array((int) ($formData['table_scale'] ?? 100), [70, 80, 90, 100], true)
-            ? (int) $formData['table_scale']
-            : 100;
+        $tableScale = (int) ($formData['table_scale'] ?? $record->associate_receipt_table_scale ?? 100);
+        $tableScale = in_array($tableScale, [70, 80, 90, 100], true) ? $tableScale : 100;
+        if (isset($formData['presentation'])) {
+            $record->associate_receipt_presentation = AssociateReceiptPresentation::normalize($formData['presentation']);
+        }
         $record->forceFill([
             'associate_receipt_columns' => $visibleColumns,
             'associate_receipt_table_scale' => $tableScale,

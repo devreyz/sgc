@@ -40,7 +40,8 @@
     }
 
     $receiptLabel = isset($receipt) ? $receipt->formatted_number : '—';
-    $issuedAt     = isset($receipt) ? $receipt->issued_at->format('d/m/Y') : now()->format('d/m/Y');
+    $presentation = \App\Services\AssociateReceiptPresentation::settings($project ?? null);
+    $issuedAt = \App\Services\AssociateReceiptPresentation::issueDate($receipt->issued_at ?? null, $presentation);
 
     $primaryColor = '#333';
     $lineColor    = '#c0c8d4';
@@ -169,6 +170,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
     <div class="hdr-right" style="white-space:normal;padding-left:14px;">
         <span class="doc-type">Comprovante de Entrega{{ $copyLabel ? ' — '.$copyLabel : '' }}</span>
         <span class="doc-num">{{ ($is_preview ?? false) ? 'PRÉVIA • SEM VALIDADE' : 'Nº '.$receiptLabel }}</span>
+        <div style="margin-top:3px;font-size:8pt;color:#4b5563;">Data de emissão: {{ $issuedAt }}</div>
     
         @if($showSection('financial'))
         <div style="text-align:right; margin-top:6px;">
@@ -296,17 +298,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
         @php
             $distributionRows = collect($ps['distributions'] ?? [])->values();
             $rowCount = $distributionRows->count();
-            $groupDate = '—';
-            if (!empty($ps['delivery_date'])) {
-                $dv = $ps['delivery_date'];
-                try {
-                    $groupDate = (is_object($dv) && method_exists($dv, 'format'))
-                        ? $dv->format('d/m/Y')
-                        : \Carbon\Carbon::parse($dv)->format('d/m/Y');
-                } catch (\Exception $e) {
-                    $groupDate = (string) $dv;
-                }
-            }
+            $groupDate = \App\Services\AssociateReceiptPresentation::deliveryDate($ps['delivery_date'] ?? null, $presentation);
         @endphp
         @foreach($distributionRows as $distributionIndex => $dist)
         @php
@@ -533,7 +525,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
 @endif
 
 {{-- ═══ SEGUNDA VIA ═══ --}}
-@include('pdf.partials.financial-document-qr')
+@include('pdf.partials.financial-document-qr', ['show_verification_qr' => ($show_verification_qr ?? true) && !$presentation['hide_verification_qr']])
 
 {{-- ═══ SEGUNDA VIA ═══ --}}
     @if($copyLabel && str_starts_with($copyLabel, '2ª VIA'))

@@ -175,6 +175,48 @@ class PdfRenderingCompatibilityTest extends TestCase
         }
     }
 
+    public function test_associate_receipts_support_custom_blank_and_hidden_delivery_dates(): void
+    {
+        [$tenant, $project, $associate, $receipt, $summary, $products] = $this->associateReceiptFixtures();
+        $products[0]['delivery_date'] = '2026-01-15';
+        $data = compact('tenant', 'project', 'associate', 'receipt', 'summary') + [
+            'productsSummary' => $products,
+            'productsByDate' => $products,
+            'is_system_pdf_sample' => true,
+        ];
+
+        foreach ([
+            'pdf.project-associate-receipt' => ['delivery_date', 'unit_price', 'gross'],
+            'pdf.associate-portal-receipt' => ['date', 'product', 'quantity', 'unit_value', 'gross_value'],
+        ] as $view => $columns) {
+            $project->associate_receipt_columns = ['delivery_date'];
+            $project->associate_receipt_presentation = [
+                'delivery_date_mode' => 'custom',
+                'delivery_date' => '2026-03-14',
+                'issued_date' => '2026-03-18',
+                'hide_verification_qr' => true,
+            ];
+            $html = view($view, $data + ['visible_columns' => $columns])->render();
+            $this->assertStringContainsString('14/03/2026', $html);
+            $this->assertStringContainsString('Data de emissão: 18/03/2026', $html);
+            $this->assertStringNotContainsString('15/01/2026', $html);
+            $this->assertStringNotContainsString('data:image/svg+xml;base64,', $html);
+            $this->assertStringContainsString('EXEMPLO', $html);
+
+            $project->associate_receipt_presentation = ['delivery_date_mode' => 'blank'];
+            $html = view($view, $data + ['visible_columns' => $columns])->render();
+            $this->assertStringContainsString('>Data</th>', $html);
+            $this->assertStringContainsString('Data de emissão: 27/07/2026', $html);
+            $this->assertStringContainsString('data:image/svg+xml;base64,', $html);
+            $this->assertStringNotContainsString('15/01/2026', $html);
+
+            $project->associate_receipt_columns = [];
+            $html = view($view, $data + ['visible_columns' => array_slice($columns, 1), 'show_verification_qr' => false])->render();
+            $this->assertStringNotContainsString('>Data</th>', $html);
+            $this->assertStringNotContainsString('data:image/svg+xml;base64,', $html);
+        }
+    }
+
     public function test_small_and_large_distribution_groups_keep_independent_rows(): void
     {
         foreach ([1, 2, 4, 12] as $distributionCount) {

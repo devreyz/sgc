@@ -12,7 +12,8 @@
     }
 
     $receiptLabel = $receipt?->formatted_number ?? '-';
-    $issuedAt = $receipt?->issued_at?->format('d/m/Y') ?? now()->format('d/m/Y');
+    $presentation = \App\Services\AssociateReceiptPresentation::settings($project ?? null);
+    $issuedAt = \App\Services\AssociateReceiptPresentation::issueDate($receipt?->issued_at, $presentation);
     $customers = collect($productsSummary ?? [])
         ->flatMap(fn (array $product) => $product['distributions'] ?? [])
         ->map(fn (array $row) => ! empty($row['customer_id']) ? 'id:'.$row['customer_id'] : ($row['customer_name'] ?? null))
@@ -25,7 +26,9 @@
     $pdfSections = $visible_sections ?? ['associate_info', 'financial', 'distributions'];
     $showSection = fn (string $section): bool => in_array($section, $pdfSections, true);
     $pdfColumns = $visible_columns ?? ['date', 'product', 'quantity', 'unit_value', 'gross_value'];
-    $showDate = in_array('date', $pdfColumns, true);
+    $projectColumns = $project->associate_receipt_columns ?? null;
+    $showDate = in_array('date', $pdfColumns, true)
+        && ($projectColumns === null || in_array('delivery_date', $projectColumns, true));
     $showProduct = in_array('product', $pdfColumns, true);
     $showCustomer = !$hideCustomer && in_array('customer', $pdfColumns, true);
     $showQuantity = in_array('quantity', $pdfColumns, true);
@@ -146,7 +149,7 @@ body {
     <div class="portal-doc" style="white-space:normal;padding-left:14px;">
         <span>Comprovante</span>
         <strong>{{ $receiptLabel }}</strong>
-        <span>Emitido em {{ $issuedAt }}</span>
+        <span>Data de emissão: {{ $issuedAt }}</span>
     </div>
 </div>
 
@@ -200,14 +203,7 @@ body {
     <tbody>
         @foreach($displayProducts as $product)
             @php
-                $date = $product['delivery_date'] ?? null;
-                try {
-                    $dateLabel = $date instanceof \DateTimeInterface
-                        ? $date->format('d/m/Y')
-                        : \Illuminate\Support\Carbon::parse($date)->format('d/m/Y');
-                } catch (\Throwable) {
-                    $dateLabel = '-';
-                }
+                $dateLabel = \App\Services\AssociateReceiptPresentation::deliveryDate($product['delivery_date'] ?? null, $presentation);
             @endphp
             @foreach($product['distributions'] ?? [] as $distribution)
                 <tr>
@@ -263,7 +259,7 @@ body {
     Este comprovante apresenta somente as distribuições vinculadas ao documento. O valor líquido considera as taxas aplicadas no projeto.
 </div>
 
-@include('pdf.partials.financial-document-qr')
+@include('pdf.partials.financial-document-qr', ['show_verification_qr' => ($show_verification_qr ?? true) && !$presentation['hide_verification_qr']])
 
 @unless($suppress_internal_footer ?? false)
 <div class="portal-footer">

@@ -1772,8 +1772,11 @@
 @endpush
 
 @section('content')
+@if(request()->routeIs('associate.*'))
+    @include('associate._campo')
+@endif
 <main
-    class="delivery-simulator"
+    @class(['delivery-simulator', 'member-page' => request()->routeIs('associate.*')])
     id="delivery-simulator"
     data-endpoint="{{ $simulatorEndpoint }}"
     data-history-key="sgc.simulations.{{ $historyScope }}.v2"
@@ -1839,6 +1842,10 @@
         </header>
 
         <div class="sim-panel-body">
+            @if(request()->routeIs('associate.*'))
+                <details class="member-details">
+                    <summary>Como funciona a simulação?</summary>
+            @endif
             <div class="sim-explainer">
                 <span class="sim-explainer-icon" aria-hidden="true">
                     <i class="ph-duotone ph-info"></i>
@@ -1852,6 +1859,9 @@
                     </span>
                 </div>
             </div>
+            @if(request()->routeIs('associate.*'))
+                </details>
+            @endif
 
             <div class="sim-quota-overview">
                 <div class="sim-quota-overview-copy">

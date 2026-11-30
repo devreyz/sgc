@@ -10,13 +10,12 @@ class AssociateDashboardAjaxMarkupContractTest extends TestCase
     {
         $script = file_get_contents(public_path('js/associate-portal-ajax.js'));
 
-        self::assertStringContainsString('class="projects-wrap"', $script);
-        self::assertStringContainsString('class="projects-table"', $script);
-        self::assertStringContainsString('class="project-row ${rowTone}"', $script);
-        self::assertStringContainsString('class="deliveries-wrap"', $script);
-        self::assertStringContainsString('class="delivery-row ${tone}"', $script);
-        self::assertStringContainsString('class="delivery-copy"', $script);
-        self::assertStringNotContainsString('class="project-item"', $script);
-        self::assertStringNotContainsString('class="delivery-item"', $script);
+        $view = file_get_contents(resource_path('views/associate/dashboard.blade.php'));
+        foreach (['data-member-dashboard-projects', 'data-member-dashboard-deliveries', 'data-member-summary'] as $hook) {
+            self::assertStringContainsString($hook, $view);
+            self::assertStringContainsString($hook, $script);
+        }
+        self::assertStringContainsString('class="member-record"', $script);
+        self::assertStringContainsString('class="member-record-head"', $script);
     }
 }

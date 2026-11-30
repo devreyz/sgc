@@ -902,6 +902,11 @@ class PreDistributionFoundationTest extends TestCase
     {
         $this->officialSchema();
         $this->official(101, '20.0000');
+        Schema::table('sales_projects', function (Blueprint $table): void {
+            $table->json('associate_receipt_columns')->nullable();
+            $table->unsignedTinyInteger('associate_receipt_table_scale')->default(100);
+            $table->json('associate_receipt_presentation')->nullable();
+        });
         Schema::table('production_deliveries', function (Blueprint $table): void {
             $table->unsignedBigInteger('associate_receipt_id')->nullable();
             $table->string('billing_status')->default('unbilled');
@@ -912,6 +917,7 @@ class PreDistributionFoundationTest extends TestCase
             $table->unsignedBigInteger('sales_project_id');
             $table->unsignedBigInteger('associate_id');
             $table->string('status');
+            $table->json('fee_snapshot')->nullable();
         });
         Schema::create('project_fees', function (Blueprint $table): void {
             $table->id();
@@ -924,12 +930,24 @@ class PreDistributionFoundationTest extends TestCase
         DB::table('associate_receipts')->insert(['id' => 11, 'tenant_id' => 1, 'sales_project_id' => 1, 'associate_id' => 7, 'status' => 'cancelled']);
         DB::table('production_deliveries')->where('id', 101)->update(['associate_receipt_id' => 11, 'delivery_date' => '2026-11-25']);
 
+        $preferencesUrl = '/tenant-a/delivery/projects/1/receipt-print-preferences';
+        $preferences = ['visible_columns' => ['gross'], 'table_scale' => 90, 'presentation' => [
+            'delivery_date_mode' => 'custom', 'issued_date' => '2026-11-29', 'hide_verification_qr' => true,
+        ]];
+        $this->putJson($preferencesUrl, $preferences)->assertUnprocessable()->assertJsonValidationErrors('presentation.delivery_date');
+        $preferences['presentation']['delivery_date'] = '2026-11-27';
+        $this->putJson($preferencesUrl, $preferences)->assertOk()
+            ->assertJsonPath('print_preferences.columns', ['gross'])
+            ->assertJsonPath('print_preferences.presentation.hide_verification_qr', true);
+
         $document = \Mockery::mock(\Barryvdh\DomPDF\PDF::class);
         $document->shouldReceive('output')->once()->andReturn('%PDF-preview');
         $this->mock(\App\Services\TemplatedPdfService::class, function ($pdf) use ($document): void {
             $pdf->shouldReceive('systemPdfOptions')->once()->andReturn([]);
             $pdf->shouldReceive('generateSystemPdf')->once()->withArgs(
                 fn (string $view, array $data) => $view === 'pdf.project-associate-receipt' && $data['is_preview'] && $data['receipt'] === null
+                    && $data['visible_columns'] === ['gross'] && $data['table_scale'] === 90
+                    && $data['project']->associate_receipt_presentation['delivery_date'] === '2026-11-27'
             )->andReturn($document);
         });
 

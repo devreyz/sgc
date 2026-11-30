@@ -11,8 +11,8 @@ use App\Models\ProjectAssociate;
 use App\Models\ProjectAssociateProductLimit;
 use App\Models\SalesProject;
 use App\Services\AssociateFinancialSummaryService;
+use App\Support\PortalNavigation;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
@@ -119,46 +119,20 @@ class AssociateDashboardController extends Controller
             return view('associate.no-profile', ['user' => Auth::user()]);
         }
 
-        $stats = [
-            'active_projects' => 0,
-            'pending_deliveries' => 0,
-            'earnings_this_month' => 0,
-            'unpaid_value' => 0,
-            'paid_this_month' => 0,
-            'distributed_net' => 0,
-            'current_balance' => 0,
-        ];
-        $recentProjects = collect();
-        $projectLimitData = [];
-        $limitAlerts = collect();
-        $recentDeliveries = collect();
-        $asyncPortal = true;
-
-        return view('associate.dashboard', compact(
-            'associate', 'stats', 'recentProjects', 'projectLimitData',
-            'limitAlerts', 'recentDeliveries', 'asyncPortal'
-        ));
+        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate'));
     }
 
     /**
      * Show all projects
      */
-    public function projects(Request $request)
+    public function projects()
     {
         $associate = $this->currentAssociate();
 
         if (! $associate) {
-            return redirect()->route('associate.dashboard', ['tenant' => request()->route('tenant')->slug]);
+            return redirect()->route('associate.dashboard', ['tenant' => $this->portalTenantSlug()]);
         }
-        $projects = $this->emptyPaginator($request, 8);
-        $projectLimitData = [];
-        $productLimitData = [];
-        $financialStateData = [];
-        $asyncPortal = true;
-
-        return view('associate.projects', compact(
-            'associate', 'projects', 'projectLimitData', 'productLimitData', 'financialStateData', 'asyncPortal'
-        ));
+        return view('associate.projects', $this->portalViewData('projects'));
     }
 
     /**
@@ -293,53 +267,27 @@ class AssociateDashboardController extends Controller
     /**
      * Show deliveries
      */
-    public function deliveries(Request $request)
+    public function deliveries()
     {
         $associate = $this->currentAssociate();
 
         if (! $associate) {
             abort(403);
         }
-        $deliveries = $this->emptyPaginator($request, 12);
-        $deliveryStats = ['total' => 0, 'approved' => 0, 'pending' => 0, 'total_value' => 0];
-        $financialSummary = [
-            'distribution_count' => 0, 'total_net' => 0, 'total_fees' => 0,
-            'receivable' => 0, 'paid' => 0,
-        ];
-        $myProjects = collect();
-        $asyncPortal = true;
-
-        return view('associate.deliveries', compact(
-            'associate', 'deliveries', 'deliveryStats', 'myProjects', 'financialSummary', 'asyncPortal'
-        ));
+        return view('associate.deliveries', $this->portalViewData('deliveries'));
     }
 
     /**
      * Show ledger/transactions
      */
-    public function ledger(Request $request)
+    public function ledger()
     {
         $associate = $this->currentAssociate();
 
         if (! $associate) {
             abort(403);
         }
-        $transactions = $this->emptyPaginator($request, 12);
-        $currentBalance = 0.0;
-        $financialSummary = ['total_net' => 0, 'receivable' => 0, 'paid' => 0, 'total_fees' => 0];
-        $receipts = collect();
-        $receiptPayments = collect();
-        $asyncPortal = true;
-
-        return view('associate.ledger', compact(
-            'associate',
-            'transactions',
-            'currentBalance',
-            'financialSummary',
-            'receipts',
-            'receiptPayments',
-            'asyncPortal'
-        ));
+        return view('associate.ledger', $this->portalViewData('ledger'));
     }
 
     private function currentAssociate(): ?Associate
@@ -355,9 +303,22 @@ class AssociateDashboardController extends Controller
             ->first();
     }
 
-    private function emptyPaginator(Request $request, int $perPage): LengthAwarePaginator
+    private function portalViewData(string $memberPage): array
     {
-        return new LengthAwarePaginator([], 0, $perPage, 1, ['path' => $request->url()]);
+        $tenantSlug = $this->portalTenantSlug();
+
+        return [
+            'memberPage' => $memberPage,
+            'portalRoute' => ['tenant' => $tenantSlug],
+            'bentoNavigation' => PortalNavigation::make('associate', $memberPage, $tenantSlug),
+        ];
+    }
+
+    private function portalTenantSlug(): string
+    {
+        $tenant = request()->route('tenant');
+
+        return is_object($tenant) ? $tenant->slug : (string) $tenant;
     }
 
     private function attachDistributionFinancials($deliveries): void

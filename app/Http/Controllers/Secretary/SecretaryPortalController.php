@@ -114,7 +114,9 @@ class SecretaryPortalController extends Controller
         $template = new DocumentTemplate([
             'tenant_id' => $tenant->id, 'system_template_key' => $key, 'template_category' => 'system',
         ] + $this->systemSettings($request, $tenant, $definition));
-        $pdf = $pdfs->generateSystemPdf($definition['blade_view'], ['tenant' => $tenant, 'receiptConsentTemplate' => $template] + $sample->data($key), [
+        $pdf = $pdfs->generateSystemPdf($definition['blade_view'], [
+            'tenant' => $tenant, 'receiptConsentTemplate' => $template, 'is_system_pdf_sample' => true,
+        ] + $sample->data($key), [
             'tenant' => $tenant, 'title' => $definition['label'], 'footer_prefix' => 'Amostra sem valor documental',
         ], $template);
 
@@ -132,6 +134,9 @@ class SecretaryPortalController extends Controller
     private function systemSettings(Request $request, Tenant $tenant, array $definition): array
     {
         $settings = $this->validateTemplate($request, $tenant, true);
+        if (! DocumentTemplate::supportsVerificationQr($definition['blade_view'])) {
+            unset($settings['show_verification_qr']);
+        }
         foreach (['consent_content_before', 'consent_content'] as $field) {
             $value = trim((string) ($settings[$field] ?? ''));
             $settings[$field] = $value === '' ? null : $this->sanitizer->sanitize($value);
@@ -871,6 +876,7 @@ class SecretaryPortalController extends Controller
                 'consent_enabled' => ['required', 'boolean'], 'consent_position' => ['required', Rule::in(['before', 'after', 'both'])],
                 'consent_content_before' => ['nullable', 'string', 'max:100000'], 'consent_content' => ['nullable', 'string', 'max:100000'],
                 'show_recipient_signature' => ['required', 'boolean'], 'show_representative_signature' => ['required', 'boolean'],
+                'show_verification_qr' => ['sometimes', 'boolean'],
                 'color_theme' => ['required', Rule::in(array_keys(DocumentTemplate::COLOR_THEMES))]];
             $rules['project_type'] = ['nullable', 'string', 'max:80'];
             if (Schema::hasColumn('document_templates', 'report_contents')) {

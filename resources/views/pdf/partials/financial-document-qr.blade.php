@@ -1,14 +1,17 @@
 @php
-    $verificationIdentity = isset($receipt) && $receipt instanceof \Illuminate\Database\Eloquent\Model
+    $verificationIdentity = isset($receipt) && $receipt instanceof \Illuminate\Database\Eloquent\Model && $receipt->exists
         ? app(\App\Services\FinancialDocumentIdentityService::class)->ensure($receipt, auth()->user())
         : null;
-
-    $verificationQr = $verificationIdentity
-        ? app(\App\Services\FinancialDocumentIdentityService::class)->qrDataUri($verificationIdentity, 150)
-        : null;
+    $verificationReference = $verificationIdentity?->reference_code ?? (($is_system_pdf_sample ?? false) ? 'EXEMPLO' : null);
+    $verificationQr = null;
+    if (($show_verification_qr ?? true) && $verificationReference) {
+        $verificationQr = $verificationIdentity
+            ? app(\App\Services\FinancialDocumentIdentityService::class)->qrDataUri($verificationIdentity, 150)
+            : 'data:image/svg+xml;base64,'.base64_encode((string) (new \SimpleSoftwareIO\QrCode\Generator())->format('svg')->size(150)->generate('Amostra sem valor documental'));
+    }
 @endphp
 
-@if($verificationIdentity && $verificationQr)
+@if($verificationReference)
     <table
         style="
             width:100%;
@@ -19,6 +22,7 @@
         "
     >
         <tr>
+            @if($verificationQr)
             <td
                 style="
                     width:72px;
@@ -36,6 +40,7 @@
                     "
                 >
             </td>
+            @endif
 
             <td
                 style="
@@ -55,6 +60,7 @@
                     Verificar autenticidade
                 </strong>
 
+                @if($verificationQr)
                 <span
                     style="
                         display:block;
@@ -65,6 +71,7 @@
                 >
                     Escaneie o QR Code para consultar a situação atual deste documento.
                 </span>
+                @endif
 
                 <span
                     style="
@@ -81,7 +88,7 @@
                             letter-spacing:.04em
                         "
                     >
-                        {{ $verificationIdentity->reference_code }}
+                        {{ $verificationReference }}
                     </strong>
                     
                 </span>

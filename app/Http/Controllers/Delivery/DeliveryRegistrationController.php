@@ -25,6 +25,7 @@ use App\Models\SalesProject;
 use App\Models\Tenant;
 use App\Services\AssociateProjectLimitService;
 use App\Services\AssociateReceiptDriveState;
+use App\Services\AssociateReceiptPresentation;
 use App\Services\AssociateReceiptService;
 use App\Services\BuyerRequestFulfillmentService;
 use App\Services\DeliveryDistributionOperation;
@@ -4004,6 +4005,7 @@ class DeliveryRegistrationController extends Controller
             'print_preferences' => [
                 'columns' => $projectColumns,
                 'table_scale' => $this->receiptTableScale(null, $project),
+                'presentation' => AssociateReceiptPresentation::settings($project),
             ],
         ]);
     }
@@ -4017,6 +4019,11 @@ class DeliveryRegistrationController extends Controller
             'visible_columns' => ['present', 'array'],
             'visible_columns.*' => ['string', 'max:100'],
             'table_scale' => ['required', 'integer', 'in:70,80,90,100'],
+            'presentation' => ['sometimes', 'array:delivery_date_mode,delivery_date,issued_date,hide_verification_qr'],
+            'presentation.delivery_date_mode' => ['required_with:presentation', 'in:original,blank,custom'],
+            'presentation.delivery_date' => ['required_if:presentation.delivery_date_mode,custom', 'nullable', 'date_format:Y-m-d'],
+            'presentation.issued_date' => ['nullable', 'date_format:Y-m-d'],
+            'presentation.hide_verification_qr' => ['required_with:presentation', 'boolean'],
         ]);
         $project = SalesProject::query()
             ->where('tenant_id', $tenantId)
@@ -4032,6 +4039,9 @@ class DeliveryRegistrationController extends Controller
             ReceiptFeeColumnService::STATIC_COLUMNS,
         );
         $scale = $this->receiptTableScale($validated['table_scale'], $project);
+        if (isset($validated['presentation'])) {
+            $project->associate_receipt_presentation = AssociateReceiptPresentation::normalize($validated['presentation']);
+        }
         $this->rememberReceiptPreferences($project, $columns, $scale);
 
         return response()->json([
@@ -4040,6 +4050,7 @@ class DeliveryRegistrationController extends Controller
             'print_preferences' => [
                 'columns' => $columns,
                 'table_scale' => $scale,
+                'presentation' => AssociateReceiptPresentation::settings($project),
             ],
         ]);
     }
@@ -4659,7 +4670,7 @@ class DeliveryRegistrationController extends Controller
                 'action' => 'refresh_document_version',
                 'identity_id' => $identity?->id,
                 'revision' => $identity?->revision,
-                'qr_preserved' => true,
+                'verification_preserved' => true,
             ])
             ->log('Atualização visual do comprovante solicitada');
 
@@ -4667,7 +4678,7 @@ class DeliveryRegistrationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Comprovante atualizado visualmente. O QR Code e a validade da via arquivada foram preservados.',
+            'message' => 'A aparência foi atualizada e o código de validação foi preservado.',
             'revision' => (int) ($identity?->revision ?: 1),
             'reprint_url' => route('delivery.projects.receipt-reprint', [
                 'tenant' => $request->route('tenant'),
@@ -4946,6 +4957,7 @@ class DeliveryRegistrationController extends Controller
 
         $project = SalesProject::where('tenant_id', $tenantId)->findOrFail($projectId);
         $associate = Associate::where('tenant_id', $tenantId)->with('user')->findOrFail($receipt->associate_id);
+        $receipt->setRelation('project', $project);
         $tenant = $this->currentTenant();
         $safeName = Str::slug($associate->display_name ?? 'associado');
         $receiptLabel = str_replace('/', '-', $receipt->formatted_number);

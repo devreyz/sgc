@@ -39,6 +39,9 @@
                 <label class="grid gap-1 text-sm">Nome da configuração<input class="{{ $control }}" name="name" maxlength="180" value="{{ $template->name }}" required></label>
                 <label class="grid gap-1 text-sm">Descrição<textarea class="{{ $control }}" name="description" maxlength="500" rows="2">{{ $template->description }}</textarea></label>
                 <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" @checked($template->is_active)> Usar esta configuração na emissão</label>
+                @if(\App\Models\DocumentTemplate::supportsVerificationQr($definition['blade_view']))
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="show_verification_qr" @checked($template->show_verification_qr ?? true)> Exibir QR Code de validação</label>
+                @endif
             </section>
             @foreach(['visible_sections' => ['Seções', $sections, $template->visible_sections ?? ($definition['default_sections'] ?? array_keys($sections))], 'visible_columns' => ['Colunas', $columns, $template->visible_columns ?? ($definition['default_columns'] ?? array_keys($columns))]] as $field => [$label, $choices, $selected])
                 @continue(!$choices)
@@ -146,6 +149,7 @@
         delete payload._token; delete payload._method;
         for (const name of ['visible_sections','visible_columns']) payload[name] = checked(name).map(input => input.value);
         for (const name of ['is_active','consent_enabled','show_recipient_signature','show_representative_signature']) payload[name] = form.elements[name].checked;
+        if (form.elements.show_verification_qr) payload.show_verification_qr = form.elements.show_verification_qr.checked;
         if (form.elements.section_order) {
             payload.section_order = value('section_order').split(',').map(item => item.trim()).filter(Boolean);
             payload.report_contents = Object.fromEntries(Array.from(form.querySelectorAll('[data-report-content]'), field => [field.dataset.reportContent, field.value]));

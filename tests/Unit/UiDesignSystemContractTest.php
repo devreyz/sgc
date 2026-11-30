@@ -42,13 +42,15 @@ class UiDesignSystemContractTest extends TestCase
     {
         $dashboard = file_get_contents(resource_path('views/associate/dashboard.blade.php'));
         $workspace = file_get_contents(resource_path('views/associate/project-workspace.blade.php'));
+        $memberStyles = file_get_contents(resource_path('views/associate/_campo.blade.php'));
 
         self::assertStringContainsString('associate-dashboard ui-page', $dashboard);
         self::assertStringContainsString('dash-section ui-section', $dashboard);
         self::assertStringContainsString('project-workspace ui-page', $workspace);
         self::assertStringContainsString('tabs ui-tabs', $workspace);
-        self::assertStringContainsString('var(--ui-color-success)', $dashboard);
-        self::assertStringContainsString('var(--ui-color-success)', $workspace);
+        self::assertStringContainsString("associate._campo", $dashboard);
+        self::assertStringContainsString('var(--ui-color-success)', $memberStyles);
+        self::assertStringContainsString('var(--ui-color-success,', $workspace);
     }
 
     public function test_ai_facing_usage_guide_is_kept_with_the_codebase(): void

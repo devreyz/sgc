@@ -12,7 +12,7 @@ class PortalNavigation
         $tenantSlug = is_object($tenant) ? ($tenant->slug ?? null) : $tenant;
         $items = match ($portal) {
             'associate' => [
-                ['key' => 'dashboard', 'label' => 'Inicio', 'route' => 'associate.dashboard', 'icon' => 'house'],
+                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'associate.dashboard', 'icon' => 'house'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open'],
                 ['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package'],
                 ['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet'],

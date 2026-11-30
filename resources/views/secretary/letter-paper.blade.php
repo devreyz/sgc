@@ -1,6 +1,7 @@
 <div class="se-paper-controls">
     <span id="se-paper-dimensions"></span>
     <div class="se-paper-options">
+    <label class="se-page-indicator-option"><input type="checkbox" id="se-page-indicator-toggle" checked> Indicador de páginas</label>
     @if(!$closed)
         <select id="se-paper-font" class="se-select" aria-label="Fonte do documento">
             @foreach(\App\Services\OfficialLetterService::FONTS as $key => [$name])
@@ -16,7 +17,7 @@
     </select>
     </div>
 </div>
-<nav class="se-paper-navigation se-paper-navigation--pages" aria-label="Páginas do editor">
+<nav class="se-paper-navigation se-paper-navigation--pages" id="se-page-navigation" aria-label="Páginas do editor" inert>
     <div class="se-page-navigation-actions">
         <button id="se-page-previous" type="button" aria-label="Página anterior" disabled><i class="ph ph-caret-left" aria-hidden="true"></i></button>
         <output id="se-page-status" aria-label="Página 1 de 1">1 / 1</output>

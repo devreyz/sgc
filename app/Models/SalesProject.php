@@ -69,6 +69,7 @@ class SalesProject extends Model
         'completion_notes',
         'associate_receipt_columns',
         'associate_receipt_table_scale',
+        'associate_receipt_presentation',
         'delivery_report_preferences',
         'completed_at',
     ];
@@ -92,6 +93,7 @@ class SalesProject extends Model
             'max_total_value_per_associate' => 'decimal:2',
             'associate_receipt_columns' => 'array',
             'associate_receipt_table_scale' => 'integer',
+            'associate_receipt_presentation' => 'array',
             'delivery_report_preferences' => 'array',
             'completed_at' => 'datetime',
         ];

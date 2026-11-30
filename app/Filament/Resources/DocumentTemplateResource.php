@@ -308,6 +308,12 @@ class DocumentTemplateResource extends Resource
                         ->options(fn (Get $get) => self::getSectionsForKey($get('system_template_key')))
                         ->columns(3)
                         ->bulkToggleable(),
+                    Forms\Components\Toggle::make('show_verification_qr')
+                        ->label('Exibir QR Code de validação')
+                        ->default(true)
+                        ->visible(fn (Get $get): bool => DocumentTemplate::supportsVerificationQr(
+                            DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['blade_view'] ?? null,
+                        )),
                 ])
                 ->visible(fn (Get $get) => $get('template_category') === 'system' && ! empty($get('system_template_key'))),
 

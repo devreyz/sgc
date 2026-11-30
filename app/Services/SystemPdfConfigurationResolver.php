@@ -56,6 +56,7 @@ class SystemPdfConfigurationResolver
             'visible_sections' => $sections,
             'visible_columns' => $columns,
             'table_scale' => $this->tableScale($template?->table_scale),
+            'show_verification_qr' => $template?->show_verification_qr ?? true,
         ];
     }
 

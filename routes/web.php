@@ -622,7 +622,8 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
 
     // Associate Portal Routes
     Route::prefix('associate')->name('associate.')->middleware(['role:associado'])->group(function () {
-        Route::get('/dashboard', [AssociateDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/', [AssociateDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [AssociateDashboardController::class, 'index']);
         Route::get('/data/dashboard', [AssociatePortalDataController::class, 'dashboard'])->name('data.dashboard');
         Route::get('/data/projects', [AssociatePortalDataController::class, 'projects'])->name('data.projects');
         Route::get('/data/deliveries', [AssociatePortalDataController::class, 'deliveries'])->name('data.deliveries');

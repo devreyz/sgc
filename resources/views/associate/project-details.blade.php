@@ -1595,7 +1595,8 @@
     }
 </style>
 
-<main class="project-details-page">
+@include('associate._campo')
+<main class="project-details-page member-page">
 
     {{-- =========================================================
          CABEÇALHO

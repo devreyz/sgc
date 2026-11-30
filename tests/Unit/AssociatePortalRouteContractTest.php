@@ -9,6 +9,17 @@ use Tests\TestCase;
 
 class AssociatePortalRouteContractTest extends TestCase
 {
+    public function test_member_home_uses_the_portal_root_and_keeps_the_legacy_route(): void
+    {
+        $routes = app('router')->getRoutes();
+        $home = $routes->getByName('associate.dashboard');
+        $legacy = $routes->match(Request::create('/test-tenant/associate/dashboard'));
+
+        $this->assertSame('{tenant}/associate', $home->uri());
+        $this->assertSame($home->getActionName(), $legacy->getActionName());
+        $this->assertSame($home->gatherMiddleware(), $legacy->gatherMiddleware());
+    }
+
     public function test_ledger_route_resolves_section_from_request_instead_of_tenant_position(): void
     {
         $route = app('router')->getRoutes()->getByName('associate.data.ledger');

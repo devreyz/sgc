@@ -467,6 +467,8 @@ HTML;
                 $viewData['table_scale'] = $configured['table_scale'];
             }
             $viewData['system_pdf_template'] = $configured['template'] ?? null;
+            $viewData['show_verification_qr'] = ($viewData['show_verification_qr'] ?? true)
+                && ($configured['show_verification_qr'] ?? true);
             if ($authoritative) {
                 $viewData['system_pdf_paper'] = array_key_exists($paper, DocumentTemplate::PAPER_SIZES) ? $paper : 'a4';
                 $viewData['system_pdf_orientation'] = array_key_exists($orientation, DocumentTemplate::PAPER_ORIENTATIONS) ? $orientation : 'portrait';

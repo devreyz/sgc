@@ -521,7 +521,8 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
 [data-theme="dark"] .project-workspace .pw-brand-text {color:var(--pw-accent)}
 </style>
 
-<main class="project-workspace ui-page" id="associate-workspace">
+@include('associate._campo')
+<main class="project-workspace ui-page member-page" id="associate-workspace">
     <header class="project-head ui-section status-{{ $projectStatusValue }}" aria-labelledby="workspace-title">
         <div class="head-start">
             <a class="square-btn ui-btn ui-btn--icon" href="{{ route('associate.projects', ['tenant' => $tenantSlug]) }}" aria-label="Voltar aos projetos" title="Voltar aos projetos">
@@ -536,11 +537,6 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
                 <h1 id="workspace-title">{{ $project->title }}</h1>
 
                 <div class="meta">
-                    <span>
-                        <i class="ph ph-user-circle"></i>
-                        <span class="meta-text">{{ $associate->display_name }}</span>
-                    </span>
-
                     @if($projectPeriod)
                         <span>
                             <i class="ph ph-calendar-dots"></i>
@@ -641,7 +637,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
         limits:['Como ler os limites','Cada linha mostra o produto, preço de referência, quantidade entregue, limite, saldo e percentual usado. Amarelo sinaliza aproximação do limite e vermelho indica limite atingido.'],
         prices:['Sobre os preços','O preço definitivo depende do destino da distribuição. Quando o mesmo produto possui preços diferentes, os destinos são apresentados separadamente.'],
         simulator:['Como usar a simulação','A simulação utiliza o saldo financeiro disponível e os preços atuais do projeto. Ela serve apenas para planejamento e não registra entrega nem altera limites.'],
-        deliveries:['Sobre as entregas','Cada linha representa uma entrega física. A quantidade destinada é a parcela já distribuída para um cliente; o restante ainda aguarda destino.'],
+        deliveries:['Sobre as entregas','Cada linha representa uma entrega física. A quantidade destinada é a parcela já distribuída para um cliente; o restante ainda aguarda destino. Depois da distribuição, a entrega entra no fluxo de comprovante e pagamento.'],
         distributions:['Sobre os destinos','Cada registro representa uma parte de uma entrega vinculada a um cliente. É nesta etapa que preço, valor bruto e comprovante passam a ter significado financeiro.'],
         receipts:['Sobre os comprovantes','O comprovante reúne distribuições processadas. O valor líquido é o valor bruto após taxas, descontos ou acréscimos.'],
         payments:['Sobre os pagamentos','Esta seção mostra somente pagamentos já registrados e vinculados aos comprovantes deste projeto.'],
@@ -679,20 +675,6 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             <div class="section-actions">${count?`<span class="section-count">${esc(count)}</span>`:''}
             <button type="button" class="info-btn" onclick="awOpenInfo('${esc(section)}')" aria-label="Explicar esta seção"><i class="ph ph-info"></i></button></div>
         </header>`;
-    }
-
-    function guide(section){
-        const all={
-            limits:['ph-gauge','Leitura rápida:','veja entregue, saldo e percentual usado em cada produto.'],
-            prices:['ph-tag','Preço por destino:','o valor final usa o preço do cliente que recebeu a distribuição.'],
-            simulator:['ph-calculator','Planejamento:','teste produtos, destinos e quantidades sem registrar nenhuma entrega.'],
-            deliveries:['ph-path','Fluxo:','entrega física → destino → valor financeiro → comprovante → pagamento.'],
-            distributions:['ph-map-trifold','Destinos:','cada linha mostra uma quantidade já vinculada a um cliente.'],
-            receipts:['ph-receipt','Comprovantes:','compare bruto, ajustes e líquido sem abrir cada documento.'],
-            payments:['ph-check-circle','Pagamentos:','aparecem apenas valores já registrados como pagos.'],
-        };
-        const g=all[section]; if(!g)return '';
-        return `<div class="guide ${esc(section)}"><span class="guide-icon"><i class="ph-fill ${g[0]}"></i></span><div><strong>${g[1]}</strong> ${g[2]}</div></div>`;
     }
 
     const loading=()=>`<section class="section-shell"><div class="section-body"><div class="skeleton-list">${Array.from({length:5},()=>'<div class="skeleton"></div>').join('')}</div></div></section>`;
@@ -875,7 +857,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             </div>`;
         }).join('');
 
-        root.innerHTML=`<section class="section-shell">${sectionHead(`${products.length} ${products.length===1?'produto':'produtos'}`,'limits')}<div class="section-body">${guide('limits')}
+        root.innerHTML=`<section class="section-shell">${sectionHead(`${products.length} ${products.length===1?'produto':'produtos'}`,'limits')}<div class="section-body">
             <div class="kpis" style="margin-bottom:.6rem">
                 <article class="kpi purple"><span>Limite financeiro</span><strong>${s.financial_limit===null?'Sem limite':money(s.financial_limit)}</strong></article>
                 <article class="kpi amber"><span>Utilizado</span><strong>${money(s.financial_consumed)}</strong></article>
@@ -893,7 +875,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
     function renderPrices(data){
         const records=data.data||[];
         const rows=records.map(item=>`<article class="price-card"><div class="price-head"><div class="price-product"><strong>${esc(item.product_name)}</strong><span>${esc(item.unit||'un')} · ${Number(item.destination_count||0)} destino(s)</span></div><div class="price-range">${esc(item.price_label)}</div></div><div>${(item.destinations||[]).map(d=>`<div class="price-destination"><span>${esc(d.customer)}${d.price_table?` <small>· ${esc(d.price_table)}</small>`:''}</span><strong>${money(d.price)}</strong></div>`).join('')}</div></article>`).join('');
-        root.innerHTML=`<section class="section-shell">${sectionHead(`${Number(data.total||0)} ${Number(data.total||0)===1?'produto':'produtos'}`,'prices')}<div class="section-body">${guide('prices')}${priceTools()}${rows?`<div class="price-list">${rows}</div>`:empty('Nenhum preço encontrado','Não há produto com preço para os clientes e filtros selecionados.','ph-tag')}${pager(data)}</div></section>`;
+        root.innerHTML=`<section class="section-shell">${sectionHead(`${Number(data.total||0)} ${Number(data.total||0)===1?'produto':'produtos'}`,'prices')}<div class="section-body">${priceTools()}${rows?`<div class="price-list">${rows}</div>`:empty('Nenhum preço encontrado','Não há produto com preço para os clientes e filtros selecionados.','ph-tag')}${pager(data)}</div></section>`;
     }
 
     function simProduct(id){return state.simulator.products.find(p=>Number(p.product_id)===Number(id))}
@@ -931,7 +913,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
         const s=state.simulator;s.products=data.products||[];s.summary=data.summary||{};s.catalogTruncated=!!data.catalog_truncated;s.deliveryEnabledTotal=Number(data.delivery_enabled_total??s.deliveryEnabledTotal??0);
         if(!s.initialized)simInit();else s.rows=s.rows.filter(r=>simProduct(r.productId));
         const totals=simTotals(),available=s.summary.financial_remaining,remaining=available===null?null:Number(available||0)-totals.total,percent=available&&Number(available)>0?Math.min(100,totals.total/Number(available)*100):0;
-        root.innerHTML=`<section class="section-shell">${sectionHead(`${s.rows.length} produto(s)`,'simulator')}<div class="section-body">${guide('simulator')}
+        root.innerHTML=`<section class="section-shell">${sectionHead(`${s.rows.length} produto(s)`,'simulator')}<div class="section-body">
             <div class="sim-summary ${remaining!==null&&remaining<-.005?'is-over':''}" id="simulation-summary">
                 <div class="sim-kpi"><span>Disponível</span><strong>${available===null?'Sem limite':money(available)}</strong></div>
                 <div class="sim-kpi"><span>Total simulado</span><strong id="simulation-total">${money(totals.total)}</strong></div>
@@ -989,13 +971,13 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             const tone=statusCategory(item.status);
             return `<article class="record-card status-${tone}"><header class="record-head"><span class="record-icon"><i class="ph-fill ph-package"></i></span><div class="record-title"><strong>${esc(item.product||'Produto')}</strong><span>${esc(item.quality||'Qualidade não informada')}</span></div><span class="record-date">${esc(item.date||'-')}</span></header><div class="record-body"><div class="record-stat"><span>Situação</span><strong>${badge(item.status,item.status_label)}</strong></div><div class="record-stat"><span>Quantidade entregue</span><strong>${qty(item.quantity)} ${esc(item.unit)}</strong></div><div class="record-stat"><span>Com destino</span><strong>${qty(item.distributed)} ${esc(item.unit)}</strong></div><div class="record-stat emphasis"><span>Valor líquido</span><strong>${Number(item.distribution_count||0)>0?money(item.net):'Ainda não calculado'}</strong></div></div><footer class="record-foot">${remaining>0?`<span class="status-badge pending">${qty(remaining)} ${esc(item.unit)} sem destino</span>`:''}${note?`<button type="button" class="note-btn" data-aw-note="${esc(note)}" data-aw-note-title="Observações da entrega" data-aw-note-meta="${esc(`${item.product||'Produto'} · ${item.date||''}`)}"><i class="ph ph-note"></i>Observações</button>`:''}${reject?`<button type="button" class="note-btn" data-aw-note="${esc(reject)}" data-aw-note-title="Avaliação de qualidade" data-aw-note-meta="${esc(`${item.product||'Produto'} · ${item.date||''}`)}"><i class="ph ph-warning-circle"></i>Avaliação</button>`:''}</footer></article>`;
         }).join('');
-        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'registro nesta página':'registros nesta página'}`,'deliveries')}<div class="section-body">${guide('deliveries')}${tools('deliveries')}${rows?`<div class="record-grid">${rows}</div>`:empty('Nenhuma entrega encontrada','Ajuste os filtros ou aguarde novas entregas.','ph-package')}${pager(data)}</div></section>`;
+        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'registro nesta página':'registros nesta página'}`,'deliveries')}<div class="section-body">${tools('deliveries')}${rows?`<div class="record-grid">${rows}</div>`:empty('Nenhuma entrega encontrada','Ajuste os filtros ou aguarde novas entregas.','ph-package')}${pager(data)}</div></section>`;
     }
 
     function renderDistributions(data){
         const records=data.data||[];
         const rows=records.map(item=>`<article class="record-card distribution"><header class="record-head"><span class="record-icon"><i class="ph-fill ph-map-pin"></i></span><div class="record-title"><strong>${esc(item.product||'Produto')}</strong><span>${esc(item.customer||'Destino não informado')}</span></div><span class="record-date">${esc(item.date||'-')}</span></header><div class="record-body"><div class="record-stat"><span>Quantidade destinada</span><strong>${qty(item.quantity)} ${esc(item.unit)}</strong></div><div class="record-stat"><span>Preço unitário</span><strong>${money(item.unit_price)}</strong></div><div class="record-stat emphasis"><span>Valor bruto</span><strong>${money(item.gross)}</strong></div><div class="record-stat"><span>Comprovante</span><strong>${item.receipt?esc(item.receipt):'Pendente'}</strong></div></div><footer class="record-foot">${item.receipt?`<span class="status-badge approved"><i class="ph ph-receipt"></i>${esc(item.receipt)}</span>`:'<span class="status-badge pending">Pendente de comprovante</span>'}${String(item.notes||'').trim()?`<button type="button" class="note-btn" data-aw-note="${esc(item.notes)}" data-aw-note-title="Observações da distribuição" data-aw-note-meta="${esc(`${item.product||'Produto'} · ${item.customer||'Cliente'} · ${item.date||''}`)}"><i class="ph ph-note"></i>Observações</button>`:''}</footer></article>`).join('');
-        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'destino nesta página':'destinos nesta página'}`,'distributions')}<div class="section-body">${guide('distributions')}${tools('distributions')}${rows?`<div class="record-grid">${rows}</div>`:empty('Nenhuma entrega por destino encontrada','Ainda não há destinos para os filtros selecionados.','ph-map-pin')}${pager(data)}</div></section>`;
+        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'destino nesta página':'destinos nesta página'}`,'distributions')}<div class="section-body">${tools('distributions')}${rows?`<div class="record-grid">${rows}</div>`:empty('Nenhuma entrega por destino encontrada','Ainda não há destinos para os filtros selecionados.','ph-map-pin')}${pager(data)}</div></section>`;
     }
 
     function renderReceipts(data){
@@ -1009,7 +991,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             <div class="table-cell value" data-label="Líquido">${money(item.net)}</div>
             <div class="table-cell action-col" data-label="Ação">${item.preview_url?`<a class="btn" href="${esc(item.preview_url)}" target="_blank" rel="noopener"><i class="ph ph-eye"></i>Visualizar</a>`:'<span class="status-badge obsolete">Histórico</span>'}</div>
         </div>`).join('');
-        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'comprovante nesta página':'comprovantes nesta página'}`,'receipts')}<div class="section-body">${guide('receipts')}${rows?`<div class="data-table receipts-table"><div class="table-head"><span>Data</span><span>Comprovante</span><span>Status</span><span>Bruto</span><span>Ajustes</span><span>Líquido</span><span class="action-col">Ação</span></div>${rows}</div>`:empty('Nenhum comprovante','Os comprovantes gerados para este projeto aparecerão aqui.','ph-receipt')}${pager(data)}</div></section>`;
+        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'comprovante nesta página':'comprovantes nesta página'}`,'receipts')}<div class="section-body">${rows?`<div class="data-table receipts-table"><div class="table-head"><span>Data</span><span>Comprovante</span><span>Status</span><span>Bruto</span><span>Ajustes</span><span>Líquido</span><span class="action-col">Ação</span></div>${rows}</div>`:empty('Nenhum comprovante','Os comprovantes gerados para este projeto aparecerão aqui.','ph-receipt')}${pager(data)}</div></section>`;
     }
 
     function renderPayments(data){
@@ -1020,7 +1002,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             <div class="table-cell" data-label="Método">${esc(item.method||'Não informado')}</div>
             <div class="table-cell value" data-label="Valor pago">${money(item.amount)}</div>
         </div>`).join('');
-        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'pagamento nesta página':'pagamentos nesta página'}`,'payments')}<div class="section-body">${guide('payments')}${rows?`<div class="data-table payments-table"><div class="table-head"><span>Data</span><span>Comprovante</span><span>Método</span><span>Valor pago</span></div>${rows}</div>`:empty('Nenhum pagamento registrado','Os pagamentos vinculados aos comprovantes aparecerão aqui.','ph-wallet')}${pager(data)}</div></section>`;
+        root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'pagamento nesta página':'pagamentos nesta página'}`,'payments')}<div class="section-body">${rows?`<div class="data-table payments-table"><div class="table-head"><span>Data</span><span>Comprovante</span><span>Método</span><span>Valor pago</span></div>${rows}</div>`:empty('Nenhum pagamento registrado','Os pagamentos vinculados aos comprovantes aparecerão aqui.','ph-wallet')}${pager(data)}</div></section>`;
     }
 
     window.awDebounce=()=>{clearTimeout(state.timer);state.timer=setTimeout(()=>applyFilters(),350)};

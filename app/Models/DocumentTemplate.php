@@ -72,6 +72,7 @@ class DocumentTemplate extends Model
         'consent_content',
         'show_recipient_signature',
         'show_representative_signature',
+        'show_verification_qr',
         'description',
         'content',
         'available_variables',
@@ -105,6 +106,7 @@ class DocumentTemplate extends Model
             'consent_enabled' => 'boolean',
             'show_recipient_signature' => 'boolean',
             'show_representative_signature' => 'boolean',
+            'show_verification_qr' => 'boolean',
             'table_scale' => 'integer',
             'institutional_settings' => 'array',
         ];
@@ -123,6 +125,18 @@ class DocumentTemplate extends Model
         }
 
         return null;
+    }
+
+    public static function supportsVerificationQr(?string $view): bool
+    {
+        return in_array($view, [
+            'pdf.project-associate-receipt',
+            'pdf.associate-portal-receipt',
+            'pdf.customer-billing-receipt',
+            'pdf.customer-organization-receipt',
+            'pdf.financial-receipt',
+            'pdf.service-order',
+        ], true);
     }
 
     // Template categories

@@ -91,6 +91,7 @@ class SecretaryPortalSecurityTest extends TestCase
             $table->text('consent_content')->nullable();
             $table->boolean('show_recipient_signature')->default(true);
             $table->boolean('show_representative_signature')->default(true);
+            $table->boolean('show_verification_qr')->default(true);
             $table->unsignedBigInteger('header_layout_id')->nullable();
             $table->unsignedBigInteger('footer_layout_id')->nullable();
             $table->unsignedBigInteger('cover_layout_id')->nullable();
@@ -186,9 +187,12 @@ class SecretaryPortalSecurityTest extends TestCase
             $this->assertStringStartsWith('%PDF-', $response->getContent());
         }
         $this->assertDatabaseMissing('document_templates', ['name' => $payload['name']]);
+        $payload['show_verification_qr'] = false;
         $this->postJson($base.$key, $payload)->assertCreated();
         $template = \App\Models\DocumentTemplate::query()->where('name', $payload['name'])->firstOrFail();
         $this->assertSame(['items'], $template->visible_sections);
+        $configuration = app(\App\Services\SystemPdfConfigurationResolver::class)->resolve('pdf.financial-receipt', 1);
+        $this->assertFalse($configuration['show_verification_qr']);
         $this->get('/tenant-a/secretary/templates/'.$template->id.'/edit')->assertOk()->assertSee('id="system-pdf-form"', false);
         $this->getJson('/tenant-a/secretary/data?kind=templates')->assertOk()->assertJsonMissing(['name' => $payload['name']]);
         $this->postJson($base.$key, $payload)->assertConflict();

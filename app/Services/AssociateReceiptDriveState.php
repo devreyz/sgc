@@ -12,6 +12,9 @@ class AssociateReceiptDriveState
 {
     public function fingerprint(AssociateReceipt $receipt): string
     {
+        $project = $receipt->project;
+        $configuration = app(SystemPdfConfigurationResolver::class)
+            ->resolve('pdf.project-associate-receipt', (int) $receipt->tenant_id, $project?->type);
         $deliveryIds = collect($receipt->delivery_ids ?? [])
             ->map(fn ($id): int => (int) $id)
             ->filter()
@@ -34,6 +37,12 @@ class AssociateReceiptDriveState
             ],
             'fee_snapshot' => $receipt->fee_snapshot,
             'issued_at' => $receipt->issued_at?->format('Y-m-d'),
+            'print_preferences' => [
+                $project?->associate_receipt_columns,
+                $project?->associate_receipt_table_scale,
+                AssociateReceiptPresentation::settings($project),
+                $configuration['show_verification_qr'] ?? true,
+            ],
             'notes' => $receipt->notes,
             'report_annotations' => $receipt->report_annotations,
             'report_annotations_position' => $receipt->report_annotations_position,
