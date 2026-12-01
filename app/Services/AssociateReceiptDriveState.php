@@ -15,6 +15,8 @@ class AssociateReceiptDriveState
         $project = $receipt->project;
         $configuration = app(SystemPdfConfigurationResolver::class)
             ->resolve('pdf.project-associate-receipt', (int) $receipt->tenant_id, $project?->type);
+        $presentation = AssociateReceiptPresentation::settings($project);
+        $showVerification = ($configuration['show_verification_qr'] ?? true) && ! $presentation['hide_verification_qr'];
         $deliveryIds = collect($receipt->delivery_ids ?? [])
             ->map(fn ($id): int => (int) $id)
             ->filter()
@@ -40,8 +42,11 @@ class AssociateReceiptDriveState
             'print_preferences' => [
                 $project?->associate_receipt_columns,
                 $project?->associate_receipt_table_scale,
-                AssociateReceiptPresentation::settings($project),
-                $configuration['show_verification_qr'] ?? true,
+                $presentation,
+                $showVerification ? true : 'verification-section-hidden',
+                $configuration['show_issued_date'] ?? true,
+                $configuration['show_generation_timestamp'] ?? true,
+                $configuration['receipt_dates'] ?? [],
             ],
             'notes' => $receipt->notes,
             'report_annotations' => $receipt->report_annotations,

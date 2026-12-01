@@ -50,7 +50,9 @@ class CustomerBillingReceiptArchiveService
         $view = $organizationReport
             ? 'pdf.customer-organization-receipt'
             : 'pdf.customer-billing-receipt';
-        $columns = ['unit_price', 'gross', 'quantity_total'];
+        $columns = app(SystemPdfConfigurationResolver::class)->billingReceiptColumns(
+            $view, (int) $receipt->tenant_id, $receipt->project?->type, ['unit_price', 'gross', 'quantity_total'], useTemplateDefaults: true,
+        );
         $data = $organizationReport
             ? CustomerBillingReceiptResource::buildOrganizationReportData(
                 $distributions, $receipt, $receipt->tenant, $receipt->project,

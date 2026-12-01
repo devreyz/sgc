@@ -92,6 +92,9 @@ class SecretaryPortalSecurityTest extends TestCase
             $table->boolean('show_recipient_signature')->default(true);
             $table->boolean('show_representative_signature')->default(true);
             $table->boolean('show_verification_qr')->default(true);
+            $table->boolean('show_issued_date')->default(true);
+            $table->boolean('show_generation_timestamp')->default(true);
+            $table->json('receipt_dates')->nullable();
             $table->unsignedBigInteger('header_layout_id')->nullable();
             $table->unsignedBigInteger('footer_layout_id')->nullable();
             $table->unsignedBigInteger('cover_layout_id')->nullable();
@@ -176,23 +179,33 @@ class SecretaryPortalSecurityTest extends TestCase
             'name' => 'Cabeçalho de teste', 'layout_type' => 'header', 'content' => '<p>{{cooperativa.nome}}</p>',
             'estimated_height_mm' => 18, 'is_active' => true,
         ])->assertCreated()->json('id');
-        foreach (['project_associate_receipt', 'associate_portal_receipt', 'customer_billing_receipt', 'customer_organization_receipt'] as $receipt) {
+        foreach ([
+            'project_associate_receipt', 'associate_portal_receipt', 'customer_billing_receipt', 'customer_organization_receipt',
+            'associate_receipt_payments', 'service_payment_receipt', 'pdv_receipt',
+        ] as $receipt) {
             $definition = \App\Models\DocumentTemplate::getSystemTemplateDefinitions()[$receipt];
             $response = $this->postJson($base.'/'.$receipt.'/preview', array_replace($payload, [
                 'visible_sections' => array_keys($definition['sections']),
-                'visible_columns' => array_keys($definition['columns']),
-                'header_layout_id' => $header, 'consent_enabled' => true,
+                'visible_columns' => array_keys($definition['columns'] ?? []),
+                'header_layout_id' => $receipt === 'pdv_receipt' ? null : $header, 'consent_enabled' => true,
+                'receipt_dates' => ['transaction_mode' => 'custom', 'transaction_date' => '2026-11-21', 'issued_date' => '2026-11-22'],
                 'consent_content' => '<p>Declaração de exemplo.</p>',
             ]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringStartsWith('%PDF-', $response->getContent());
         }
         $this->assertDatabaseMissing('document_templates', ['name' => $payload['name']]);
         $payload['show_verification_qr'] = false;
+        $payload['show_issued_date'] = false;
+        $payload['show_generation_timestamp'] = false;
+        $payload['receipt_dates'] = ['transaction_mode' => 'blank', 'issued_date' => '2026-11-22'];
         $this->postJson($base.$key, $payload)->assertCreated();
         $template = \App\Models\DocumentTemplate::query()->where('name', $payload['name'])->firstOrFail();
         $this->assertSame(['items'], $template->visible_sections);
         $configuration = app(\App\Services\SystemPdfConfigurationResolver::class)->resolve('pdf.financial-receipt', 1);
         $this->assertFalse($configuration['show_verification_qr']);
+        $this->assertFalse($configuration['show_issued_date']);
+        $this->assertFalse($configuration['show_generation_timestamp']);
+        $this->assertSame($payload['receipt_dates'], $configuration['receipt_dates']);
         $this->get('/tenant-a/secretary/templates/'.$template->id.'/edit')->assertOk()->assertSee('id="system-pdf-form"', false);
         $this->getJson('/tenant-a/secretary/data?kind=templates')->assertOk()->assertJsonMissing(['name' => $payload['name']]);
         $this->postJson($base.$key, $payload)->assertConflict();

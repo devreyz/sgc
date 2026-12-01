@@ -309,11 +309,36 @@ class DocumentTemplateResource extends Resource
                         ->columns(3)
                         ->bulkToggleable(),
                     Forms\Components\Toggle::make('show_verification_qr')
-                        ->label('Exibir QR Code de validação')
+                        ->label('Exibir seção de validação (QR Code e código)')
                         ->default(true)
                         ->visible(fn (Get $get): bool => DocumentTemplate::supportsVerificationQr(
                             DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['blade_view'] ?? null,
                         )),
+                    Forms\Components\Toggle::make('show_issued_date')
+                        ->label('Exibir data de emissão')
+                        ->default(true)
+                        ->visible(fn (Get $get): bool => DocumentTemplate::supportsIssuedDate(
+                            DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['blade_view'] ?? null,
+                        )),
+                    Forms\Components\Toggle::make('show_generation_timestamp')
+                        ->label('Exibir data e hora de geração no rodapé')
+                        ->default(true)
+                        ->visible(fn (Get $get): bool => (DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['type'] ?? null) === 'receipt'),
+                    Forms\Components\Select::make('receipt_dates.transaction_mode')
+                        ->label(fn (Get $get) => DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['transaction_date_label'] ?? 'Data da operação')
+                        ->options(\App\Services\ReceiptDatePresentation::MODES)
+                        ->default('original')->live()
+                        ->visible(fn (Get $get): bool => isset(DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['transaction_date_label'])),
+                    Forms\Components\DatePicker::make('receipt_dates.transaction_date')
+                        ->label('Data personalizada')
+                        ->displayFormat('d/m/Y')
+                        ->visible(fn (Get $get): bool => $get('receipt_dates.transaction_mode') === 'custom'
+                            && isset(DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['transaction_date_label']))
+                        ->required(),
+                    Forms\Components\DatePicker::make('receipt_dates.issued_date')
+                        ->label('Data de emissão personalizada')
+                        ->displayFormat('d/m/Y')
+                        ->visible(fn (Get $get): bool => isset(DocumentTemplate::getSystemTemplateDefinitions()[$get('system_template_key')]['transaction_date_label'])),
                 ])
                 ->visible(fn (Get $get) => $get('template_category') === 'system' && ! empty($get('system_template_key'))),
 

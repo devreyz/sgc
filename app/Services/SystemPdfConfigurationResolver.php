@@ -57,7 +57,27 @@ class SystemPdfConfigurationResolver
             'visible_columns' => $columns,
             'table_scale' => $this->tableScale($template?->table_scale),
             'show_verification_qr' => $template?->show_verification_qr ?? true,
+            'show_issued_date' => $template?->show_issued_date ?? true,
+            'show_generation_timestamp' => $template?->show_generation_timestamp ?? true,
+            'receipt_dates' => $template?->receipt_dates ?? [],
         ];
+    }
+
+    public function billingReceiptColumns(string $view, int $tenantId, ?string $projectType, array $columns, bool $useTemplateDefaults = false): array
+    {
+        $definition = DocumentTemplate::systemDefinitionForView($view);
+        $template = $this->templateForKey($definition['key'], $tenantId, $projectType);
+        $mode = $template?->receipt_dates['transaction_mode'] ?? 'original';
+
+        if ($mode === 'hidden') {
+            return array_values(array_diff($columns, ['delivery_date']));
+        }
+        if (in_array($mode, ['custom', 'blank'], true)
+            || ($useTemplateDefaults && in_array('delivery_date', $template?->visible_columns ?? [], true))) {
+            return array_values(array_unique(['delivery_date', ...$columns]));
+        }
+
+        return $columns;
     }
 
     public function templateForKey(string $key, int $tenantId, ?string $projectType = null, array $context = []): ?DocumentTemplate

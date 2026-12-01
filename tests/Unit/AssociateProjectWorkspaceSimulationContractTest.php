@@ -69,7 +69,7 @@ class AssociateProjectWorkspaceSimulationContractTest extends TestCase
         self::assertStringContainsString("generateSystemPdf('pdf.associate-portal-receipt'", $controller);
         self::assertStringNotContainsString('AssociateReceiptDriveState', $controller);
         self::assertStringNotContainsString('TenantGoogleDriveService', $controller);
-        self::assertStringContainsString("@include('pdf.partials.financial-document-qr')", $portalReceipt);
+        self::assertStringContainsString("@include('pdf.partials.financial-document-qr', ['show_verification_qr'", $portalReceipt);
         self::assertStringNotContainsString('Assinatura', $portalReceipt);
     }
 

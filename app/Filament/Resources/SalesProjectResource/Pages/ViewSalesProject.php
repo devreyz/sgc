@@ -709,6 +709,11 @@ class ViewSalesProject extends ViewRecord
     private function receiptPresentationFields(): array
     {
         return [
+            Forms\Components\Select::make('presentation.table_mode')
+                ->label('Tabelas do comprovante')
+                ->placeholder('Seguir o padrão de cada modelo')
+                ->options(AssociateReceiptPresentation::TABLE_MODES)
+                ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['table_mode']),
             Forms\Components\Select::make('presentation.delivery_date_mode')
                 ->label('Preenchimento da data de entrega no PDF')
                 ->options([
@@ -729,8 +734,14 @@ class ViewSalesProject extends ViewRecord
                 ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['issued_date'])
                 ->displayFormat('d/m/Y')
                 ->helperText('Deixe em branco para usar a data registrada na emissão.'),
+            Forms\Components\Toggle::make('presentation.hide_issued_date')
+                ->label('Ocultar data de emissão')
+                ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['hide_issued_date']),
+            Forms\Components\Toggle::make('presentation.hide_generation_timestamp')
+                ->label('Ocultar data e hora de geração')
+                ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['hide_generation_timestamp']),
             Forms\Components\Toggle::make('presentation.hide_verification_qr')
-                ->label('Ocultar QR Code de validação')
+                ->label('Ocultar seção de validação (QR Code e código)')
                 ->default(fn (SalesProject $record) => AssociateReceiptPresentation::settings($record)['hide_verification_qr'])
                 ->helperText('As opções de aparência são compartilhadas pelos comprovantes do projeto.'),
         ];

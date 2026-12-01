@@ -676,10 +676,13 @@ class CustomerBillingReceiptResource extends Resource
                         }
 
                         $isOrgReport = $organization && ! $customer;
+                        $view = $isOrgReport ? 'pdf.customer-organization-receipt' : 'pdf.customer-billing-receipt';
+                        $requestedColumns = app(\App\Services\SystemPdfConfigurationResolver::class)->billingReceiptColumns(
+                            $view, (int) $record->tenant_id, $project?->type, $requestedColumns,
+                        );
 
                         if ($isOrgReport) {
                             // Relatório por organização: agrupa por produto x comprador
-                            $view = 'pdf.customer-organization-receipt';
                             $data = static::buildOrganizationReportData(
                                 $distributions,
                                 $record,
@@ -691,7 +694,6 @@ class CustomerBillingReceiptResource extends Resource
                             );
                         } else {
                             // Comprovante individual do comprador
-                            $view = 'pdf.customer-billing-receipt';
                             $data = static::buildCustomerReceiptData(
                                 $distributions,
                                 $record,

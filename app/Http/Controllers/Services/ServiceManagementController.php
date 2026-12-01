@@ -837,7 +837,7 @@ class ServiceManagementController extends Controller
         $title = 'Recibo de pagamento';
         $subtitle = 'REC-SVC-'.str_pad((string) $event->id, 6, '0', STR_PAD_LEFT);
         $document = $pdf->generateSystemPdf('pdf.service-payment-receipt', compact('tenant', 'event', 'agreement', 'installments', 'title', 'subtitle'),
-            ['title' => $title, 'header_subtitle' => $subtitle, 'paper' => 'a4', 'prefer_runtime_layout' => true, 'standard_header' => true]);
+            ['title' => $title, 'header_subtitle' => $subtitle, 'paper' => 'a4']);
         $filename = str($title.' '.$subtitle)->slug().'.pdf';
         $response = $request->boolean('inline') ? $document->stream($filename) : $document->download($filename);
         $response->headers->set('Cache-Control', 'no-store, private');

@@ -24,7 +24,8 @@ if ($tenant && ! empty($tenant->logo)) {
 }
 
 $receiptLabel = $receipt->formatted_number ?? '—';
-$issuedAt     = $receipt->issued_at?->format('d/m/Y') ?? now()->format('d/m/Y');
+$receiptDates = $receipt_dates ?? [];
+$issuedAt = \App\Services\ReceiptDatePresentation::issue($receipt->issued_at, $receiptDates);
 $pdfSections = $visible_sections ?? ['document_info', 'customer_info', 'project_info', 'deliveries', 'financial', 'signature'];
 $reportAnnotationService = app(\App\Services\ReceiptReportAnnotationService::class);
 $reportAnnotations = isset($receipt) ? $reportAnnotationService->notes($receipt) : [];
@@ -134,6 +135,9 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
         <span class="doc-type">Faturamento de Produtos — Cliente</span>
         @if($showSection('document_info'))
         <span class="doc-num">Nº Documento: {{ $receiptLabel }}</span>
+        @if($show_issued_date ?? true)
+            <span class="doc-date">Data de emissão: {{ $issuedAt }}</span>
+        @endif
         @if(!empty($periodLabel))
         <span class="doc-date" style="margin-top:1px;">Período: {{ $periodLabel }}</span>
         @endif
@@ -193,7 +197,9 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
 
 @php
     $pdfColumns = $visibleColumns ?? ['unit_price', 'gross'];
-    $showDeliveryDate = in_array('delivery_date', $pdfColumns, true);
+    $dateMode = $receiptDates['transaction_mode'] ?? 'original';
+    $showDeliveryDate = $dateMode !== 'hidden'
+        && (in_array('delivery_date', $pdfColumns, true) || in_array($dateMode, ['blank', 'custom'], true));
     $showUnitPrice = in_array('unit_price', $pdfColumns, true);
     $showGross = in_array('gross', $pdfColumns, true);
     $showNet = in_array('net', $pdfColumns, true);
@@ -260,7 +266,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
         @foreach($projectGroup['rows'] as $row)
         <tr>
             @if($showDeliveryDate)
-                <td>{{ !empty($row['delivery_date']) && $row['delivery_date'] !== 'sem-data' ? date('d/m/Y', strtotime($row['delivery_date'])) : '—' }}</td>
+                <td>{{ \App\Services\ReceiptDatePresentation::transaction($row['delivery_date'] ?? null, $receiptDates) }}</td>
             @endif
             <td>{{ $row['product'] }}<sup>{{ $reportAnnotationService->markers($reportAnnotations, (int) ($row['product_id'] ?? 0), (array) ($row['distribution_ids'] ?? [])) }}</sup></td>
             <td class="r">{{ $fmtQtyBilling((float) $row['quantity']) }}&nbsp;{{ $row['unit'] }}</td>

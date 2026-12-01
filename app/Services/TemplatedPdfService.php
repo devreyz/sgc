@@ -475,6 +475,18 @@ HTML;
             }
         }
 
+        $project = $viewData['project'] ?? null;
+        $presentation = in_array($view, ['pdf.project-associate-receipt', 'pdf.associate-portal-receipt'], true)
+            && $project instanceof \App\Models\SalesProject
+            ? AssociateReceiptPresentation::settings($project)
+            : [];
+        $viewData['show_issued_date'] = ($configured['show_issued_date'] ?? true)
+            && ! ($presentation['hide_issued_date'] ?? false);
+        $viewData['receipt_dates'] = $configured['receipt_dates'] ?? [];
+        $showGenerationTimestamp = ($configured['show_generation_timestamp'] ?? true)
+            && ! ($presentation['hide_generation_timestamp'] ?? false);
+        $viewData['show_generation_timestamp'] = $showGenerationTimestamp;
+
         // When NO custom layout is configured, preserve the blade view's own
         // internal header/footer exactly as they were before this feature was added.
         $hasCustomLayout = $headerLayoutId !== null || $footerLayoutId !== null;
@@ -482,6 +494,7 @@ HTML;
             return app(PdfUpdateFooterService::class)->apply(
                 $configurePdf(Pdf::loadView($view, $viewData)), $renderedAt,
                 prefix: $options['footer_prefix'] ?? null,
+                showGenerationTimestamp: $showGenerationTimestamp,
             );
         }
 
@@ -620,7 +633,9 @@ HTMLDOC;
             // fail silently
         }
 
-        return app(PdfUpdateFooterService::class)->apply($pdf, $renderedAt, true, $options['footer_prefix'] ?? null);
+        return app(PdfUpdateFooterService::class)->apply(
+            $pdf, $renderedAt, true, $options['footer_prefix'] ?? null, $showGenerationTimestamp,
+        );
     }
 
     /**

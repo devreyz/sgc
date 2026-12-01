@@ -313,7 +313,9 @@ class PdvController extends Controller
         $model->load(['items.product', 'payments', 'fiadoPayments', 'customer', 'creator', 'priceTable']);
         $tenant = Tenant::find($this->tenantId());
 
-        return view('pdv.receipt', ['sale' => $model, 'tenant' => $tenant]);
+        $configuration = app(\App\Services\SystemPdfConfigurationResolver::class)->resolve('pdv.receipt', (int) $model->tenant_id);
+
+        return view('pdv.receipt', ['sale' => $model, 'tenant' => $tenant] + $configuration);
     }
 
     // ─── DETALHE DE VENDA (JSON) ───────────────────────────

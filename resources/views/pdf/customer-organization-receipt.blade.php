@@ -21,7 +21,8 @@ if ($tenant && ! empty($tenant->logo)) {
 }
 
 $receiptLabel  = $receipt->formatted_number ?? '—';
-$issuedAt      = $receipt->issued_at?->format('d/m/Y') ?? now()->format('d/m/Y');
+$receiptDates = $receipt_dates ?? [];
+$issuedAt = \App\Services\ReceiptDatePresentation::issue($receipt->issued_at, $receiptDates);
 $primaryColor  = '#0a0a0a';
 $lineColor     = '#c0c8d4';
 $customerCount = $customers->count();
@@ -153,6 +154,9 @@ table.main-tbl tfoot td.r { text-align: right; color: #059669; }
         <span class="doc-type">Faturamento Consolidado de Produtos</span>
         @if($showSection('document_info'))
         <span class="doc-num">Nº Documento: {{ $receiptLabel }}</span>
+        @if($show_issued_date ?? true)
+            <span class="doc-date">Data de emissão: {{ $issuedAt }}</span>
+        @endif
         @if($periodLabel)
         <span class="doc-date" style="margin-top:1px;">Período: {{ $periodLabel }}</span>
         @endif
@@ -221,7 +225,9 @@ table.main-tbl tfoot td.r { text-align: right; color: #059669; }
 
 @php
     $pdfColumns = $visibleColumns ?? ['unit_price', 'gross'];
-    $showDeliveryDate = in_array('delivery_date', $pdfColumns, true);
+    $dateMode = $receiptDates['transaction_mode'] ?? 'original';
+    $showDeliveryDate = $dateMode !== 'hidden'
+        && (in_array('delivery_date', $pdfColumns, true) || in_array($dateMode, ['blank', 'custom'], true));
     $showUnitPrice = in_array('unit_price', $pdfColumns, true);
     $showGross = in_array('gross', $pdfColumns, true);
     $showNet = in_array('net', $pdfColumns, true);
@@ -272,7 +278,7 @@ table.main-tbl tfoot td.r { text-align: right; color: #059669; }
         @foreach($group['table'] as $row)
         <tr>
             @if($showDeliveryDate)
-                <td>{{ !empty($row['delivery_date']) && $row['delivery_date'] !== 'sem-data' ? date('d/m/Y', strtotime($row['delivery_date'])) : '—' }}</td>
+                <td>{{ \App\Services\ReceiptDatePresentation::transaction($row['delivery_date'] ?? null, $receiptDates) }}</td>
             @endif
             <td>{{ $row['product'] }}<sup>{{ $reportAnnotationService->markers($reportAnnotations, (int) ($row['product_id'] ?? 0), (array) ($row['distribution_ids'] ?? [])) }}</sup></td>
             @foreach($groupCustomers as $c)

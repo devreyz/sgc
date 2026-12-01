@@ -41,7 +41,8 @@
 
     $receiptLabel = isset($receipt) ? $receipt->formatted_number : '—';
     $presentation = \App\Services\AssociateReceiptPresentation::settings($project ?? null);
-    $issuedAt = \App\Services\AssociateReceiptPresentation::issueDate($receipt->issued_at ?? null, $presentation);
+    $receiptDates = \App\Services\AssociateReceiptPresentation::dateSettings($receipt_dates ?? [], $presentation);
+    $issuedAt = \App\Services\ReceiptDatePresentation::issue($receipt->issued_at ?? today(), $receiptDates);
 
     $primaryColor = '#333';
     $lineColor    = '#c0c8d4';
@@ -54,7 +55,11 @@
     $hasContract = !$isStandalone && !empty($project->contract_number);
     $hasProcess  = !$isStandalone && !empty($project->process_number);
     $associateTerm = $tenant?->associateTerm() ?? 'Associado';
-    $pdfSections = $visible_sections ?? ['associate_info', 'project_info', 'deliveries', 'financial', 'signature'];
+    $pdfSections = \App\Services\AssociateReceiptPresentation::tableSections(
+        $visible_sections ?? ['associate_info', 'project_info', 'deliveries', 'financial', 'signature'],
+        'deliveries',
+        $presentation['table_mode'],
+    );
     $showSection = fn (string $section): bool => in_array($section, $pdfSections, true);
 @endphp
 <!DOCTYPE html>
@@ -170,7 +175,9 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
     <div class="hdr-right" style="white-space:normal;padding-left:14px;">
         <span class="doc-type">Comprovante de Entrega{{ $copyLabel ? ' — '.$copyLabel : '' }}</span>
         <span class="doc-num">{{ ($is_preview ?? false) ? 'PRÉVIA • SEM VALIDADE' : 'Nº '.$receiptLabel }}</span>
-        <div style="margin-top:3px;font-size:8pt;color:#4b5563;">Data de emissão: {{ $issuedAt }}</div>
+        @if(($show_issued_date ?? true) && !$presentation['hide_issued_date'])
+            <div style="margin-top:3px;font-size:8pt;color:#4b5563;">Data de emissão: {{ $issuedAt }}</div>
+        @endif
     
         @if($showSection('financial'))
         <div style="text-align:right; margin-top:6px;">
@@ -233,7 +240,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
     $reportAnnotations = isset($receipt) ? $reportAnnotationService->notes($receipt) : [];
     $reportAnnotationPosition = $receipt->report_annotations_position ?? 'after';
     $vcols         = $visible_columns ?? ['delivery_date', 'unit_price', 'gross'];
-    $showDeliveryDate = in_array('delivery_date', $vcols, true);
+    $showDeliveryDate = in_array('delivery_date', $vcols, true) && ($receiptDates['transaction_mode'] ?? '') !== 'hidden';
     $displayProducts = $showDeliveryDate
         ? ($productsByDate ?? $productsSummary ?? [])
         : ($productsSummary ?? []);
@@ -288,17 +295,20 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
 {{-- ═══ ENTREGAS POR CLIENTE ═══ --}}
 
 @if($showSection('deliveries'))
+@if($showSection('product_totals') && !empty($productTotals))
+<div class="sec-label">Entregas detalhadas</div>
+@endif
 @if($reportAnnotationPosition === 'before')
 @include('pdf.partials.receipt-report-annotations')
 @endif
-<table class="tbl receipt-data-table">
+<table class="tbl receipt-data-table" data-receipt-table="detailed">
     @include('pdf.partials.associate-receipt-table-head')
     <tbody>
     @foreach($displayProducts as $ps)
         @php
             $distributionRows = collect($ps['distributions'] ?? [])->values();
             $rowCount = $distributionRows->count();
-            $groupDate = \App\Services\AssociateReceiptPresentation::deliveryDate($ps['delivery_date'] ?? null, $presentation);
+            $groupDate = \App\Services\ReceiptDatePresentation::transaction($ps['delivery_date'] ?? null, $receiptDates);
         @endphp
         @foreach($distributionRows as $distributionIndex => $dist)
         @php
@@ -390,7 +400,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
 @if($showSection('product_totals') && !empty($productTotals))
 <div class="product-totals-block">
     <div class="sec-label">Totais gerais por produto no período</div>
-    <table class="tbl receipt-data-table">
+    <table class="tbl receipt-data-table" data-receipt-table="grouped">
         <thead>
             <tr>
                 <th>Produto</th>

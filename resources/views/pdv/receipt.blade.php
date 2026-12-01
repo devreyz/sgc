@@ -1,3 +1,8 @@
+@php
+    $show = fn (string $section): bool => !isset($visible_sections) || in_array($section, $visible_sections, true);
+    $receiptDates = $receipt_dates ?? [];
+    $showGeneratedAt = ($show_generation_timestamp ?? true) && !($suppress_generation_timestamp ?? false);
+@endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -87,16 +92,18 @@
                   <span class="label">Comprovante:</span>
                   <span class="value">{{ $sale->code }}</span>
               </div>
-              @if($sale->priceTable)
+              @if($show('price_table') && $sale->priceTable)
               <div class="row">
                   <span class="label">Tabela de preços:</span>
                   <span class="value">{{ $sale->priceTable->name }}</span>
               </div>
               @endif
-            <div class="row">
-                <span class="label">Data/Hora:</span>
-                <span class="value">{{ $sale->created_at->format('d/m/Y H:i') }}</span>
-            </div>
+            @if(($receiptDates['transaction_mode'] ?? '') !== 'hidden')
+                <div class="row">
+                    <span class="label">Data da venda:</span>
+                    <span class="value">{{ \App\Services\ReceiptDatePresentation::transaction($sale->created_at, $receiptDates, 'd/m/Y H:i') }}</span>
+                </div>
+            @endif
             <div class="row">
                 <span class="label">Status:</span>
                 <span>
@@ -105,7 +112,7 @@
                     </span>
                 </span>
             </div>
-            @if($sale->display_name !== 'Consumidor')
+            @if($show('customer') && $sale->display_name !== 'Consumidor')
             <div class="row">
                 <span class="label">Cliente:</span>
                 <span class="value">{{ $sale->display_name }}</span>
@@ -123,7 +130,7 @@
             </div>
             @endif
             @endif
-            @if($sale->creator)
+            @if($show('operator') && $sale->creator)
             <div class="row">
                 <span class="label">Operador:</span>
                 <span class="value">{{ $sale->creator->name }}</span>
@@ -134,6 +141,7 @@
         <div class="divider"></div>
 
         {{-- Itens --}}
+        @if($show('items'))
         <div class="section">
             <div class="section-title">Itens</div>
             @foreach($sale->items as $item)
@@ -151,8 +159,10 @@
         </div>
 
         <div class="divider"></div>
+        @endif
 
         {{-- Totais --}}
+        @if($show('totals'))
         <div class="section">
             <div class="total-row">
                 <span>Subtotal</span>
@@ -176,9 +186,10 @@
                 <span>R$ {{ number_format($sale->total, 2, ',', '.') }}</span>
             </div>
         </div>
+        @endif
 
         {{-- Pagamentos --}}
-        @if($sale->payments->count() > 0)
+        @if($show('payments') && $sale->payments->count() > 0)
         <div class="section">
             <div class="section-title">Pagamentos</div>
             @foreach($sale->payments as $payment)
@@ -218,7 +229,7 @@
         @endif
 
         {{-- Observações --}}
-        @if($sale->notes)
+        @if($show('notes') && $sale->notes)
         <div class="section">
             <div class="section-title">Observações</div>
             <div style="font-size:11px">{{ $sale->notes }}</div>
@@ -226,16 +237,26 @@
         @endif
 
         {{-- Rodapé --}}
+        @if(($show_issued_date ?? true) || $showGeneratedAt || $show('footer'))
         <div class="divider"></div>
         <div class="footer">
-            <p>Emitido em {{ now()->format('d/m/Y H:i:s') }}</p>
-            <p style="margin-top:4px">Obrigado pela preferência!</p>
-            @if($tenant?->website)
-            <p style="margin-top:2px">{{ $tenant->website }}</p>
+            @if($show_issued_date ?? true)
+                <p>Emitido em {{ \App\Services\ReceiptDatePresentation::issue($sale->created_at, $receiptDates, 'd/m/Y H:i') }}</p>
+            @endif
+            @if($showGeneratedAt)
+                <p>Gerado em {{ now()->format('d/m/Y H:i:s') }}</p>
+            @endif
+            @if($show('footer'))
+                <p style="margin-top:4px">Obrigado pela preferência!</p>
+                @if($tenant?->website)
+                    <p style="margin-top:2px">{{ $tenant->website }}</p>
+                @endif
             @endif
         </div>
+        @endif
     </div>
 
+    @unless($is_system_pdf_sample ?? false)
     {{-- Botões de ação (não aparecem na impressão) --}}
     <div class="no-print" style="text-align:center;margin:20px auto;max-width:300px">
         <button onclick="window.print()" style="background:#2563eb;color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;margin-right:8px">
@@ -255,5 +276,6 @@
             }, 500);
         });
     </script>
+    @endunless
 </body>
 </html>

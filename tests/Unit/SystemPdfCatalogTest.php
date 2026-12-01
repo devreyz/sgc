@@ -25,6 +25,8 @@ class SystemPdfCatalogTest extends TestCase
             'pdf.billing-acceptance-term',
             'pdf.billing-document-register',
             'pdf.service-order',
+            'pdf.service-payment-receipt',
+            'pdv.receipt',
         ] as $view) {
             $definition = DocumentTemplate::systemDefinitionForView($view);
 
@@ -47,6 +49,10 @@ class SystemPdfCatalogTest extends TestCase
     {
         foreach (DocumentTemplate::getSystemTemplateDefinitions() as $definition) {
             $path = dirname(__DIR__, 2).'/resources/views/'.str_replace('.', '/', $definition['blade_view']).'.blade.php';
+            if ($definition['print_only'] ?? false) {
+                $this->assertFileExists($path);
+                continue;
+            }
             $source = file_get_contents($path);
 
             $this->assertTrue(
@@ -54,6 +60,16 @@ class SystemPdfCatalogTest extends TestCase
                     || str_contains($source, "@include('pdf.partials.theme')"),
                 "The {$definition['blade_view']} PDF must use the shared PDF theme.",
             );
+        }
+    }
+
+    public function test_each_receipt_defines_the_date_that_can_be_personalized(): void
+    {
+        $receipts = array_filter(DocumentTemplate::getSystemTemplateDefinitions(), fn (array $definition) => $definition['type'] === 'receipt');
+
+        foreach ($receipts as $definition) {
+            $this->assertNotEmpty($definition['transaction_date_label']);
+            $this->assertTrue(DocumentTemplate::supportsIssuedDate($definition['blade_view']));
         }
     }
 

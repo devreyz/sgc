@@ -61,10 +61,13 @@ class HubController extends Controller
         }
 
         $currentTenant = $userTenants->firstWhere('id', $currentTenantId);
-        $unreadNotifications = $user->notifications()
+        $notificationQuery = $user->notifications()
             ->where('data->tenant_id', $currentTenant->id)
-            ->whereNull('read_at')
-            ->count();
+            ->whereNull('read_at');
+        $unreadNotifications = (clone $notificationQuery)->count();
+        $recentNotifications = $unreadNotifications > 0
+            ? $notificationQuery->limit(3)->get(['id', 'data', 'created_at'])
+            : collect();
 
         // Detectar as roles disponíveis do usuário no tenant atual
         $roles = [];
@@ -88,6 +91,9 @@ class HubController extends Controller
                 'icon' => 'currency',
                 'url' => route('finance.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'primary',
+                'shortcut' => $user->can('viewAny', \App\Models\FinancialReceipt::class)
+                    ? ['label' => 'Recibos financeiros', 'icon' => 'ph-receipt', 'url' => route('finance.receipts.index', ['tenant' => $currentTenant->slug])]
+                    : null,
             ];
         }
 
@@ -138,6 +144,7 @@ class HubController extends Controller
                 'icon' => 'briefcase',
                 'url' => route('provider.dashboard', ['tenant' => $currentTenant->slug]),
                 'color' => 'success',
+                'shortcut' => ['label' => 'Minhas ordens de serviço', 'icon' => 'ph-clipboard-text', 'url' => route('provider.orders', ['tenant' => $currentTenant->slug])],
             ];
         }
 
@@ -148,6 +155,7 @@ class HubController extends Controller
                 'icon' => 'users',
                 'url' => route('associate.dashboard', ['tenant' => $currentTenant->slug]),
                 'color' => 'info',
+                'shortcut' => ['label' => 'Extrato do membro', 'icon' => 'ph-wallet', 'url' => route('associate.ledger', ['tenant' => $currentTenant->slug])],
             ];
         }
 
@@ -158,6 +166,7 @@ class HubController extends Controller
                 'icon' => 'package',
                 'url' => route('delivery.dashboard', ['tenant' => $currentTenant->slug]),
                 'color' => 'warning',
+                'shortcut' => ['label' => 'Projetos de entrega', 'icon' => 'ph-package', 'url' => route('delivery.projects-list', ['tenant' => $currentTenant->slug])],
             ];
         }
 
@@ -212,10 +221,10 @@ class HubController extends Controller
         if (count($roles) === 0) {
             $notice = 'Seu usuário não possui painéis atribuídos nesta organização. Contate o administrador para atribuir permissões.';
 
-            return view('hub', compact('roles', 'user', 'currentTenant', 'unreadNotifications'))->with('error', $notice);
+            return view('hub', compact('roles', 'user', 'currentTenant', 'unreadNotifications', 'recentNotifications'))->with('error', $notice);
         }
 
         // Mostrar hub de seleção com tenant context
-        return view('hub', compact('roles', 'user', 'currentTenant', 'unreadNotifications'));
+        return view('hub', compact('roles', 'user', 'currentTenant', 'unreadNotifications', 'recentNotifications'));
     }
 }

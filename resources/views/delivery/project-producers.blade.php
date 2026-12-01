@@ -2055,6 +2055,17 @@
                     Aparência do PDF
                 </summary>
 
+                <div class="pr-scale-wrap">
+                    <label for="pr-receipt-table-mode">Tabelas do comprovante</label>
+                    <select id="pr-receipt-table-mode" class="pr-control" aria-describedby="pr-receipt-table-help" data-receipt-presentation>
+                        <option value="">Seguir o padrão de cada modelo</option>
+                        @foreach(\App\Services\AssociateReceiptPresentation::TABLE_MODES as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <p class="pr-print-status" id="pr-receipt-table-help">O resumo agrupa as distribuições vinculadas ao comprovante por produto e unidade. Exibir ambas as tabelas mantém os mesmos totais do documento.</p>
+
                 <div class="pr-column-grid">
                     <div id="pr-fee-columns" style="display:contents"></div>
 
@@ -2125,7 +2136,9 @@
                 </div>
                 <p class="pr-print-status" id="pr-issued-date-help">Deixe em branco para usar a data registrada na emissão.</p>
                 <div class="pr-column-grid">
-                    <label><input type="checkbox" id="pr-hide-verification-qr" data-receipt-presentation> Ocultar QR Code de validação</label>
+                    <label><input type="checkbox" id="pr-hide-issued-date" data-receipt-presentation> Ocultar data de emissão</label>
+                    <label><input type="checkbox" id="pr-hide-generation-timestamp" data-receipt-presentation> Ocultar data e hora de geração</label>
+                    <label><input type="checkbox" id="pr-hide-verification-qr" data-receipt-presentation> Ocultar seção de validação (QR Code e código)</label>
                 </div>
 
                 <div class="pr-scale-wrap">
@@ -2784,8 +2797,9 @@
         return Number($('pr-table-scale')?.value || 100);
     }
 
-    function updateDeliveryDateField() {
+    function updatePresentationFields() {
         $('pr-delivery-date-field').hidden = $('pr-delivery-date-mode').value !== 'custom';
+        $('pr-issued-date').disabled = $('pr-hide-issued-date').checked;
     }
 
     function applyPrintPreferences() {
@@ -2799,11 +2813,14 @@
             : 100;
         $('pr-table-scale').value = String(scale);
         const presentation = preferences.presentation || {};
+        $('pr-receipt-table-mode').value = presentation.table_mode || '';
         $('pr-delivery-date-mode').value = presentation.delivery_date_mode || 'original';
         $('pr-delivery-date').value = presentation.delivery_date || '';
         $('pr-issued-date').value = presentation.issued_date || '';
+        $('pr-hide-issued-date').checked = Boolean(presentation.hide_issued_date);
+        $('pr-hide-generation-timestamp').checked = Boolean(presentation.hide_generation_timestamp);
         $('pr-hide-verification-qr').checked = Boolean(presentation.hide_verification_qr);
-        updateDeliveryDateField();
+        updatePresentationFields();
     }
 
     async function savePrintPreferences(showFeedback = true) {
@@ -2822,9 +2839,12 @@
             visible_columns:columns(),
             table_scale:tableScale(),
             presentation:{
+                table_mode:$('pr-receipt-table-mode').value || null,
                 delivery_date_mode:$('pr-delivery-date-mode').value,
                 delivery_date:$('pr-delivery-date').value || null,
                 issued_date:$('pr-issued-date').value || null,
+                hide_issued_date:$('pr-hide-issued-date').checked,
+                hide_generation_timestamp:$('pr-hide-generation-timestamp').checked,
                 hide_verification_qr:$('pr-hide-verification-qr').checked,
             },
         };
@@ -3116,7 +3136,7 @@
     });
     $('pr-print-settings')?.addEventListener('change', event => {
         if (event.target.classList.contains('pr-column') || event.target.id === 'pr-table-scale' || event.target.matches('[data-receipt-presentation]')) {
-            updateDeliveryDateField();
+            updatePresentationFields();
             schedulePrintPreferenceSave();
         }
     });

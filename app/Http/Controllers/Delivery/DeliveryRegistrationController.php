@@ -4019,11 +4019,14 @@ class DeliveryRegistrationController extends Controller
             'visible_columns' => ['present', 'array'],
             'visible_columns.*' => ['string', 'max:100'],
             'table_scale' => ['required', 'integer', 'in:70,80,90,100'],
-            'presentation' => ['sometimes', 'array:delivery_date_mode,delivery_date,issued_date,hide_verification_qr'],
+            'presentation' => ['sometimes', 'array:delivery_date_mode,delivery_date,issued_date,hide_verification_qr,hide_issued_date,hide_generation_timestamp,table_mode'],
+            'presentation.table_mode' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(AssociateReceiptPresentation::TABLE_MODES))],
             'presentation.delivery_date_mode' => ['required_with:presentation', 'in:original,blank,custom'],
             'presentation.delivery_date' => ['required_if:presentation.delivery_date_mode,custom', 'nullable', 'date_format:Y-m-d'],
             'presentation.issued_date' => ['nullable', 'date_format:Y-m-d'],
             'presentation.hide_verification_qr' => ['required_with:presentation', 'boolean'],
+            'presentation.hide_issued_date' => ['sometimes', 'boolean'],
+            'presentation.hide_generation_timestamp' => ['sometimes', 'boolean'],
         ]);
         $project = SalesProject::query()
             ->where('tenant_id', $tenantId)
@@ -4040,7 +4043,9 @@ class DeliveryRegistrationController extends Controller
         );
         $scale = $this->receiptTableScale($validated['table_scale'], $project);
         if (isset($validated['presentation'])) {
-            $project->associate_receipt_presentation = AssociateReceiptPresentation::normalize($validated['presentation']);
+            $project->associate_receipt_presentation = AssociateReceiptPresentation::normalize(
+                array_replace(AssociateReceiptPresentation::settings($project), $validated['presentation'])
+            );
         }
         $this->rememberReceiptPreferences($project, $columns, $scale);
 

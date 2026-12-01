@@ -3,14 +3,22 @@
 namespace App\Services;
 
 use App\Models\SalesProject;
-use DateTimeInterface;
 
 class AssociateReceiptPresentation
 {
+    public const TABLE_MODES = [
+        'detailed' => 'Entregas detalhadas',
+        'grouped' => 'Entregas do período agrupadas por produto',
+        'both' => 'Entregas detalhadas e agrupadas',
+    ];
+
     public const DEFAULTS = [
+        'table_mode' => null,
         'delivery_date_mode' => 'original',
         'delivery_date' => null,
         'issued_date' => null,
+        'hide_issued_date' => false,
+        'hide_generation_timestamp' => false,
         'hide_verification_qr' => false,
     ];
 
@@ -26,37 +34,34 @@ class AssociateReceiptPresentation
             $settings['delivery_date'] = null;
         }
         $settings['hide_verification_qr'] = (bool) $settings['hide_verification_qr'];
+        $settings['hide_issued_date'] = (bool) $settings['hide_issued_date'];
+        $settings['hide_generation_timestamp'] = (bool) $settings['hide_generation_timestamp'];
 
         return $settings;
     }
 
-    public static function deliveryDate(mixed $actual, array $settings): string
+    public static function dateSettings(array $template, array $project): array
     {
-        return match ($settings['delivery_date_mode']) {
-            'blank' => '',
-            'custom' => self::formatDate($settings['delivery_date']) ?? '',
-            default => self::formatDate($actual) ?? '—',
+        if (($template['transaction_mode'] ?? null) !== 'hidden' && $project['delivery_date_mode'] !== 'original') {
+            $template['transaction_mode'] = $project['delivery_date_mode'];
+            $template['transaction_date'] = $project['delivery_date'];
+        }
+        $template['issued_date'] = $project['issued_date'] ?? $template['issued_date'] ?? null;
+
+        return $template;
+    }
+
+    public static function tableSections(array $sections, string $detailSection, ?string $mode): array
+    {
+        $tables = match ($mode) {
+            'detailed' => [$detailSection],
+            'grouped' => ['product_totals'],
+            'both' => [$detailSection, 'product_totals'],
+            default => null,
         };
-    }
 
-    public static function issueDate(?DateTimeInterface $actual, array $settings): string
-    {
-        return self::formatDate($settings['issued_date'])
-            ?? self::formatDate($actual)
-            ?? today()->format('d/m/Y');
-    }
-
-    private static function formatDate(mixed $date): ?string
-    {
-        if ($date instanceof DateTimeInterface) {
-            return $date->format('d/m/Y');
-        }
-        if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) {
-            return null;
-        }
-
-        [$year, $month, $day] = explode('-', $date);
-
-        return checkdate((int) $month, (int) $day, (int) $year) ? "$day/$month/$year" : null;
+        return $tables === null
+            ? $sections
+            : [...array_diff($sections, [$detailSection, 'product_totals']), ...$tables];
     }
 }

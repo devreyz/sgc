@@ -13,7 +13,8 @@
 
     $receiptLabel = $receipt?->formatted_number ?? '-';
     $presentation = \App\Services\AssociateReceiptPresentation::settings($project ?? null);
-    $issuedAt = \App\Services\AssociateReceiptPresentation::issueDate($receipt?->issued_at, $presentation);
+    $receiptDates = \App\Services\AssociateReceiptPresentation::dateSettings($receipt_dates ?? [], $presentation);
+    $issuedAt = \App\Services\ReceiptDatePresentation::issue($receipt?->issued_at ?? today(), $receiptDates);
     $customers = collect($productsSummary ?? [])
         ->flatMap(fn (array $product) => $product['distributions'] ?? [])
         ->map(fn (array $row) => ! empty($row['customer_id']) ? 'id:'.$row['customer_id'] : ($row['customer_name'] ?? null))
@@ -23,11 +24,16 @@
     $hideCustomer = $customers->count() <= 1;
     $associateTerm = $tenant?->associateTerm() ?? 'Associado';
     $associateTermLower = $tenant?->associateTerm(lowercase: true) ?? 'associado';
-    $pdfSections = $visible_sections ?? ['associate_info', 'financial', 'distributions'];
+    $pdfSections = \App\Services\AssociateReceiptPresentation::tableSections(
+        $visible_sections ?? ['associate_info', 'financial', 'distributions'],
+        'distributions',
+        $presentation['table_mode'],
+    );
     $showSection = fn (string $section): bool => in_array($section, $pdfSections, true);
     $pdfColumns = $visible_columns ?? ['date', 'product', 'quantity', 'unit_value', 'gross_value'];
     $projectColumns = $project->associate_receipt_columns ?? null;
     $showDate = in_array('date', $pdfColumns, true)
+        && ($receiptDates['transaction_mode'] ?? '') !== 'hidden'
         && ($projectColumns === null || in_array('delivery_date', $projectColumns, true));
     $showProduct = in_array('product', $pdfColumns, true);
     $showCustomer = !$hideCustomer && in_array('customer', $pdfColumns, true);
@@ -149,7 +155,9 @@ body {
     <div class="portal-doc" style="white-space:normal;padding-left:14px;">
         <span>Comprovante</span>
         <strong>{{ $receiptLabel }}</strong>
-        <span>Data de emissão: {{ $issuedAt }}</span>
+        @if(($show_issued_date ?? true) && !$presentation['hide_issued_date'])
+            <span>Data de emissão: {{ $issuedAt }}</span>
+        @endif
     </div>
 </div>
 
@@ -188,8 +196,8 @@ body {
 @endif
 
 @if($showSection('distributions'))
-<div class="portal-section">Distribuições incluídas</div>
-<table class="portal-table">
+<div class="portal-section">Entregas detalhadas</div>
+<table class="portal-table" data-receipt-table="detailed">
     <thead>
         <tr>
             @if($showDate)<th style="width:12%">Data</th>@endif
@@ -203,7 +211,7 @@ body {
     <tbody>
         @foreach($displayProducts as $product)
             @php
-                $dateLabel = \App\Services\AssociateReceiptPresentation::deliveryDate($product['delivery_date'] ?? null, $presentation);
+                $dateLabel = \App\Services\ReceiptDatePresentation::transaction($product['delivery_date'] ?? null, $receiptDates);
             @endphp
             @foreach($product['distributions'] ?? [] as $distribution)
                 <tr>
@@ -229,7 +237,7 @@ body {
 @if($showSection('product_totals') && !empty($productTotals))
 <div class="product-totals-block">
     <div class="portal-section">Totais gerais por produto no período</div>
-    <table class="portal-table">
+    <table class="portal-table" data-receipt-table="grouped">
         <thead>
             <tr>
                 <th>Produto</th>
@@ -263,7 +271,7 @@ body {
 
 @unless($suppress_internal_footer ?? false)
 <div class="portal-footer">
-    {{ $tenant->name ?? '' }}@unless($suppress_generation_timestamp ?? false) · Documento consultado em {{ now()->format('d/m/Y H:i') }}@endunless
+    {{ $tenant->name ?? '' }}@unless(($suppress_generation_timestamp ?? false) || $presentation['hide_generation_timestamp']) · Documento consultado em {{ now()->format('d/m/Y H:i') }}@endunless
 </div>
 @endunless
 </body>

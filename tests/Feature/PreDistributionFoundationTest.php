@@ -932,12 +932,13 @@ class PreDistributionFoundationTest extends TestCase
 
         $preferencesUrl = '/tenant-a/delivery/projects/1/receipt-print-preferences';
         $preferences = ['visible_columns' => ['gross'], 'table_scale' => 90, 'presentation' => [
-            'delivery_date_mode' => 'custom', 'issued_date' => '2026-11-29', 'hide_verification_qr' => true,
+            'delivery_date_mode' => 'custom', 'issued_date' => '2026-11-29', 'hide_verification_qr' => true, 'table_mode' => 'both',
         ]];
         $this->putJson($preferencesUrl, $preferences)->assertUnprocessable()->assertJsonValidationErrors('presentation.delivery_date');
         $preferences['presentation']['delivery_date'] = '2026-11-27';
         $this->putJson($preferencesUrl, $preferences)->assertOk()
             ->assertJsonPath('print_preferences.columns', ['gross'])
+            ->assertJsonPath('print_preferences.presentation.table_mode', 'both')
             ->assertJsonPath('print_preferences.presentation.hide_verification_qr', true);
 
         $document = \Mockery::mock(\Barryvdh\DomPDF\PDF::class);
@@ -948,6 +949,7 @@ class PreDistributionFoundationTest extends TestCase
                 fn (string $view, array $data) => $view === 'pdf.project-associate-receipt' && $data['is_preview'] && $data['receipt'] === null
                     && $data['visible_columns'] === ['gross'] && $data['table_scale'] === 90
                     && $data['project']->associate_receipt_presentation['delivery_date'] === '2026-11-27'
+                    && $data['project']->associate_receipt_presentation['table_mode'] === 'both'
             )->andReturn($document);
         });
 

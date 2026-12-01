@@ -138,13 +138,15 @@ class AccountingFiscalController extends Controller
             $columns[] = 'quantity_total';
         }
         $organizationReport = $receipt->organization && ! $receipt->customer;
+        $view = $organizationReport ? 'pdf.customer-organization-receipt' : 'pdf.customer-billing-receipt';
+        $columns = app(\App\Services\SystemPdfConfigurationResolver::class)->billingReceiptColumns(
+            $view, (int) $tenant->id, $receipt->project?->type, $columns, useTemplateDefaults: true,
+        );
         if ($organizationReport) {
-            $view = 'pdf.customer-organization-receipt';
             $data = CustomerBillingReceiptResource::buildOrganizationReportData(
                 $distributions, $receipt, $tenant, $receipt->project, $receipt->organization, $projects, $columns,
             );
         } else {
-            $view = 'pdf.customer-billing-receipt';
             $data = CustomerBillingReceiptResource::buildCustomerReceiptData(
                 $distributions, $receipt, $tenant, $receipt->project, $receipt->customer, $projects, $columns,
             );

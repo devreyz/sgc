@@ -16,11 +16,42 @@ class SecretarySystemPdfSample
     public const SUPPORTED = [
         'deliveries_associate', 'deliveries_product', 'financial_receipt',
         'project_associate_receipt', 'associate_portal_receipt', 'customer_billing_receipt', 'customer_organization_receipt',
+        'associate_receipt_payments', 'service_payment_receipt', 'pdv_receipt',
     ];
 
     public function data(string $key): array
     {
         $date = now();
+        if ($key === 'associate_receipt_payments') {
+            return $this->deliveryReceipt('project_associate_receipt') + [
+                'payments' => collect([(object) ['payment_date' => $date, 'payment_method' => 'Pix', 'document_number' => 'EXEMPLO', 'amount' => 57]]),
+            ];
+        }
+        if ($key === 'service_payment_receipt') {
+            return [
+                'event' => (object) [
+                    'status' => 'recorded', 'payment_method' => PaymentMethod::PIX->value,
+                    'payment_date' => $date, 'created_at' => $date, 'amount' => 60, 'registrar' => null,
+                    'metadata' => ['payer_name' => 'Pagador de exemplo', 'registered_by_name' => 'Operador de exemplo'],
+                    'allocations' => collect([(object) ['obligation' => (object) ['number' => 'OS-EXEMPLO'], 'amount' => 60]]),
+                ],
+                'agreement' => null,
+                'installments' => collect(),
+                'title' => 'Recibo de pagamento',
+                'subtitle' => 'EXEMPLO',
+            ];
+        }
+        if ($key === 'pdv_receipt') {
+            return ['sale' => (object) [
+                'code' => 'EXEMPLO', 'created_at' => $date, 'status' => 'completed', 'priceTable' => null,
+                'display_name' => 'Cliente de exemplo', 'creator' => (object) ['name' => 'Operador de exemplo'],
+                'is_fiado' => false, 'subtotal' => 60, 'total' => 60, 'discount_amount' => 0, 'tax_amount' => 0,
+                'change_amount' => 0, 'notes' => 'Venda de exemplo.',
+                'items' => collect([(object) ['product' => (object) ['name' => 'Produto de exemplo', 'unit' => 'un'],
+                    'quantity' => 2, 'unit_price' => 30, 'discount' => 0, 'total' => 60]]),
+                'payments' => collect([(object) ['payment_method' => 'pix', 'amount' => 60]]),
+            ]];
+        }
         if ($key === 'financial_receipt') {
             return [
                 'receipt' => (object) [
@@ -72,7 +103,7 @@ class SecretarySystemPdfSample
         $dates = ['issued_at' => $date, 'from_date' => $date, 'to_date' => $date, 'year' => $date->year, 'number' => 1];
         $productTotals = [$row + ['total_quantity' => 20, 'total_gross' => 60, 'total_net' => 57, 'adjustments' => -3]];
         if (in_array($key, ['project_associate_receipt', 'associate_portal_receipt'], true)) {
-            $receipt = (new AssociateReceipt())->forceFill($dates)->setRelation('project', $project);
+            $receipt = (new AssociateReceipt())->forceFill($dates + ['total_net' => 57, 'amount_paid' => 57])->setRelation('project', $project);
             $associate = (new Associate())->forceFill(['name' => 'Associado de exemplo'])->setRelation('user', null);
             $product = $row + ['distributions' => [$row]];
 

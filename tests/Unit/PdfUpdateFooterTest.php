@@ -73,4 +73,24 @@ class PdfUpdateFooterTest extends TestCase
             self::assertSame('UTC', $timestamp->timezoneName);
         }
     }
+
+    public function test_hiding_the_timestamp_preserves_pagination_and_the_sample_notice(): void
+    {
+        $canvas = Mockery::mock(Canvas::class);
+        $canvas->shouldReceive('get_height')->once()->andReturn(842);
+        $canvas->shouldReceive('page_text')->once()->with(43, 818, 'Amostra', 'font-file', 7, [0.40, 0.44, 0.46]);
+        $canvas->shouldReceive('page_script')->twice();
+        $fonts = Mockery::mock(FontMetrics::class);
+        $fonts->shouldReceive('getFont')->with('DejaVu Sans', 'normal')->twice()->andReturn('font-file');
+        $dompdf = Mockery::mock(Dompdf::class);
+        $dompdf->shouldReceive('getCanvas')->twice()->andReturn($canvas);
+        $dompdf->shouldReceive('getFontMetrics')->twice()->andReturn($fonts);
+        $pdf = Mockery::mock(PDF::class);
+        $pdf->shouldReceive('getDomPDF')->twice()->andReturn($dompdf);
+        $pdf->shouldReceive('render')->twice();
+
+        $footer = app(PdfUpdateFooterService::class);
+        $footer->apply($pdf, showGenerationTimestamp: false);
+        $footer->apply($pdf, prefix: 'Amostra', showGenerationTimestamp: false);
+    }
 }

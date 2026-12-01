@@ -137,6 +137,12 @@ class SecretaryPortalController extends Controller
         if (! DocumentTemplate::supportsVerificationQr($definition['blade_view'])) {
             unset($settings['show_verification_qr']);
         }
+        if (! DocumentTemplate::supportsIssuedDate($definition['blade_view'])) {
+            unset($settings['show_issued_date']);
+        }
+        if ($definition['type'] !== 'receipt') {
+            unset($settings['show_generation_timestamp'], $settings['receipt_dates']);
+        }
         foreach (['consent_content_before', 'consent_content'] as $field) {
             $value = trim((string) ($settings[$field] ?? ''));
             $settings[$field] = $value === '' ? null : $this->sanitizer->sanitize($value);
@@ -877,6 +883,12 @@ class SecretaryPortalController extends Controller
                 'consent_content_before' => ['nullable', 'string', 'max:100000'], 'consent_content' => ['nullable', 'string', 'max:100000'],
                 'show_recipient_signature' => ['required', 'boolean'], 'show_representative_signature' => ['required', 'boolean'],
                 'show_verification_qr' => ['sometimes', 'boolean'],
+                'show_issued_date' => ['sometimes', 'boolean'],
+                'show_generation_timestamp' => ['sometimes', 'boolean'],
+                'receipt_dates' => ['sometimes', 'array:transaction_mode,transaction_date,issued_date'],
+                'receipt_dates.transaction_mode' => ['sometimes', Rule::in(array_keys(\App\Services\ReceiptDatePresentation::MODES))],
+                'receipt_dates.transaction_date' => ['required_if:receipt_dates.transaction_mode,custom', 'nullable', 'date_format:Y-m-d'],
+                'receipt_dates.issued_date' => ['nullable', 'date_format:Y-m-d'],
                 'color_theme' => ['required', Rule::in(array_keys(DocumentTemplate::COLOR_THEMES))]];
             $rules['project_type'] = ['nullable', 'string', 'max:80'];
             if (Schema::hasColumn('document_templates', 'report_contents')) {

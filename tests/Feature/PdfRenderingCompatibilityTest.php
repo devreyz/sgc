@@ -201,19 +201,90 @@ class PdfRenderingCompatibilityTest extends TestCase
             $this->assertStringContainsString('Data de emissão: 18/03/2026', $html);
             $this->assertStringNotContainsString('15/01/2026', $html);
             $this->assertStringNotContainsString('data:image/svg+xml;base64,', $html);
-            $this->assertStringContainsString('EXEMPLO', $html);
+            $this->assertStringNotContainsString('Verificar autenticidade', $html);
+            $this->assertStringNotContainsString('Código de validação', $html);
 
             $project->associate_receipt_presentation = ['delivery_date_mode' => 'blank'];
             $html = view($view, $data + ['visible_columns' => $columns])->render();
             $this->assertStringContainsString('>Data</th>', $html);
             $this->assertStringContainsString('Data de emissão: 27/07/2026', $html);
             $this->assertStringContainsString('data:image/svg+xml;base64,', $html);
+            $this->assertStringContainsString('Código de validação', $html);
             $this->assertStringNotContainsString('15/01/2026', $html);
 
             $project->associate_receipt_columns = [];
+            $project->associate_receipt_presentation = ['hide_issued_date' => true, 'hide_generation_timestamp' => true];
             $html = view($view, $data + ['visible_columns' => array_slice($columns, 1), 'show_verification_qr' => false])->render();
             $this->assertStringNotContainsString('>Data</th>', $html);
+            $this->assertStringNotContainsString('Data de emissão:', $html);
+            $this->assertStringNotContainsString('Documento consultado em', $html);
             $this->assertStringNotContainsString('data:image/svg+xml;base64,', $html);
+            $this->assertStringNotContainsString('Verificar autenticidade', $html);
+            $this->assertStringNotContainsString('Código de validação', $html);
+        }
+    }
+
+    public function test_member_receipts_can_print_either_table_or_both(): void
+    {
+        $sample = app(\App\Services\SecretarySystemPdfSample::class);
+        $tenant = new Tenant(['name' => 'Organização de exemplo']);
+
+        foreach ([
+            'project_associate_receipt' => ['pdf.project-associate-receipt', 'deliveries'],
+            'associate_portal_receipt' => ['pdf.associate-portal-receipt', 'distributions'],
+        ] as $key => [$view, $detailSection]) {
+            $data = ['tenant' => $tenant] + $sample->data($key);
+            foreach ([
+                'detailed' => [true, false],
+                'grouped' => [false, true],
+                'both' => [true, true],
+            ] as $mode => [$detailed, $grouped]) {
+                $data['project']->associate_receipt_presentation = ['table_mode' => $mode];
+                $html = view($view, $data + ['visible_sections' => []])->render();
+
+                $this->assertSame($detailed, str_contains($html, 'data-receipt-table="detailed"'), "$view / $mode");
+                $this->assertSame($grouped, str_contains($html, 'data-receipt-table="grouped"'), "$view / $mode");
+            }
+
+            $data['project']->associate_receipt_presentation = [];
+            $html = view($view, $data + ['visible_sections' => [$detailSection, 'product_totals']])->render();
+            $this->assertStringContainsString('data-receipt-table="detailed"', $html);
+            $this->assertStringContainsString('data-receipt-table="grouped"', $html);
+        }
+    }
+
+    public function test_receipt_templates_apply_their_custom_dates_and_optional_fields(): void
+    {
+        $sample = app(\App\Services\SecretarySystemPdfSample::class);
+        $definitions = \App\Models\DocumentTemplate::getSystemTemplateDefinitions();
+        $tenant = new \App\Models\Tenant(['name' => 'Organização de exemplo']);
+        $consent = new \App\Models\DocumentTemplate(['consent_enabled' => false]);
+
+        foreach ([
+            'customer_billing_receipt' => 'Cliente de exemplo',
+            'customer_organization_receipt' => 'Organização compradora de exemplo',
+            'financial_receipt' => 'Pagador de exemplo',
+            'associate_receipt_payments' => 'Total pago',
+            'service_payment_receipt' => 'Recebido de',
+            'pdv_receipt' => 'Operador de exemplo',
+        ] as $key => $optionalField) {
+            $view = $definitions[$key]['blade_view'];
+            $data = ['tenant' => $tenant, 'is_system_pdf_sample' => true, 'receiptConsentTemplate' => $consent] + $sample->data($key);
+            $html = view($view, $data + [
+                'receipt_dates' => ['transaction_mode' => 'custom', 'transaction_date' => '2026-04-15', 'issued_date' => '2026-04-18'],
+            ])->render();
+            $this->assertStringContainsString('15/04/2026', $html, $key);
+            $this->assertStringContainsString('18/04/2026', $html, $key);
+            $this->assertStringContainsString($optionalField, $html, $key);
+
+            $html = view($view, $data + [
+                'receipt_dates' => ['transaction_mode' => 'hidden', 'transaction_date' => '2026-04-15', 'issued_date' => '2026-04-18'],
+                'show_issued_date' => false, 'show_generation_timestamp' => false,
+                'visible_sections' => [],
+            ])->render();
+            $this->assertStringNotContainsString('15/04/2026', $html, $key);
+            $this->assertStringNotContainsString('18/04/2026', $html, $key);
+            $this->assertStringNotContainsString($optionalField, $html, $key);
         }
     }
 

@@ -73,6 +73,9 @@ class DocumentTemplate extends Model
         'show_recipient_signature',
         'show_representative_signature',
         'show_verification_qr',
+        'show_issued_date',
+        'show_generation_timestamp',
+        'receipt_dates',
         'description',
         'content',
         'available_variables',
@@ -107,6 +110,9 @@ class DocumentTemplate extends Model
             'show_recipient_signature' => 'boolean',
             'show_representative_signature' => 'boolean',
             'show_verification_qr' => 'boolean',
+            'show_issued_date' => 'boolean',
+            'show_generation_timestamp' => 'boolean',
+            'receipt_dates' => 'array',
             'table_scale' => 'integer',
             'institutional_settings' => 'array',
         ];
@@ -137,6 +143,11 @@ class DocumentTemplate extends Model
             'pdf.financial-receipt',
             'pdf.service-order',
         ], true);
+    }
+
+    public static function supportsIssuedDate(?string $view): bool
+    {
+        return $view !== null && (static::systemDefinitionForView($view)['type'] ?? null) === 'receipt';
     }
 
     // Template categories
@@ -404,13 +415,14 @@ class DocumentTemplate extends Model
             'project_associate_receipt' => [
                 'label' => 'Comprovante Individual de Associado',
                 'blade_view' => 'pdf.project-associate-receipt',
+                'transaction_date_label' => 'Data da entrega',
                 'type' => 'receipt',
                 'description' => 'Comprovante de participação e pagamento por associado no projeto',
                 'sections' => [
                     'associate_info' => 'Dados do Associado',
                     'project_info' => 'Dados do Projeto',
-                    'deliveries' => 'Entregas',
-                    'product_totals' => 'Totais gerais por produto',
+                    'deliveries' => 'Tabela de entregas detalhadas',
+                    'product_totals' => 'Tabela de entregas do período agrupadas por produto',
                     'financial' => 'Resumo Financeiro',
                     'signature' => 'Assinatura',
                 ],
@@ -428,13 +440,14 @@ class DocumentTemplate extends Model
             'associate_portal_receipt' => [
                 'label' => 'Comprovante Simplificado do Portal do Associado',
                 'blade_view' => 'pdf.associate-portal-receipt',
+                'transaction_date_label' => 'Data da entrega',
                 'type' => 'receipt',
                 'description' => 'Comprovante resumido para consulta do associado, sem controles administrativos ou assinaturas',
                 'sections' => [
                     'associate_info' => 'Associado e Projeto',
                     'financial' => 'Resumo Financeiro',
-                    'distributions' => 'Distribuições',
-                    'product_totals' => 'Totais gerais por produto',
+                    'distributions' => 'Tabela de entregas detalhadas',
+                    'product_totals' => 'Tabela de entregas do período agrupadas por produto',
                 ],
                 'columns' => [
                     'date' => 'Data (agrupar produtos do mesmo dia)',
@@ -460,15 +473,18 @@ class DocumentTemplate extends Model
             'associate_receipt_payments' => [
                 'label' => 'Comprovante de Pagamentos do Membro',
                 'blade_view' => 'pdf.associate-receipt-payments',
+                'transaction_date_label' => 'Data do pagamento',
                 'type' => 'receipt',
                 'description' => 'Comprovante dos pagamentos realizados para um membro',
-                'sections' => ['associate_info' => 'Dados do Membro', 'payments' => 'Pagamentos', 'signature' => 'Assinatura'],
-                'columns' => ['date' => 'Data', 'value' => 'Valor', 'method' => 'Forma de Pagamento'],
+                'sections' => ['associate_info' => 'Dados do membro e projeto', 'payments' => 'Pagamentos', 'signature' => 'Assinatura', 'financial' => 'Totais'],
+                'default_sections' => ['associate_info', 'payments', 'financial'],
+                'columns' => ['date' => 'Data', 'value' => 'Valor', 'method' => 'Forma de pagamento', 'reference' => 'Documento'],
                 'paper_orientation' => 'portrait',
             ],
             'customer_billing_receipt' => [
                 'label' => 'Comprovante Individual de Cliente',
                 'blade_view' => 'pdf.customer-billing-receipt',
+                'transaction_date_label' => 'Data da entrega',
                 'type' => 'receipt',
                 'description' => 'Comprovante financeiro das distribuicoes destinadas a um cliente',
                 'sections' => [
@@ -493,6 +509,7 @@ class DocumentTemplate extends Model
             'customer_organization_receipt' => [
                 'label' => 'Comprovante de Organizacao Compradora',
                 'blade_view' => 'pdf.customer-organization-receipt',
+                'transaction_date_label' => 'Data da entrega',
                 'type' => 'receipt',
                 'description' => 'Comprovante consolidado das distribuicoes destinadas a uma organizacao',
                 'sections' => [
@@ -517,6 +534,7 @@ class DocumentTemplate extends Model
             'financial_receipt' => [
                 'label' => 'Recibo Financeiro de Recebimento',
                 'blade_view' => 'pdf.financial-receipt',
+                'transaction_date_label' => 'Data do recebimento',
                 'type' => 'receipt',
                 'description' => 'Recibo emitido para valores recebidos pela organizacao',
                 'sections' => [
@@ -536,6 +554,42 @@ class DocumentTemplate extends Model
                     'total' => 'Total',
                 ],
                 'default_columns' => ['position', 'description', 'reference', 'quantity', 'unit', 'unit_price', 'total'],
+                'paper_orientation' => 'portrait',
+            ],
+            'service_payment_receipt' => [
+                'label' => 'Recibo de pagamento de serviços',
+                'blade_view' => 'pdf.service-payment-receipt',
+                'transaction_date_label' => 'Data do pagamento',
+                'type' => 'receipt',
+                'description' => 'Recibo de pagamentos vinculados a ordens de serviço ou acordos',
+                'sections' => [
+                    'payer' => 'Pagador',
+                    'financial' => 'Valor e saldo',
+                    'method' => 'Forma de pagamento',
+                    'reference' => 'Referência e acordo',
+                    'orders' => 'Ordens de serviço',
+                    'installments' => 'Distribuição por parcela',
+                    'registrar' => 'Registrado por',
+                ],
+                'paper_orientation' => 'portrait',
+            ],
+            'pdv_receipt' => [
+                'label' => 'Comprovante de venda do PDV',
+                'blade_view' => 'pdv.receipt',
+                'transaction_date_label' => 'Data e hora da venda',
+                'type' => 'receipt',
+                'print_only' => true,
+                'description' => 'Comprovante térmico de venda impresso pelo navegador',
+                'sections' => [
+                    'customer' => 'Cliente',
+                    'operator' => 'Operador',
+                    'price_table' => 'Tabela de preços',
+                    'items' => 'Itens da venda',
+                    'totals' => 'Totais',
+                    'payments' => 'Pagamentos',
+                    'notes' => 'Observações',
+                    'footer' => 'Mensagem e site no rodapé',
+                ],
                 'paper_orientation' => 'portrait',
             ],
             'project_final_report' => [

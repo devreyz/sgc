@@ -40,9 +40,34 @@
                 <label class="grid gap-1 text-sm">Descrição<textarea class="{{ $control }}" name="description" maxlength="500" rows="2">{{ $template->description }}</textarea></label>
                 <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" @checked($template->is_active)> Usar esta configuração na emissão</label>
                 @if(\App\Models\DocumentTemplate::supportsVerificationQr($definition['blade_view']))
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="show_verification_qr" @checked($template->show_verification_qr ?? true)> Exibir QR Code de validação</label>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="show_verification_qr" @checked($template->show_verification_qr ?? true)> Exibir seção de validação (QR Code e código)</label>
+                @endif
+                @if(\App\Models\DocumentTemplate::supportsIssuedDate($definition['blade_view']))
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="show_issued_date" @checked($template->show_issued_date ?? true)> Exibir data de emissão</label>
+                @endif
+                @if($definition['type'] === 'receipt')
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="show_generation_timestamp" @checked($template->show_generation_timestamp ?? true)> Exibir data e hora de geração no rodapé</label>
                 @endif
             </section>
+            @if(isset($definition['transaction_date_label']))
+                <section class="{{ $panel }}">
+                    <h2 class="font-bold">Datas no comprovante</h2>
+                    <p class="text-sm">Estas opções alteram a impressão. Os registros continuam com as datas originais.</p>
+                    <label class="grid gap-1 text-sm">{{ $definition['transaction_date_label'] }}
+                        <select class="{{ $control }}" id="receipt-transaction-mode">
+                            @foreach(\App\Services\ReceiptDatePresentation::MODES as $mode => $label)
+                                <option value="{{ $mode }}" @selected(($template->receipt_dates['transaction_mode'] ?? 'original') === $mode)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="grid gap-1 text-sm" id="receipt-transaction-date-field">Data personalizada
+                        <input type="date" class="{{ $control }}" id="receipt-transaction-date" value="{{ $template->receipt_dates['transaction_date'] ?? '' }}">
+                    </label>
+                    <label class="grid gap-1 text-sm">Data de emissão personalizada (opcional)
+                        <input type="date" class="{{ $control }}" id="receipt-issued-date" value="{{ $template->receipt_dates['issued_date'] ?? '' }}">
+                    </label>
+                </section>
+            @endif
             @foreach(['visible_sections' => ['Seções', $sections, $template->visible_sections ?? ($definition['default_sections'] ?? array_keys($sections))], 'visible_columns' => ['Colunas', $columns, $template->visible_columns ?? ($definition['default_columns'] ?? array_keys($columns))]] as $field => [$label, $choices, $selected])
                 @continue(!$choices)
                 <fieldset class="{{ $panel }}">
@@ -52,7 +77,7 @@
                     @endforeach
                 </fieldset>
             @endforeach
-            <details class="{{ $panel }}">
+            <details class="{{ $panel }}" @if($definition['print_only'] ?? false) hidden @endif>
                 <summary>Papel, cabeçalho e rodapé <i class="ph ph-caret-down" aria-hidden="true"></i></summary>
                 <div class="mt-3 grid gap-3">
                     @foreach([
@@ -136,6 +161,19 @@
 <script>
 (() => {
     const form = document.getElementById('system-pdf-form');
+    const transactionMode = document.getElementById('receipt-transaction-mode');
+    const transactionDate = document.getElementById('receipt-transaction-date');
+    if (transactionMode) {
+        const updateDate = () => {
+            const custom = transactionMode.value === 'custom';
+            const field = document.getElementById('receipt-transaction-date-field');
+            field.hidden = !custom;
+            field.classList.toggle('grid', custom);
+            transactionDate.required = custom;
+        };
+        transactionMode.addEventListener('change', updateDate);
+        updateDate();
+    }
     const status = document.getElementById('system-pdf-status');
     const sampleUrl = @js($sampleUrl);
     const value = name => form.elements[name]?.value ?? '';
@@ -149,7 +187,16 @@
         delete payload._token; delete payload._method;
         for (const name of ['visible_sections','visible_columns']) payload[name] = checked(name).map(input => input.value);
         for (const name of ['is_active','consent_enabled','show_recipient_signature','show_representative_signature']) payload[name] = form.elements[name].checked;
-        if (form.elements.show_verification_qr) payload.show_verification_qr = form.elements.show_verification_qr.checked;
+        for (const name of ['show_verification_qr','show_issued_date','show_generation_timestamp']) {
+            if (form.elements[name]) payload[name] = form.elements[name].checked;
+        }
+        if (transactionMode) {
+            payload.receipt_dates = {
+                transaction_mode: transactionMode.value,
+                transaction_date: transactionMode.value === 'custom' ? transactionDate.value || null : null,
+                issued_date: document.getElementById('receipt-issued-date').value || null,
+            };
+        }
         if (form.elements.section_order) {
             payload.section_order = value('section_order').split(',').map(item => item.trim()).filter(Boolean);
             payload.report_contents = Object.fromEntries(Array.from(form.querySelectorAll('[data-report-content]'), field => [field.dataset.reportContent, field.value]));

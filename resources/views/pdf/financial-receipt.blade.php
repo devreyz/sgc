@@ -68,7 +68,12 @@
         <div class="hdr-org" style="display:block;text-align:left;padding-left:0;word-wrap:break-word;"><div class="org-name">{{ $tenant->legal_name ?: $tenant->name }}</div><div class="org-meta">@if ($tenant->cnpj)CNPJ: {{ $tenant->cnpj }}<br>@endif{{ collect([$tenant->city, $tenant->state])->filter()->implode(' / ') }}</div></div>
             </div>
         </div>
-    <div class="hdr-right" style="white-space:normal;padding-left:14px;"><span class="doc-type">Recibo de recebimento</span><span class="doc-num">{{ $receipt->formatted_number }}</span><span class="doc-date">{{ $receipt->received_on->format('d/m/Y') }}</span><div class="amount-box">Valor recebido<strong>R$ {{ number_format((float) $receipt->total_amount, 2, ',', '.') }}</strong></div></div>
+    <div class="hdr-right" style="white-space:normal;padding-left:14px;"><span class="doc-type">Recibo de recebimento</span><span class="doc-num">{{ $receipt->formatted_number }}</span>
+        @if(($receipt_dates['transaction_mode'] ?? '') !== 'hidden')
+            <span class="doc-date">Recebimento: {{ \App\Services\ReceiptDatePresentation::transaction($receipt->received_on, $receipt_dates ?? []) }}</span>
+        @endif
+        <div class="amount-box">Valor recebido<strong>R$ {{ number_format((float) $receipt->total_amount, 2, ',', '.') }}</strong></div>
+    </div>
     </div>
 
     @if ($documentStatus === 'cancelled')<div class="status-cancelled">DOCUMENTO CANCELADO</div>@endif
@@ -86,6 +91,8 @@
 
     @if($showSection('signature'))<div class="signatures"><div class="signature"><div class="signature-line">{{ $receiverName ?: 'Membro nao identificado' }}</div><div class="signature-role">Recebedor</div></div><div class="signature"><div class="signature-line">{{ $receipt->payer_name }}</div><div class="signature-role">Pagador</div></div></div>@endif
     @include('pdf.partials.financial-document-qr')
-    <div class="footer">Emitido em {{ $receipt->issued_at?->format('d/m/Y H:i') }} - registro interno #{{ $receipt->id }}</div>
+    @if($show_issued_date ?? true)
+        <div class="footer">Emitido em {{ \App\Services\ReceiptDatePresentation::issue($receipt->issued_at, $receipt_dates ?? [], 'd/m/Y H:i') }} - registro interno #{{ $receipt->id }}</div>
+    @endif
 </body>
 </html>

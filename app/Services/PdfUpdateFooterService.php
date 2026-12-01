@@ -8,16 +8,21 @@ use Illuminate\Support\Carbon;
 final class PdfUpdateFooterService
 {
     /** Stamp the actual rendering time, not the receipt's original issue date. */
-    public function apply(PDF $pdf, ?Carbon $renderedAt = null, bool $alreadyRendered = false, ?string $prefix = null): PDF
+    public function apply(PDF $pdf, ?Carbon $renderedAt = null, bool $alreadyRendered = false, ?string $prefix = null, bool $showGenerationTimestamp = true): PDF
     {
-        $renderedAt ??= now();
-        $label = 'Gerado em '.$renderedAt->copy()->timezone('America/Sao_Paulo')->format('d/m/Y H:i:s').' (Brasília)';
-        if ($prefix !== null && $prefix !== '') $label = $prefix.' | '.$label;
+        $label = $prefix ?? '';
+        if ($showGenerationTimestamp) {
+            $renderedAt ??= now();
+            $timestamp = 'Gerado em '.$renderedAt->copy()->timezone('America/Sao_Paulo')->format('d/m/Y H:i:s').' (Brasília)';
+            $label = $label === '' ? $timestamp : $label.' | '.$timestamp;
+        }
         if (! $alreadyRendered) $pdf->render();
         $dompdf = $pdf->getDomPDF();
         $canvas = $dompdf->getCanvas();
         $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
-        $canvas->page_text(43, $canvas->get_height() - 24, $label, $font, 7, [0.40, 0.44, 0.46]);
+        if ($label !== '') {
+            $canvas->page_text(43, $canvas->get_height() - 24, $label, $font, 7, [0.40, 0.44, 0.46]);
+        }
         $this->stampPageNumbers($canvas, $font);
 
         return $pdf;
