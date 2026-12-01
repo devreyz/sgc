@@ -12,17 +12,17 @@
 
     .dr-modal {
         --dr-green: #168a4d;
-        --dr-green-soft: #eaf8ef;
+        --dr-green-soft: var(--ui-color-success-soft);
         --dr-blue: #2563eb;
-        --dr-blue-soft: #eef4ff;
+        --dr-blue-soft: var(--ui-color-info-soft);
         --dr-violet: #7c3aed;
-        --dr-violet-soft: #f4f0ff;
+        --dr-violet-soft: var(--ui-color-violet-soft);
         --dr-amber: #c87408;
-        --dr-amber-soft: #fff7e8;
+        --dr-amber-soft: var(--ui-color-warning-soft);
         --dr-red: #cf3f3f;
-        --dr-red-soft: #fff0f0;
+        --dr-red-soft: var(--ui-color-danger-soft);
         --dr-slate: #64748b;
-        --dr-slate-soft: #f1f5f9;
+        --dr-slate-soft: var(--ui-color-neutral-soft);
 
         --dr-surface: var(--color-surface, #fff);
         --dr-soft: var(--color-surface-soft, #f8faf9);
@@ -76,7 +76,7 @@
         border-bottom: 1px solid var(--dr-border);
         background:
             radial-gradient(circle at 100% 0, rgba(124, 58, 237, .09), transparent 16rem),
-            linear-gradient(180deg, var(--dr-soft), #fff);
+            linear-gradient(180deg, var(--dr-soft), var(--ui-color-surface));
     }
 
     .dr-head-icon,
@@ -138,7 +138,7 @@
         height: 36px;
         border: 1px solid var(--dr-border);
         border-radius: 9px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-text-2);
         cursor: pointer;
         transition:
@@ -178,7 +178,7 @@
         min-width: 0;
         border: 1px solid var(--dr-border);
         border-radius: 12px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .dr-section-head {
@@ -191,7 +191,7 @@
         padding: .46rem .54rem;
         border-bottom: 1px solid var(--dr-border);
         background:
-            linear-gradient(180deg, var(--dr-soft), #fff);
+            linear-gradient(180deg, var(--dr-soft), var(--ui-color-surface));
     }
 
     .dr-section-icon {
@@ -250,7 +250,7 @@
         border: 1px solid var(--dr-border-strong);
         border-radius: 9px;
         outline: none;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-text);
         font: inherit;
         font-size: .72rem;
@@ -326,7 +326,7 @@
         padding: .4rem .46rem;
         border: 1px solid var(--dr-border);
         border-radius: 9px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-text-2);
         cursor: pointer;
         font-size: .69rem;
@@ -363,7 +363,7 @@
     }
 
     .dr-choice input:checked + span .dr-choice-icon {
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-violet);
     }
 
@@ -419,7 +419,7 @@
         border: 1px solid rgba(207, 63, 63, .16);
         border-radius: 9px;
         background: var(--dr-red-soft);
-        color: #991b1b;
+        color: var(--ui-color-danger-strong);
         font-size: .69rem;
         font-weight: 700;
         line-height: 1.4;
@@ -433,7 +433,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 999px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-red);
         font-size: .68rem;
         font-weight: 900;
@@ -452,7 +452,7 @@
         overflow: hidden;
         border: 1px solid var(--dr-border);
         border-radius: 10px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .dr-filter[open] {
@@ -550,7 +550,7 @@
         min-height: 36px;
         margin-bottom: .3rem;
         padding: .38rem .46rem;
-        background: #fff;
+        background: var(--ui-color-surface);
         font-size: .68rem;
     }
 
@@ -570,7 +570,7 @@
     }
 
     .dr-option:hover {
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-text);
     }
 
@@ -595,7 +595,7 @@
         overflow: hidden;
         border: 1px solid var(--dr-border);
         border-radius: 10px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .dr-layout > summary {
@@ -660,7 +660,7 @@
             linear-gradient(
                 180deg,
                 var(--dr-soft),
-                #fff
+                var(--ui-color-surface)
             );
     }
 
@@ -687,7 +687,7 @@
     }
 
     .dr-column:hover {
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-text);
     }
 
@@ -715,8 +715,8 @@
         background:
             linear-gradient(
                 180deg,
-                rgba(255,255,255,.96),
-                #fff
+                color-mix(in srgb, var(--ui-color-surface) 96%, transparent),
+                var(--ui-color-surface)
             );
     }
 
@@ -733,7 +733,7 @@
         padding: .42rem .58rem;
         border: 1px solid var(--dr-border-strong);
         border-radius: 9px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--dr-text-2);
         cursor: pointer;
         font: inherit;
@@ -994,7 +994,7 @@
         padding:.62rem .68rem !important;
         background:
             radial-gradient(circle at 100% 0,rgba(124,58,237,.10),transparent 17rem),
-            linear-gradient(180deg,var(--dr-soft),#fff) !important;
+            linear-gradient(180deg,var(--dr-soft),var(--ui-color-surface)) !important;
     }
 
     .dr-head-icon {
@@ -1042,7 +1042,7 @@
 
     .dr-section {
         border-radius:12px !important;
-        background:#fff;
+        background:var(--ui-color-surface);
     }
 
     .dr-section-head {
@@ -1115,7 +1115,7 @@
     .dr-loading {
         min-height:58px !important;
         border-style:solid !important;
-        background:#fff !important;
+        background:var(--ui-color-surface) !important;
         font-size:.65rem !important;
     }
 
@@ -1187,7 +1187,7 @@
         min-height:62px;
         gap:.38rem !important;
         padding:.52rem .68rem max(.52rem,env(safe-area-inset-bottom)) !important;
-        background:linear-gradient(180deg,#fff,var(--dr-soft)) !important;
+        background:linear-gradient(180deg,var(--ui-color-surface),var(--dr-soft)) !important;
     }
 
     .dr-btn {

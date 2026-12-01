@@ -29,7 +29,7 @@
         --plb-red: var(--ui-color-danger);
         --plb-red-soft: var(--ui-color-danger-soft);
         --plb-slate:#64748b;
-        --plb-slate-soft:#f1f5f9;
+        --plb-slate-soft:var(--ui-color-neutral-soft);
         --plb-surface: var(--ui-color-surface);
         --plb-soft: var(--ui-color-surface-soft);
         --plb-border: var(--ui-color-border);
@@ -90,7 +90,7 @@
         border-radius:15px;
         background:
             radial-gradient(circle at 100% 0, rgba(124,58,237,.10), transparent 17rem),
-            linear-gradient(180deg,var(--plb-soft),#fff);
+            linear-gradient(180deg,var(--plb-soft),var(--ui-color-surface));
         box-shadow:var(--plb-shadow-sm);
     }
 
@@ -158,7 +158,7 @@
         border-radius:14px;
         background:
             radial-gradient(circle at 0 100%, rgba(124,58,237,.08), transparent 15rem),
-            rgba(255,255,255,.96);
+            color-mix(in srgb, var(--ui-color-surface) 96%, transparent);
         box-shadow:0 8px 24px rgba(15,35,24,.09);
         backdrop-filter:blur(12px);
     }
@@ -173,7 +173,7 @@
     .plb-sticky-quota-head { display:flex; gap:.5rem; align-items:center; justify-content:space-between; }
     .plb-sticky-quota-head strong { color:var(--plb-text); font-size:.75rem; font-weight:700; }
     .plb-sticky-quota-head span { color:var(--plb-text-3); font-size:.75rem; text-align:right; }
-    .plb-meter { height:7px; margin:.3rem 0 0; overflow:hidden; border-radius:999px; background:#e6ece8; }
+    .plb-meter { height:7px; margin:.3rem 0 0; overflow:hidden; border-radius:999px; background:var(--ui-color-surface-muted); }
     .plb-meter > span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#a78bfa,var(--plb-violet)); transition:width .18s ease; }
     .plb-meter.warning > span { background:linear-gradient(90deg,#fbbf24,var(--plb-amber)); }
     .plb-meter.danger > span { background:linear-gradient(90deg,#fb7185,var(--plb-red)); }
@@ -191,7 +191,7 @@
 
     /* Área principal */
     .plb-workspace { overflow:hidden; border:1px solid var(--plb-border); border-radius:15px; background: var(--ui-color-surface); box-shadow:var(--plb-shadow-sm); }
-    .plb-section-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.5rem; align-items:center; min-height:58px; padding:.58rem .64rem; border-bottom:1px solid var(--plb-border); background:linear-gradient(180deg,var(--plb-soft),#fff); }
+    .plb-section-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.5rem; align-items:center; min-height:58px; padding:.58rem .64rem; border-bottom:1px solid var(--plb-border); background:linear-gradient(180deg,var(--plb-soft),var(--ui-color-surface)); }
     .plb-section-icon { display:flex; width:36px; height:36px; align-items:center; justify-content:center; border-radius:10px; background:var(--plb-blue-soft); color:var(--plb-blue); line-height:0; }
     .plb-section-icon svg { width:16px; height:16px; }
     .plb-section-copy { min-width:0; }
@@ -206,7 +206,7 @@
     .plb-card.over-limit { border-color:rgba(207,63,63,.38); box-shadow:inset 3px 0 var(--plb-red); }
     .plb-card.editing { border-color:rgba(124,58,237,.30); box-shadow:0 0 0 3px rgba(124,58,237,.05); }
 
-    .plb-card-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.48rem; align-items:center; padding:.56rem .58rem; border-bottom:1px solid var(--plb-border); background:linear-gradient(180deg,#fff,var(--plb-soft)); }
+    .plb-card-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.48rem; align-items:center; padding:.56rem .58rem; border-bottom:1px solid var(--plb-border); background:linear-gradient(180deg,var(--ui-color-surface),var(--plb-soft)); }
     .plb-person-icon { width:34px; height:34px; border-radius:9px; background:var(--plb-blue-soft); color:var(--plb-blue); }
     .plb-person-icon svg { width:15px; height:15px; }
     .plb-card-copy { min-width:0; }
@@ -228,7 +228,7 @@
     .plb-card-meter-head { display:flex; justify-content:space-between; gap:.4rem; color:var(--plb-text-3); font-size:.75rem; }
     .plb-card-meter .plb-meter { height:6px; margin:.22rem 0 0; }
 
-    .plb-editor { display:none; gap:.42rem; padding:.5rem; border:1px solid rgba(124,58,237,.10); border-radius:10px; background:linear-gradient(135deg,#fff,var(--plb-violet-soft)); }
+    .plb-editor { display:none; gap:.42rem; padding:.5rem; border:1px solid rgba(124,58,237,.10); border-radius:10px; background:linear-gradient(135deg,var(--ui-color-surface),var(--plb-violet-soft)); }
     .plb-card.editing .plb-editor { display:grid; }
     .plb-editor-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
     .plb-editor-head > span { display:flex; gap:.25rem; align-items:center; color:var(--plb-violet); font-size:.75rem; font-weight:700; }
@@ -257,7 +257,7 @@
     /* Diálogos */
     .plb-dialog { position:fixed; inset:0; width:min(560px,calc(100vw - 1rem)); max-height:min(88dvh,760px); margin:auto; padding:0; overflow:hidden; border:1px solid var(--plb-border); border-radius:15px; background: var(--ui-color-surface); color:var(--plb-text); box-shadow:0 24px 68px rgba(15,23,42,.24); }
     .plb-dialog::backdrop { background:rgba(8,24,15,.52); backdrop-filter:blur(2px); }
-    .plb-dialog-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; align-items:center; min-height:58px; padding:.56rem .62rem; border-bottom:1px solid var(--plb-border); background:linear-gradient(180deg,var(--plb-soft),#fff); }
+    .plb-dialog-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; align-items:center; min-height:58px; padding:.56rem .62rem; border-bottom:1px solid var(--plb-border); background:linear-gradient(180deg,var(--plb-soft),var(--ui-color-surface)); }
     .plb-dialog-head strong { font-size:.8rem; font-weight:700; }
     .plb-dialog-head .plb-button { width:34px; min-height:34px; padding:0; }
     .plb-dialog-body { display:grid; gap:.4rem; max-height:calc(min(88dvh,760px) - 59px); padding:.58rem; overflow:auto; overscroll-behavior:contain; }
@@ -277,7 +277,7 @@
     .plb-modal-item h4 { margin:0; color:var(--plb-text); font-size:.75rem; font-weight:700; }
     .plb-modal-item p { margin:.1rem 0 0; color:var(--plb-text-3); font-size:.75rem; }
     .plb-modal-edit { display:grid; grid-template-columns:minmax(120px,.8fr) minmax(0,1fr) auto; gap:.38rem; align-items:end; margin-top:.42rem; }
-    .plb-modal-summary { position:sticky; z-index:2; top:0; padding:.55rem; border:1px solid var(--plb-border); border-radius:10px; background:linear-gradient(135deg,#fff,var(--plb-violet-soft)); box-shadow:0 3px 10px rgba(15,23,42,.05); }
+    .plb-modal-summary { position:sticky; z-index:2; top:0; padding:.55rem; border:1px solid var(--plb-border); border-radius:10px; background:linear-gradient(135deg,var(--ui-color-surface),var(--plb-violet-soft)); box-shadow:0 3px 10px rgba(15,23,42,.05); }
     .plb-modal-summary-head { display:flex; justify-content:space-between; gap:.5rem; align-items:flex-start; }
     .plb-modal-summary strong { display:block; margin-top:.03rem; font-size:.78rem; }
     .plb-modal-summary span { color:var(--plb-text-3); font-size:.75rem; }
@@ -450,7 +450,7 @@
         background:var(--plb-violet-soft);
         outline:none;
     }
-    .plb-product-result.selected { background:color-mix(in srgb,var(--plb-green-soft) 55%,#fff); }
+    .plb-product-result.selected { background:color-mix(in srgb,var(--plb-green-soft) 55%,var(--ui-color-surface)); }
     .plb-product-result-icon {
         display:flex;
         width:30px;
@@ -570,7 +570,7 @@
         padding:0 .4rem;
         border:1px solid rgba(124,58,237,.13);
         border-radius:8px;
-        background:rgba(255,255,255,.76);
+        background:color-mix(in srgb, var(--ui-color-surface) 76%, transparent);
         color:var(--plb-violet);
         font-size:.75rem;
         font-weight:780;
@@ -602,7 +602,7 @@
         border-color:rgba(124,58,237,.09);
         background:
             radial-gradient(circle at 100% 0, rgba(124,58,237,.055), transparent 10rem),
-            linear-gradient(135deg,#fff,var(--plb-violet-soft));
+            linear-gradient(135deg,var(--ui-color-surface),var(--plb-violet-soft));
     }
 
     .plb-card .plb-slider {

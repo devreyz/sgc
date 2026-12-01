@@ -43,19 +43,19 @@ $distributionTitle = $overDistributed
 
     .pdr-row {
         --pdr-green: #168a4d;
-        --pdr-green-soft: #eaf8ef;
+        --pdr-green-soft: var(--ui-color-success-soft);
         --pdr-blue: #2563eb;
-        --pdr-blue-soft: #eef4ff;
+        --pdr-blue-soft: var(--ui-color-info-soft);
         --pdr-sky: #0284c7;
         --pdr-sky-soft: #edf8fe;
         --pdr-violet: #7c3aed;
-        --pdr-violet-soft: #f4f0ff;
+        --pdr-violet-soft: var(--ui-color-violet-soft);
         --pdr-amber: #c87408;
-        --pdr-amber-soft: #fff7e8;
+        --pdr-amber-soft: var(--ui-color-warning-soft);
         --pdr-red: #cf3f3f;
-        --pdr-red-soft: #fff0f0;
+        --pdr-red-soft: var(--ui-color-danger-soft);
         --pdr-slate: #64748b;
-        --pdr-slate-soft: #f1f5f9;
+        --pdr-slate-soft: var(--ui-color-neutral-soft);
 
         --pdr-border: var(--color-border, #dce7e0);
         --pdr-border-strong: var(--color-border-strong, #c8d6cd);
@@ -80,8 +80,8 @@ $distributionTitle = $overDistributed
         background:
             linear-gradient(
                 180deg,
-                color-mix(in srgb, var(--pdr-blue-soft) 26%, #fff),
-                #fff
+                color-mix(in srgb, var(--pdr-blue-soft) 26%, var(--ui-color-surface)),
+                var(--ui-color-surface)
             );
     }
 
@@ -324,7 +324,7 @@ $distributionTitle = $overDistributed
         background:
             linear-gradient(
                 90deg,
-                color-mix(in srgb, var(--limit-tone) 48%, #fff),
+                color-mix(in srgb, var(--limit-tone) 48%, var(--ui-color-surface)),
                 var(--limit-tone)
             );
     }
@@ -463,7 +463,7 @@ $distributionTitle = $overDistributed
         padding: .3rem .42rem;
         border: 1px solid var(--pdr-border);
         border-radius: 8px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--pdr-text-2);
         cursor: pointer;
         font: inherit;
@@ -502,13 +502,13 @@ $distributionTitle = $overDistributed
     .pdr-actions .btn-reject,
     .pdr-actions .btn-delete-approved {
         border-color: rgba(207, 63, 63, .14);
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--pdr-red);
     }
 
     .pdr-actions .btn-edit {
         border-color: var(--pdr-border);
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--pdr-blue);
     }
 
@@ -620,7 +620,7 @@ $distributionTitle = $overDistributed
         padding-top:.46rem !important;
         padding-bottom:.46rem !important;
         border-color:var(--pdr-border);
-        background:#fff;
+        background:var(--ui-color-surface);
     }
 
     .pdr-row > td:first-child {
@@ -629,7 +629,7 @@ $distributionTitle = $overDistributed
 
     .pdr-row:hover > td {
         background:
-            linear-gradient(180deg,color-mix(in srgb,var(--pdr-state-soft) 30%,#fff),#fff) !important;
+            linear-gradient(180deg,color-mix(in srgb,var(--pdr-state-soft) 30%,var(--ui-color-surface)),var(--ui-color-surface)) !important;
     }
 
     .pdr-date {
@@ -724,7 +724,7 @@ $distributionTitle = $overDistributed
         padding:.3rem .36rem;
         border:1px solid color-mix(in srgb,var(--dist-tone) 10%,var(--pdr-border));
         border-radius:8px;
-        background:#fff;
+        background:var(--ui-color-surface);
     }
 
     .pdr-dist.partial {

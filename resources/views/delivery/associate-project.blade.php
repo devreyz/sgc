@@ -80,7 +80,7 @@
         --ap-red-soft: var(--ui-color-danger-soft);
 
         --ap-slate: #64748b;
-        --ap-slate-soft: #f1f5f9;
+        --ap-slate-soft: var(--ui-color-neutral-soft);
 
         --ap-surface: var(--ui-color-surface);
         --ap-soft: var(--ui-color-surface-soft);
@@ -341,7 +341,7 @@
         overflow-x: auto;
         border: 1px solid var(--ap-border);
         border-radius: 13px;
-        background: rgba(255, 255, 255, .97);
+        background: color-mix(in srgb, var(--ui-color-surface) 97%, transparent);
         box-shadow: var(--shadow-sm);
         scrollbar-width: none;
         overscroll-behavior-inline: contain;
@@ -496,7 +496,7 @@
             linear-gradient(
                 180deg,
                 var(--ap-soft),
-                #fff
+                var(--ui-color-surface)
             );
     }
 
@@ -591,7 +591,7 @@
             ),
             linear-gradient(
                 135deg,
-                #fff,
+                var(--ui-color-surface),
                 var(--financial-soft)
             );
     }
@@ -657,7 +657,7 @@
         min-width: 0;
         padding: .46rem .5rem;
         border-radius: 9px;
-        background: rgba(255, 255, 255, .62);
+        background: color-mix(in srgb, var(--ui-color-surface) 62%, transparent);
     }
 
     .ap-financial-fact span,
@@ -805,7 +805,7 @@
                 color-mix(
                     in srgb,
                     var(--progress-tone) 52%,
-                    #fff
+                    var(--ui-color-surface)
                 ),
                 var(--progress-tone)
             );
@@ -881,7 +881,7 @@
     .ap-btn.warning {
         border-color: rgba(200, 116, 8, .18);
         background: var(--ap-amber-soft);
-        color: #92400e;
+        color: var(--ui-color-warning-strong);
     }
 
     .ap-btn.sky {
@@ -905,7 +905,7 @@
     .ap-btn.danger {
         border-color: rgba(207, 63, 63, .18);
         background: var(--ap-red-soft);
-        color: #991b1b;
+        color: var(--ui-color-danger-strong);
     }
 
     .ap-btn:disabled {
@@ -1311,7 +1311,7 @@
     }
 
     .ap-table th {
-        background: #f6f9f7;
+        background: var(--ui-color-surface-soft);
         color: var(--ap-secondary);
         font-size:.75rem;
         font-weight: 780;
@@ -1360,7 +1360,7 @@
     .ap-badge.partially_paid,
     .ap-badge.billed {
         background: var(--ap-amber-soft);
-        color: #92400e;
+        color: var(--ui-color-warning-strong);
     }
 
     .ap-badge.rejected,
@@ -1368,7 +1368,7 @@
     .ap-badge.cancelled,
     .ap-badge.blocked {
         background: var(--ap-red-soft);
-        color: #991b1b;
+        color: var(--ui-color-danger-strong);
     }
 
     .ap-badge > i,
@@ -1498,7 +1498,7 @@
         background:
             linear-gradient(
                 180deg,
-                #fff,
+                var(--ui-color-surface),
                 var(--ap-soft)
             );
     }
@@ -1593,7 +1593,7 @@
             linear-gradient(
                 90deg,
                 transparent,
-                rgba(255, 255, 255, .72),
+                color-mix(in srgb, var(--ui-color-surface) 72%, transparent),
                 transparent
             );
         content: "";
@@ -1682,7 +1682,7 @@
             linear-gradient(
                 180deg,
                 var(--ap-soft),
-                #fff
+                var(--ui-color-surface)
             );
     }
 
@@ -1762,7 +1762,7 @@
         justify-content: end;
         padding: .62rem .72rem .68rem;
         border-top: 1px solid var(--ap-border);
-        background: rgba(255, 255, 255, .98);
+        background: color-mix(in srgb, var(--ui-color-surface) 98%, transparent);
     }
 
     .ap-card {
@@ -1782,7 +1782,7 @@
         padding: .58rem;
         border-radius: 10px;
         background: var(--ap-amber-soft);
-        color: #92400e;
+        color: var(--ui-color-warning-strong);
     }
 
     .ap-confirm-box > i,
@@ -1823,7 +1823,7 @@
         background:
             linear-gradient(
                 135deg,
-                #fff,
+                var(--ui-color-surface),
                 var(--ap-violet-soft)
             );
     }
@@ -1852,7 +1852,7 @@
         background:
             linear-gradient(
                 135deg,
-                #fff,
+                var(--ui-color-surface),
                 var(--ap-red-soft)
             );
     }
@@ -2147,7 +2147,7 @@
         background:
             linear-gradient(
                 135deg,
-                #fff,
+                var(--ui-color-surface),
                 var(--quota-soft)
             );
     }
@@ -2191,7 +2191,7 @@
                 color-mix(
                     in srgb,
                     var(--quota-tone) 56%,
-                    #fff
+                    var(--ui-color-surface)
                 ) 0,
                 var(--quota-tone) var(--slider-pct),
                 var(--quota-soft) var(--slider-pct),
@@ -2234,7 +2234,7 @@
                 color-mix(
                     in srgb,
                     var(--quota-tone) 56%,
-                    #fff
+                    var(--ui-color-surface)
                 ),
                 var(--quota-tone)
             );
@@ -2293,7 +2293,7 @@
 
     .ap-quota-message.error {
         background: var(--ap-red-soft);
-        color: #991b1b;
+        color: var(--ui-color-danger-strong);
         font-weight: 730;
     }
 
@@ -2342,7 +2342,7 @@
         padding: .62rem .66rem;
         border: 1px solid var(--ap-border);
         border-radius: 11px;
-        background: rgba(255, 255, 255, .99);
+        background: color-mix(in srgb, var(--ui-color-surface) 99%, transparent);
         box-shadow:
             0 14px 32px rgba(15, 35, 24, .12);
         color: var(--ap-text);
@@ -2820,7 +2820,7 @@
         background:
             radial-gradient(circle at 96% -25%, rgba(37, 99, 235, .13), transparent 19rem),
             radial-gradient(circle at 72% 145%, rgba(124, 58, 237, .06), transparent 17rem),
-            linear-gradient(180deg, var(--ap-soft), #fff);
+            linear-gradient(180deg, var(--ap-soft), var(--ui-color-surface));
         box-shadow: var(--ap-shadow-soft);
     }
 
@@ -2926,7 +2926,7 @@
         padding: .86rem;
         background:
             radial-gradient(circle at 100% 0, color-mix(in srgb, var(--financial-tone) 9%, transparent), transparent 15rem),
-            linear-gradient(135deg, #fff, var(--financial-soft));
+            linear-gradient(135deg, var(--ui-color-surface), var(--financial-soft));
     }
 
     .ap-financial-value {
@@ -3077,7 +3077,7 @@
     }
 
     .ap-table tbody tr:hover td {
-        background: color-mix(in srgb, var(--section-soft) 24%, #fff);
+        background: color-mix(in srgb, var(--section-soft) 24%, var(--ui-color-surface));
     }
 
     /* ---------- Cards mobile base ---------- */
@@ -3383,7 +3383,7 @@
             min-height: 58px;
             border: 0 !important;
             border-radius: 10px;
-            background: color-mix(in srgb, var(--fact-soft) 68%, #fff);
+            background: color-mix(in srgb, var(--fact-soft) 68%, var(--ui-color-surface));
             scroll-snap-align: start;
             box-shadow: none !important;
         }

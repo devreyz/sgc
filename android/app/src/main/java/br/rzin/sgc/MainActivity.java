@@ -123,13 +123,17 @@ public class MainActivity extends BridgeActivity {
 
                 if (webView != null) {
                     webView.evaluateJavascript(
-                        "(() => { if (window.sgcOverlayBack) return window.sgcOverlayBack(); "
+                        "(() => { if (window.sgcRouteNavigation) return window.sgcRouteNavigation.back(); "
+                            + "if (window.sgcOverlayBack) return window.sgcOverlayBack() || null; "
                             + "const dialog = Array.from(document.querySelectorAll('dialog[open]')).pop(); "
-                            + "if (!dialog) return false; "
+                            + "if (!dialog) return null; "
                             + "if (typeof dialog.requestClose === 'function') dialog.requestClose(); "
                             + "else if (dialog.dispatchEvent(new Event('cancel', {cancelable:true}))) dialog.close(); "
                             + "return true; })()",
-                        closed -> { if (!"true".equals(closed)) navigateBack(webView); }
+                        result -> {
+                            if ("false".equals(result)) navigateBack(null);
+                            else if (!"true".equals(result)) navigateBack(webView);
+                        }
                     );
                 } else {
                     navigateBack(null);

@@ -70,9 +70,9 @@ body {
 .portal-logo img { width: 44px; height: 44px; object-fit: contain; }
 .portal-org { display: table-cell; vertical-align: top; padding-left: 8px; }
 .portal-org strong { display: block; font-size: 10.5pt; text-transform: uppercase; }
-.portal-org span { display: block; color: #626262; font-size: 8pt; margin-top: 2px; }
+.portal-org span { display: block; color: #5a5a5a; font-size: 8pt; margin-top: 2px; }
 .portal-doc { display: table-cell; text-align: right; vertical-align: top; white-space: nowrap; }
-.portal-doc span { display: block; color: #626262; font-size: 7.5pt; text-transform: uppercase; }
+.portal-doc span { display: block; color: #5a5a5a; font-size: 7.5pt; text-transform: uppercase; }
 .portal-doc strong { display: block; font-size: 13pt; margin: 2px 0; }
 .portal-info {
     width: 100%;
@@ -82,7 +82,7 @@ body {
     margin-bottom: 8px;
 }
 .portal-info td { padding: 6px 8px; vertical-align: top; }
-.portal-label { display: block; color: #6b7280; font-size: 7pt; text-transform: uppercase; margin-bottom: 1px; }
+.portal-label { display: block; color: #636a78; font-size: 7pt; text-transform: uppercase; margin-bottom: 1px; }
 .portal-value { display: block; color: #222; font-size: 9pt; font-weight: 700; }
 .portal-summary { width: 100%; border-collapse: collapse; margin-bottom: 9px; page-break-inside: avoid; }
 .portal-summary td { width: 33.33%; border: 1px solid #d8dadd; padding: 6px 8px; }
@@ -120,7 +120,7 @@ body {
     padding: 6px 8px;
     border: 1px solid #d8dadd;
     background: #fafafa;
-    color: #555;
+    color: #505050;
     font-size: 7.5pt;
     line-height: 1.35;
     page-break-inside: avoid;
@@ -129,7 +129,7 @@ body {
     margin-top: 9px;
     border-top: 1px solid #d8dadd;
     padding-top: 4px;
-    color: #777;
+    color: #6e6e6e;
     text-align: center;
     font-size: 7pt;
 }

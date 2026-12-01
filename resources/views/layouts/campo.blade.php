@@ -2,6 +2,8 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <script src="{{ asset('assets/overlay-back.js') }}"></script>
+    <script src="{{ asset('assets/sgc-route-navigation.js') }}?v=1" defer></script>
+    <style>.app-route-back[hidden] { display: none !important; }</style>
     @auth
         <script>
             try { localStorage.setItem('sgc-has-signed-in', '1'); } catch {}
@@ -3493,6 +3495,9 @@
                     <span class="app-home-cue" aria-hidden="true"><i class="ph ph-arrow-left"></i></span>
                 </a>
 
+                <button type="button" class="app-header-action app-route-back" data-sgc-route-back hidden aria-label="Voltar" title="Voltar">
+                    <i class="ph ph-arrow-left" aria-hidden="true"></i>
+                </button>
                 <div class="app-header__titles">
                     <p class="app-header__eyebrow">
                         <span class="app-header__eyebrow-dot" aria-hidden="true"></span>
@@ -3539,7 +3544,9 @@
                 if (home.classList.contains('is-leaving')) return;
 
                 home.classList.add('is-leaving');
-                window.setTimeout(() => window.location.assign(home.href), 120);
+                window.setTimeout(() => {
+                    if (!window.sgcRouteNavigation?.navigate(home.href)) window.location.assign(home.href);
+                }, 120);
             });
 
             window.addEventListener('pageshow', () => home?.classList.remove('is-leaving'));

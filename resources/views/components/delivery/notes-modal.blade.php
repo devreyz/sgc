@@ -10,7 +10,7 @@
     --dn-violet: var(--ui-color-primary);
     --dn-violet-soft: var(--ui-color-primary-soft);
     --dn-slate: #64748b;
-    --dn-slate-soft: #f1f5f9;
+    --dn-slate-soft: var(--ui-color-neutral-soft);
 
     --dn-surface: var(--ui-color-surface);
     --dn-soft: var(--ui-color-surface-soft);
@@ -73,7 +73,7 @@
     border-bottom: 1px solid var(--dn-border);
     background:
         radial-gradient(circle at 100% 0, rgba(37, 99, 235, .09), transparent 14rem),
-        linear-gradient(180deg, var(--dn-soft), #fff);
+        linear-gradient(180deg, var(--dn-soft), var(--ui-color-surface));
 }
 
 .delivery-notes-head > div {
@@ -176,8 +176,8 @@
     background:
         linear-gradient(
             180deg,
-            rgba(255,255,255,.96),
-            #fff
+            color-mix(in srgb, var(--ui-color-surface) 96%, transparent),
+            var(--ui-color-surface)
         );
 }
 

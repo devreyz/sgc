@@ -41,7 +41,7 @@ if ($overDistributed) {
 <style>
     .delivery-card-v2 {
         --dc-tone: #64748b;
-        --dc-soft: #f1f5f9;
+        --dc-soft: var(--ui-color-neutral-soft);
         --dc-border: var(--color-border, #dce7e0);
         --dc-text: var(--color-text, #102018);
         --dc-secondary: var(--color-text-secondary, #52645a);
@@ -60,27 +60,27 @@ if ($overDistributed) {
 
     .delivery-card-v2.status-pending {
         --dc-tone: #c87408;
-        --dc-soft: #fff7e8;
+        --dc-soft: var(--ui-color-warning-soft);
     }
 
     .delivery-card-v2.status-approved {
         --dc-tone: #2563eb;
-        --dc-soft: #eef4ff;
+        --dc-soft: var(--ui-color-info-soft);
     }
 
     .delivery-card-v2.status-distributed {
         --dc-tone: #168a4d;
-        --dc-soft: #eaf8ef;
+        --dc-soft: var(--ui-color-success-soft);
     }
 
     .delivery-card-v2.status-rejected {
         --dc-tone: #cf3f3f;
-        --dc-soft: #fff0f0;
+        --dc-soft: var(--ui-color-danger-soft);
     }
 
     .delivery-card-v2.status-cancelled {
         --dc-tone: #64748b;
-        --dc-soft: #f1f5f9;
+        --dc-soft: var(--ui-color-neutral-soft);
     }
 
     .delivery-card-v2 *,
@@ -99,7 +99,7 @@ if ($overDistributed) {
         border-bottom: 1px solid color-mix(in srgb, var(--dc-tone) 10%, var(--dc-border));
         background:
             radial-gradient(circle at 100% 0, color-mix(in srgb, var(--dc-tone) 7%, transparent), transparent 9rem),
-            linear-gradient(180deg, color-mix(in srgb, var(--dc-soft) 42%, #fff), #fff);
+            linear-gradient(180deg, color-mix(in srgb, var(--dc-soft) 42%, var(--ui-color-surface)), var(--ui-color-surface));
     }
 
     .delivery-card-v2 .dc-main {
@@ -235,31 +235,31 @@ if ($overDistributed) {
     }
 
     .delivery-card-v2 .dc-signal.billed {
-        background: #f4f0ff;
+        background: var(--ui-color-violet-soft);
         color: #6d28d9;
     }
 
     .delivery-card-v2 .mc-net {
-        background: #eaf8ef;
+        background: var(--ui-color-success-soft);
         color: #168a4d;
     }
 
     .delivery-card-v2 .pd-issue-btn {
         border: 1px solid rgba(200, 116, 8, .16);
-        background: #fff7e8;
+        background: var(--ui-color-warning-soft);
         color: #a35f05;
         cursor: pointer;
     }
 
     .delivery-card-v2 .pd-issue-btn.critical {
         border-color: rgba(207, 63, 63, .16);
-        background: #fff0f0;
+        background: var(--ui-color-danger-soft);
         color: #b42318;
     }
 
     .delivery-card-v2 .pd-issue-btn.info {
         border-color: rgba(37, 99, 235, .14);
-        background: #eef4ff;
+        background: var(--ui-color-info-soft);
         color: #2563eb;
     }
 
@@ -278,7 +278,7 @@ if ($overDistributed) {
         padding: .38rem .46rem;
         border: 1px solid color-mix(in srgb, var(--dc-border) 82%, transparent);
         border-radius: 9px;
-        background: color-mix(in srgb, var(--dc-bg) 76%, #fff);
+        background: color-mix(in srgb, var(--dc-bg) 76%, var(--ui-color-surface));
     }
 
     .delivery-card-v2 .dc-meter-head {
@@ -337,7 +337,7 @@ if ($overDistributed) {
 
     .delivery-card-v2.status-distributed .dc-distribution {
         --dist-tone: #168a4d;
-        --dist-soft: #eaf8ef;
+        --dist-soft: var(--ui-color-success-soft);
     }
 
     .delivery-card-v2 .mc-dist-indicator {
@@ -391,7 +391,7 @@ if ($overDistributed) {
 
     .delivery-card-v2 .dc-action {
         --action-tone: #64748b;
-        --action-soft: #f1f5f9;
+        --action-soft: var(--ui-color-neutral-soft);
         display: inline-flex;
         min-width: 34px;
         min-height: 34px;
@@ -401,7 +401,7 @@ if ($overDistributed) {
         padding: .4rem .48rem;
         border: 1px solid color-mix(in srgb, var(--action-tone) 14%, var(--dc-border));
         border-radius: 8px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--action-tone);
         cursor: pointer;
         font: inherit;
@@ -437,28 +437,28 @@ if ($overDistributed) {
 
     .delivery-card-v2 .dc-action.approve {
         --action-tone: #168a4d;
-        --action-soft: #eaf8ef;
+        --action-soft: var(--ui-color-success-soft);
     }
 
     .delivery-card-v2 .dc-action.reject,
     .delivery-card-v2 .dc-action.delete {
         --action-tone: #cf3f3f;
-        --action-soft: #fff0f0;
+        --action-soft: var(--ui-color-danger-soft);
     }
 
     .delivery-card-v2 .dc-action.edit {
         --action-tone: #2563eb;
-        --action-soft: #eef4ff;
+        --action-soft: var(--ui-color-info-soft);
     }
 
     .delivery-card-v2 .dc-action.distribute {
         --action-tone: #7c3aed;
-        --action-soft: #f4f0ff;
+        --action-soft: var(--ui-color-violet-soft);
     }
 
     .delivery-card-v2 .dc-action.notes {
         --action-tone: #64748b;
-        --action-soft: #f1f5f9;
+        --action-soft: var(--ui-color-neutral-soft);
     }
 
     .delivery-card-v2 .dc-action-label {
@@ -531,19 +531,19 @@ if ($overDistributed) {
      */
     .delivery-card-v2 {
         --dc-green:#168a4d;
-        --dc-green-soft:#eaf8ef;
+        --dc-green-soft:var(--ui-color-success-soft);
         --dc-blue:#2563eb;
-        --dc-blue-soft:#eef4ff;
+        --dc-blue-soft:var(--ui-color-info-soft);
         --dc-sky:#0284c7;
         --dc-sky-soft:#edf8fe;
         --dc-violet:#7c3aed;
-        --dc-violet-soft:#f4f0ff;
+        --dc-violet-soft:var(--ui-color-violet-soft);
         --dc-amber:#c87408;
-        --dc-amber-soft:#fff7e8;
+        --dc-amber-soft:var(--ui-color-warning-soft);
         --dc-red:#cf3f3f;
-        --dc-red-soft:#fff0f0;
+        --dc-red-soft:var(--ui-color-danger-soft);
         --dc-slate:#64748b;
-        --dc-slate-soft:#f1f5f9;
+        --dc-slate-soft:var(--ui-color-neutral-soft);
 
         border-radius:12px !important;
         border-left-width:3px !important;
@@ -565,7 +565,7 @@ if ($overDistributed) {
         padding:.5rem .56rem !important;
         background:
             radial-gradient(circle at 100% 0,color-mix(in srgb,var(--dc-tone) 8%,transparent),transparent 10rem),
-            linear-gradient(90deg,var(--dc-soft),#fff 74%) !important;
+            linear-gradient(90deg,var(--dc-soft),var(--ui-color-surface) 74%) !important;
     }
 
     
@@ -645,7 +645,7 @@ if ($overDistributed) {
     .delivery-card-v2 .dc-body {
         gap:.42rem;
         padding:.48rem .54rem .54rem !important;
-        background:#fff !important;
+        background:var(--ui-color-surface) !important;
     }
 
     .delivery-card-v2 .dc-meter {
@@ -731,7 +731,7 @@ if ($overDistributed) {
         padding:.2rem .26rem;
         border:1px solid color-mix(in srgb,var(--dist-tone) 10%,var(--dc-border));
         border-radius:8px;
-        background:#fff;
+        background:var(--ui-color-surface);
     }
 
     .delivery-card-v2 .mc-dist-bar-bg {

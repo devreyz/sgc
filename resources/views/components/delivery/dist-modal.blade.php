@@ -45,7 +45,7 @@
     --dm-red: var(--ui-color-danger);
     --dm-red-soft: var(--ui-color-danger-soft);
     --dm-slate: #64748b;
-    --dm-slate-soft: #f1f5f9;
+    --dm-slate-soft: var(--ui-color-neutral-soft);
 
     --dm-surface: var(--ui-color-surface);
     --dm-soft: var(--ui-color-surface-soft);
@@ -117,7 +117,7 @@
     border-bottom: 1px solid var(--dm-border);
     background:
         radial-gradient(circle at 100% 0, rgba(124, 58, 237, .10), transparent 16rem),
-        linear-gradient(180deg, var(--dm-soft), #fff);
+        linear-gradient(180deg, var(--dm-soft), var(--ui-color-surface));
 }
 
 .dm-head-info {
@@ -259,7 +259,7 @@
     background:
         linear-gradient(
             90deg,
-            color-mix(in srgb, var(--dm-violet) 52%, #fff),
+            color-mix(in srgb, var(--dm-violet) 52%, var(--ui-color-surface)),
             var(--dm-violet)
         );
 }
@@ -380,8 +380,8 @@
     background:
         linear-gradient(
             90deg,
-            color-mix(in srgb, var(--dm-violet-soft) 32%, #fff),
-            #fff 42%
+            color-mix(in srgb, var(--dm-violet-soft) 32%, var(--ui-color-surface)),
+            var(--ui-color-surface) 42%
         );
 }
 
@@ -600,8 +600,8 @@
     background:
         linear-gradient(
             180deg,
-            #fff,
-            color-mix(in srgb, var(--dm-violet-soft) 22%, #fff)
+            var(--ui-color-surface),
+            color-mix(in srgb, var(--dm-violet-soft) 22%, var(--ui-color-surface))
         );
 }
 
@@ -810,7 +810,7 @@
     border-radius: 14px;
     background:
         radial-gradient(circle at 100% 0, rgba(207, 63, 63, .08), transparent 12rem),
-        #fff;
+        var(--ui-color-surface);
     box-shadow: var(--dm-shadow);
 }
 
@@ -1259,7 +1259,7 @@
     --dm-red: var(--ui-color-danger);
     --dm-red-soft: var(--ui-color-danger-soft);
     --dm-slate:#64748b;
-    --dm-slate-soft:#f1f5f9;
+    --dm-slate-soft:var(--ui-color-neutral-soft);
     --dm-surface: var(--ui-color-surface);
     --dm-soft: var(--ui-color-surface-soft);
     --dm-border: var(--ui-color-border);
@@ -1304,7 +1304,7 @@ body.dm-page-locked {
     padding:.62rem .68rem;
     background:
         radial-gradient(circle at 100% 0,rgba(124,58,237,.10),transparent 17rem),
-        linear-gradient(180deg,var(--dm-soft),#fff);
+        linear-gradient(180deg,var(--dm-soft),var(--ui-color-surface));
 }
 
 .dm-head-main {
@@ -1374,7 +1374,7 @@ body.dm-page-locked {
     --dm-progress-tone:var(--dm-sky);
     gap:.42rem;
     padding:.54rem .68rem;
-    background:linear-gradient(180deg,#fff,var(--dm-soft));
+    background:linear-gradient(180deg,var(--ui-color-surface),var(--dm-soft));
 }
 
 .dm-progress-wrap[data-state="empty"] {
@@ -1399,7 +1399,7 @@ body.dm-page-locked {
 
 .dm-progress-track {
     height:8px;
-    background:color-mix(in srgb,var(--dm-border) 70%,#fff);
+    background:color-mix(in srgb,var(--dm-border) 70%,var(--ui-color-surface));
 }
 
 .dm-bar-existing {
@@ -1523,7 +1523,7 @@ body.dm-page-locked {
     border-left:3px solid var(--dm-green);
     border-radius:10px;
     background:
-        linear-gradient(90deg,var(--dm-green-soft),#fff 54%);
+        linear-gradient(90deg,var(--dm-green-soft),var(--ui-color-surface) 54%);
 }
 
 .dm-existing-row + .dm-existing-row {
@@ -1533,7 +1533,7 @@ body.dm-page-locked {
 
 .dm-existing-row:hover {
     background:
-        linear-gradient(90deg,color-mix(in srgb,var(--dm-green-soft) 75%,#fff),#fff 58%);
+        linear-gradient(90deg,color-mix(in srgb,var(--dm-green-soft) 75%,var(--ui-color-surface)),var(--ui-color-surface) 58%);
 }
 
 .dm-existing-customer {
@@ -1632,7 +1632,7 @@ body.dm-page-locked {
     border-left:3px solid var(--dm-violet);
     border-radius:10px;
     background:
-        linear-gradient(90deg,var(--dm-violet-soft),#fff 58%);
+        linear-gradient(90deg,var(--dm-violet-soft),var(--ui-color-surface) 58%);
 }
 
 .dm-row .dm-rm-btn {
@@ -1702,7 +1702,7 @@ body.dm-page-locked {
     gap:.38rem;
     padding:.52rem .68rem max(.52rem,env(safe-area-inset-bottom));
     background:
-        linear-gradient(180deg,#fff,var(--dm-soft));
+        linear-gradient(180deg,var(--ui-color-surface),var(--dm-soft));
 }
 
 .dm-shortcuts {
@@ -2649,7 +2649,7 @@ function distributionCanDelete(d) {
 
 function statusBadges(d) {
     const badges = [];
-    if (d.price_inconsistent) badges.push('<span class="dm-status-badge" style="background:#fff7ed;color:#9a3412" title="Edite e salve para recalcular o preco pela tabela do cliente">Recalcular preco</span>');
+    if (d.price_inconsistent) badges.push('<span class="dm-status-badge" style="background:var(--ui-color-warning-soft);color:var(--ui-color-warning-strong)" title="Edite e salve para recalcular o preco pela tabela do cliente">Recalcular preco</span>');
     if (d.in_receipt) badges.push(`<span class="dm-status-badge receipt" title="${d.receipt_number ? 'Comprovante ' + esc(d.receipt_number) : 'Em comprovante'}">Em comprovante</span>`);
     if (d.billing_receipt_id) badges.push(`<span class="dm-status-badge billed">Folha ${esc(d.billing_receipt_number || '#' + d.billing_receipt_id)}</span>`);
     if (d.billed && !d.paid) badges.push('<span class="dm-status-badge billed">Faturada</span>');

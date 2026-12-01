@@ -3,7 +3,7 @@
     <tr>
         <td style="width:65%; padding:10px 12px; vertical-align:middle;">
             <div style="font-size:9px; font-weight:bold; color:#374151; line-height:1.5;">Quantidade total entregue no período</div>
-            <div style="margin-top:3px; font-size:8px; color:#687078; line-height:1.5;">Totais separados por unidade de medida</div>
+            <div style="margin-top:3px; font-size:8px; color:#606870; line-height:1.5;">Totais separados por unidade de medida</div>
         </td>
         <td style="width:35%; padding:10px 12px; vertical-align:middle; text-align:right; font-size:12px; font-weight:bold; color:#244c35; line-height:1.65;">
             @include('pdf.partials.receipt-quantity-total')

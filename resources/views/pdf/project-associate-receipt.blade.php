@@ -85,18 +85,18 @@ body {
 .hdr-right { display: table-cell; text-align: right; vertical-align: start; white-space: nowrap; }
 .hdr-right .doc-type { font-size: 9px; font-weight: bold; color: {{ $textColor }}; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
 .hdr-right .doc-num  { font-size: 15px; font-weight: bold; color: {{ $textColor }}; display: block; }
-.hdr-right .doc-date { font-size: 9.5px; color: #555; display: block; margin-top: 2px; }
-.hdr-right .doc-cheque-label { font-size: 9px; color: #555; display: block; margin-top: 6px; }
+.hdr-right .doc-date { font-size: 9.5px; color: #505050; display: block; margin-top: 2px; }
+.hdr-right .doc-cheque-label { font-size: 9px; color: #505050; display: block; margin-top: 6px; }
 .hdr-right .doc-cheque-box { display: inline-block; width: 100px; height: 28px; border: 1px solid #000; margin-top: 6px; text-align: center; font-weight: bold; line-height: 28px; color: #000; }
 .assoc-row { display: table; width: 100%; margin-bottom: 14px; border-bottom: 1px solid {{ $lineColor }}; padding-bottom: 10px; }
 .assoc-col  { display: table-cell; vertical-align: top; padding-right: 20px; }
 .assoc-col-last { display: table-cell; vertical-align: top; }
-.field-label { font-size: 8.5px; color: #777; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 2px; }
+.field-label { font-size: 8.5px; color: #6e6e6e; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 2px; }
 .field-value { font-size: 12px; font-weight: bold; color: #333; }
 .proj-strip { background: #f4f6f8; border-left: 3px solid {{ $primaryColor }}; padding: 6px 9px; margin-bottom: 8px; display: table; width: 100%; }
 .proj-cell { display: table-cell; vertical-align: top; padding-right: 20px; }
 .proj-cell-last { display: table-cell; vertical-align: top; }
-.proj-label { font-size: 8.5px; color: #666; display: block; }
+.proj-label { font-size: 8.5px; color: #5e5e5e; display: block; }
 .proj-value { font-size: 10.5px; font-weight: bold; color: #333; }
 .decl { margin-bottom: 14px; padding: 10px 14px; border: 1px solid {{ $lineColor }}; background: #fafbfc; }
 .decl p { font-size: 11px; line-height: 1.7; color: #333; text-align: justify; }
@@ -114,8 +114,8 @@ table.tbl tfoot td.r { text-align: right; }
 table.tbl .fee-col { width: 1%; white-space: nowrap; }
 table.tbl .money-col { width: 1%; white-space: nowrap; }
 .receipt-data-table .group-cell { color: #374151; }
-.receipt-data-table .group-continuation-context { color: #9ca3af; font-size: 6.5pt; line-height: 1.15; }
-.receipt-data-table .group-continuation-label { color: #9ca3af; font-size: 6pt; font-style: italic; font-weight: normal; }
+.receipt-data-table .group-continuation-context { color: #8e95a1; font-size: 6.5pt; line-height: 1.15; }
+.receipt-data-table .group-continuation-label { color: #8e95a1; font-size: 6pt; font-style: italic; font-weight: normal; }
 .receipt-data-table tr.group-first .group-cell { border-bottom-color: transparent; }
 .receipt-data-table tr.group-middle .group-cell { border-top-color: transparent; border-bottom-color: transparent; }
 .receipt-data-table tr.group-last .group-cell,
@@ -125,7 +125,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
 .fin-summary { display: table; width: 100%; margin-bottom: 8px; border: 1px solid #d1d5db; border-radius: 3px; background: #fff; font-size: 8.5pt; page-break-inside: avoid; }
 .fin-left  { display: table-cell; vertical-align: top; width: 35%; padding: 6px 8px; border-right: 1px solid #e2e8f0; }
 .fin-right { display: table-cell; vertical-align: top; width: 65%; padding: 6px 9px; }
-.fin-label { font-size: 7.5pt; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; display: block; margin-bottom: 3px; }
+.fin-label { font-size: 7.5pt; color: #636a78; text-transform: uppercase; letter-spacing: 0.03em; display: block; margin-bottom: 3px; }
 .fin-cheque-box { border: 1px solid #9ca3af; background: #fff; border-radius: 2px; padding: 4px 8px; font-size: 9pt; font-weight: 700; min-height: 22px; }
 .fin-cheque-empty { border-bottom: 1px solid #374151; height: 20px; width: 100%; }
 .fin-row { display: table; width: 100%; padding: 2px 0; }
@@ -137,9 +137,9 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
 .sig-area { margin-top: 30px; display: table; width: 55%; page-break-inside: avoid; }
 .sig-block { display: table-cell; text-align: center; }
 .sig-line { border-top: 1px solid #333; padding-top: 6px; margin-top: 40px; font-size: 11px; font-weight: bold; }
-.sig-role { font-size: 9px; color: #555; margin-top: 3px; }
+.sig-role { font-size: 9px; color: #505050; margin-top: 3px; }
 .sig-doc  { font-size: 9px; color: #333; margin-top: 1px; }
-.ftr { margin-top: 10px; border-top: 1px solid {{ $lineColor }}; padding-top: 4px; text-align: center; font-size: 8px; color: #777; }
+.ftr { margin-top: 10px; border-top: 1px solid {{ $lineColor }}; padding-top: 4px; text-align: center; font-size: 8px; color: #6e6e6e; }
 @include('pdf.partials.theme')
 </style>
 </head>
@@ -181,7 +181,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
     
         @if($showSection('financial'))
         <div style="text-align:right; margin-top:6px;">
-            <div style="font-size:9px; color:#666; text-transform:uppercase; letter-spacing:0.04em;">Valor Líquido</div>
+            <div style="font-size:9px; color:#5e5e5e; text-transform:uppercase; letter-spacing:0.04em;">Valor Líquido</div>
             <div style="color:#1a5c3a; font-size:14px; font-weight:700; margin-top:4px;">R$ {{ number_format($summary['net_value'], 2, ',', '.') }}</div>
         </div>
         @endif
@@ -455,7 +455,7 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
             <div class="fin-cheque-box">{{ $__cheque_val }}</div>
         @else
             <div class="fin-cheque-empty"></div>
-            <span style="font-size:7pt;color:#9ca3af;margin-top:3px;display:block;">Preencher se aplicável</span>
+            <span style="font-size:7pt;color:#8e95a1;margin-top:3px;display:block;">Preencher se aplicável</span>
         @endif
     </div>
     <div class="fin-right">
@@ -468,8 +468,8 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
             {{-- Descontos detalhados --}}
             @if(! empty($__discounts))
                 <div class="fin-row" style="margin-top:2px">
-                    <span class="fin-row-label" style="font-size:7.5pt;color:#6b7280;font-style:italic">Descontos</span>
-                    <span class="fin-row-val" style="font-size:7.5pt;color:#6b7280"></span>
+                    <span class="fin-row-label" style="font-size:7.5pt;color:#636a78;font-style:italic">Descontos</span>
+                    <span class="fin-row-val" style="font-size:7.5pt;color:#636a78"></span>
                 </div>
                 @foreach($__discounts as $__fd)
                     <div class="fin-row" style="padding-left:8px">
@@ -481,8 +481,8 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
             {{-- Acréscimos detalhados --}}
             @if(! empty($__accruals))
                 <div class="fin-row" style="margin-top:2px">
-                    <span class="fin-row-label" style="font-size:7.5pt;color:#6b7280;font-style:italic">Acréscimos</span>
-                    <span class="fin-row-val" style="font-size:7.5pt;color:#6b7280"></span>
+                    <span class="fin-row-label" style="font-size:7.5pt;color:#636a78;font-style:italic">Acréscimos</span>
+                    <span class="fin-row-val" style="font-size:7.5pt;color:#636a78"></span>
                 </div>
                 @foreach($__accruals as $__fa)
                     <div class="fin-row" style="padding-left:8px">

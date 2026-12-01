@@ -63,12 +63,12 @@ body {
 .hdr-right .doc-type { font-size: 9px; font-weight: bold; text-transform: uppercase;
     letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
 .hdr-right .doc-num  { font-size: 15px; font-weight: bold; display: block; }
-.hdr-right .doc-date { font-size: 9.5px; color: #555; display: block; margin-top: 2px; }
+.hdr-right .doc-date { font-size: 9.5px; color: #505050; display: block; margin-top: 2px; }
 
 .proj-strip { background: #f4f6f8; border-left: 3px solid {{ $primaryColor }};
     padding: 6px 9px; margin-bottom: 8px; display: table; width: 100%; }
 .proj-cell { display: table-cell; vertical-align: top; padding-right: 20px; }
-.proj-label { font-size: 8.5px; color: #666; display: block; }
+.proj-label { font-size: 8.5px; color: #5e5e5e; display: block; }
 .proj-value { font-size: 10.5px; font-weight: bold; color: #111; }
 
 .sec-label { font-size: 10px; font-weight: bold; color: {{ $textColor }};
@@ -92,7 +92,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
 .fin-left  { display: table-cell; vertical-align: top; width: 35%;
     padding: 6px 8px; border-right: 1px solid #e2e8f0; }
 .fin-right { display: table-cell; vertical-align: top; width: 65%; padding: 6px 9px; }
-.fin-label { font-size: 7.5pt; color: #6b7280; text-transform: uppercase;
+.fin-label { font-size: 7.5pt; color: #636a78; text-transform: uppercase;
     letter-spacing: 0.03em; display: block; margin-bottom: 3px; }
 .fin-row { display: table; width: 100%; padding: 2px 0; }
 .fin-row-label { display: table-cell; color: #4b5563; font-size: 8pt; padding: 1px 0; }
@@ -102,7 +102,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
 .c-danger  { color: #dc2626; }
 .c-success { color: #059669; }
 .ftr { margin-top: 10px; border-top: 1px solid {{ $lineColor }};
-    padding-top: 4px; text-align: center; font-size: 8px; color: #777; }
+    padding-top: 4px; text-align: center; font-size: 8px; color: #6e6e6e; }
 .product-totals-block { page-break-inside: avoid; }
 @include('pdf.partials.theme')
 </style>
@@ -144,7 +144,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
         @endif
         @if($showSection('financial'))
         <div style="text-align:right; margin-top:6px;">
-            <div style="font-size:9px; color:#666; text-transform:uppercase; letter-spacing:0.04em;">Valor Líquido</div>
+            <div style="font-size:9px; color:#5e5e5e; text-transform:uppercase; letter-spacing:0.04em;">Valor Líquido</div>
             <div style="color:#1a5c3a; font-size:14px; font-weight:700; margin-top:4px;">
                 R$ {{ number_format($totalNet, 2, ',', '.') }}
             </div>
@@ -176,7 +176,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
     @foreach($projectPeriods as $item)
         <div style="padding:2px 0;">
             <strong>{{ $item['project']->title }}</strong>
-            <span style="color:#64748b;"> · Entregas de {{ $item['period'] }}</span>
+            <span style="color:#5c6c83;"> · Entregas de {{ $item['period'] }}</span>
         </div>
     @endforeach
 </div>
@@ -245,7 +245,7 @@ table.tbl tfoot td.r { text-align: right; color: #059669; }
 @if(!empty($isMultiProject))
 <div style="font-size:8.5pt; font-weight:700; background:#f1f5f9; padding:5px 8px; margin:9px 0 5px; border-left:3px solid {{ $primaryColor }}; color:#1e293b; page-break-after:avoid;">
     {{ $projectGroup['project']->title }}
-    <span style="float:right; font-size:8pt; font-weight:400; color:#64748b;">
+    <span style="float:right; font-size:8pt; font-weight:400; color:#5c6c83;">
         {{ $projectGroup['period'] }} &nbsp;·&nbsp; Subtotal R$ {{ number_format($projectGroup['subtotal_net'], 2, ',', '.') }}
     </span>
 </div>

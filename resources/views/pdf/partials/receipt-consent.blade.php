@@ -23,8 +23,8 @@
     .receipt-consent td:only-child { width: 100%; padding-right: 0; }
     .receipt-signature { width: 100%; text-align: left; }
     .receipt-signature .sig-line { margin-top: 24px; padding-top: 4px; border-top: 1px solid #333; font-size: 10px; font-weight: 700; }
-    .receipt-signature .sig-role { margin-top: 2px; color: #555; font-size: 9px; }
-    .receipt-signature .sig-doc { margin-top: 1px; color: #666; font-size: 8.5px; }
+    .receipt-signature .sig-role { margin-top: 2px; color: #505050; font-size: 9px; }
+    .receipt-signature .sig-doc { margin-top: 1px; color: #5e5e5e; font-size: 8.5px; }
 </style>
 {!! $receiptConsent !!}
 @endif

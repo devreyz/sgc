@@ -20,18 +20,18 @@
     .pl-page {
         --pl-green: var(--ui-color-primary);
         --pl-green-soft: var(--ui-color-primary-soft);
-        --pl-blue: var(--ui-color-info);
+        --pl-blue: var(--ui-color-info-strong);
         --pl-blue-soft: var(--ui-color-info-soft);
-        --pl-sky: var(--ui-color-info);
+        --pl-sky: var(--ui-color-info-strong);
         --pl-sky-soft: var(--ui-color-info-soft);
         --pl-violet: var(--ui-color-primary);
         --pl-violet-soft: var(--ui-color-primary-soft);
-        --pl-amber: var(--ui-color-warning);
+        --pl-amber: var(--ui-color-warning-strong);
         --pl-amber-soft: var(--ui-color-warning-soft);
-        --pl-red: var(--ui-color-danger);
+        --pl-red: var(--ui-color-danger-strong);
         --pl-red-soft: var(--ui-color-danger-soft);
-        --pl-slate: #64748b;
-        --pl-slate-soft: #f1f5f9;
+        --pl-slate: var(--ui-color-neutral-strong);
+        --pl-slate-soft: var(--ui-color-neutral-soft);
 
         --pl-surface: var(--ui-color-surface);
         --pl-soft: var(--ui-color-surface-soft);
@@ -40,7 +40,7 @@
         --pl-border-strong: var(--ui-color-border-strong);
         --pl-text: var(--ui-color-text);
         --pl-text-2: var(--ui-color-text-secondary);
-        --pl-text-3: var(--color-text-muted, #809087);
+        --pl-text-3: var(--ui-color-text-muted);
 
         display: grid;
         width: min(100%, 1280px);
@@ -117,21 +117,17 @@
         min-height: 76px;
         padding: .72rem .78rem;
         overflow: hidden;
-        border: 1px solid var(--pl-border);
+        border: 1px solid var(--sgc-rail);
         border-radius: 15px;
-        background:
-            radial-gradient(circle at 100% 0, rgba(124, 58, 237, .075), transparent 17rem),
-            radial-gradient(circle at 0 100%, rgba(37, 99, 235, .055), transparent 15rem),
-            linear-gradient(180deg, var(--pl-soft), #fff);
-        box-shadow: 0 4px 14px rgba(15, 35, 24, .045);
+        background: var(--sgc-rail);
     }
 
     .pl-hero-icon {
         width: 42px;
         height: 42px;
         border-radius: 12px;
-        background: var(--pl-violet-soft);
-        color: var(--pl-violet);
+        background: var(--sgc-rail-hover);
+        color: var(--sgc-accent);
     }
 
     .pl-hero-icon > i,
@@ -144,17 +140,9 @@
         min-width: 0;
     }
 
-    .pl-kicker {
-        display: block;
-        color: var(--pl-violet);
-        font-size:.75rem;
-        font-weight:700;
-        line-height: 1.2;
-    }
-
-    .pl-title {
+    .pl-hero .pl-title {
         margin: .05rem 0 0;
-        color: var(--pl-text);
+        color: var(--sgc-rail-text);
         font-size: clamp(1rem, 2vw, 1.18rem);
         font-weight:700;
         letter-spacing: -.03em;
@@ -168,13 +156,13 @@
         align-items: center;
         flex-wrap: wrap;
         margin-top: .15rem;
-        color: var(--pl-text-3);
+        color: var(--sgc-rail-muted);
         font-size:.75rem;
         line-height: 1.3;
     }
 
     .pl-hero-meta strong {
-        color: var(--pl-text-2);
+        color: var(--sgc-rail-text);
         font-weight: 760;
     }
 
@@ -185,10 +173,10 @@
         place-items: center;
         align-content: center;
         padding: .35rem .55rem;
-        border: 1px solid rgba(124, 58, 237, .12);
+        border: 1px solid var(--sgc-rail-divider);
         border-radius: 11px;
-        background: rgba(255, 255, 255, .76);
-        color: var(--pl-violet);
+        background: var(--sgc-rail-hover);
+        color: var(--sgc-accent);
         text-align: center;
     }
 
@@ -205,7 +193,7 @@
 
     .pl-count span {
         margin-top: .08rem;
-        color: var(--pl-text-3);
+        color: var(--sgc-rail-muted);
         font-size:.75rem;
         font-weight: 720;
     }
@@ -231,7 +219,7 @@
         min-height: 58px;
         padding: .54rem .62rem;
         border-bottom: 1px solid var(--pl-border);
-        background: linear-gradient(180deg, var(--pl-soft), #fff);
+        background: var(--pl-soft);
     }
 
     .pl-toolbar-icon {
@@ -397,7 +385,10 @@
     }
 
     .pl-filter.active {
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--filter-tone) 7%, transparent);
+        border-color: var(--sgc-accent);
+        background: var(--sgc-accent);
+        color: var(--sgc-on-accent);
+        --filter-tone: var(--sgc-on-accent);
     }
 
     .pl-filter > i,
@@ -475,9 +466,7 @@
         align-items: center;
         padding: .62rem .66rem;
         border-bottom: 1px solid var(--pl-border);
-        background:
-            radial-gradient(circle at 100% 0, color-mix(in srgb, var(--project-soft) 76%, transparent), transparent 11rem),
-            linear-gradient(180deg, var(--pl-soft), #fff);
+        background: var(--pl-surface);
     }
 
     .pl-card-icon {
@@ -602,7 +591,7 @@
         --stat-tone: var(--pl-slate);
         min-width: 0;
         padding: .45rem .5rem;
-        background: linear-gradient(180deg, #fff, var(--pl-soft));
+        background: var(--pl-soft);
     }
 
     .pl-stat + .pl-stat {
@@ -693,11 +682,7 @@
     .pl-progress-fill {
         height: 100%;
         border-radius: inherit;
-        background: linear-gradient(
-            90deg,
-            color-mix(in srgb, var(--progress-tone) 48%, #fff),
-            var(--progress-tone)
-        );
+        background: var(--progress-tone);
     }
 
     /* ---------------------------------------------------------
@@ -767,21 +752,21 @@
 
     .pl-action.register {
         margin-left: auto;
-        border-color: rgba(200, 116, 8, .18);
-        background: var(--pl-amber-soft);
-        color: #8a5208;
+        border-color: var(--sgc-accent);
+        background: var(--sgc-accent);
+        color: var(--sgc-on-accent);
     }
 
     .pl-action.register > i,
     .pl-action.register > svg {
-        color: var(--pl-amber);
+        color: var(--sgc-on-accent);
     }
 
     .pl-action.register:hover,
     .pl-action.register:focus-visible {
-        border-color: rgba(200, 116, 8, .28);
-        background: #fff1cf;
-        color: #754405;
+        border-color: var(--sgc-accent-hover);
+        background: var(--sgc-accent-hover);
+        color: var(--sgc-on-accent);
     }
 
     /* ---------------------------------------------------------
@@ -1225,7 +1210,6 @@
         </span>
 
         <div class="pl-hero-copy">
-            <span class="pl-kicker">Visão geral</span>
             <h1 class="pl-title">Projetos disponíveis</h1>
 
             <div class="pl-hero-meta">

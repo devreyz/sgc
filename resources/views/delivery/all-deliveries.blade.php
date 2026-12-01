@@ -42,7 +42,7 @@
         --da-red-soft: var(--ui-color-danger-soft);
 
         --da-slate: #64748b;
-        --da-slate-soft: #f1f5f9;
+        --da-slate-soft: var(--ui-color-neutral-soft);
 
         display: grid;
         width: min(100%, 1280px);
@@ -187,7 +187,7 @@
             ),
             linear-gradient(
                 135deg,
-                #fff,
+                var(--ui-color-surface),
                 var(--da-blue-soft)
             );
     }
@@ -705,7 +705,7 @@
 
     .badge-status.pending {
         background: var(--da-amber-soft);
-        color: #92400e;
+        color: var(--ui-color-warning-strong);
     }
 
     .badge-status.approved {
@@ -715,7 +715,7 @@
 
     .badge-status.rejected {
         background: var(--da-red-soft);
-        color: #991b1b;
+        color: var(--ui-color-danger-strong);
     }
 
     .badge-status.cancelled {
