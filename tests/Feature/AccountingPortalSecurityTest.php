@@ -100,7 +100,8 @@ class AccountingPortalSecurityTest extends TestCase
             'tenant_id' => 1, 'user_id' => 1, 'scope_type' => 'project', 'scope_id' => 12, 'scope_key' => 'project:12',
         ]);
         $this->get($path)->assertOk()->assertSee('Projeto A')->assertDontSee('Projeto restrito')
-            ->assertDontSee('Projeto B')->assertDontSee('Projeto excluído');
+            ->assertDontSee('Projeto B')->assertDontSee('Projeto excluído')
+            ->assertSee($path.'?preview=1')->assertSee('data-sgc-pdf-form');
         $this->postJson($path, array_replace($payload, ['project_ids' => [10, 11]]))
             ->assertUnprocessable()->assertJsonValidationErrors('project_ids');
         $this->postJson($path, array_replace($payload, ['project_ids' => [10, 20]]))
@@ -112,6 +113,12 @@ class AccountingPortalSecurityTest extends TestCase
         $response = $this->post($path, $payload)->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')->assertHeader('Cache-Control', 'no-store, private');
         $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertStringStartsWith('attachment;', $response->headers->get('Content-Disposition'));
+        $preview = $this->post($path.'?preview=1', $payload, ['Accept' => 'application/json, application/pdf'])
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-SGC-Document-Origin', 'generated');
+        $this->assertStringStartsWith('inline;', $preview->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF-', $preview->getContent());
         $this->assertDatabaseCount('production_deliveries', 2);
         $this->assertDatabaseCount('documents', 0);
 

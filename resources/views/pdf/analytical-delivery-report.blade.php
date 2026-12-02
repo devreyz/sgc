@@ -1,7 +1,7 @@
 @extends('pdf.partials.header')
-
 @section('extra-styles')
     @php
+        $suppress_internal_footer = true;
         $theme = ($system_pdf_template ?? null)
             ? \App\Models\DocumentTemplate::getThemeColors($system_pdf_template->color_theme ?? 'org', $tenant->primary_color, $tenant->accent_color)
             : ['primary' => '#244c35'];
@@ -11,6 +11,7 @@
     .info-box.analytics-context { border-left-color: {{ $reportColor }} !important; padding: 6px 8px; margin-bottom: 10px; }
     .section-title.analytics-heading { border-left-color: {{ $reportColor }} !important; page-break-after: avoid; }
     table.analytics-table { table-layout: auto; margin: 8px 0; }
+    table.analytics-table.analytics-detail { overflow-wrap: break-word; }
     table.analytics-table thead { display: table-header-group; }
     table.data-table.analytics-table thead th,
     table.data-table.analytics-table tbody td { font-size: {{ $reportSize }}px !important; padding: 4px 5px !important; }
@@ -18,11 +19,12 @@
         font-size: {{ $reportSize + 2 }}px !important;
         border-top: 2px solid {{ $reportColor }} !important;
     }
-    table.data-table.analytics-table tbody tr td.analytics-section { background: #eef2ef !important; font-weight: bold; }
-    tr.analytics-section-row { page-break-after: avoid; }
+    table.data-table.analytics-table tbody tr.analytics-section-start td { border-top: 1.5px solid #9ba8a0 !important; }
+    table.data-table.analytics-table tbody td.analytics-continuation,
+    .analytics-organization { color: #526159 !important; }
+    .analytics-organization { display: block; font-size: {{ max(7, $reportSize - 1) }}px; }
     table.data-table.analytics-table tbody tr.analytics-subtotal td { font-weight: bold; background: #f3f5f4 !important; }
     table.analytics-table .analytics-number { text-align: right; }
-    table.analytics-table tbody td.analytics-money { white-space: nowrap; }
 @endsection
 
 @section('content')
@@ -30,9 +32,25 @@
     $reportClass = \App\Services\Accounting\AnalyticalDeliveryReport::class;
     $labels = $reportClass::COLUMNS;
     $selectedColumns = array_values(array_intersect($report_columns ?? $visible_columns ?? array_keys($labels), array_keys($labels)));
-    $detailColumns = $report['row_label'] === 'product'
-        ? array_values(array_diff($selectedColumns, ['organization']))
-        : $selectedColumns;
+    $byCustomer = $report['row_label'] === 'product';
+    $showOrganization = in_array('organization', $selectedColumns, true);
+    $detailColumns = ['product'];
+    if (in_array('dates', $selectedColumns, true)) {
+        $detailColumns[] = 'dates';
+    }
+    $detailColumns[] = 'customer';
+    if ($byCustomer) {
+        $detailColumns[] = 'associate';
+    }
+    $detailColumns = [...$detailColumns, ...array_diff($selectedColumns, ['organization', 'dates'])];
+    $detailLabels = [
+        'product' => 'Produto', 'customer' => $showOrganization ? 'Cliente / Organização' : 'Cliente',
+        'associate' => 'Produtor', 'dates' => 'Datas', 'quantity' => 'Qtd.',
+        'unit_price' => 'Vlr. unit.', 'gross' => 'Vlr. bruto', 'fees' => 'Taxas', 'net' => 'Vlr. líquido',
+        'projects' => 'Projetos', 'count' => 'Nº dist.',
+    ];
+    $columnWeights = ['product' => 27, 'customer' => 32, 'associate' => 23, 'dates' => 19, 'projects' => 22, 'count' => 8];
+    $totalWeight = array_sum(array_map(fn ($column) => $columnWeights[$column] ?? 13, $detailColumns));
     $totalColumns = array_intersect($selectedColumns, $reportClass::TOTAL_COLUMNS);
     $moneyColumns = ['unit_price', 'gross', 'fees', 'net'];
     $numericColumns = [...$moneyColumns, 'quantity', 'count'];
@@ -54,14 +72,11 @@
         'count' => number_format($row['count'], 0, ',', '.'),
         'gross', 'fees', 'net' => $moneyLabel($row[$column]),
         'unit_price' => $row['unit_price'] === null ? 'Variável' : $moneyLabel($row['unit_price'], str_ends_with($row['unit_price'], '00') ? 2 : 4),
-        'organization' => $row['organization'] ?? '—',
         'projects' => implode(' · ', $row['projects']),
         'dates' => $reportClass::dateLabel($row['date_from'])
             .($row['date_from'] === $row['date_to'] ? '' : ' a '.$reportClass::dateLabel($row['date_to'])),
     };
-    $columnClass = fn (string $column): string => in_array($column, $moneyColumns, true)
-        ? 'analytics-number analytics-money'
-        : (in_array($column, $numericColumns, true) ? 'analytics-number' : '');
+    $columnClass = fn (string $column): string => in_array($column, $numericColumns, true) ? 'analytics-number' : '';
 @endphp
 
 @if ($show('context'))
@@ -76,36 +91,50 @@
 
 @if ($show('detail'))
     @foreach ($report['groups'] as $group)
-        <table class="data-table analytics-table">
+        <table class="data-table analytics-table analytics-detail">
             <thead>
-                <tr><th class="analytics-group" colspan="{{ count($detailColumns) + 1 }}">
+                <tr><th class="analytics-group" colspan="{{ count($detailColumns) }}">
                     {{ $group['name'] }}
-                    @if ($group['organization'] && in_array('organization', $selectedColumns, true))
-                        · {{ $group['organization'] }}
-                    @endif
                 </th></tr>
                 <tr>
-                    <th>{{ $report['row_label'] === 'product' ? 'Produto' : 'Cliente' }}</th>
                     @foreach ($detailColumns as $column)
-                        <th class="{{ $columnClass($column) }}">{{ $labels[$column] }}</th>
+                        <th class="{{ $columnClass($column) }}" style="width: {{ round(100 * ($columnWeights[$column] ?? 13) / $totalWeight, 2) }}%">{{ $detailLabels[$column] }}</th>
                     @endforeach
                 </tr>
             </thead>
             <tbody>
                 @foreach ($group['sections'] as $section)
-                    <tr class="analytics-section-row"><td class="analytics-section" colspan="{{ count($detailColumns) + 1 }}">{{ $section['name'] }}</td></tr>
                     @foreach ($section['rows'] as $row)
-                        <tr>
-                            <td>{{ $row[$report['row_label']] }}</td>
+                        @php($firstInSection = $loop->first)
+                        <tr class="{{ $firstInSection ? 'analytics-section-start' : '' }}">
                             @foreach ($detailColumns as $column)
-                                <td class="{{ $columnClass($column) }}">{{ $rowValue($row, $column) }}</td>
+                                @if ($column === 'product')
+                                    <td class="{{ !$byCustomer && !$firstInSection ? 'analytics-continuation' : '' }}">
+                                        @if ($byCustomer || $firstInSection)
+                                            <strong>{{ $row['product'] }}</strong>
+                                        @else
+                                            {{ $row['product'] }}
+                                        @endif
+                                    </td>
+                                @elseif ($column === 'customer')
+                                    <td>
+                                        {{ $row['customer'] }}
+                                        @if ($showOrganization && filled($row['organization']) && $row['organization'] !== $row['customer'])
+                                            <span class="analytics-organization">{{ $row['organization'] }}</span>
+                                        @endif
+                                    </td>
+                                @elseif ($column === 'associate')
+                                    <td>{{ $row['associate'] }}</td>
+                                @else
+                                    <td class="{{ $columnClass($column) }}">{{ $rowValue($row, $column) }}</td>
+                                @endif
                             @endforeach
                         </tr>
                     @endforeach
                     @if ($totalColumns && $section['rows']->count() > 1 && $group['sections']->count() > 1)
                         <tr class="analytics-subtotal">
                             <td>Subtotal · {{ $section['name'] }}</td>
-                            @foreach ($detailColumns as $column)
+                            @foreach (array_slice($detailColumns, 1) as $column)
                                 <td class="{{ $columnClass($column) }}">{{ $totalLabel($section['totals'], $column) }}</td>
                             @endforeach
                         </tr>
@@ -114,7 +143,7 @@
                 @if (count($totalColumns))
                     <tr class="analytics-subtotal">
                         <td>Total · {{ $group['name'] }}</td>
-                        @foreach ($detailColumns as $column)
+                        @foreach (array_slice($detailColumns, 1) as $column)
                             <td class="{{ $columnClass($column) }}">{{ $totalLabel($group['totals'], $column) }}</td>
                         @endforeach
                     </tr>

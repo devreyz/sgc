@@ -105,6 +105,12 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->assertStringContainsString('Totais por produto', $html);
         $this->assertStringNotContainsString('R$ 60,00', $html);
         $this->assertStringNotContainsString('Projetos com distribuições', $html);
+        $this->assertStringNotContainsString('analytics-organization">Organização de exemplo', $html);
+        $withDestination = view(AnalyticalDeliveryReport::VIEW, array_replace($data, [
+            'report_columns' => ['organization', 'dates', 'quantity'],
+        ]))->render();
+        $this->assertMatchesRegularExpression('/>Produto<.*>Datas<.*>Cliente \/ Organização<.*>Produtor<.*>Qtd\.</s', $withDestination);
+        $this->assertMatchesRegularExpression('/Cliente de exemplo\s*<span class="analytics-organization">Organização de exemplo<\/span>/u', $withDestination);
 
         $pdfs = app(TemplatedPdfService::class);
         $pdf = $pdfs->generateSystemPdf(AnalyticalDeliveryReport::VIEW, $data);

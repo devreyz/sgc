@@ -244,7 +244,7 @@ class DocumentTemplate extends Model
                     'totals' => 'Total geral',
                 ],
                 'columns' => AnalyticalDeliveryReport::COLUMNS,
-                'default_columns' => ['quantity', 'unit_price', 'gross', 'net'],
+                'default_columns' => ['organization', 'quantity', 'unit_price', 'gross', 'net'],
                 'paper_orientation' => 'landscape',
             ],
             'pre_distribution_sheet' => [
