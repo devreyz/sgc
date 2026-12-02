@@ -10,10 +10,12 @@ use App\Models\Customer;
 use App\Models\CustomerBillingReceipt;
 use App\Models\Organization;
 use App\Models\SalesProject;
+use App\Services\Accounting\AnalyticalDeliveryReport;
 
 class SecretarySystemPdfSample
 {
     public const SUPPORTED = [
+        AnalyticalDeliveryReport::KEY,
         'deliveries_associate', 'deliveries_product', 'financial_receipt',
         'project_associate_receipt', 'associate_portal_receipt', 'customer_billing_receipt', 'customer_organization_receipt',
         'associate_receipt_payments', 'service_payment_receipt', 'pdv_receipt',
@@ -22,6 +24,21 @@ class SecretarySystemPdfSample
     public function data(string $key): array
     {
         $date = now();
+        if ($key === AnalyticalDeliveryReport::KEY) {
+            $period = $date->toDateString();
+            $rows = collect([[
+                'associate_id' => 1, 'associate' => 'Produtor de exemplo',
+                'customer_id' => 1, 'customer' => 'Cliente de exemplo', 'organization' => 'Organização de exemplo',
+                'product_id' => 1, 'product' => 'Milho verde', 'unit' => 'kg',
+                'quantity' => '20.0000', 'unit_price' => '3.0000', 'gross' => '60.00', 'fees' => '3.00', 'net' => '57.00',
+                'count' => 2, 'projects' => ['Projeto de exemplo'], 'date_from' => $period, 'date_to' => $period,
+            ]]);
+
+            return ['report' => AnalyticalDeliveryReport::presentation($rows, 'customer') + ['context' => [
+                'Período das distribuições' => $date->copy()->startOfYear()->format('d/m/Y').' a '.$date->format('d/m/Y'),
+                'Projetos selecionados' => 'Projeto de exemplo',
+            ]]];
+        }
         if ($key === 'associate_receipt_payments') {
             return $this->deliveryReceipt('project_associate_receipt') + [
                 'payments' => collect([(object) ['payment_date' => $date, 'payment_method' => 'Pix', 'document_number' => 'EXEMPLO', 'amount' => 57]]),

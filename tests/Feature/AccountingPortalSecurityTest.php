@@ -71,6 +71,44 @@ class AccountingPortalSecurityTest extends TestCase
             ->assertJsonPath('processes.data.0.distributions', 1);
     }
 
+    public function test_analytical_report_requires_full_access_to_every_requested_project(): void
+    {
+        $migration = require database_path('migrations/2026_09_26_000001_create_accounting_access_scopes_table.php');
+        $migration->up();
+        $roleId = DB::table('roles')->insertGetId(['name' => 'contador', 'guard_name' => 'web']);
+        DB::table('role_has_permissions')->insert([
+            'role_id' => $roleId,
+            'permission_id' => DB::table('permissions')->where('name', 'view_accounting_processes')->value('id'),
+        ]);
+        DB::table('tenant_user')->where('user_id', 1)->update(['roles' => json_encode(['contador'])]);
+        DB::table('sales_projects')->insert(['id' => 11, 'tenant_id' => 1, 'title' => 'Projeto restrito', 'status' => 'active']);
+        DB::table('accounting_access_scopes')->insert([
+            'tenant_id' => 1, 'user_id' => 1, 'scope_type' => 'customer_billing_receipt', 'scope_id' => 10, 'scope_key' => 'receipt:10',
+        ]);
+        $path = '/tenant-a/accounting/reports/analytical-deliveries';
+        $payload = ['project_ids' => [10], 'date_from' => '2026-01-01', 'date_to' => '2026-12-31',
+            'grouping' => 'customer', 'columns' => ['quantity'], 'recipient' => 'organization:1'];
+
+        $this->actingAs(User::findOrFail(1))->postJson($path, $payload)->assertUnprocessable()->assertJsonValidationErrors('project_ids');
+        DB::table('accounting_access_scopes')->insert([
+            'tenant_id' => 1, 'user_id' => 1, 'scope_type' => 'project', 'scope_id' => 10, 'scope_key' => 'project:10',
+        ]);
+        $this->get($path)->assertOk()->assertSee('Projeto A')->assertDontSee('Projeto restrito')->assertDontSee('Projeto B');
+        $this->postJson($path, array_replace($payload, ['project_ids' => [10, 11]]))
+            ->assertUnprocessable()->assertJsonValidationErrors('project_ids');
+        $this->postJson($path, array_replace($payload, ['project_ids' => [10, 20]]))
+            ->assertUnprocessable()->assertJsonValidationErrors('project_ids');
+        $this->postJson($path, array_replace($payload, ['recipient' => 'organization:2']))
+            ->assertUnprocessable()->assertJsonValidationErrors('report');
+        $response = $this->post($path, $payload)->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertDatabaseCount('production_deliveries', 2);
+        $this->assertDatabaseCount('documents', 0);
+
+        $this->actingAs(User::findOrFail(3))->get($path)->assertForbidden();
+    }
+
     public function test_reverse_receipts_screen_requires_create_permission_and_is_tenant_scoped(): void
     {
         $user = User::query()->findOrFail(1);

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Accounting\AnalyticalDeliveryReport;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -231,6 +232,21 @@ class DocumentTemplate extends Model
     public static function getSystemTemplateDefinitions(): array
     {
         return [
+            AnalyticalDeliveryReport::KEY => [
+                'label' => 'Relatório Analítico de Entregas',
+                'blade_view' => AnalyticalDeliveryReport::VIEW,
+                'type' => 'report',
+                'description' => 'Distribuições aprovadas consolidadas por produto, produtor e cliente em um ou mais projetos.',
+                'sections' => [
+                    'context' => 'Período e filtros',
+                    'detail' => 'Distribuições agrupadas',
+                    'products' => 'Totais por produto',
+                    'totals' => 'Total geral',
+                ],
+                'columns' => AnalyticalDeliveryReport::COLUMNS,
+                'default_columns' => ['quantity', 'unit_price', 'gross', 'net'],
+                'paper_orientation' => 'landscape',
+            ],
             'pre_distribution_sheet' => [
                 'label' => 'Relação de Produtos Entregues (Pré-distribuições)',
                 'blade_view' => 'pdf.pre-distribution-sheet',

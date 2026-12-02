@@ -384,6 +384,10 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
             Route::post('/document-verification', [DocumentQuickVerificationController::class, 'verify'])->middleware('throttle:90,1')->name('documents.verify.run');
             Route::get('/data/queue', [AccountingPortalController::class, 'queue'])->name('data.queue');
             Route::get('/processes', [AccountingPortalController::class, 'processes'])->name('processes.index');
+            Route::get('/reports/analytical-deliveries', [\App\Http\Controllers\Accounting\AnalyticalDeliveryReportController::class, 'index'])
+                ->name('reports.analytical-deliveries');
+            Route::post('/reports/analytical-deliveries', [\App\Http\Controllers\Accounting\AnalyticalDeliveryReportController::class, 'export'])
+                ->middleware('throttle:10,1')->name('reports.analytical-deliveries.export');
             Route::get('/access', [AccountingAccessController::class, 'index'])->name('access.index');
             Route::post('/access', [AccountingAccessController::class, 'store'])->middleware('throttle:20,1')->name('access.store');
             Route::delete('/access/{scope}', [AccountingAccessController::class, 'destroy'])->middleware('throttle:20,1')->whereNumber('scope')->name('access.destroy');
