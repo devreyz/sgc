@@ -82,6 +82,9 @@ class AccountingPortalSecurityTest extends TestCase
         ]);
         DB::table('tenant_user')->where('user_id', 1)->update(['roles' => json_encode(['contador'])]);
         DB::table('sales_projects')->insert(['id' => 11, 'tenant_id' => 1, 'title' => 'Projeto restrito', 'status' => 'active']);
+        DB::table('sales_projects')->insert([
+            'id' => 12, 'tenant_id' => 1, 'title' => 'Projeto excluído', 'status' => 'active', 'deleted_at' => now(),
+        ]);
         DB::table('accounting_access_scopes')->insert([
             'tenant_id' => 1, 'user_id' => 1, 'scope_type' => 'customer_billing_receipt', 'scope_id' => 10, 'scope_key' => 'receipt:10',
         ]);
@@ -93,10 +96,16 @@ class AccountingPortalSecurityTest extends TestCase
         DB::table('accounting_access_scopes')->insert([
             'tenant_id' => 1, 'user_id' => 1, 'scope_type' => 'project', 'scope_id' => 10, 'scope_key' => 'project:10',
         ]);
-        $this->get($path)->assertOk()->assertSee('Projeto A')->assertDontSee('Projeto restrito')->assertDontSee('Projeto B');
+        DB::table('accounting_access_scopes')->insert([
+            'tenant_id' => 1, 'user_id' => 1, 'scope_type' => 'project', 'scope_id' => 12, 'scope_key' => 'project:12',
+        ]);
+        $this->get($path)->assertOk()->assertSee('Projeto A')->assertDontSee('Projeto restrito')
+            ->assertDontSee('Projeto B')->assertDontSee('Projeto excluído');
         $this->postJson($path, array_replace($payload, ['project_ids' => [10, 11]]))
             ->assertUnprocessable()->assertJsonValidationErrors('project_ids');
         $this->postJson($path, array_replace($payload, ['project_ids' => [10, 20]]))
+            ->assertUnprocessable()->assertJsonValidationErrors('project_ids');
+        $this->postJson($path, array_replace($payload, ['project_ids' => [10, 12]]))
             ->assertUnprocessable()->assertJsonValidationErrors('project_ids');
         $this->postJson($path, array_replace($payload, ['recipient' => 'organization:2']))
             ->assertUnprocessable()->assertJsonValidationErrors('report');

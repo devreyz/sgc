@@ -102,7 +102,7 @@
                             @endforeach
                         </tr>
                     @endforeach
-                    @if (count($totalColumns))
+                    @if ($totalColumns && $section['rows']->count() > 1 && $group['sections']->count() > 1)
                         <tr class="analytics-subtotal">
                             <td>Subtotal · {{ $section['name'] }}</td>
                             @foreach ($detailColumns as $column)

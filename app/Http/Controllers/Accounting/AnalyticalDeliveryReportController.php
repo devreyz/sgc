@@ -60,7 +60,9 @@ final class AnalyticalDeliveryReportController extends Controller
             $filters[$kind.'_id'] = (int) $id;
         }
 
+        $startedAt = hrtime(true);
         $report = $this->reports->build((int) $tenant->id, $projects, $filters);
+        $dataReadyAt = hrtime(true);
         $title = 'Relatório Analítico de Entregas';
         $pdf = $pdfs->generateSystemPdf(AnalyticalDeliveryReport::VIEW, [
             'report' => $report,
@@ -69,11 +71,15 @@ final class AnalyticalDeliveryReportController extends Controller
             'report_columns' => $filters['columns'] ?? [],
         ], ['title' => $title]);
 
-        return response($pdf->output(), 200, [
+        $contents = $pdf->output();
+
+        return response($contents, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="entregas-analitico-'.$filters['date_from'].'-a-'.$filters['date_to'].'.pdf"',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
+            'Server-Timing' => sprintf('data;dur=%.1F, pdf;dur=%.1F',
+                ($dataReadyAt - $startedAt) / 1e6, (hrtime(true) - $dataReadyAt) / 1e6),
         ]);
     }
 

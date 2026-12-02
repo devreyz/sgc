@@ -33,7 +33,7 @@
     @if ($projects->isEmpty())
         <p class="{{ $panel }}">Nenhum projeto de venda está disponível para seu acesso.</p>
     @else
-        <form action="{{ route('accounting.reports.analytical-deliveries.export', ['tenant' => $tenant->slug]) }}" method="POST" class="grid gap-4" style="accent-color:var(--color-primary)">
+        <form id="analytical-delivery-form" action="{{ route('accounting.reports.analytical-deliveries.export', ['tenant' => $tenant->slug]) }}" method="POST" class="grid gap-4" style="accent-color:var(--color-primary)">
             @csrf
             <section class="{{ $panel }} grid gap-4" aria-labelledby="report-scope">
                 <h2 id="report-scope" class="text-base font-semibold">Período e projetos</h2>
@@ -110,7 +110,8 @@
                 </div>
             </fieldset>
 
-            <div class="flex justify-end">
+            <div class="flex flex-col items-end gap-2">
+                <p id="analytical-delivery-status" class="text-sm" role="status" hidden></p>
                 <button type="submit" class="w-full max-w-xs rounded-lg px-5 py-2.5 text-sm font-semibold text-white" style="background:var(--color-primary-deep)">
                     Baixar PDF
                 </button>
@@ -119,3 +120,59 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    (() => {
+        const form = document.getElementById('analytical-delivery-form');
+        if (!form) return;
+
+        const button = form.querySelector('button[type="submit"]');
+        const status = document.getElementById('analytical-delivery-status');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (button.disabled) return;
+
+            button.disabled = true;
+            form.setAttribute('aria-busy', 'true');
+            status.hidden = false;
+            status.textContent = 'Gerando PDF…';
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { Accept: 'application/json' },
+                });
+                const contentType = response.headers.get('Content-Type') ?? '';
+
+                if (!response.ok || !contentType.includes('application/pdf')) {
+                    const data = contentType.includes('application/json') ? await response.json() : {};
+                    const validation = Object.values(data.errors ?? {}).flat().join(' ');
+                    const message = response.status === 419 ? 'Sua sessão expirou. Recarregue a página.'
+                        : response.status === 504 ? 'O servidor demorou para gerar o PDF. Tente um período menor.'
+                        : 'Não foi possível gerar o PDF. Tente novamente.';
+                    status.textContent = validation || message;
+                    return;
+                }
+
+                const url = URL.createObjectURL(await response.blob());
+                const download = document.createElement('a');
+                download.href = url;
+                download.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'entregas-analitico.pdf';
+                document.body.append(download);
+                download.click();
+                download.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+                status.textContent = 'PDF pronto. Download iniciado.';
+            } catch {
+                status.textContent = 'A conexão foi interrompida. Tente novamente.';
+            } finally {
+                button.disabled = false;
+                form.removeAttribute('aria-busy');
+            }
+        });
+    })();
+</script>
+@endpush

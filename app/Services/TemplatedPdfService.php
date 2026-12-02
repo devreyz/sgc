@@ -604,20 +604,12 @@ HTMLDOC;
                 $pageCount = $canvas->getPageCount();
             }
 
-            if (is_int($pageCount) && $pageCount > 0) {
+            if (is_int($pageCount) && $pageCount > 0 && str_contains($footerLayout?->content ?? '', '{{pagina.total}}')) {
                 // Inject concrete total back into footer
                 $allVars['{{pagina.total}}'] = (string) $pageCount;
 
                 $footerHtml = $this->resolveLayoutHtml($footerLayoutId, $title, $primaryColor, $accentColor, 'footer', $allVars, $tenant, true, true);
-                $fixedFooter = "<div id=\"page-footer\">{$footerHtml}</div>";
-
-                // Replace only the footer placeholder in the HTML for speed
-                $html = preg_replace(
-                    '/<div id="page-footer">.*?<\/div>/s',
-                    "<div id=\"page-footer\">{$footerHtml}</div>",
-                    $html,
-                    1
-                );
+                $html = str_replace($fixedFooter, "<div id=\"page-footer\">{$footerHtml}</div>", $html);
 
                 $pdf = $configurePdf(Pdf::loadHTML($html));
                 $pdf->render();

@@ -58,19 +58,29 @@ final class AnalyticalDeliveryReport
             ->when($filters['associate_id'] ?? null, fn ($query, $id) => $query->where('distribution.associate_id', $id))
             ->when($filters['customer_id'] ?? null, fn ($query, $id) => $query->where('distribution.customer_id', $id))
             ->when($filters['organization_id'] ?? null, fn ($query, $id) => $query->where('organization.id', $id))
-            ->select([
-                'distribution.associate_id', 'distribution.customer_id', 'distribution.product_id',
-                'distribution.sales_project_id', 'distribution.delivery_date', 'distribution.quantity',
-                'distribution.unit_price', 'distribution.admin_fee_amount', 'distribution.net_value',
-                'membership.tenant_name as member_name', 'customer.name as customer_name', 'customer.trade_name',
-                'product.name as product_name', 'product.unit', 'organization.name as organization_name',
-                'organization.short_name as organization_short_name',
+            ->groupBy('distribution.associate_id', 'distribution.customer_id', 'distribution.product_id', 'distribution.sales_project_id')
+            ->select('distribution.associate_id', 'distribution.customer_id', 'distribution.product_id', 'distribution.sales_project_id')
+            ->selectRaw('
+                MAX(project.title) as project_title,
+                MAX(membership.tenant_name) as member_name,
+                MAX(customer.name) as customer_name, MAX(customer.trade_name) as trade_name,
+                MAX(product.name) as product_name, MAX(product.unit) as unit,
+                MAX(organization.name) as organization_name, MAX(organization.short_name) as organization_short_name,
+                MIN(distribution.delivery_date) as date_from, MAX(distribution.delivery_date) as date_to,
+                COUNT(*) as distribution_count, SUM(distribution.quantity) as quantity,
+                MIN(distribution.unit_price) as unit_price, MAX(distribution.unit_price) as max_price,
+                SUM(distribution.quantity * distribution.unit_price) as gross_total,
+                SUM(COALESCE(distribution.admin_fee_amount, 0)) as fee_total,
+                SUM(COALESCE(distribution.net_value,
+                    distribution.quantity * distribution.unit_price - COALESCE(distribution.admin_fee_amount, 0))) as net_total
+            ')
+            ->withCasts([
+                'max_price' => 'decimal:4', 'gross_total' => 'decimal:8', 'fee_total' => 'decimal:4', 'net_total' => 'decimal:8',
             ]);
-        $projectNames = $projects->pluck('title', 'id');
+        $includedProjects = [];
 
         foreach ($query->cursor() as $distribution) {
             $key = implode(':', [$distribution->associate_id, $distribution->customer_id, $distribution->product_id]);
-            $date = $distribution->delivery_date->toDateString();
             if (! isset($lines[$key])) {
                 if (count($lines) >= self::MAX_LINES) {
                     throw ValidationException::withMessages([
@@ -88,23 +98,22 @@ final class AnalyticalDeliveryReport
                     'product' => $distribution->product_name,
                     'unit' => trim((string) $distribution->unit) ?: 'un',
                     'quantity' => '0', 'gross' => '0', 'fees' => '0', 'net' => '0', 'count' => 0,
-                    'projects' => [], 'date_from' => $date, 'date_to' => $date,
+                    'projects' => [], 'date_from' => $distribution->date_from, 'date_to' => $distribution->date_to,
                     'unit_price' => $distribution->unit_price,
                 ];
             }
 
             $line = &$lines[$key];
-            $gross = bcmul($distribution->quantity, $distribution->unit_price, 8);
-            $fees = $distribution->admin_fee_amount ?? '0';
             $line['quantity'] = bcadd($line['quantity'], $distribution->quantity, 4);
-            $line['gross'] = bcadd($line['gross'], $gross, 8);
-            $line['fees'] = bcadd($line['fees'], $fees, 4);
-            $line['net'] = bcadd($line['net'], $distribution->net_value ?? bcsub($gross, $fees, 8), 8);
-            $line['count']++;
-            $line['projects'][$distribution->sales_project_id] = $projectNames[$distribution->sales_project_id];
-            $line['date_from'] = min($line['date_from'], $date);
-            $line['date_to'] = max($line['date_to'], $date);
-            if ($line['unit_price'] !== $distribution->unit_price) {
+            $line['gross'] = bcadd($line['gross'], $distribution->gross_total, 8);
+            $line['fees'] = bcadd($line['fees'], $distribution->fee_total, 4);
+            $line['net'] = bcadd($line['net'], $distribution->net_total, 8);
+            $line['count'] += (int) $distribution->distribution_count;
+            $line['projects'][$distribution->sales_project_id] = $distribution->project_title;
+            $includedProjects[$distribution->sales_project_id] = $distribution->project_title;
+            $line['date_from'] = min($line['date_from'], $distribution->date_from);
+            $line['date_to'] = max($line['date_to'], $distribution->date_to);
+            if ($line['unit_price'] !== $distribution->unit_price || $distribution->unit_price !== $distribution->max_price) {
                 $line['unit_price'] = null;
             }
             unset($line);
@@ -122,9 +131,10 @@ final class AnalyticalDeliveryReport
 
             return $line;
         });
+        natcasesort($includedProjects);
         $context = [
             'Período das distribuições' => self::dateLabel($filters['date_from']).' a '.self::dateLabel($filters['date_to']),
-            'Projetos selecionados' => $projects->pluck('title')->implode(' · '),
+            'Projetos com distribuições' => implode(' · ', $includedProjects),
         ];
         foreach (['associate_id' => ['Produtor', 'associate'], 'customer_id' => ['Cliente', 'customer'], 'organization_id' => ['Organização compradora', 'organization']] as $filter => [$label, $field]) {
             if (! empty($filters[$filter])) {

@@ -36,7 +36,7 @@ class SecretarySystemPdfSample
 
             return ['report' => AnalyticalDeliveryReport::presentation($rows, 'customer') + ['context' => [
                 'Período das distribuições' => $date->copy()->startOfYear()->format('d/m/Y').' a '.$date->format('d/m/Y'),
-                'Projetos selecionados' => 'Projeto de exemplo',
+                'Projetos com distribuições' => 'Projeto de exemplo',
             ]]];
         }
         if ($key === 'associate_receipt_payments') {

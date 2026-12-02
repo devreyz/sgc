@@ -40,9 +40,19 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->duplicate('customers', 80, ['id' => 82, 'tenant_id' => 2, 'name' => 'Cliente externo']);
         $this->duplicate('production_deliveries', 91, ['id' => 109, 'customer_id' => 82]);
         $this->duplicate('production_deliveries', 91, ['id' => 110, 'tenant_id' => 2]);
+        $this->duplicate('sales_projects', 10, ['id' => 12, 'title' => 'Projeto excluído', 'deleted_at' => now()]);
+        $this->duplicate('customers', 80, ['id' => 83, 'name' => 'Cliente do projeto excluído']);
+        $this->duplicate('production_deliveries', 90, ['id' => 111, 'sales_project_id' => 12]);
+        $this->duplicate('production_deliveries', 91, ['id' => 112, 'sales_project_id' => 12, 'parent_delivery_id' => 111, 'customer_id' => 83]);
+        $this->duplicate('production_deliveries', 91, [
+            'id' => 113, 'quantity' => 20, 'unit_price' => 4, 'admin_fee_amount' => 5, 'net_value' => 75,
+        ]);
+        DB::table('production_deliveries')->where('id', 91)->update([
+            'quantity' => 20, 'unit_price' => 6, 'admin_fee_amount' => 5, 'net_value' => 115,
+        ]);
 
         $service = app(AnalyticalDeliveryReport::class);
-        $projects = SalesProject::withoutGlobalScopes()->whereIn('id', [10, 11])->orderBy('id')->get();
+        $projects = SalesProject::withoutGlobalScopes()->whereIn('id', [10, 11, 12])->orderBy('id')->get();
         $filters = ['date_from' => '2026-08-01', 'date_to' => '2026-09-30', 'grouping' => 'customer'];
         $report = $service->build(1, $projects, $filters);
 
@@ -61,7 +71,7 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->assertSame('396.00', $report['totals']['gross']);
         $this->assertSame('18.00', $report['totals']['fees']);
         $this->assertSame('378.00', $report['totals']['net']);
-        $this->assertSame(4, $report['totals']['count']);
+        $this->assertSame(5, $report['totals']['count']);
         $this->assertSame('70.0001', $report['products']->firstWhere('name', 'Banana')['totals']['quantity']['kg']['value']);
 
         $member = $service->build(1, $projects, array_replace($filters, [
@@ -72,7 +82,10 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->assertSame('390.00', $member['totals']['gross']);
         $this->assertSame('PM', $member['context']['Organização compradora']);
         $this->assertSame('120.00', $service->build(1, $projects, $filters + ['customer_id' => 81])['totals']['gross']);
-        $this->assertSame([80 => 'Escola A', 81 => 'Escola B'], $service->options(1, [10, 11, 20])['customers']->all());
+        $this->assertSame('PAA 2026 · PNAE 2026', $report['context']['Projetos com distribuições']);
+        $this->assertSame([80 => 'Escola A', 81 => 'Escola B'], $service->options(1, [10, 11, 12, 20])['customers']->all());
+        $singleProject = $service->build(1, $projects->where('id', 10), $filters + ['customer_id' => 80, 'associate_id' => 30]);
+        $this->assertNull($singleProject['groups']->sole()['sections']->sole()['rows']->sole()['unit_price']);
     }
 
     public function test_system_template_preview_respects_column_choices_and_uses_landscape_by_default(): void
@@ -91,7 +104,7 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->assertStringContainsString('20,000 kg', $html);
         $this->assertStringContainsString('Totais por produto', $html);
         $this->assertStringNotContainsString('R$ 60,00', $html);
-        $this->assertStringNotContainsString('Projetos selecionados', $html);
+        $this->assertStringNotContainsString('Projetos com distribuições', $html);
 
         $pdfs = app(TemplatedPdfService::class);
         $pdf = $pdfs->generateSystemPdf(AnalyticalDeliveryReport::VIEW, $data);
