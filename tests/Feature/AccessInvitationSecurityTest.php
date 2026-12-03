@@ -1357,6 +1357,79 @@ class AccessInvitationSecurityTest extends TestCase
         $this->withSession(['tenant_id' => $tenantId + 1])->get($url)->assertForbidden();
     }
 
+    public function test_hub_finances_shows_only_the_current_providers_settled_values_and_balance(): void
+    {
+        [$user, $tenantId] = $this->fixture();
+        Schema::create('service_providers', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('user_id');
+            $table->boolean('status');
+            $table->softDeletes();
+        });
+        Schema::create('service_obligations', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('service_provider_id');
+            $table->string('direction');
+            $table->string('status');
+            $table->decimal('principal_amount');
+            $table->decimal('adjustment_amount')->default(0);
+        });
+        Schema::create('service_payment_events', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('status');
+        });
+        Schema::create('service_payment_allocations', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('service_payment_event_id');
+            $table->unsignedBigInteger('service_obligation_id');
+            $table->decimal('amount');
+        });
+        $provider = DB::table('service_providers')->insertGetId(['tenant_id' => $tenantId, 'user_id' => $user->id, 'status' => true]);
+        $obligation = ['tenant_id' => $tenantId, 'service_provider_id' => $provider, 'direction' => 'payable', 'status' => 'partial', 'principal_amount' => 120];
+        $id = DB::table('service_obligations')->insertGetId($obligation);
+        DB::table('service_obligations')->insert(array_replace($obligation, ['tenant_id' => $tenantId + 1, 'principal_amount' => 999]));
+        DB::table('service_obligations')->insert(array_replace($obligation, ['service_provider_id' => $provider + 1, 'principal_amount' => 999]));
+        $event = DB::table('service_payment_events')->insertGetId(['tenant_id' => $tenantId, 'status' => 'confirmed']);
+        DB::table('service_payment_allocations')->insert(['tenant_id' => $tenantId, 'service_payment_event_id' => $event, 'service_obligation_id' => $id, 'amount' => 40]);
+
+        $url = route('hub.finances', $tenantId);
+        $this->actingAs($user)->withSession(['tenant_id' => $tenantId])->get($url)->assertForbidden();
+        DB::table('tenant_user')->where('user_id', $user->id)->update(['roles' => json_encode(['service_provider'])]);
+        $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('Serviços')->assertSee('Recebido')->assertSee('R$ 40,00')
+            ->assertSee('A receber')->assertSee('R$ 80,00')->assertDontSee('R$ 999,00');
+        $this->withSession(['tenant_id' => $tenantId + 1])->get($url)->assertForbidden();
+    }
+
+    public function test_hub_finances_billing_totals_require_accounting_access_and_exclude_drafts(): void
+    {
+        [$user, $tenantId] = $this->fixture();
+        Schema::create('customer_billing_receipts', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('status');
+            $table->decimal('total_net', 12, 4);
+            $table->decimal('amount_paid');
+            $table->softDeletes();
+        });
+        DB::table('customer_billing_receipts')->insert([
+            ['tenant_id' => $tenantId, 'status' => 'partially_paid', 'total_net' => 100, 'amount_paid' => 40],
+            ['tenant_id' => $tenantId, 'status' => 'paid', 'total_net' => 20, 'amount_paid' => 20],
+            ['tenant_id' => $tenantId, 'status' => 'draft', 'total_net' => 999, 'amount_paid' => 0],
+            ['tenant_id' => $tenantId + 1, 'status' => 'pending_payment', 'total_net' => 999, 'amount_paid' => 0],
+        ]);
+        $url = route('hub.finances', $tenantId);
+        $this->actingAs($user)->withSession(['tenant_id' => $tenantId])->get($url)->assertForbidden();
+        $permission = \Spatie\Permission\Models\Permission::findOrCreate('view_accounting_processes', 'web');
+        Role::findOrCreate('admin', 'web')->givePermissionTo($permission);
+        $response = $this->get($url)->assertOk()->assertSee('Faturamentos da organização')->assertDontSee('R$ 999,00');
+        $this->assertSame(2, substr_count($response->getContent(), 'R$ 60,00'));
+    }
+
     private function fixture(): array
     {
         $userId = DB::table('users')->insertGetId([

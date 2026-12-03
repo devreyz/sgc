@@ -2,16 +2,78 @@
 
 namespace App\Services;
 
+use App\Enums\CustomerReceiptStatus;
 use App\Models\Associate;
+use App\Models\CustomerBillingReceipt;
 use App\Models\ProductionDelivery;
 use App\Models\ServiceOrder;
+use App\Models\ServiceObligation;
 use App\Models\ServiceProvider;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Accounting\AccountingAccessService;
+use App\Support\FinancialAmount;
 use Carbon\CarbonImmutable;
 
 final class HubActivity
 {
+    public const PROVIDER_ROLES = ['service_provider', 'tratorista', 'motorista', 'diarista', 'tecnico'];
+    public const FINANCE_ROLES = ['super_admin', 'admin', 'financeiro', 'tesoureiro'];
+
+    public function canViewBillingTotals(User $user, int $tenantId): bool
+    {
+        return $user->hasRoleInTenant(self::FINANCE_ROLES, $tenantId)
+            && $user->can('view_accounting_processes')
+            && ! app(AccountingAccessService::class)->isRestricted($user, $tenantId);
+    }
+
+    public function finances(User $user, Tenant $tenant, bool $member, bool $provider, bool $organization): array
+    {
+        $groups = [];
+        if ($member) {
+            $associate = Associate::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->first();
+            if ($associate) {
+                $summary = app(AssociateFinancialSummaryService::class)->summary($tenant->id, $associate->id);
+                $groups['Entregas'] = [
+                    'Recebido' => $summary['paid'], 'A receber' => $summary['receivable'],
+                    'Aguardando emissão' => $summary['unbilled'], 'Taxas registradas' => $summary['total_fees'],
+                ];
+            }
+        }
+        if ($provider) {
+            $providerIds = ServiceProvider::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)
+                ->where('status', true)->pluck('id');
+            if ($providerIds->isNotEmpty()) {
+                $amounts = ServiceObligation::query()->where('tenant_id', $tenant->id)
+                    ->whereIn('service_provider_id', $providerIds)->where('direction', 'payable')->where('status', '!=', 'cancelled')
+                    ->withSum(['allocations as settled_amount' => fn ($query) => $query
+                        ->whereHas('paymentEvent', fn ($query) => $query->whereIn('status', ['confirmed', 'reversed']))], 'amount')
+                    ->cursor()->reduce(function (array $totals, ServiceObligation $obligation): array {
+                        $obligation->setAttribute('settled_amount', $obligation->settled_amount ?? 0);
+
+                        return [$totals[0] + $obligation->paidCents(), $totals[1] + $obligation->balanceCents()];
+                    }, [0, 0]);
+                $groups['Serviços'] = ['Recebido' => $amounts[0] / 100, 'A receber' => $amounts[1] / 100];
+            }
+        }
+        if ($organization) {
+            [$paid, $receivable] = CustomerBillingReceipt::query()->where('tenant_id', $tenant->id)
+                ->whereIn('status', [CustomerReceiptStatus::PENDING_PAYMENT->value, CustomerReceiptStatus::PARTIALLY_PAID->value, CustomerReceiptStatus::PAID->value])
+                ->select(['id', 'status', 'amount_paid', 'total_net'])->cursor()
+                ->reduce(function (array $totals, CustomerBillingReceipt $receipt): array {
+                    $remaining = $receipt->status === CustomerReceiptStatus::PAID ? '0.00'
+                        : FinancialAmount::remaining($receipt->total_net, $receipt->amount_paid);
+
+                    return [
+                        bcadd($totals[0], $receipt->amount_paid ?? '0.00', 2),
+                        bcadd($totals[1], $remaining, 2),
+                    ];
+                }, ['0.00', '0.00']);
+            $groups['Faturamentos da organização'] = ['Recebido' => $paid, 'A receber' => $receivable];
+        }
+
+        return $groups;
+    }
     public function agenda(User $user, Tenant $tenant): array
     {
         $start = CarbonImmutable::today('America/Sao_Paulo');

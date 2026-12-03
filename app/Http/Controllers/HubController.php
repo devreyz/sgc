@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OrganizationAuthorizedEmail;
+use App\Models\Tenant;
 use App\Services\DrivePortalAccess;
 use App\Services\HubActivity;
 use Carbon\CarbonImmutable;
@@ -144,7 +145,7 @@ class HubController extends Controller
             ];
         }
 
-        if ($user->hasRoleInTenant(['service_provider', 'tratorista', 'motorista', 'diarista', 'tecnico'], $currentTenant->id)) {
+        if ($user->hasRoleInTenant(HubActivity::PROVIDER_ROLES, $currentTenant->id)) {
             $roles[] = [
                 'name' => 'Prestador de Serviço',
                 'description' => 'Gerenciar ordens e recebimentos',
@@ -241,21 +242,20 @@ class HubController extends Controller
         // Mostrar hub de seleção com tenant context
         $keys = array_column($roles, 'key');
         $activityService = app(HubActivity::class);
+        $showBillingTotals = in_array('finance', $keys, true) && $activityService->canViewBillingTotals($user, $currentTenant->id);
         $activity = in_array('provider', $keys, true) ? $activityService->agenda($user, $currentTenant) : null;
         $personal = in_array('member', $keys, true);
         $deliveries = $personal || in_array('delivery', $keys, true)
             ? $activityService->deliveries($user, $currentTenant, $personal, CarbonImmutable::today('America/Sao_Paulo'))
             : null;
 
-        return view('hub', compact('roles', 'user', 'currentTenant', 'activity', 'deliveries'));
+        return view('hub', compact('roles', 'user', 'currentTenant', 'activity', 'deliveries', 'showBillingTotals'));
     }
 
     public function deliveryMonth(Request $request, int $tenant, HubActivity $activity): Response
     {
         $user = $request->user();
-        abort_unless((int) $request->session()->get('tenant_id') === $tenant, 403);
-        $currentTenant = $user->tenants()->where('tenants.active', true)->wherePivot('status', true)
-            ->where('tenants.id', $tenant)->firstOrFail();
+        $currentTenant = $this->activityTenant($request, $tenant);
         $personal = $user->hasRoleInTenant('associado', $tenant);
         abort_unless($personal || $user->hasRoleInTenant('registrador_entregas', $tenant), 403);
 
@@ -264,5 +264,26 @@ class HubController extends Controller
 
         return response()->view('hub.delivery-month', ['month' => $activity->deliveries($user, $currentTenant, $personal, $month)])
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function finances(Request $request, int $tenant, HubActivity $activity): Response
+    {
+        $currentTenant = $this->activityTenant($request, $tenant);
+        $user = $request->user();
+        $member = $user->hasRoleInTenant('associado', $tenant);
+        $provider = $user->hasRoleInTenant(HubActivity::PROVIDER_ROLES, $tenant);
+        $organization = $activity->canViewBillingTotals($user, $tenant);
+        abort_unless($member || $provider || $organization, 403);
+
+        return response()->view('hub.finances', ['groups' => $activity->finances($user, $currentTenant, $member, $provider, $organization)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function activityTenant(Request $request, int $tenant): Tenant
+    {
+        abort_unless((int) $request->session()->get('tenant_id') === $tenant, 403);
+
+        return $request->user()->tenants()->where('tenants.active', true)->wherePivot('status', true)
+            ->where('tenants.id', $tenant)->firstOrFail();
     }
 }

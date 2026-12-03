@@ -110,8 +110,8 @@
         const touch = event.changedTouches[0];
         const offset = touch.clientX - touchStart.x;
         if (Math.abs(offset) > Math.max(40, Math.abs(touch.clientY - touchStart.y))) {
-            if (offset > 0 && touchStart.left) loadMonth(-1);
-            else if (offset < 0 && touchStart.right) loadMonth(1);
+            if (offset > 0 && touchStart.left && viewport.scrollLeft < 1) loadMonth(-1);
+            else if (offset < 0 && touchStart.right && distanceFromEnd() < 1) loadMonth(1);
         }
         touchStart = null;
     }, { passive: true });

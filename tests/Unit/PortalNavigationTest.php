@@ -16,13 +16,11 @@ class PortalNavigationTest extends TestCase
         $provider = collect(PortalNavigation::hub($tenant, ['key' => 'provider', 'url' => '/provider'])['items'])->keyBy('key');
         $member = collect(PortalNavigation::hub($tenant, ['key' => 'member', 'url' => '/member'])['items'])->keyBy('key');
 
-        $this->assertSame(['home', 'workspace', 'notices', 'profile', 'security'], $provider->keys()->all());
+        $this->assertSame(['home', 'workspace'], $provider->keys()->all());
+        $this->assertSame(['home', 'workspace'], $member->keys()->all());
         $this->assertSame(route('provider.orders', ['tenant' => $tenant]), $provider['workspace']['url']);
         $this->assertSame(route('associate.deliveries', ['tenant' => $tenant]), $member['workspace']['url']);
-        $this->assertSame(route('notifications.index', ['tenant' => $tenant]), $member['notices']['url']);
-        $this->assertSame(route('profile.show', ['tenant' => $tenant]), $member['profile']['url']);
-        $this->assertSame(route('security.index'), $member['security']['url']);
-        $this->assertSame(['home', 'security'], array_column(PortalNavigation::hub(null, null)['items'], 'key'));
+        $this->assertSame(['home'], array_column(PortalNavigation::hub(null, null)['items'], 'key'));
     }
 
     public function test_hub_renders_only_the_available_workspace_in_its_navigation(): void
@@ -31,9 +29,16 @@ class PortalNavigationTest extends TestCase
         $tenant = new Tenant(['name' => 'Organização Teste', 'slug' => 'organizacao-principal']);
         $tenant->id = 1;
         $parameters = ['tenant' => $tenant->slug];
+        $user = new class(['name' => 'Pessoa Teste']) extends User
+        {
+            public function getTenantName(?int $tenantId = null): string
+            {
+                return 'Pessoa Teste';
+            }
+        };
 
         $hub = $this->view('hub', [
-            'user' => (new User(['name' => 'Pessoa Teste']))->setRelation('roles', collect()),
+            'user' => $user->setRelation('roles', collect()),
             'currentTenant' => $tenant,
             'roles' => [[
                 'key' => 'member',
@@ -50,9 +55,12 @@ class PortalNavigationTest extends TestCase
         ]);
 
         $hub->assertSee('data-portal-nav="hub"', false);
-        $hub->assertSee('<header class="home-feature home-rings"', false);
-        $hub->assertDontSee('<header class="app-header">', false);
-        $hub->assertSee('data-home-search-trigger', false)->assertSee('id="userMenuToggle"', false);
+        $hub->assertSee('<header class="app-header">', false);
+        $hub->assertSee('id="userMenuToggle"', false)->assertSee('notification-header-link', false);
+        $hub->assertSee('data-home-finance-url="'.route('hub.finances', $tenant->id).'"', false)
+            ->assertSee('id="home-tab-finance"', false)->assertDontSee('data-hub-finances>', false)
+            ->assertDontSee('data-nav-key="security"', false)->assertDontSee('data-nav-key="notices"', false);
+        $hub->assertSee('data-home-quick-portal data-portal-key="member"', false);
         $hub->assertSee('data-home-portal-group data-home-area="work"', false);
         $hub->assertDontSee('data-home-portal-group data-home-area="delivery"', false);
         $hub->assertDontSee('data-home-portal-group data-home-area="money"', false);

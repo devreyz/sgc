@@ -12,6 +12,7 @@ class PortalNavigation
     {
         $navigation = self::make('account', 'home', $tenant);
         $navigation['portal'] = 'hub';
+        $navigation['items'] = array_values(array_filter($navigation['items'], fn ($item) => $item['key'] === 'home'));
         if (! $primaryPortal) {
             return $navigation;
         }

@@ -183,19 +183,17 @@
     $eventsUrl ??= $normalizeResourceUrl(
         $tenantValue(['hub.links.events', 'links.events', 'links.calendar'])
     );
-    $securityUrl = $resolveNamedRoute(['security.index']);
-    $profileUrl = $tenantSlug ? route('profile.show', $tenantRouteParameters) : null;
-    $walletUrl = $tenantSlug && $portals->contains('key', 'member') ? route('wallet.show', $tenantRouteParameters) : null;
-
-    $quickLinks = $portals->pluck('shortcut')->filter()->unique('url')->values();
+    $navigationUrls = collect($bentoNavigation['items'])->pluck('url');
+    $suggestedPortals = $portals->reject(fn (array $portal) => $navigationUrls->contains($portal['url']))->values();
+    $quickLinks = $portals->pluck('shortcut')->filter()->reject(fn (array $link) => $navigationUrls->contains($link['url']))->unique('url')->values();
+    $hasFinance = $currentTenant?->id && (($showBillingTotals ?? false) || $portals->contains(fn (array $portal) => in_array($portal['key'] ?? '', ['member', 'provider'], true)));
+    $activityTabs = array_filter(['deliveries' => ! empty($deliveries) ? 'Entregas' : null, 'agenda' => ! empty($activity) ? 'Agenda' : null, 'finance' => $hasFinance ? 'Financeiro' : null]);
+    $initialTab = array_key_first($activityTabs);
     $hubResources = collect([
         ['label' => 'Atas e reuniões', 'description' => 'Decisões e registros oficiais', 'icon' => 'ph-notebook', 'tone' => 'violet', 'url' => $minutesUrl],
         ['label' => 'Documentos', 'description' => 'Arquivos da organização', 'icon' => 'ph-folder-open', 'tone' => 'blue', 'url' => $documentsUrl],
         ['label' => 'Agenda e eventos', 'description' => 'Compromissos e atividades', 'icon' => 'ph-calendar-dots', 'tone' => 'amber', 'url' => $eventsUrl],
-        ['label' => 'Meu perfil', 'description' => 'Dados pessoais e acesso', 'icon' => 'ph-user-circle', 'tone' => 'green', 'url' => $profileUrl],
-        ['label' => 'Segurança', 'description' => 'Passkeys e contas vinculadas', 'icon' => 'ph-key', 'tone' => 'slate', 'url' => $securityUrl],
-        ['label' => 'Minha carteira', 'description' => 'Carteirinha e extrato', 'icon' => 'ph-wallet', 'tone' => 'amber', 'url' => $walletUrl],
-    ])->filter(fn (array $resource) => filled($resource['url']))->unique('url')->values();
+    ])->filter(fn (array $resource) => filled($resource['url']))->reject(fn (array $resource) => $navigationUrls->contains($resource['url']) || $portals->contains('url', $resource['url']) || $quickLinks->contains('url', $resource['url']))->unique('url')->values();
 
     $configuredNews = data_get($tenantSettings, 'hub.news')
         ?? data_get($tenantSettings, 'hub_news')
@@ -222,11 +220,10 @@
 
 @endphp
 
-@section('hide-app-header', '1')
+@section('page-title', 'Início')
 
 @section('content')
 <style>
-html:has(.campo-home) { --app-header-rendered-height: 0px; }
 /* SGC Campo — Hub. A navegação global continua sendo definida pelo PortalNavigation. */
 .campo-home {
     --home-bg: var(--ui-color-bg, var(--color-bg, #f4f4ef));
@@ -237,7 +234,6 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
     --home-muted: var(--ui-color-text-secondary, var(--color-text-secondary, #65736a));
     --home-rail: var(--sgc-rail, #173c2e);
     --home-rail-ink: var(--sgc-rail-text, #f3f6f1);
-    --home-rail-muted: var(--sgc-rail-muted, #bbcec3);
     --home-accent: var(--sgc-accent, #d9f172);
     --home-on-accent: var(--sgc-on-accent, #21351c);
     display: grid;
@@ -256,28 +252,10 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
 .campo-home :is(a,button,input):focus-visible { outline: 2px solid var(--ui-color-focus, #53795a); outline-offset: 3px; }
 .campo-home button { cursor: pointer; }
 .home-muted { color: var(--home-muted); font-size: .84rem; line-height: 1.45; }
-.home-feature { display: grid; gap: .85rem; min-width: 0; padding: clamp(.95rem,2.5vw,1.5rem); border-radius: 18px; background: var(--home-rail); color: var(--home-rail-ink); --home-ring-ink: var(--home-accent); --home-ring-size: 6.75rem; }
-.home-feature-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; }
-.home-feature h1 { font-size: clamp(1.35rem,3.2vw,2rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 830; overflow-wrap: anywhere; }
-.home-feature p { margin-top: .2rem; color: var(--home-rail-muted); font-size: .82rem; overflow-wrap: anywhere; }
-.home-feature-tools, .home-feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-.home-feature-actions { max-width: 100%; }
-.home-feature .home-icon-action { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid #ffffff32; border-radius: 12px; background: #ffffff0e; color: var(--home-rail-ink); }
-.home-feature .home-icon-action:hover { background: #ffffff24; }
-.home-feature .app-sidebar-toggle[aria-pressed="true"] { background: var(--home-accent); color: var(--home-on-accent); }
-.home-feature .home-icon-action:focus-visible, .home-feature a:focus-visible { outline-color: var(--home-accent); }
-.home-feature .home-icon-action i { font-size: 1.18rem; }
-.home-feature .home-account { border-color: transparent; background: var(--home-accent); color: var(--home-on-accent); font-weight: 820; }
-.home-feature .home-account:hover { background: var(--sgc-accent-hover, var(--home-accent)); }
-@media (max-width:1199px) { .home-feature .app-sidebar-toggle { display: none; } }
+.home-feature { display: grid; min-width: 0; padding: clamp(.95rem,2.5vw,1.5rem); border-radius: 18px; background: var(--home-rail); color: var(--home-rail-ink); --home-ring-ink: var(--home-accent); --home-ring-size: 6.75rem; }
+.home-feature h2 { color: var(--home-rail-ink); font-size: clamp(1.3rem,3vw,1.85rem); line-height: 1.15; letter-spacing: -.03em; font-weight: 820; overflow-wrap: anywhere; }
 .home-rings { position: relative; isolation: isolate; }
 .home-rings::before { position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; content: ""; background: radial-gradient(circle at 98% 145%, transparent calc(var(--home-ring-size, 3rem) - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) var(--home-ring-size, 3rem), transparent calc(var(--home-ring-size, 3rem) + 1px), transparent calc(var(--home-ring-size, 3rem) * 1.375 - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) calc(var(--home-ring-size, 3rem) * 1.375), transparent calc(var(--home-ring-size, 3rem) * 1.375 + 1px), transparent calc(var(--home-ring-size, 3rem) * 1.77 - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) calc(var(--home-ring-size, 3rem) * 1.77), transparent calc(var(--home-ring-size, 3rem) * 1.77 + 1px)); opacity: .16; }
-.home-primary-link { display: inline-flex; align-items: center; justify-content: center; gap: .48rem; min-height: 43px; max-width: 100%; padding: .58rem .8rem; border: 1px solid transparent; border-radius: 10px; background: var(--home-accent); color: var(--home-on-accent); font-size: .8rem; font-weight: 810; line-height: 1.25; transition: transform .16s, filter .16s; }
-.home-primary-link:hover { filter: brightness(1.03); transform: translateY(-1px); }
-.home-primary-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-primary-link i { flex: 0 0 auto; font-size: 1.1rem; }
-.home-tenant-switch { display: inline-flex; align-items: center; gap: .35rem; min-height: 43px; padding: .45rem .5rem; border-radius: 9px; color: var(--home-rail-ink); font-size: .78rem; font-weight: 710; }
-.home-tenant-switch:hover { background: #ffffff16; }
 /* Títulos de seção simples, sem múltiplas molduras */
 .home-block { display: grid; min-width: 0; gap: .7rem; }
 .home-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
@@ -300,6 +278,18 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
 .has-activity > .home-directory { grid-area: directory; }
 .has-activity > .home-side { grid-area: resources; }
 .home-activity-stack { grid-area: activity; display: grid; min-width: 0; gap: .85rem; }
+.home-activity-tabs { display: flex; flex-wrap: wrap; gap: .35rem; padding: .25rem; border-radius: 11px; background: var(--home-soft); }
+.home-activity-tabs button { flex: 1 1 auto; min-height: 42px; padding: .35rem .55rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--home-text); font-size: .8rem; font-weight: 740; }
+.home-activity-tabs button[aria-selected="true"] { background: var(--home-accent); color: var(--home-on-accent); }
+.home-activity-tabs button[aria-selected="false"]:hover { border-color: var(--home-border); }
+.home-finance-groups { display: grid; gap: .7rem; }
+.home-finance-group h3 { font-size: .9rem; }
+.home-finance-group dl { display: grid; gap: .35rem; margin: .45rem 0 0; }
+.home-finance-group dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .7rem; padding: .55rem .65rem; border-radius: 8px; background: var(--home-soft); font-size: .83rem; }
+.home-finance-group dl > .home-finance-highlight { background: var(--ui-color-success-soft, var(--home-soft)); }
+.home-finance-group dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+[data-home-finance-status]:empty { display: none; }
+[data-home-finance-retry] { border: 0; padding: .5rem 0; background: transparent; }
 .home-directory { min-width: 0; }
 .home-dir-top { display: grid; gap: .72rem; }
 .home-dir-title { display: flex; align-items: baseline; justify-content: space-between; gap: .45rem; }
@@ -381,19 +371,6 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
 .home-contact summary::-webkit-details-marker { display: none; }
 .home-contact[open] summary i { transform: rotate(180deg); }
 .home-contact-copy { display: grid; gap: .35rem; padding: .25rem 0 .65rem; }
-/* Navegação inferior existente do layout, sem criar uma segunda barra. */
-@media(max-width:767px) {
-    body.has-app-nav:has(.campo-home) .nav-tabs {
-        top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: calc(62px + env(safe-area-inset-bottom, 0px));
-        margin: 0; padding: 5px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
-        border-radius: 16px 16px 0 0; border-width: 1px 0 0; border-color: var(--home-border, var(--ui-color-border,#dce3d9));
-        background: var(--ui-color-surface,var(--color-surface,#fffefb)); box-shadow: 0 -9px 25px rgba(15,41,25,.085);
-    }
-    body.has-app-nav:has(.campo-home) .nav-tab { min-width: 0; min-height: 50px; border-radius: 10px; }
-    body.has-app-nav:has(.campo-home) .nav-tab.active { background: color-mix(in srgb,var(--sgc-accent,#d9f172) 28%,transparent); color: var(--ui-color-text,#1d2922); }
-    body.has-app-nav:has(.campo-home) .nav-tab.active .app-nav-icon { color: var(--ui-color-primary-strong,#173c2e); }
-    body.has-app-nav:has(.campo-home) .bento-container { padding-bottom: calc(82px + env(safe-area-inset-bottom,0px)); }
-}
 @media(min-width:1024px) and (max-width:1199px) {
     .home-workspace { grid-template-columns: minmax(0,1.3fr) minmax(240px,.72fr); gap: 1.2rem; }
     .home-portals { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -426,60 +403,45 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
 </style>
 
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
-    <header class="home-feature home-rings" aria-label="Início do SGC">
-        <div class="home-feature-top">
-            <div>
-                <h1>Olá, {{ $firstName }}</h1>
-                <p>{{ $currentTenant?->name ?? ($isSystemContext ? 'Administração do SGC' : 'Minha conta') }}</p>
-            </div>
-            <div class="home-feature-tools">
-                <button class="home-icon-action app-sidebar-toggle" type="button" id="app-sidebar-toggle" aria-controls="app-portal-navigation" aria-pressed="false" aria-label="Navegação compacta" title="Navegação compacta"><i class="ph ph-sidebar-simple" aria-hidden="true"></i></button>
-                @if($portals->isNotEmpty())
-                    <button class="home-icon-action" type="button" data-home-search-trigger title="Buscar ferramenta" aria-label="Buscar ferramenta"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
-                @endif
-                <button class="home-icon-action" type="button" data-sgc-theme-toggle aria-label="Ativar tema escuro" title="Alternar tema claro ou escuro" aria-pressed="false"><i class="ph ph-moon" data-sgc-theme-icon aria-hidden="true"></i></button>
-                <button class="home-icon-action home-account" type="button" id="userMenuToggle" aria-label="Abrir menu da conta" aria-controls="userMenuSheet" aria-expanded="false"><span aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $firstName, 0, 1)) }}</span></button>
-            </div>
-        </div>
-        @if($portals->isNotEmpty() || $currentTenant || $isSystemContext)
-            <div class="home-feature-actions">
-                @if($firstPortal = $portals->first())
-                    <a class="home-primary-link" href="{{ $firstPortal['url'] }}" data-home-continue><i class="ph ph-arrow-up-right" aria-hidden="true"></i><span>Abrir {{ $firstPortal['name'] }}</span></a>
-                @endif
-                @if($currentTenant || $isSystemContext)
-                    <a class="home-tenant-switch" href="{{ route('tenant.select') }}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i><span>{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }}</span></a>
-                @endif
-            </div>
-        @endif
-    </header>
+    <section class="home-feature home-rings" aria-labelledby="home-greeting">
+        <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
+    </section>
 
-    @if($portals->isNotEmpty())
+    @if($suggestedPortals->isNotEmpty())
         <section class="home-block home-quick" aria-labelledby="home-quick-title" data-home-quick>
             <div class="home-block-head">
-                <div><h2 id="home-quick-title">Acesso rápido</h2><p>Atalhos disponíveis para o seu perfil</p></div>
+                <div><h2 id="home-quick-title">Acesso rápido</h2><p data-home-quick-description>Ferramentas disponíveis no seu perfil</p></div>
                 <a class="home-link" href="#home-tools">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
             </div>
             <nav class="home-quickrail" aria-label="Acessos rápidos">
-                @foreach($portals->take(6) as $portal)
+                @foreach($suggestedPortals as $portal)
                     @php
                         [$label, $icon] = $portalTiles[$portal['key'] ?? '']
                             ?? [$portal['name'], $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
                     @endphp
-                    <a @class(['home-quickitem', 'home-rings' => $loop->first]) href="{{ $portal['url'] }}" data-home-quick-portal data-name="{{ $portal['name'] }}">
+                    <a @class(['home-quickitem', 'home-rings' => $loop->first]) href="{{ $portal['url'] }}" data-home-quick-portal data-portal-key="{{ $portal['key'] }}" @if($loop->index >= 6) hidden @endif>
                         <span class="home-quickicon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
                         <strong>{{ $label }}</strong>
                     </a>
                 @endforeach
             </nav>
-            @if($portals->count() > 3)<span class="home-rail-hint"><i class="ph ph-hand-swipe-left" aria-hidden="true"></i> Deslize para explorar mais</span>@endif
+            @if($suggestedPortals->count() > 3)<span class="home-rail-hint"><i class="ph ph-hand-swipe-left" aria-hidden="true"></i> Deslize para explorar mais</span>@endif
         </section>
     @endif
 
-    <div @class(["home-workspace", "has-activity" => ! empty($activity) || ! empty($deliveries)])>
+    <div @class(["home-workspace", "has-activity" => ! empty($activityTabs)])>
         @if(! empty($activity) || ! empty($deliveries))
-        <div class="home-activity-stack">
+        <div class="home-activity-stack home-activity home-rings" data-home-activity>
+            @if(count($activityTabs) > 1)
+                <div class="home-activity-tabs" role="tablist" aria-label="Atividade">
+                    @foreach($activityTabs as $key => $label)
+                        <button type="button" role="tab" id="home-tab-{{ $key }}" aria-controls="home-panel-{{ $key }}"
+                            aria-selected="{{ $key === $initialTab ? 'true' : 'false' }}" tabindex="{{ $key === $initialTab ? 0 : -1 }}">{{ $label }}</button>
+                    @endforeach
+                </div>
+            @endif
         @if(! empty($deliveries))
-            <section class="home-activity home-rings" data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" aria-labelledby="home-delivery-title">
+            <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" aria-labelledby="home-delivery-title">
                 <header class="home-block-head">
                     <h2 id="home-delivery-title">{{ $deliveries['title'] }}</h2>
                     <div class="home-delivery-controls">
@@ -491,11 +453,13 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
                     @include('hub.delivery-month', ['month' => $deliveries])
                 </div>
                 <p class="home-muted home-delivery-status" data-delivery-status role="status"></p>
-                <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                @unless($navigationUrls->contains($deliveries['url']) || $quickLinks->contains('url', $deliveries['url']))
+                    <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                @endunless
             </section>
         @endif
         @if(! empty($activity))
-            <section class="home-activity home-rings" aria-labelledby="home-activity-title">
+            <section id="home-panel-agenda" @if(count($activityTabs) > 1) role="tabpanel" @endif aria-labelledby="home-activity-title" @if($initialTab !== 'agenda') hidden @endif>
                 <header class="home-block-head">
                     <h2 id="home-activity-title">{{ $activity['title'] }}</h2>
                     <span class="home-muted">{{ $activity['period'] }}</span>
@@ -506,9 +470,23 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
                         <li><span class="home-activity-count">{{ $day['count'] }}</span><span class="home-activity-track" aria-hidden="true"><span style="height: {{ 100 * $day['count'] / $activity['max'] }}%"></span></span><span>{{ $day['label'] }}</span></li>
                     @endforeach
                 </ol>
-                <a class="home-link" href="{{ $activity['url'] }}">Ver detalhes <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+
             </section>
         @endif
+            @if($hasFinance)
+                @if($initialTab === 'finance')
+                    <div class="home-block-head">
+                        <h2 id="home-tab-finance">Financeiro</h2>
+                        <button class="home-link" type="button" data-home-finance-open aria-controls="home-panel-finance">Consultar valores</button>
+                    </div>
+                @endif
+                <section id="home-panel-finance" @if(count($activityTabs) > 1) role="tabpanel" @endif aria-labelledby="home-tab-finance" hidden
+                    data-home-finance-url="{{ route('hub.finances', $currentTenant->id) }}">
+                    <div data-home-finance-content></div>
+                    <p class="home-muted" data-home-finance-status role="status"></p>
+                    <button class="home-link" type="button" data-home-finance-retry hidden>Tentar novamente</button>
+                </section>
+            @endif
         </div>
         @endif
         <section class="home-directory" id="home-tools" aria-labelledby="home-tools-title">
@@ -546,7 +524,7 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
                                         [$label, $icon] = $portalTiles[$portal['key'] ?? '']
                                             ?? [$portal['name'], $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
                                     @endphp
-                                    <a class="home-portal" href="{{ $portal['url'] }}" data-home-portal data-name="{{ $portal['name'] }}" data-search="{{ $group }} {{ $portal['name'] }} {{ $label }} {{ $portal['description'] ?? '' }}">
+                                    <a class="home-portal" href="{{ $portal['url'] }}" data-home-portal data-portal-key="{{ $portal['key'] }}" data-search="{{ $group }} {{ $portal['name'] }} {{ $label }} {{ $portal['description'] ?? '' }}">
                                         <span class="home-portal-icon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
                                         <span class="home-portal-copy"><strong>{{ $label }}</strong><small>{{ $portal['description'] ?? '' }}</small></span>
                                     </a>
@@ -564,8 +542,8 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
         <aside class="home-side" aria-label="Recursos da organização" id="home-more">
             @if($hubResources->isNotEmpty())
                 <section class="home-side-section" id="hub-screen-resources" aria-labelledby="home-resources-title">
-                    <header class="home-block-head"><h2 id="home-resources-title">Atalhos e conta</h2></header>
-                    <nav class="home-resource-list" aria-label="Recursos e configurações">
+                    <header class="home-block-head"><h2 id="home-resources-title">Recursos da organização</h2></header>
+                    <nav class="home-resource-list" aria-label="Recursos da organização">
                         @foreach($hubResources as $resource)
                             <a class="home-resource" href="{{ $resource['url'] }}"><i class="ph {{ $resource['icon'] }}" aria-hidden="true"></i><strong>{{ $resource['label'] }}</strong><i class="ph ph-caret-right" aria-hidden="true"></i></a>
                         @endforeach
@@ -634,27 +612,101 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
 
     const portals = [...home.querySelectorAll('[data-home-portal]')];
     const quickPortals = [...home.querySelectorAll('[data-home-quick-portal]')];
-    const resume = home.querySelector('[data-home-continue]');
-    const historyKey = home.dataset.historyKey;
-    const rememberPortal = portal => {
-        try { localStorage.setItem(historyKey, portal.getAttribute('href')); } catch {}
-    };
-    const updateResume = () => {
+    const historyKey = `${home.dataset.historyKey}.frequent`;
+    const readVisits = () => {
         try {
-            const recentUrl = localStorage.getItem(historyKey);
-            const recent = portals.find(portal => portal.getAttribute('href') === recentUrl);
-            if (recent && resume) {
-                resume.href = recent.href;
-                resume.querySelector('span').textContent = 'Retomar ' + recent.dataset.name;
-            }
+            const visits = JSON.parse(localStorage.getItem(historyKey));
+            return visits && typeof visits === 'object' ? visits : {};
+        } catch { return {}; }
+    };
+    const updateSuggestions = () => {
+        if (!quickPortals.length) return;
+        const visits = readVisits();
+        const count = portal => Number(visits[portal.dataset.portalKey]) || 0;
+        const sorted = [...quickPortals].sort((a, b) => count(b) - count(a));
+        const rail = quickPortals[0].parentElement;
+        sorted.forEach((portal, index) => {
+            portal.hidden = index >= 6;
+            portal.classList.toggle('home-rings', index === 0);
+            rail.append(portal);
+        });
+        home.querySelector('[data-home-quick-description]').textContent = count(sorted[0]) > 0
+            ? 'Suas ferramentas mais abertas neste aparelho' : 'Ferramentas disponíveis no seu perfil';
+    };
+    const recordVisit = event => {
+        if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
+        const link = event.target.closest('[data-portal-key]');
+        if (!link) return;
+        const visits = readVisits();
+        const key = link.dataset.portalKey;
+        try {
+            localStorage.setItem(historyKey, JSON.stringify({...visits, [key]: (Number(visits[key]) || 0) + 1}));
         } catch {}
     };
-    updateResume();
-    window.addEventListener('pageshow', updateResume);
-    [...portals, ...quickPortals].forEach(portal => portal.addEventListener('click', () => rememberPortal(portal)));
-    resume?.addEventListener('click', () => {
-        const portal = portals.find(item => item.href === resume.href);
-        if (portal) rememberPortal(portal);
+    home.addEventListener('click', recordVisit);
+    home.addEventListener('auxclick', recordVisit);
+    window.addEventListener('pageshow', updateSuggestions);
+    updateSuggestions();
+
+    const activity = home.querySelector('[data-home-activity]');
+    const tabs = [...(activity?.querySelectorAll('[role="tab"]') ?? [])];
+    const finance = activity?.querySelector('[data-home-finance-url]');
+    const financeStatus = finance?.querySelector('[data-home-finance-status]');
+    const financeRetry = finance?.querySelector('[data-home-finance-retry]');
+    let financeLoading = false;
+    let financeLoaded = false;
+
+    async function loadFinance() {
+        if (!finance || financeLoading || financeLoaded) return;
+        financeLoading = true;
+        finance.setAttribute('aria-busy', 'true');
+        financeStatus.textContent = 'Carregando valores…';
+        financeRetry.hidden = true;
+        try {
+            const response = await fetch(finance.dataset.homeFinanceUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok || response.redirected) throw new Error('Finance unavailable');
+            const template = document.createElement('template');
+            template.innerHTML = (await response.text()).trim();
+            const summary = template.content.querySelector('[data-hub-finances]');
+            if (!summary) throw new Error('Unexpected finance response');
+            finance.querySelector('[data-home-finance-content]').replaceChildren(summary);
+            financeLoaded = true;
+            financeStatus.textContent = '';
+        } catch {
+            financeStatus.textContent = 'Não foi possível carregar os valores.';
+            financeRetry.hidden = false;
+        } finally {
+            financeLoading = false;
+            finance.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    const selectTab = selected => {
+        tabs.forEach(tab => {
+            const active = tab === selected;
+            const panel = document.getElementById(tab.getAttribute('aria-controls'));
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            panel.hidden = !active;
+            if (active && finance && panel === finance) loadFinance();
+        });
+    };
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => selectTab(tab));
+        tab.addEventListener('keydown', event => {
+            const target = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length,
+                Home: 0, End: tabs.length - 1 }[event.key];
+            if (target === undefined) return;
+            event.preventDefault();
+            tabs[target].focus();
+            selectTab(tabs[target]);
+        });
+    });
+    financeRetry?.addEventListener('click', loadFinance);
+    activity?.querySelector('[data-home-finance-open]')?.addEventListener('click', event => {
+        event.currentTarget.hidden = true;
+        finance.hidden = false;
+        loadFinance();
     });
 
     const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
@@ -683,10 +735,6 @@ html:has(.campo-home) { --app-header-rendered-height: 0px; }
         };
         search.addEventListener('input', runSearch);
         clear?.addEventListener('click', () => { search.value = ''; runSearch(); search.focus(); });
-        home.querySelector('[data-home-search-trigger]')?.addEventListener('click', () => {
-            document.getElementById('home-tools')?.scrollIntoView({behavior:'smooth',block:'start'});
-            search.focus({preventScroll: true});
-        });
         document.addEventListener('keydown', event => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();

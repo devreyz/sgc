@@ -3693,7 +3693,7 @@
             </section>
         @endif
 
-        @if($currentTenantSlug)
+        @if($currentTenantSlug || ($bentoNavigation['portal'] ?? null) === 'hub')
             <section class="user-menu-section">
                 <header class="user-menu-section-head">
                     <h2 class="user-menu-section-title">
@@ -3703,6 +3703,7 @@
                 </header>
 
                 <div class="user-menu-list">
+                    @if($currentTenantSlug && ($bentoNavigation['portal'] ?? null) !== 'hub')
                     <a
                         href="{{ route('notifications.index', ['tenant' => $currentTenantSlug]) }}"
                         class="user-menu-item"
@@ -3724,6 +3725,7 @@
                             0
                         </span>
                     </a>
+                    @endif
 
                     <button
                         type="button"
@@ -3745,6 +3747,7 @@
                         ></i>
                     </button>
 
+                    @if($currentTenantSlug)
                     <a
                         href="{{ url('/' . $currentTenantSlug . '/profile') }}"
                         class="user-menu-item"
@@ -3762,6 +3765,7 @@
                             aria-hidden="true"
                         ></i>
                     </a>
+                    @endif
 
                     <a
                         href="{{ route('security.index') }}"
@@ -3773,7 +3777,7 @@
 
                         <span class="user-menu-text">
                             <h4>Segurança e acesso</h4>
-                            <p>Passkeys e conta Google</p>
+                            <p>Passkeys e contas vinculadas</p>
                         </span>
                         <i
                             class="ph ph-caret-right user-menu-arrow"
@@ -3781,6 +3785,7 @@
                         ></i>
                     </a>
 
+                    @if($currentTenantSlug)
                     <a
                         href="{{ url('/' . $currentTenantSlug . '/wallet') }}"
                         class="user-menu-item"
@@ -3798,6 +3803,7 @@
                             aria-hidden="true"
                         ></i>
                     </a>
+                    @endif
                 </div>
             </section>
         @endif
