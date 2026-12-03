@@ -233,279 +233,312 @@
 
 @section('content')
 <style>
-:is(html, body):has(.campo-home) { min-width: 0; }
+/* SGC Campo — Hub. A navegação global continua sendo definida pelo PortalNavigation. */
 .campo-home {
-    --home-card: var(--ui-color-surface, #fffefb);
-    --home-soft: var(--ui-color-surface-soft, #f1f2ec);
-    --home-line: var(--ui-color-border, #dce2d8);
-    --home-ink: var(--ui-color-text, #1d2922);
-    --home-muted: var(--ui-color-text-secondary, #617166);
+    --home-bg: var(--ui-color-bg, var(--color-bg, #f4f4ef));
+    --home-surface: var(--ui-color-surface, var(--color-surface, #fffefb));
+    --home-soft: var(--ui-color-surface-soft, var(--color-surface-soft, #f0f2ed));
+    --home-border: var(--ui-color-border, var(--color-border, #dce3d9));
+    --home-text: var(--ui-color-text, var(--color-text, #1d2922));
+    --home-muted: var(--ui-color-text-secondary, var(--color-text-secondary, #65736a));
     --home-rail: var(--sgc-rail, #173c2e);
-    --home-rail-text: var(--sgc-rail-text, #eff5ed);
-    --home-rail-muted: var(--sgc-rail-muted, #b8cdbf);
+    --home-rail-ink: var(--sgc-rail-text, #f3f6f1);
+    --home-rail-muted: var(--sgc-rail-muted, #bbcec3);
     --home-accent: var(--sgc-accent, #d9f172);
+    --home-on-accent: var(--sgc-on-accent, #21351c);
     display: grid;
+    width: min(100%, 1340px);
+    min-width: 0;
     grid-column: 1 / -1;
-    gap: clamp(.8rem, 2vw, 1.25rem);
-    width: min(100%, 1230px);
-    margin-inline: auto;
-    min-width: 0;
-    color: var(--home-ink);
+    gap: clamp(.9rem, 2vw, 1.35rem);
+    margin: 0 auto;
+    color: var(--home-text);
 }
-.campo-home :is(h1,h2,p,dl,dd) { margin: 0; }
+.campo-home *, .campo-home *::before, .campo-home *::after { box-sizing: border-box; }
 .campo-home [hidden] { display: none !important; }
-.campo-home :is(a,button,input,summary):focus-visible { outline: 2px solid var(--ui-color-focus, #386a8b); outline-offset: 3px; }
+.campo-home :is(h1,h2,h3,p,ul,li) { margin: 0; }
+.campo-home :is(a,button,input) { font-family: inherit; }
 .campo-home a { text-decoration: none; }
-.home-workspace, .home-side { display: grid; align-items: start; gap: clamp(.8rem, 2vw, 1.25rem); min-width: 0; }
-.home-hero {
-    display: grid;
-    gap: .85rem;
-    align-content: center;
-    min-width: 0;
-    min-height: 10rem;
-    padding: clamp(1rem, 3vw, 1.65rem);
-    border-radius: 16px;
-    background: var(--home-rail);
-    color: var(--home-rail-text);
-}
-.home-context { display: flex; justify-content: space-between; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; }
-.home-context > span { display: inline-flex; align-items: center; gap: .4rem; color: var(--home-rail-muted); font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
-.home-context > span i { flex: none; color: var(--home-accent); font-size: 1.12rem; }
-.home-switch { color: var(--home-rail-text); font-size: .77rem; padding-block: .3rem; }
-.home-switch:hover { text-decoration: underline; }
-.home-greeting { display: grid; gap: .2rem; }
-.home-greeting h1 { color: var(--home-rail-text); font-size: clamp(1.6rem, 5.1vw, 2.55rem); font-weight: 790; line-height: 1.08; overflow-wrap: anywhere; }
-.home-greeting time { color: var(--home-rail-muted); font-size: .82rem; }
-.home-continue {
-    width: fit-content;
-    max-width: 100%;
-    display: inline-flex;
-    gap: .55rem;
-    align-items: center;
-    min-height: 2.65rem;
-    padding: .42rem .68rem;
-    border-radius: 9px;
-    background: var(--home-accent);
-    color: var(--sgc-on-accent, #213320);
-    font-size: .81rem;
-    font-weight: 760;
-}
-.home-continue:hover { filter: brightness(1.05); }
-.home-continue span { overflow-wrap: anywhere; }
-.home-continue i { flex: none; }
-.home-card {
-    min-width: 0;
-    border: 1px solid var(--home-line);
-    border-radius: 14px;
-    padding: clamp(.75rem, 2vw, 1.05rem);
-    background: var(--home-card);
-}
-.home-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .65rem; }
-.home-heading h2 { font-size: 1rem; line-height: 1.25; font-weight: 780; }
-.home-heading p, .home-muted { font-size: .8rem; line-height: 1.45; color: var(--home-muted); }
-.home-heading p { margin-top: .2rem; }
-.home-icon {
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    height: 2.3rem;
-    width: 2.3rem;
-    border-radius: 9px;
-    background: var(--ui-color-success-soft, #e7f0e7);
-    color: var(--ui-color-success-strong, #177c43);
-    font-size: 1.2rem;
-}
-.home-notifications { align-self: stretch; }
-.home-notifications .home-heading { margin-bottom: .5rem; }
-.home-heading-title { display: flex; gap: .5rem; align-items: center; }
-.home-text-link { color: var(--ui-color-success-strong, #177c43); font-size: .8rem; font-weight: 750; }
-.home-text-link:hover { text-decoration: underline; }
-.home-list { padding: 0; margin: 0; list-style: none; }
-.home-list li + li { border-top: 1px solid var(--home-line); }
-.home-notification-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: .5rem; padding: .5rem .35rem; color: var(--home-ink); border-radius: 7px; }
+.campo-home :is(a,button,input):focus-visible { outline: 2px solid var(--ui-color-focus, #53795a); outline-offset: 3px; }
+.campo-home button { cursor: pointer; }
+.home-muted { color: var(--home-muted); font-size: .84rem; line-height: 1.45; }
+/* Perfil / cabeçalho com densidade de aplicativo */
+.home-apphead { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: .7rem; padding: .15rem 0 .05rem; }
+.home-apphead-start { display: flex; min-width: 0; align-items: center; gap: .68rem; }
+.home-avatar { display: grid; flex: 0 0 46px; width: 46px; height: 46px; place-items: center; border: 1px solid color-mix(in srgb, var(--home-rail) 14%, transparent); border-radius: 15px; background: var(--home-rail); color: var(--home-accent); font-size: 1.15rem; font-weight: 850; }
+.home-intro { display: grid; min-width: 0; gap: .06rem; }
+.home-intro h1 { color: var(--home-text); font-size: clamp(1.1rem,2.6vw,1.45rem); font-weight: 830; letter-spacing: -.035em; line-height: 1.15; overflow-wrap: anywhere; }
+.home-intro p { color: var(--home-muted); font-size: .76rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-app-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .38rem; }
+.campo-home .home-icon-action { position: relative; display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--home-border); border-radius: 13px; background: var(--home-surface); color: var(--home-text); transition: background-color .15s, transform .15s; }
+.home-icon-action:hover { background: var(--home-soft); }
+.home-icon-action i { font-size: 1.25rem; line-height: 1; }
+.home-unread { position: absolute; top: -5px; right: -5px; display: grid; min-width: 19px; height: 19px; place-items: center; padding: 0 4px; border: 2px solid var(--home-bg); border-radius: 999px; background: #b63b32; color: white; font-size: .62rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Um único bloco de foco; sem cartões aninhados. */
+.home-feature { display: flex; align-items: center; justify-content: space-between; gap: .85rem 1.5rem; min-width: 0; padding: clamp(.95rem,2.5vw,1.5rem); border-radius: 18px; background: var(--home-rail); color: var(--home-rail-ink); }
+.home-feature-copy { min-width: 0; }
+.home-feature-eyebrow { display: inline-flex; align-items: center; gap: .42rem; color: var(--home-rail-muted); font-size: .74rem; font-weight: 750; }
+.home-feature-eyebrow i { color: var(--home-accent); font-size: .9rem; }
+.home-feature h2 { margin: .32rem 0 .18rem; color: var(--home-rail-ink); font-size: clamp(1.25rem, 3vw, 1.95rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 810; }
+.home-feature p { max-width: 55ch; color: var(--home-rail-muted); font-size: .8rem; line-height: 1.42; }
+.home-feature-actions { display: flex; flex-wrap: wrap; align-items: center; flex: 0 0 auto; gap: .4rem; }
+.home-primary-link { display: inline-flex; align-items: center; justify-content: center; gap: .48rem; min-height: 43px; max-width: 100%; padding: .58rem .8rem; border: 1px solid transparent; border-radius: 10px; background: var(--home-accent); color: var(--home-on-accent); font-size: .8rem; font-weight: 810; line-height: 1.25; transition: transform .16s, filter .16s; }
+.home-primary-link:hover { filter: brightness(1.03); transform: translateY(-1px); }
+.home-primary-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-primary-link i { flex: 0 0 auto; font-size: 1.1rem; }
+.home-tenant-switch { display: inline-flex; align-items: center; gap: .35rem; min-height: 43px; padding: .45rem .5rem; border-radius: 9px; color: var(--home-rail-ink); font-size: .78rem; font-weight: 710; }
+.home-tenant-switch:hover { background: #ffffff16; }
+/* Títulos de seção simples, sem múltiplas molduras */
+.home-block { display: grid; min-width: 0; gap: .7rem; }
+.home-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.home-block-head h2 { color: var(--home-text); font-size: clamp(1rem, 2vw, 1.18rem); font-weight: 820; letter-spacing: -.025em; }
+.home-block-head p { margin-top: .15rem; color: var(--home-muted); font-size: .77rem; }
+.home-block-head .home-link { white-space: nowrap; }
+.home-link { display: inline-flex; gap: .25rem; align-items: center; color: var(--ui-color-primary-strong, var(--home-rail)); font-weight: 760; font-size: .79rem; }
+.home-link:hover { text-decoration: underline; }
+/* Acesso rápido: trilho horizontal ao estilo app; cor concentrada nos ícones. */
+.home-quickrail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: .55rem; min-width: 0; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-inline: contain; padding: 1px 1px 5px; }
+.home-quickrail::-webkit-scrollbar { display: none; }
+.home-quickitem { display: grid; min-width: 0; min-height: 111px; grid-template-rows: 42px auto; gap: .65rem; align-content: center; justify-items: center; padding: .85rem .5rem .75rem; border: 1px solid var(--home-border); border-radius: 14px; background: var(--home-surface); color: var(--home-text); text-align: center; scroll-snap-align: start; transition: background-color .15s, transform .15s, border-color .15s; }
+.home-quickitem:hover { background: var(--home-soft); border-color: color-mix(in srgb,var(--home-rail) 24%,var(--home-border)); transform: translateY(-2px); }
+.home-quickicon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--home-rail) 8%, var(--home-surface)); color: var(--ui-color-primary-strong, var(--home-rail)); font-size: 1.42rem; }
+.home-quickitem strong { display: block; max-width: 100%; color: var(--home-text); font-size: .78rem; font-weight: 780; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.home-rail-hint { display: none; align-items: center; gap: .35rem; color: var(--home-muted); font-size: .73rem; }
+/* Área principal à esquerda, contexto à direita no desktop */
+.home-workspace { display: grid; min-width: 0; grid-template-columns: minmax(0, 1.66fr) minmax(288px, .78fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.home-directory { min-width: 0; }
+.home-dir-top { display: grid; gap: .72rem; }
+.home-dir-title { display: flex; align-items: baseline; justify-content: space-between; gap: .45rem; }
+.home-dir-title h2 { font-size: clamp(1.1rem, 2vw, 1.3rem); font-weight: 850; letter-spacing: -.025em; }
+.home-count { color: var(--home-muted); font-size: .78rem; font-weight: 650; white-space: nowrap; }
+.home-searchrow { display: grid; gap: .5rem; }
+.campo-home .home-search { position: relative; display: flex; min-width: 0; height: 46px; align-items: center; border: 1px solid var(--home-border); border-radius: 12px; background: var(--home-surface); color: var(--home-muted); transition: border-color .16s, box-shadow .16s; }
+.campo-home .home-search:focus-within { border-color: color-mix(in srgb, var(--home-rail) 42%, var(--home-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--home-accent) 23%, transparent); }
+.home-search > i { flex: 0 0 auto; margin-left: .82rem; font-size: 1.06rem; }
+.campo-home .home-search input, .campo-home .home-search input:focus { display: block; flex: 1 1 0; min-width: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: .4rem .35rem .4rem .65rem; border: 0 !important; border-radius: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; color: var(--home-text); font: inherit; font-size: .88rem; }
+.campo-home .home-search input::placeholder { color: var(--home-muted); opacity: .92; }
+.home-search-clear { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; margin-right: 4px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--home-muted); }
+.home-search-clear:hover { background: var(--home-soft); }
+.home-areas { display: flex; gap: .3rem; min-width: 0; padding: 2px 0 5px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.home-areas::-webkit-scrollbar { display: none; }
+.home-area-link { display: inline-flex; flex: none; min-height: 35px; gap: .35rem; align-items: center; padding: .42rem .62rem; border: 1px solid var(--home-border); border-radius: 999px; background: var(--home-surface); color: var(--home-muted); font-size: .76rem; font-weight: 750; white-space: nowrap; scroll-snap-align: start; }
+.home-area-link:hover, .home-area-link:focus-visible { background: var(--home-soft); color: var(--home-text); }
+.home-area-link i { color: var(--ui-color-primary-strong, var(--home-rail)); }
+.home-portal-groups { display: grid; gap: 1.1rem; min-width: 0; margin-top: .85rem; }
+.home-portal-group { min-width: 0; scroll-margin-top: calc(var(--app-header-rendered-height, 76px) + 1rem); }
+.home-portal-group + .home-portal-group { padding-top: 1rem; border-top: 1px solid var(--home-border); }
+.home-group-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-bottom: .68rem; }
+.home-group-heading h3 { color: var(--home-text); font-size: .91rem; font-weight: 830; }
+.home-group-heading small { color: var(--home-muted); font-size: .72rem; }
+.home-portals { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .46rem; }
+.home-portal { display: flex; flex-direction: column; min-width: 0; align-items: center; justify-content: center; gap: .42rem; min-height: 112px; padding: .8rem .45rem; border: 1px solid var(--home-border); border-radius: 12px; background: var(--home-surface); color: var(--home-text); text-align: center; transition: background-color .16s, border-color .16s, transform .16s; }
+.home-portal:hover { border-color: color-mix(in srgb, var(--home-rail) 26%,var(--home-border)); background: var(--home-soft); transform: translateY(-1px); }
+.home-portal-icon { display: grid; flex: 0 0 auto; width: 39px; height: 39px; place-items: center; border-radius: 12px; background: color-mix(in srgb,var(--home-rail) 7%,var(--home-surface)); color: var(--ui-color-primary-strong,var(--home-rail)); font-size: 1.36rem; line-height: 1; }
+.home-portal-copy { display: block; min-width: 0; max-width: 100%; }
+.home-portal-copy strong { display: block; color: var(--home-text); font-size: .76rem; font-weight: 760; line-height: 1.24; text-wrap: balance; overflow-wrap: anywhere; }
+.home-portal-copy small { display: block; margin-top: .2rem; color: var(--home-muted); font-size: .68rem; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.home-empty { display: grid; justify-items: center; gap: .5rem; padding: 2rem 1rem; text-align: center; color: var(--home-muted); }
+.home-empty i { font-size: 1.6rem; }
+/* Área contextual: divisórias, não cartões dentro de cartões. */
+.home-side { display: grid; align-content: start; min-width: 0; gap: 1.25rem; }
+.home-side-section { min-width: 0; padding-top: 1rem; border-top: 1px solid var(--home-border); }
+.home-side-section:first-child { padding-top: 0; border-top: 0; }
+.home-side .home-block-head { margin-bottom: .55rem; }
+.home-notification-list, .home-news-list, .home-resource-list { list-style: none; padding: 0; }
+.home-notification-list li + li, .home-news-list li + li { border-top: 1px solid var(--home-border); }
+.home-notification-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .65rem; align-items: baseline; min-height: 50px; padding: .65rem .25rem; border-radius: 8px; color: var(--home-text); }
 .home-notification-row:hover { background: var(--home-soft); }
-.home-notification-row strong { font-size: .82rem; overflow-wrap: anywhere; }
-.home-notification-row time { font-size: .73rem; color: var(--home-muted); }
-.campo-home .home-search {
-    display: flex;
-    align-items: center;
-    gap: .55rem;
-    min-width: 0;
-    width: min(100%, 17rem);
-    padding-inline: .7rem;
-    border: 1px solid var(--home-line);
-    border-radius: 11px;
-    background: var(--home-soft);
-    color: var(--home-muted);
-}
-.campo-home .home-search:focus-within { outline: 2px solid var(--ui-color-focus); outline-offset: 2px; }
-.campo-home .home-search input,
-.campo-home .home-search input:focus {
-    width: 100%;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: .25rem 0;
-    border: 0;
-    border-radius: 0;
-    outline: 0;
-    box-shadow: none;
-    background: transparent;
-    color: var(--home-ink);
-    font: inherit;
-}
-.home-search input::placeholder { color: var(--home-muted); }
-.home-directory > .home-heading { margin-bottom: 1rem; }
-.home-directory > .home-heading h2 { font-size: 1.17rem; }
-.home-portal-groups { display: grid; gap: 1.15rem; }
-.home-portal-group {
-    --portal-tile: var(--home-soft);
-    --portal-ink: var(--home-ink);
-}
-[data-home-area="work"] { --portal-tile: var(--ui-color-info-soft); --portal-ink: var(--ui-color-info-strong); }
-[data-home-area="delivery"] { --portal-tile: var(--ui-color-success-soft); --portal-ink: var(--ui-color-success-strong); }
-[data-home-area="money"] { --portal-tile: var(--ui-color-warning-soft); --portal-ink: var(--ui-color-warning-strong); }
-.home-portal-group:not([hidden]) ~ .home-portal-group:not([hidden]) { border-top: 1px solid var(--home-line); padding-top: 1rem; }
-.home-portal-group h3 { margin: 0 0 .55rem; font-size: .92rem; color: var(--home-ink); font-weight: 750; }
-.home-portals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-.home-portal {
-    display: grid;
-    min-width: 0;
-    align-content: start;
-    gap: .4rem;
-    min-height: 5.75rem;
-    padding: .65rem .55rem;
-    border-radius: 12px;
-    background: var(--portal-tile);
-    color: var(--home-ink);
-}
-.home-portal:hover { background: color-mix(in srgb, var(--portal-tile) 90%, var(--portal-ink)); }
-.home-resource:hover { background: var(--home-soft); }
-.home-portal-icon { font-size: 1.4rem; line-height: 1; color: var(--portal-ink); }
-.home-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .55rem; }
-.home-shortcut { display: flex; align-items: center; gap: .5rem; min-height: 2.9rem; min-width: 0; padding: .45rem .6rem; border: 1px solid var(--home-line); border-radius: 10px; background: var(--home-card); color: var(--home-ink); font-size: .8rem; font-weight: 720; overflow-wrap: anywhere; }
-.home-shortcut i { flex: none; font-size: 1.17rem; color: var(--ui-color-success-strong); }
-.home-shortcut:hover { background: var(--home-soft); }
-.home-portal-copy { display: grid; gap: .2rem; min-width: 0; overflow-wrap: break-word; }
-.home-portal-copy strong { font-size: .82rem; font-weight: 730; line-height: 1.22; text-wrap: balance; }
-.home-portal-copy small { color: var(--home-muted); font-size: .75rem; line-height: 1.3; }
-.home-resource { display: flex; gap: .5rem; min-width: 0; min-height: 2.7rem; align-items: center; padding: .3rem .35rem; border-radius: 8px; color: var(--home-ink); overflow-wrap: anywhere; font-size: .84rem; }
-.home-resource > i { color: var(--home-muted); }
-.home-resource > strong { flex: 1; min-width: 0; }
-.home-news-row { padding-block: .55rem; display: grid; min-width: 0; gap: .2rem; overflow-wrap: anywhere; }
+.home-notification-row strong { font-size: .81rem; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
+.home-notification-row time { flex: none; font-size: .72rem; color: var(--home-muted); }
+.home-news-row { display: grid; gap: .2rem; padding: .65rem 0; }
+.home-news-row strong { font-size: .82rem; }
 .home-news-row p { white-space: pre-line; }
-.home-news-row a { width: fit-content; }
-.home-contact summary { display: flex; justify-content: space-between; gap: .5rem; align-items: center; min-height: 2rem; cursor: pointer; font-weight: 760; list-style: none; }
+.home-news-row .home-link { width: fit-content; }
+.home-resource-list { display: grid; grid-template-columns: 1fr; }
+.home-resource { display: grid; grid-template-columns: 24px minmax(0,1fr) 16px; gap: .55rem; min-width: 0; align-items: center; min-height: 47px; padding: .53rem .25rem; border-bottom: 1px solid var(--home-border); color: var(--home-text); font-size: .83rem; }
+.home-resource:hover { background: var(--home-soft); }
+.home-resource > i:first-child { color: var(--ui-color-primary-strong,var(--home-rail)); font-size: 1.16rem; }
+.home-resource > i:last-child { color: var(--home-muted); font-size: .85rem; }
+.home-resource strong { min-width: 0; font-weight: 680; overflow-wrap: anywhere; }
+.home-extra-shortcuts { display: flex; flex-wrap: wrap; gap: .38rem; }
+.home-extra-shortcut { display: inline-flex; gap: .3rem; align-items: center; min-height: 38px; max-width: 100%; padding: .42rem .55rem; border: 1px solid var(--home-border); border-radius: 9px; background: var(--home-surface); color: var(--home-text); font-size: .77rem; font-weight: 710; overflow-wrap: anywhere; }
+.home-extra-shortcut:hover { background: var(--home-soft); }
+.home-extra-shortcut i { font-size: 1rem; color: var(--ui-color-primary-strong,var(--home-rail)); }
+.home-contact summary { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 42px; cursor: pointer; list-style: none; font-size: .9rem; font-weight: 800; }
 .home-contact summary::-webkit-details-marker { display: none; }
-.home-contact[open] summary > i { transform: rotate(180deg); }
-.home-contact[open] summary { margin-bottom: .45rem; }
-.home-contact-meta { display: grid; gap: .2rem; overflow-wrap: anywhere; }
-@media (min-width: 800px) {
-    .home-workspace { grid-template-columns: minmax(0,1.75fr) minmax(0,1fr); }
+.home-contact[open] summary i { transform: rotate(180deg); }
+.home-contact-copy { display: grid; gap: .35rem; padding: .25rem 0 .65rem; }
+/* Navegação inferior existente do layout, sem criar uma segunda barra. */
+@media(max-width:1023px) {
+    body.has-app-nav:has(.campo-home) .nav-tabs {
+        left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: calc(62px + env(safe-area-inset-bottom, 0px));
+        margin: 0; padding: 5px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+        border-radius: 16px 16px 0 0; border-width: 1px 0 0; border-color: var(--home-border, var(--ui-color-border,#dce3d9));
+        background: var(--ui-color-surface,var(--color-surface,#fffefb)); box-shadow: 0 -9px 25px rgba(15,41,25,.085);
+    }
+    body.has-app-nav:has(.campo-home) .nav-tab { min-width: 0; min-height: 50px; border-radius: 10px; }
+    body.has-app-nav:has(.campo-home) .nav-tab.active { background: color-mix(in srgb,var(--sgc-accent,#d9f172) 28%,transparent); color: var(--ui-color-text,#1d2922); }
+    body.has-app-nav:has(.campo-home) .nav-tab.active .app-nav-icon { color: var(--ui-color-primary-strong,#173c2e); }
+    body.has-app-nav:has(.campo-home) .bento-container { padding-bottom: calc(82px + env(safe-area-inset-bottom,0px)); }
 }
-@media (max-width: 767px) {
-    .home-directory { border: 0; padding: .2rem 0; background: transparent; }
-    .home-portal { justify-items: center; align-content: center; text-align: center; }
+@media(min-width:1024px) and (max-width:1199px) {
+    .home-workspace { grid-template-columns: minmax(0,1.3fr) minmax(240px,.72fr); gap: 1.2rem; }
+    .home-portals { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:900px) {
+    .home-workspace { grid-template-columns:minmax(0,1fr); }
+    .home-side { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; }
+    .home-side-section { padding-top: 1rem; border-top: 1px solid var(--home-border); }
+    .home-portals { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:620px) {
+    .campo-home { gap: 1.1rem; }
+    .home-feature { align-items: flex-start; flex-direction: column; gap: .55rem; border-radius: 14px; }
+    .home-feature-actions { width: 100%; justify-content: space-between; }
+    .home-feature h2 { font-size: 1.38rem; }
+    .home-quickrail { grid-auto-columns: minmax(108px, 33%); margin-right: calc(-1 * max(0px, env(safe-area-inset-right))); }
+    .home-rail-hint { display:flex; }
+    .home-portals { grid-template-columns:repeat(3,minmax(0,1fr)); gap: .42rem; }
+    .home-portal { min-height: 100px; padding: .65rem .28rem; }
     .home-portal-copy small { display: none; }
+    .home-side { grid-template-columns: minmax(0,1fr); gap: 1.15rem; }
+    .home-dir-top { gap: .6rem; }
 }
-@media (max-width: 480px) {
-    .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .campo-home .home-search { width: 100%; }
+@media(max-width:360px) {
+    .home-app-actions { gap: .24rem; }
+    .campo-home .home-icon-action { width: 40px; height: 40px; flex-basis: 40px; }
+    .home-avatar { width: 40px; height: 40px; flex-basis: 40px; }
+    .home-portals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .home-quickrail { grid-auto-columns: minmax(104px, 44%); }
+    .home-feature-actions { align-items: stretch; }
 }
-@media (max-width: 350px) {
-    .home-portals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (prefers-reduced-motion:reduce) {
+    .campo-home *, .campo-home *::before, .campo-home *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 </style>
 
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
-    <header class="home-hero">
-        <div class="home-context">
-            <span><i class="ph ph-buildings" aria-hidden="true"></i>{{ $currentTenant?->name ?? ($isSystemContext ? 'Administração do SGC' : 'Minha conta') }}</span>
-            @if($currentTenant || $isSystemContext)
-                <a class="home-switch" href="{{ route('tenant.select') }}">{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }} <i class="ph ph-caret-right" aria-hidden="true"></i></a>
+    <header class="home-apphead" aria-label="Início do SGC">
+        <div class="home-apphead-start">
+            <span class="home-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $firstName, 0, 1)) }}</span>
+            <div class="home-intro">
+                <h1>Olá, {{ $firstName }}</h1>
+                <p title="{{ $currentTenant?->name ?? ($isSystemContext ? 'Administração do SGC' : 'Minha conta') }}">{{ $currentTenant?->name ?? ($isSystemContext ? 'Administração do SGC' : 'Minha conta') }}</p>
+            </div>
+        </div>
+        <div class="home-app-actions">
+            @if($portals->isNotEmpty())
+                <button class="home-icon-action" type="button" data-home-search-trigger title="Buscar ferramenta" aria-label="Buscar ferramenta"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
+            @endif
+            @if($notificationsUrl)
+                <a class="home-icon-action" href="{{ $notificationsUrl }}" title="Notificações" aria-label="Notificações{{ $unread ? ' · '.$unread.' não lidas' : '' }}">
+                    <i class="ph ph-bell" aria-hidden="true"></i>
+                    @if($unread > 0)<span class="home-unread">{{ $unread > 99 ? '99+' : $unread }}</span>@endif
+                </a>
+            @endif
+            @if($profileUrl)
+                <a class="home-icon-action" href="{{ $profileUrl }}" title="Meu perfil" aria-label="Meu perfil"><i class="ph ph-user-circle" aria-hidden="true"></i></a>
             @endif
         </div>
-        <div class="home-greeting">
-            <h1>Olá, {{ $firstName }}</h1>
-            @php
-                $today = now('America/Sao_Paulo')->locale('pt_BR');
-            @endphp
-            <time datetime="{{ $today->toDateString() }}">{{ mb_convert_case($today->translatedFormat('l'), MB_CASE_TITLE, 'UTF-8') }}, {{ $today->translatedFormat('d \d\e F') }}</time>
-        </div>
-        @if($firstPortal = $portals->first())
-            <a class="home-continue" href="{{ $firstPortal['url'] }}" data-home-continue>
-                <i class="ph ph-arrow-up-right" aria-hidden="true"></i><span>Abrir {{ $firstPortal['name'] }}</span>
-            </a>
-        @endif
     </header>
-    @if($quickLinks->isNotEmpty())
-        <nav class="home-shortcuts" aria-label="Acesso rápido">
-            @foreach($quickLinks as $link)
-                <a class="home-shortcut" href="{{ $link['url'] }}">
-                    <i class="ph-duotone {{ $link['icon'] }}" aria-hidden="true"></i>{{ $link['label'] }}
-                </a>
-            @endforeach
-        </nav>
+
+    <section class="home-feature" aria-label="Seu espaço de trabalho">
+        <div class="home-feature-copy">
+            <span class="home-feature-eyebrow"><i class="ph-fill ph-circle" aria-hidden="true"></i> Espaço de trabalho</span>
+            <h2>{{ $portals->count() }} {{ $portals->count() === 1 ? 'ferramenta disponível' : 'ferramentas disponíveis' }}</h2>
+            <p>Escolha o que precisa fazer na organização ou retome sua última atividade.</p>
+        </div>
+        <div class="home-feature-actions">
+            @if($firstPortal = $portals->first())
+                <a class="home-primary-link" href="{{ $firstPortal['url'] }}" data-home-continue><i class="ph ph-arrow-up-right" aria-hidden="true"></i><span>Abrir {{ $firstPortal['name'] }}</span></a>
+            @endif
+            @if($currentTenant || $isSystemContext)
+                <a class="home-tenant-switch" href="{{ route('tenant.select') }}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i><span>{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }}</span></a>
+            @endif
+        </div>
+    </section>
+
+    @if($portals->isNotEmpty())
+        <section class="home-block home-quick" aria-labelledby="home-quick-title" data-home-quick>
+            <div class="home-block-head">
+                <div><h2 id="home-quick-title">Acesso rápido</h2><p>Atalhos disponíveis para o seu perfil</p></div>
+                <a class="home-link" href="#home-tools">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <nav class="home-quickrail" aria-label="Acessos rápidos">
+                @foreach($portals->take(6) as $portal)
+                    @php
+                        [$label, $icon] = $portalTiles[$portal['key'] ?? '']
+                            ?? [$portal['name'], $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
+                    @endphp
+                    <a class="home-quickitem" href="{{ $portal['url'] }}" data-home-quick-portal data-name="{{ $portal['name'] }}">
+                        <span class="home-quickicon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
+                        <strong>{{ $label }}</strong>
+                    </a>
+                @endforeach
+            </nav>
+            @if($portals->count() > 3)<span class="home-rail-hint"><i class="ph ph-hand-swipe-left" aria-hidden="true"></i> Deslize para explorar mais</span>@endif
+        </section>
     @endif
 
     <div class="home-workspace">
-        <section class="home-card home-directory" aria-labelledby="home-portals-title">
-            <header class="home-heading">
-                <h2 id="home-portals-title">Ferramentas</h2>
-                @if($portals->count() > 3)
-                    <label class="home-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Buscar ferramenta" aria-label="Buscar ferramenta" data-home-search></label>
+        <section class="home-directory" id="home-tools" aria-labelledby="home-tools-title">
+            <div class="home-dir-top">
+                <div class="home-dir-title">
+                    <h2 id="home-tools-title">Ferramentas</h2>
+                    <span class="home-count" data-home-results-label>{{ $portals->count() }} acessos</span>
+                </div>
+                @if($portals->isNotEmpty())
+                    <div class="home-searchrow">
+                        <div class="home-search">
+                            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                            <input id="home-tool-search" type="search" placeholder="Buscar serviços, entregas, financeiro..." autocomplete="off" aria-label="Buscar ferramenta" data-home-search>
+                            <button class="home-search-clear" type="button" data-home-search-clear hidden title="Limpar busca" aria-label="Limpar busca"><i class="ph ph-x" aria-hidden="true"></i></button>
+                        </div>
+                        <nav class="home-areas" aria-label="Categorias de ferramentas">
+                            @foreach($portalAreas as $area => $group)
+                                @continue(! $portalGroups->has($area))
+                                @php $areaIcon = match($area) { 'work' => 'ph-briefcase', 'delivery' => 'ph-package', 'money' => 'ph-wallet', default => 'ph-buildings' }; @endphp
+                                <a class="home-area-link" href="#home-area-{{ $area }}"><i class="ph {{ $areaIcon }}" aria-hidden="true"></i>{{ $group }}</a>
+                            @endforeach
+                        </nav>
+                    </div>
                 @endif
-            </header>
+            </div>
             @if($portals->isNotEmpty())
                 <div class="home-portal-groups">
                     @foreach($portalAreas as $area => $group)
                         @continue(! $portalGroups->has($area))
-                        <section class="home-portal-group" data-home-portal-group data-home-area="{{ $area }}" aria-labelledby="home-area-{{ $area }}">
-                            <h3 id="home-area-{{ $area }}">{{ $group }}</h3>
+                        <section class="home-portal-group" data-home-portal-group id="home-area-{{ $area }}" data-home-area="{{ $area }}" aria-labelledby="home-group-{{ $area }}">
+                            <div class="home-group-heading"><h3 id="home-group-{{ $area }}">{{ $group }}</h3><small>{{ $portalGroups[$area]->count() }} {{ $portalGroups[$area]->count() === 1 ? 'acesso' : 'acessos' }}</small></div>
                             <nav class="home-portals" aria-label="{{ $group }}">
                                 @foreach($portalGroups[$area] as $portal)
                                     @php
                                         [$label, $icon] = $portalTiles[$portal['key'] ?? '']
-                                            ?? [$portal['name'], $portalIcons[$portal['icon']] ?? 'ph-squares-four'];
+                                            ?? [$portal['name'], $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
                                     @endphp
-                                    <a class="home-portal" href="{{ $portal['url'] }}" data-home-portal data-name="{{ $portal['name'] }}" data-search="{{ $group }} {{ $portal['name'] }} {{ $label }} {{ $portal['description'] }}">
-                                        <i class="ph-duotone {{ $icon }} home-portal-icon" aria-hidden="true"></i>
-                                        <span class="home-portal-copy"><strong>{{ $label }}</strong><small>{{ $portal['description'] }}</small></span>
+                                    <a class="home-portal" href="{{ $portal['url'] }}" data-home-portal data-name="{{ $portal['name'] }}" data-search="{{ $group }} {{ $portal['name'] }} {{ $label }} {{ $portal['description'] ?? '' }}">
+                                        <span class="home-portal-icon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
+                                        <span class="home-portal-copy"><strong>{{ $label }}</strong><small>{{ $portal['description'] ?? '' }}</small></span>
                                     </a>
                                 @endforeach
                             </nav>
                         </section>
                     @endforeach
                 </div>
-                <p class="home-muted" data-home-empty hidden role="status">Nenhuma ferramenta encontrada.</p>
+                <div class="home-empty" data-home-empty hidden role="status"><i class="ph-duotone ph-magnifying-glass" aria-hidden="true"></i><strong>Nenhuma ferramenta encontrada.</strong><span class="home-muted">Tente outro termo ou limpe a busca.</span></div>
             @else
-                <p class="home-muted">{{ $error ?? 'Nenhum portal disponível para sua conta nesta organização.' }}</p>
+                <p class="home-muted" style="margin-top:1rem">{{ $error ?? 'Nenhum portal disponível para sua conta nesta organização.' }}</p>
             @endif
         </section>
 
-        <div class="home-side">
+        <aside class="home-side" aria-label="Avisos e recursos da organização" id="home-more">
             @if($notificationsUrl)
-                <section class="home-card home-notifications" aria-labelledby="home-notifications-title">
-                    <header class="home-heading">
-                        <div class="home-heading-title">
-                            <span class="home-icon"><i class="ph-duotone ph-bell" aria-hidden="true"></i></span>
-                            <div>
-                                <h2 id="home-notifications-title">Notificações</h2>
-                                @if($unread > 0)<p>{{ $unread }} {{ $unread === 1 ? 'não lida' : 'não lidas' }}</p>@endif
-                            </div>
-                        </div>
-                        <a class="home-text-link" href="{{ $notificationsUrl }}">Ver caixa de entrada <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-                    </header>
+                <section class="home-side-section" aria-labelledby="home-notifications-title">
+                    <header class="home-block-head"><div><h2 id="home-notifications-title">Notificações</h2>@if($unread > 0)<p>{{ $unread }} {{ $unread === 1 ? 'não lida' : 'não lidas' }}</p>@endif</div><a class="home-link" href="{{ $notificationsUrl }}">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a></header>
                     @if($latest->isNotEmpty())
-                        <ul class="home-list">
+                        <ul class="home-notification-list">
                             @foreach($latest as $notification)
-                                <li>
-                                    <a class="home-notification-row" href="{{ route('notifications.open', ['tenant' => $tenantSlug, 'notification' => $notification->id]) }}">
-                                        <strong>{{ data_get($notification->data, 'title') ?: 'Notificação' }}</strong>
-                                        @if($notification->created_at)
-                                            <time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->timezone('America/Sao_Paulo')->format('d/m') }}</time>
-                                        @endif
-                                    </a>
-                                </li>
+                                <li><a class="home-notification-row" href="{{ route('notifications.open', ['tenant' => $tenantSlug, 'notification' => $notification->id]) }}"><strong>{{ data_get($notification->data, 'title') ?: 'Notificação' }}</strong>@if($notification->created_at)<time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->timezone('America/Sao_Paulo')->format('d/m') }}</time>@endif</a></li>
                             @endforeach
                         </ul>
                     @else
@@ -514,33 +547,39 @@
                 </section>
             @endif
             @if($hubResources->isNotEmpty())
-                <section class="home-card" id="hub-screen-resources" aria-labelledby="home-resources-title">
-                    <header class="home-heading"><h2 id="home-resources-title">Atalhos e conta</h2></header>
-                    <nav aria-label="Atalhos e conta">
+                <section class="home-side-section" id="hub-screen-resources" aria-labelledby="home-resources-title">
+                    <header class="home-block-head"><h2 id="home-resources-title">Atalhos e conta</h2></header>
+                    <nav class="home-resource-list" aria-label="Recursos e configurações">
                         @foreach($hubResources as $resource)
                             <a class="home-resource" href="{{ $resource['url'] }}"><i class="ph {{ $resource['icon'] }}" aria-hidden="true"></i><strong>{{ $resource['label'] }}</strong><i class="ph ph-caret-right" aria-hidden="true"></i></a>
                         @endforeach
                     </nav>
                 </section>
             @endif
+            @if($quickLinks->isNotEmpty())
+                <section class="home-side-section" aria-labelledby="home-shortcuts-title">
+                    <header class="home-block-head"><h2 id="home-shortcuts-title">Outros acessos</h2></header>
+                    <nav class="home-extra-shortcuts" aria-label="Outros acessos rápidos">
+                        @foreach($quickLinks as $link)
+                            <a class="home-extra-shortcut" href="{{ $link['url'] }}"><i class="ph {{ $link['icon'] }}" aria-hidden="true"></i>{{ $link['label'] }}</a>
+                        @endforeach
+                    </nav>
+                </section>
+            @endif
             @if($hubNews->isNotEmpty())
-                <section class="home-card" id="{{ $notificationsUrl ? 'hub-news' : 'hub-screen-news' }}" aria-labelledby="home-news-title">
-                    <header class="home-heading"><h2 id="home-news-title">Mural da organização</h2></header>
-                    <ul class="home-list">
+                <section class="home-side-section" id="{{ $notificationsUrl ? 'hub-news' : 'hub-screen-news' }}" aria-labelledby="home-news-title">
+                    <header class="home-block-head"><h2 id="home-news-title">Mural da organização</h2></header>
+                    <ul class="home-news-list">
                         @foreach($hubNews as $news)
-                            <li class="home-news-row">
-                                <strong>{{ $news['title'] }}</strong>
-                                @if(filled($news['description']))<p class="home-muted">{{ $news['description'] }}</p>@endif
-                                @if($newsUrl = $normalizeResourceUrl($news['url'] ?? null))<a class="home-text-link" href="{{ $newsUrl }}">Abrir aviso <i class="ph ph-arrow-right" aria-hidden="true"></i></a>@endif
-                            </li>
+                            <li class="home-news-row"><strong>{{ $news['title'] }}</strong>@if(filled($news['description']))<p class="home-muted">{{ $news['description'] }}</p>@endif @if($newsUrl = $normalizeResourceUrl($news['url'] ?? null))<a class="home-link" href="{{ $newsUrl }}">Abrir aviso <i class="ph ph-arrow-right" aria-hidden="true"></i></a>@endif</li>
                         @endforeach
                     </ul>
                 </section>
             @endif
             @if($currentTenant)
-                <details class="home-card home-contact" id="hub-screen-contact">
+                <details class="home-side-section home-contact" id="hub-screen-contact">
                     <summary>Dados e contato <i class="ph ph-caret-down" aria-hidden="true"></i></summary>
-                    <div class="home-contact-meta">
+                    <div class="home-contact-copy">
                         @if($tenantDocument)<p class="home-muted">CNPJ {{ $tenantDocument }}</p>@endif
                         @if($tenantLocation)<p class="home-muted">{{ $tenantLocation }}</p>@endif
                         @if($tenantDescription)<p class="home-muted">{{ $tenantDescription }}</p>@endif
@@ -552,10 +591,10 @@
                             ['E-mail', 'ph-envelope', $tenantEmailUrl],
                             ['Site da organização', 'ph-globe', $tenantWebsite],
                         ] as [$label, $icon, $contactUrl])
-                            @if($contactUrl)<a class="home-resource" href="{{ $contactUrl }}"><i class="ph {{ $icon }}" aria-hidden="true"></i>{{ $label }}</a>@endif
+                            @if($contactUrl)<a class="home-resource" href="{{ $contactUrl }}"><i class="ph {{ $icon }}" aria-hidden="true"></i><strong>{{ $label }}</strong><i class="ph ph-caret-right" aria-hidden="true"></i></a>@endif
                         @endforeach
                         @foreach($tenantSocials as $social)
-                            <a class="home-resource" href="{{ $social['url'] }}"><i class="ph {{ $social['icon'] }}" aria-hidden="true"></i>{{ $social['label'] }}</a>
+                            <a class="home-resource" href="{{ $social['url'] }}"><i class="ph {{ $social['icon'] }}" aria-hidden="true"></i><strong>{{ $social['label'] }}</strong><i class="ph ph-caret-right" aria-hidden="true"></i></a>
                         @endforeach
                     </nav>
                     @if(!$tenantDocument && !$tenantLocation && !$tenantDescription && !$tenantWhatsappUrl && !$tenantPhoneUrl && !$tenantEmailUrl && !$tenantWebsite && $tenantSocials->isEmpty())
@@ -563,9 +602,8 @@
                     @endif
                 </details>
             @endif
-        </div>
+        </aside>
     </div>
-
 </section>
 @endsection
 
@@ -576,9 +614,10 @@
     if (!home) return;
 
     const portals = [...home.querySelectorAll('[data-home-portal]')];
+    const quickPortals = [...home.querySelectorAll('[data-home-quick-portal]')];
     const resume = home.querySelector('[data-home-continue]');
     const historyKey = home.dataset.historyKey;
-    const rememberPortal = (portal) => {
+    const rememberPortal = portal => {
         try { localStorage.setItem(historyKey, portal.getAttribute('href')); } catch {}
     };
     const updateResume = () => {
@@ -593,29 +632,53 @@
     };
     updateResume();
     window.addEventListener('pageshow', updateResume);
-    portals.forEach(portal => portal.addEventListener('click', () => rememberPortal(portal)));
+    [...portals, ...quickPortals].forEach(portal => portal.addEventListener('click', () => rememberPortal(portal)));
     resume?.addEventListener('click', () => {
         const portal = portals.find(item => item.href === resume.href);
         if (portal) rememberPortal(portal);
     });
 
-    const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
     const search = home.querySelector('[data-home-search]');
+    const clear = home.querySelector('[data-home-search-clear]');
+    const resultsLabel = home.querySelector('[data-home-results-label]');
+    const quick = home.querySelector('[data-home-quick]');
+    const areas = home.querySelector('.home-areas');
     if (search) {
         const groups = [...home.querySelectorAll('[data-home-portal-group]')];
         const empty = home.querySelector('[data-home-empty]');
-        search.addEventListener('input', () => {
+        const runSearch = () => {
             const query = normalize(search.value.trim());
             let matches = 0;
             portals.forEach(portal => {
-                portal.hidden = !normalize(portal.dataset.search).includes(query);
-                if (!portal.hidden) matches++;
+                const found = normalize(portal.dataset.search).includes(query);
+                portal.hidden = !found;
+                if (found) matches++;
             });
             groups.forEach(group => { group.hidden = !group.querySelector('[data-home-portal]:not([hidden])'); });
-            empty.hidden = matches !== 0;
+            if (empty) empty.hidden = matches !== 0;
+            if (clear) clear.hidden = query === '';
+            if (quick) quick.hidden = query !== '';
+            if (areas) areas.hidden = query !== '';
+            if (resultsLabel) resultsLabel.textContent = query ? `${matches} ${matches === 1 ? 'resultado' : 'resultados'}` : `${portals.length} acessos`;
+        };
+        search.addEventListener('input', runSearch);
+        clear?.addEventListener('click', () => { search.value = ''; runSearch(); search.focus(); });
+        home.querySelector('[data-home-search-trigger]')?.addEventListener('click', () => {
+            document.getElementById('home-tools')?.scrollIntoView({behavior:'smooth',block:'start'});
+            search.focus({preventScroll: true});
+        });
+        document.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                document.getElementById('home-tools')?.scrollIntoView({behavior:'smooth',block:'start'});
+                search.focus({preventScroll:true});
+            }
+            if (event.key === 'Escape' && document.activeElement === search && search.value) {
+                search.value = ''; runSearch();
+            }
         });
     }
-
 })();
 </script>
 @endpush
