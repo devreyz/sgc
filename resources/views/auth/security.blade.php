@@ -90,116 +90,6 @@
                 max(28px, env(safe-area-inset-bottom));
         }
 
-        .campo-security .security-topbar {
-            position: relative;
-            display: grid;
-            min-width: 0;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            gap: .78rem;
-            align-items: center;
-            padding: .8rem .85rem;
-            overflow: hidden;
-            border: 1px solid var(--security-border);
-            border-left: 4px solid var(--security-primary-dark);
-            border-radius: 15px;
-            background:
-                linear-gradient(
-                    90deg,
-                    color-mix(in srgb, var(--ui-color-primary-soft) 80%, transparent),
-                    color-mix(in srgb, var(--ui-color-surface) 99%, transparent) 43%
-                ),
-                var(--security-surface);
-            box-shadow: var(--security-shadow-sm);
-        }
-
-        .campo-security .security-back {
-            display: grid;
-            width: 40px;
-            height: 40px;
-            place-items: center;
-            border: 1px solid var(--security-border);
-            border-radius: 10px;
-            background: var(--security-surface);
-            color: var(--security-secondary);
-            text-decoration: none;
-            transition:
-                border-color 150ms ease,
-                color 150ms ease,
-                transform 150ms ease;
-        }
-
-        .campo-security .security-back:hover,
-        .campo-security .security-back:focus-visible {
-            border-color: color-mix(in srgb, var(--ui-color-primary) 42%, transparent);
-            color: var(--security-primary-dark);
-            outline: none;
-            transform: translateX(-1px);
-        }
-
-        .campo-security .security-back i {
-            font-size: 1.05rem;
-        }
-
-        .campo-security .security-topbar-copy {
-            min-width: 0;
-        }
-
-        .campo-security .security-kicker {
-            display: flex;
-            align-items: center;
-            gap: .34rem;
-            color: var(--security-primary-dark);
-            font-size: .6rem;
-            font-weight: 820;
-            letter-spacing: .065em;
-            text-transform: uppercase;
-        }
-
-        .campo-security .security-kicker i {
-            font-size: .84rem;
-        }
-
-        .campo-security .security-topbar h1 {
-            margin: .13rem 0 0;
-            overflow: hidden;
-            color: var(--security-text);
-            font-size: clamp(1.02rem, 2vw, 1.28rem);
-            font-weight: 870;
-            letter-spacing: -.035em;
-            line-height: 1.2;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .campo-security .security-topbar p {
-            margin: .23rem 0 0;
-            overflow: hidden;
-            color: var(--security-secondary);
-            font-size: .66rem;
-            line-height: 1.42;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .campo-security .security-state {
-            display: inline-flex;
-            min-height: 34px;
-            align-items: center;
-            gap: .34rem;
-            padding: .34rem .5rem;
-            border: 1px solid color-mix(in srgb, var(--ui-color-primary) 19%, transparent);
-            border-radius: 999px;
-            background: var(--ui-color-primary-soft);
-            color: var(--security-primary-deep);
-            font-size: .56rem;
-            font-weight: 810;
-            white-space: nowrap;
-        }
-
-        .campo-security .security-state i {
-            font-size: .82rem;
-        }
-
         .campo-security .security-content {
             display: grid;
             gap: .75rem;
@@ -998,36 +888,6 @@
                     max(10px, env(safe-area-inset-top));
             }
 
-            .campo-security .security-topbar {
-                grid-template-columns: auto minmax(0, 1fr);
-                padding: .68rem;
-                border-radius: 13px;
-            }
-
-            .campo-security .security-state {
-                position: absolute;
-                top: .64rem;
-                right: .64rem;
-                width: 34px;
-                min-width: 34px;
-                height: 34px;
-                justify-content: center;
-                padding: 0;
-                border-radius: 10px;
-            }
-
-            .campo-security .security-state span {
-                display: none;
-            }
-
-            .campo-security .security-topbar-copy {
-                padding-right: 2.5rem;
-            }
-
-            .campo-security .security-topbar p {
-                white-space: normal;
-            }
-
             .campo-security .security-summary {
                 grid-template-columns: 1fr;
             }
@@ -1083,19 +943,6 @@
                 width: min(100% - 16px, 980px);
             }
 
-            .campo-security .security-back {
-                width: 37px;
-                height: 37px;
-            }
-
-            .campo-security .security-topbar h1 {
-                font-size: .98rem;
-            }
-
-            .campo-security .security-topbar p {
-                font-size: .61rem;
-            }
-
             .campo-security .reauth {
                 padding: .62rem;
             }
@@ -1133,8 +980,10 @@
 </style>
 @endpush
 
+@include('components.campo-account-style')
+
 @section('content')
-<div class="campo-security">
+<div class="campo-security campo-account">
     <div
         class="loading"
         id="loading"
@@ -1149,33 +998,12 @@
     </div>
 
     <div class="security-page">
-        <header class="security-topbar">
-            <a
-                class="security-back"
-                href="{{ route('home') }}"
-                aria-label="Voltar"
-                title="Voltar"
-            >
-                <i class="ph ph-arrow-left" aria-hidden="true"></i>
-            </a>
-
-            <div class="security-topbar-copy">
-                <div class="security-kicker">
-                    <i class="ph-duotone ph-shield-check" aria-hidden="true"></i>
-                    Proteção da conta
-                </div>
-
+        <header class="campo-account-heading">
+            <span class="campo-account-mark" aria-hidden="true"><i class="ph-duotone ph-shield-check"></i></span>
+            <div>
                 <h1>Segurança e acesso</h1>
-
-                <p>
-                    Gerencie os métodos vinculados à sua conta global.
-                </p>
+                <p>Passkeys e contas vinculadas ao seu acesso.</p>
             </div>
-
-            <span class="security-state">
-                <i class="ph ph-lock-key" aria-hidden="true"></i>
-                <span>Ambiente protegido</span>
-            </span>
         </header>
 
         <div class="security-content">

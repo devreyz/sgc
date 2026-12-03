@@ -3406,14 +3406,6 @@
     $bentoNavigation = isset($bentoNavigation) && is_array($bentoNavigation)
         ? $bentoNavigation
         : [];
-    $hasBentoNavigation = ! empty($bentoNavigation['items']);
-    $activeBentoNavigationKey = $bentoNavigation['active'] ?? null;
-    $hasActiveBentoNavigation = collect($bentoNavigation['items'] ?? [])->contains(
-        fn (array $item): bool => (bool) (($item['active'] ?? null)
-            ?? ($activeBentoNavigationKey !== null && ($item['key'] ?? null) === $activeBentoNavigationKey))
-    );
-    $bentoPortal = preg_replace('/[^a-z0-9_-]/i', '', (string) ($bentoNavigation['portal'] ?? ''));
-
     $currentTenant = null;
     if (session('tenant_id')) {
         $currentTenant = \App\Models\Tenant::find(session('tenant_id'));
@@ -3441,6 +3433,32 @@
             ->orderBy('tenants.name')
             ->get()
         : collect();
+
+    $accountActive = match (request()->route()?->getName()) {
+        'profile.show' => 'profile',
+        'security.index' => 'security',
+        'security.associates.access.index', 'security.members.access.index' => 'access',
+        'notifications.index', 'notifications.settings' => 'notices',
+        default => null,
+    };
+    if (! $bentoNavigation && $authenticatedUser && $accountActive) {
+        $accountTenant = $currentTenant?->active
+            && ($authenticatedUser->isSuperAdmin() || $tenants->contains('id', $currentTenant->id))
+            ? $currentTenant : null;
+        $bentoNavigation = \App\Support\PortalNavigation::make('account', $accountActive, $accountTenant);
+        if ($accountActive === 'access') {
+            $bentoNavigation['items'][] = [
+                'key' => 'access', 'label' => 'Convites', 'icon' => 'link', 'url' => url()->current(),
+            ];
+        }
+    }
+    $hasBentoNavigation = ! empty($bentoNavigation['items']);
+    $activeBentoNavigationKey = $bentoNavigation['active'] ?? null;
+    $hasActiveBentoNavigation = collect($bentoNavigation['items'] ?? [])->contains(
+        fn (array $item): bool => (bool) (($item['active'] ?? null)
+            ?? ($activeBentoNavigationKey !== null && ($item['key'] ?? null) === $activeBentoNavigationKey))
+    );
+    $bentoPortal = preg_replace('/[^a-z0-9_-]/i', '', (string) ($bentoNavigation['portal'] ?? ''));
 
     $avatarUrl = null;
     if ($authenticatedUser?->avatar) {

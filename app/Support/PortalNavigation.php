@@ -7,10 +7,56 @@ use Illuminate\Support\Facades\Route;
 
 class PortalNavigation
 {
+    /** The primary portal must already have passed the hub's access checks. */
+    public static function hub(mixed $tenant, ?array $primaryPortal): array
+    {
+        $navigation = self::make('account', 'home', $tenant);
+        $navigation['portal'] = 'hub';
+        if (! $primaryPortal) {
+            return $navigation;
+        }
+
+        $tenantSlug = is_object($tenant) ? ($tenant->slug ?? null) : $tenant;
+        $key = $primaryPortal['key'] ?? '';
+        [$label, $icon] = match ($key) {
+            'provider' => ['Ordens', 'clipboard-text'],
+            'member', 'delivery', 'delivery-viewer' => ['Entregas', 'package'],
+            'pre-distributions' => ['Planilhas', 'clipboard-text'],
+            'service-management' => ['Serviços', 'briefcase'],
+            'finance' => ['Financeiro', 'wallet'],
+            'accounting' => ['Contabilidade', 'calculator'],
+            'secretary' => ['Secretaria', 'files'],
+            'drive' => ['Arquivos', 'folder-open'],
+            'cashier' => ['Caixa', 'cash-register'],
+            'buyer' => ['Compras', 'buildings'],
+            default => ['Gestão', 'shield-check'],
+        };
+
+        $destination = match ($key) {
+            'provider' => route('provider.orders', ['tenant' => $tenantSlug]),
+            'member' => route('associate.deliveries', ['tenant' => $tenantSlug]),
+            default => $primaryPortal['url'],
+        };
+
+        array_splice($navigation['items'], 1, 0, [[
+            'key' => 'workspace', 'label' => $label, 'icon' => $icon, 'url' => $destination,
+        ]]);
+
+        return $navigation;
+    }
+
     public static function make(string $portal, ?string $active = null, mixed $tenant = null): array
     {
         $tenantSlug = is_object($tenant) ? ($tenant->slug ?? null) : $tenant;
         $items = match ($portal) {
+            'account' => [
+                ['key' => 'home', 'label' => 'Início', 'route' => 'home', 'icon' => 'house'],
+                ...($tenantSlug ? [
+                    ['key' => 'notices', 'label' => 'Avisos', 'route' => 'notifications.index', 'icon' => 'bell'],
+                    ['key' => 'profile', 'label' => 'Perfil', 'route' => 'profile.show', 'icon' => 'user-circle'],
+                ] : []),
+                ['key' => 'security', 'label' => 'Segurança', 'route' => 'security.index', 'icon' => 'shield-check'],
+            ],
             'associate' => [
                 ['key' => 'dashboard', 'label' => 'Início', 'route' => 'associate.dashboard', 'icon' => 'house'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open'],

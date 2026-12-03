@@ -24,10 +24,13 @@ class HubController extends Controller
         $user = Auth::user();
 
         // Verificar se usuário tem tenants antes de mostrar hub
-        $userTenants = $user->tenants()->wherePivot('status', true)->get();
+        $userTenants = $user->tenants()->where('tenants.active', true)->wherePivot('status', true)->get();
 
         // Superadministradores são globais e não precisam pertencer a um tenant.
         if ($userTenants->isEmpty()) {
+            if (! $user->isSuperAdmin()) {
+                session()->forget(['tenant_id', 'tenant_slug']);
+            }
             $response = view('hub', [
                 'user' => $user,
                 'roles' => [],
@@ -52,7 +55,7 @@ class HubController extends Controller
         // Verificar se o tenant da sessão ainda é válido para o usuário
         $currentTenantId = session('tenant_id');
         if (! $userTenants->contains('id', $currentTenantId)) {
-            session()->forget('tenant_id');
+            session()->forget(['tenant_id', 'tenant_slug']);
 
             return view('tenant.select', [
                 'tenants' => $userTenants,
@@ -79,6 +82,7 @@ class HubController extends Controller
                 'name' => 'Administração',
                 'description' => 'Gerenciar sistema completo',
                 'icon' => 'shield',
+                'key' => 'administration',
                 'url' => '/admin',
                 'color' => 'primary',
             ];
@@ -89,6 +93,7 @@ class HubController extends Controller
                 'name' => 'Gestão Financeira',
                 'description' => 'Recebimentos, pagamentos, contas, caixa e comprovantes',
                 'icon' => 'currency',
+                'key' => 'finance',
                 'url' => route('finance.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'primary',
                 'shortcut' => $user->can('viewAny', \App\Models\FinancialReceipt::class)
@@ -102,8 +107,12 @@ class HubController extends Controller
                 'name' => 'Gestão de Serviços',
                 'description' => 'Ordens, catálogo, prestação de contas e simulações',
                 'icon' => 'briefcase',
+                'key' => 'service-management',
                 'url' => route('services.management.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'success',
+                'shortcut' => $user->checkPermissionTo('view_service_reports')
+                    ? ['label' => 'Prestação de contas', 'icon' => 'ph-chart-bar', 'url' => route('services.management.reports', ['tenant' => $currentTenant->slug])]
+                    : null,
             ];
         }
 
@@ -112,6 +121,7 @@ class HubController extends Controller
                 'name' => 'Contabilidade',
                 'description' => 'Fila de trabalho e dossiês financeiros dos projetos',
                 'icon' => 'calculator',
+                'key' => 'accounting',
                 'url' => route('accounting.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'info',
             ];
@@ -122,6 +132,7 @@ class HubController extends Controller
                 'name' => 'Drive',
                 'description' => 'Arquivos e pastas da organização',
                 'icon' => 'folder-open',
+                'key' => 'drive',
                 'url' => route('drive.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'primary',
             ];
@@ -132,6 +143,7 @@ class HubController extends Controller
                 'name' => 'Secretaria',
                 'description' => 'Atas, modelos e documentos da organização',
                 'icon' => 'file-text',
+                'key' => 'secretary',
                 'url' => route('secretary.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'info',
             ];
@@ -142,6 +154,7 @@ class HubController extends Controller
                 'name' => 'Prestador de Serviço',
                 'description' => 'Gerenciar ordens e recebimentos',
                 'icon' => 'briefcase',
+                'key' => 'provider',
                 'url' => route('provider.dashboard', ['tenant' => $currentTenant->slug]),
                 'color' => 'success',
                 'shortcut' => ['label' => 'Minhas ordens de serviço', 'icon' => 'ph-clipboard-text', 'url' => route('provider.orders', ['tenant' => $currentTenant->slug])],
@@ -153,6 +166,7 @@ class HubController extends Controller
                 'name' => 'Membro',
                 'description' => 'Projetos e entregas',
                 'icon' => 'users',
+                'key' => 'member',
                 'url' => route('associate.dashboard', ['tenant' => $currentTenant->slug]),
                 'color' => 'info',
                 'shortcut' => ['label' => 'Extrato do membro', 'icon' => 'ph-wallet', 'url' => route('associate.ledger', ['tenant' => $currentTenant->slug])],
@@ -164,6 +178,7 @@ class HubController extends Controller
                 'name' => 'Registrador de Entregas',
                 'description' => 'Registrar entregas de produção',
                 'icon' => 'package',
+                'key' => 'delivery',
                 'url' => route('delivery.dashboard', ['tenant' => $currentTenant->slug]),
                 'color' => 'warning',
                 'shortcut' => ['label' => 'Projetos de entrega', 'icon' => 'ph-package', 'url' => route('delivery.projects-list', ['tenant' => $currentTenant->slug])],
@@ -175,6 +190,7 @@ class HubController extends Controller
                 'name' => 'Planejamento e Pré-distribuições',
                 'description' => 'Planilhas operacionais e rotas dos entregadores',
                 'icon' => 'package',
+                'key' => 'pre-distributions',
                 'url' => route('pre-distributions.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'info',
             ];
@@ -185,6 +201,7 @@ class HubController extends Controller
                 'name' => 'Acompanhamento de Entregas',
                 'description' => 'Consultar entregas, limites e distribuicoes',
                 'icon' => 'eye',
+                'key' => 'delivery-viewer',
                 'url' => route('delivery-viewer.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'info',
             ];
@@ -195,6 +212,7 @@ class HubController extends Controller
                 'name' => 'PDV - Ponto de Venda',
                 'description' => 'Sistema de vendas e controle de caixa',
                 'icon' => 'monitor',
+                'key' => 'cashier',
                 'url' => route('pdv.index', ['tenant' => $currentTenant->slug]),
                 'color' => 'success',
             ];
@@ -212,6 +230,7 @@ class HubController extends Controller
                 'name' => 'Organizacao Compradora',
                 'description' => 'Solicitacoes e distribuicoes',
                 'icon' => 'building',
+                'key' => 'buyer',
                 'url' => route('buyer.dashboard', ['tenant' => $currentTenant->slug]),
                 'color' => 'info',
             ];

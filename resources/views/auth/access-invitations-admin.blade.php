@@ -92,103 +92,6 @@
                 max(28px, env(safe-area-inset-bottom));
         }
 
-        .campo-invitations .access-header {
-            position: relative;
-            display: grid;
-            min-width: 0;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            gap: .78rem;
-            align-items: center;
-            padding: .8rem .85rem;
-            overflow: hidden;
-            border: 1px solid var(--access-border);
-            border-left: 4px solid var(--access-primary-dark);
-            border-radius: 15px;
-            background:
-                linear-gradient(
-                    90deg,
-                    color-mix(in srgb, var(--ui-color-primary-soft) 80%, transparent),
-                    color-mix(in srgb, var(--ui-color-surface) 99%, transparent) 43%
-                ),
-                var(--access-surface);
-            box-shadow: var(--access-shadow-sm);
-        }
-
-        .campo-invitations .access-header-icon {
-            display: grid;
-            width: 40px;
-            height: 40px;
-            place-items: center;
-            border: 1px solid color-mix(in srgb, var(--ui-color-primary) 16%, transparent);
-            border-radius: 11px;
-            background: var(--ui-color-primary-soft);
-            color: var(--access-primary-dark);
-        }
-
-        .campo-invitations .access-header-icon i {
-            font-size: 1.15rem;
-        }
-
-        .campo-invitations .access-header-copy {
-            min-width: 0;
-        }
-
-        .campo-invitations .access-kicker {
-            display: flex;
-            align-items: center;
-            gap: .34rem;
-            color: var(--access-primary-dark);
-            font-size: .6rem;
-            font-weight: 820;
-            letter-spacing: .065em;
-            text-transform: uppercase;
-        }
-
-        .campo-invitations .access-kicker i {
-            font-size: .84rem;
-        }
-
-        .campo-invitations .access-header h1 {
-            margin: .13rem 0 0;
-            overflow: hidden;
-            color: var(--access-text);
-            font-size: clamp(1.02rem, 2vw, 1.28rem);
-            font-weight: 870;
-            letter-spacing: -.035em;
-            line-height: 1.2;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .campo-invitations .access-header p {
-            margin: .23rem 0 0;
-            overflow: hidden;
-            color: var(--access-secondary);
-            font-size: .66rem;
-            line-height: 1.42;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .campo-invitations .access-header-state {
-            display: inline-flex;
-            min-height: 34px;
-            align-items: center;
-            gap: .34rem;
-            padding: .34rem .5rem;
-            border: 1px solid color-mix(in srgb, var(--ui-color-primary) 19%, transparent);
-            border-radius: 999px;
-            background: var(--ui-color-primary-soft);
-            color: var(--access-primary-deep);
-            font-size: .56rem;
-            font-weight: 810;
-            white-space: nowrap;
-        }
-
-        .campo-invitations .access-header-state i {
-            font-size: .82rem;
-        }
-
         .campo-invitations .access-content {
             display: grid;
             gap: .75rem;
@@ -1026,36 +929,6 @@
                     max(10px, env(safe-area-inset-top));
             }
 
-            .campo-invitations .access-header {
-                grid-template-columns: auto minmax(0, 1fr);
-                padding: .68rem;
-                border-radius: 13px;
-            }
-
-            .campo-invitations .access-header-state {
-                position: absolute;
-                top: .64rem;
-                right: .64rem;
-                width: 34px;
-                min-width: 34px;
-                height: 34px;
-                justify-content: center;
-                padding: 0;
-                border-radius: 10px;
-            }
-
-            .campo-invitations .access-header-state span {
-                display: none;
-            }
-
-            .campo-invitations .access-header-copy {
-                padding-right: 2.5rem;
-            }
-
-            .campo-invitations .access-header p {
-                white-space: normal;
-            }
-
             .campo-invitations .access-summary {
                 grid-template-columns: 1fr;
             }
@@ -1113,19 +986,6 @@
                 width: min(100% - 16px, 1020px);
             }
 
-            .campo-invitations .access-header-icon {
-                width: 37px;
-                height: 37px;
-            }
-
-            .campo-invitations .access-header h1 {
-                font-size: .98rem;
-            }
-
-            .campo-invitations .access-header p {
-                font-size: .61rem;
-            }
-
             .campo-invitations .dialog-header,
             .campo-invitations .dialog-body {
                 padding: .7rem;
@@ -1159,8 +1019,10 @@
 </style>
 @endpush
 
+@include('components.campo-account-style')
+
 @section('content')
-<div class="campo-invitations">
+<div class="campo-invitations campo-account">
     <div
         class="loading"
         id="loading"
@@ -1175,26 +1037,12 @@
     </div>
 
     <div class="access-page">
-        <header class="access-header">
-            <span class="access-header-icon" aria-hidden="true">
-                <i class="ph-duotone ph-link"></i>
-            </span>
-
-            <div class="access-header-copy">
-                <div class="access-kicker">
-                    <i class="ph-duotone ph-shield-check" aria-hidden="true"></i>
-                    Convites protegidos
-                </div>
-
+        <header class="campo-account-heading">
+            <span class="campo-account-mark" aria-hidden="true"><i class="ph-duotone ph-link"></i></span>
+            <div>
                 <h1>Links de acesso</h1>
-
                 <p>{{ $targetLabel }}</p>
             </div>
-
-            <span class="access-header-state">
-                <i class="ph ph-lock-key" aria-hidden="true"></i>
-                <span>Dados protegidos</span>
-            </span>
         </header>
 
         <div class="access-content">

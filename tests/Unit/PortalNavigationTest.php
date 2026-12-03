@@ -2,12 +2,53 @@
 
 namespace Tests\Unit;
 
+use App\Models\Tenant;
+use App\Models\User;
 use App\Support\PortalNavigation;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class PortalNavigationTest extends TestCase
 {
+    public function test_hub_links_to_real_pages_for_the_current_workspace(): void
+    {
+        $tenant = 'organizacao-principal';
+        $provider = collect(PortalNavigation::hub($tenant, ['key' => 'provider', 'url' => '/provider'])['items'])->keyBy('key');
+        $member = collect(PortalNavigation::hub($tenant, ['key' => 'member', 'url' => '/member'])['items'])->keyBy('key');
+
+        $this->assertSame(['home', 'workspace', 'notices', 'profile', 'security'], $provider->keys()->all());
+        $this->assertSame(route('provider.orders', ['tenant' => $tenant]), $provider['workspace']['url']);
+        $this->assertSame(route('associate.deliveries', ['tenant' => $tenant]), $member['workspace']['url']);
+        $this->assertSame(route('notifications.index', ['tenant' => $tenant]), $member['notices']['url']);
+        $this->assertSame(route('profile.show', ['tenant' => $tenant]), $member['profile']['url']);
+        $this->assertSame(route('security.index'), $member['security']['url']);
+        $this->assertSame(['home', 'security'], array_column(PortalNavigation::hub(null, null)['items'], 'key'));
+    }
+
+    public function test_hub_renders_only_the_available_workspace_in_its_navigation(): void
+    {
+        $this->withoutVite();
+        $tenant = new Tenant(['name' => 'Organização Teste', 'slug' => 'organizacao-principal']);
+        $parameters = ['tenant' => $tenant->slug];
+
+        $hub = $this->view('hub', [
+            'user' => (new User(['name' => 'Pessoa Teste']))->setRelation('roles', collect()),
+            'currentTenant' => $tenant,
+            'roles' => [[
+                'key' => 'member',
+                'name' => 'Membro',
+                'description' => 'Projetos e entregas',
+                'icon' => 'users',
+                'url' => route('associate.dashboard', $parameters),
+            ]],
+        ]);
+
+        $hub->assertSee('data-portal-nav="hub"', false);
+        $hub->assertSee('href="'.route('associate.deliveries', $parameters).'"', false);
+        $hub->assertDontSee('href="'.route('provider.orders', $parameters).'"', false);
+        $hub->assertDontSee('href="#hub-screen-', false);
+    }
+
     public function test_it_builds_tenant_aware_delivery_navigation(): void
     {
         $navigation = PortalNavigation::make('delivery', 'projects', 'organizacao-principal');

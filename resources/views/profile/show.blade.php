@@ -4,7 +4,7 @@
 @section('page-title', 'Meu Perfil')
 @section('user-role', 'Configurações da Conta')
 
-@section('content')
+@push('styles')
 <style>
     .profile-shell {
         --profile-primary: var(--color-primary, var(--ui-color-primary));
@@ -44,80 +44,6 @@
     .profile-shell *::before,
     .profile-shell *::after {
         box-sizing: border-box;
-    }
-
-    .profile-header {
-        position: relative;
-        display: grid;
-        min-width: 0;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: .72rem;
-        align-items: center;
-        padding: .76rem .82rem;
-        overflow: hidden;
-        border: 1px solid var(--profile-border);
-        border-left: 4px solid var(--profile-primary-dark);
-        border-radius: 14px;
-        background:
-            linear-gradient(
-                90deg,
-                color-mix(in srgb, var(--ui-color-primary-soft) 78%, transparent),
-                color-mix(in srgb, var(--ui-color-surface) 98%, transparent) 44%
-            ),
-            var(--profile-surface);
-        box-shadow: var(--profile-shadow-sm);
-    }
-
-    .profile-header-icon {
-        display: grid;
-        width: 40px;
-        height: 40px;
-        place-items: center;
-        border: 1px solid color-mix(in srgb, var(--ui-color-primary) 15%, transparent);
-        border-radius: 11px;
-        background: var(--ui-color-primary-soft);
-        color: var(--profile-primary-dark);
-    }
-
-    .profile-header-icon svg {
-        width: 19px;
-        height: 19px;
-    }
-
-    .profile-header-copy {
-        min-width: 0;
-    }
-
-    .profile-kicker {
-        display: flex;
-        align-items: center;
-        gap: .32rem;
-        color: var(--profile-primary-dark);
-        font-size: .59rem;
-        font-weight: 820;
-        letter-spacing: .065em;
-        text-transform: uppercase;
-    }
-
-    .profile-kicker svg {
-        width: 13px;
-        height: 13px;
-    }
-
-    .profile-header h1 {
-        margin: .12rem 0 0;
-        color: var(--profile-text);
-        font-size: clamp(1.02rem, 2vw, 1.26rem);
-        font-weight: 860;
-        letter-spacing: -.035em;
-        line-height: 1.2;
-    }
-
-    .profile-header p {
-        margin: .2rem 0 0;
-        color: var(--profile-secondary);
-        font-size: .64rem;
-        line-height: 1.45;
     }
 
     .profile-layout {
@@ -162,7 +88,7 @@
         color: var(--profile-primary-dark);
     }
 
-    .profile-card-icon svg {
+    .profile-card-icon :is(i, svg) {
         width: 17px;
         height: 17px;
     }
@@ -256,7 +182,7 @@
         transform: translateY(-1px);
     }
 
-    .profile-avatar-trigger svg {
+    .profile-avatar-trigger :is(i, svg) {
         width: 17px;
         height: 17px;
     }
@@ -330,7 +256,7 @@
         transform: translateY(-1px);
     }
 
-    .profile-button svg {
+    .profile-button :is(i, svg) {
         width: 15px;
         height: 15px;
     }
@@ -399,7 +325,7 @@
         box-shadow: inset 0 0 0 1px var(--profile-border);
     }
 
-    .profile-detail-icon svg {
+    .profile-detail-icon :is(i, svg) {
         width: 17px;
         height: 17px;
     }
@@ -442,7 +368,7 @@
         line-height: 1.5;
     }
 
-    .profile-account-note svg {
+    .profile-account-note :is(i, svg) {
         width: 15px;
         height: 15px;
         flex: 0 0 auto;
@@ -491,7 +417,7 @@
         color: var(--ui-color-success-strong);
     }
 
-    .profile-status svg {
+    .profile-status :is(i, svg) {
         width: 16px;
         height: 16px;
         flex: 0 0 auto;
@@ -529,7 +455,7 @@
         text-align: center;
     }
 
-    .profile-loading-card svg {
+    .profile-loading-card :is(i, svg) {
         width: 23px;
         height: 23px;
         color: var(--profile-primary-dark);
@@ -620,7 +546,7 @@
         color: var(--profile-danger);
     }
 
-    .profile-dialog-icon svg {
+    .profile-dialog-icon :is(i, svg) {
         width: 18px;
         height: 18px;
     }
@@ -658,7 +584,7 @@
         outline: none;
     }
 
-    .profile-dialog-close svg {
+    .profile-dialog-close :is(i, svg) {
         width: 15px;
         height: 15px;
     }
@@ -698,11 +624,6 @@
     @media (max-width: 520px) {
         .profile-shell {
             gap: .65rem;
-        }
-
-        .profile-header {
-            padding: .66rem;
-            border-radius: 12px;
         }
 
         .profile-card {
@@ -747,7 +668,11 @@
         }
     }
 </style>
+@endpush
 
+@include('components.campo-account-style')
+
+@section('content')
 <div
     class="profile-loading"
     id="profile-loading"
@@ -756,18 +681,18 @@
     aria-hidden="true"
 >
     <div class="profile-loading-card">
-        <i data-lucide="loader-circle" aria-hidden="true"></i>
+        <i class="ph-duotone ph-spinner-gap" aria-hidden="true"></i>
         <span id="profile-loading-label">Processando imagem...</span>
     </div>
 </div>
 
-<div class="profile-shell">
-    <header class="profile-header">
-        <span class="profile-header-icon" aria-hidden="true">
-            <i data-lucide="circle-user-round"></i>
+<div class="profile-shell campo-account">
+    <header class="campo-account-heading">
+        <span class="campo-account-mark" aria-hidden="true">
+            <i class="ph-duotone ph-user-circle"></i>
         </span>
 
-        <div class="profile-header-copy">
+        <div>
             <h1>Meu perfil</h1>
             <p>Dados da conta e foto de perfil.</p>
         </div>
@@ -775,14 +700,14 @@
 
     @if(session('error'))
         <div class="profile-status show error" role="alert">
-            <i data-lucide="circle-alert" aria-hidden="true"></i>
+            <i class="ph-duotone ph-warning-circle" aria-hidden="true"></i>
             <span>{{ session('error') }}</span>
         </div>
     @endif
 
     @if(session('success'))
         <div class="profile-status show success" role="status">
-            <i data-lucide="circle-check" aria-hidden="true"></i>
+            <i class="ph-duotone ph-check-circle" aria-hidden="true"></i>
             <span>{{ session('success') }}</span>
         </div>
     @endif
@@ -794,7 +719,7 @@
         aria-live="polite"
     >
         <i
-            data-lucide="info"
+            class="ph-duotone ph-info"
             id="profile-status-icon"
             aria-hidden="true"
         ></i>
@@ -806,7 +731,7 @@
         <section class="profile-card">
             <header class="profile-card-head">
                 <span class="profile-card-icon" aria-hidden="true">
-                    <i data-lucide="image"></i>
+                    <i class="ph-duotone ph-image"></i>
                 </span>
 
                 <div>
@@ -840,7 +765,7 @@
                         aria-label="Alterar foto de perfil"
                         title="Alterar foto"
                     >
-                        <i data-lucide="camera"></i>
+                        <i class="ph-duotone ph-camera"></i>
                     </label>
                 </div>
 
@@ -858,7 +783,7 @@
                         for="avatar-upload"
                         class="profile-button"
                     >
-                        <i data-lucide="upload"></i>
+                        <i class="ph-duotone ph-upload-simple"></i>
                         Escolher imagem
                     </label>
 
@@ -868,7 +793,7 @@
                             class="profile-button danger"
                             id="open-remove-avatar"
                         >
-                            <i data-lucide="trash-2"></i>
+                            <i class="ph-duotone ph-trash"></i>
                             Remover foto
                         </button>
                     @endif
@@ -916,7 +841,7 @@
         <section class="profile-card">
             <header class="profile-card-head">
                 <span class="profile-card-icon" aria-hidden="true">
-                    <i data-lucide="id-card"></i>
+                    <i class="ph-duotone ph-identification-card"></i>
                 </span>
 
                 <div>
@@ -928,7 +853,7 @@
             <div class="profile-details">
                 <article class="profile-detail">
                     <span class="profile-detail-icon" aria-hidden="true">
-                        <i data-lucide="user-round"></i>
+                        <i class="ph-duotone ph-user"></i>
                     </span>
 
                     <div class="profile-detail-copy">
@@ -941,7 +866,7 @@
 
                 <article class="profile-detail">
                     <span class="profile-detail-icon" aria-hidden="true">
-                        <i data-lucide="mail"></i>
+                        <i class="ph-duotone ph-envelope"></i>
                     </span>
 
                     <div class="profile-detail-copy">
@@ -955,7 +880,7 @@
                 @if($tenant)
                     <article class="profile-detail">
                         <span class="profile-detail-icon" aria-hidden="true">
-                            <i data-lucide="building-2"></i>
+                            <i class="ph-duotone ph-buildings"></i>
                         </span>
 
                         <div class="profile-detail-copy">
@@ -968,7 +893,7 @@
                 @endif
 
                 <div class="profile-account-note">
-                    <i data-lucide="lock-keyhole"></i>
+                    <i class="ph-duotone ph-lock-key"></i>
 
                     <span>
                         Nome e e-mail são dados protegidos da conta.
@@ -983,7 +908,7 @@
                     href="{{ route('security.index') }}"
                     class="profile-button secondary"
                 >
-                    <i data-lucide="key-round"></i>
+                    <i class="ph-duotone ph-key"></i>
                     Segurança e acesso
                 </a>
 
@@ -991,7 +916,7 @@
                     href="{{ url('/') }}"
                     class="profile-button"
                 >
-                    <i data-lucide="arrow-left"></i>
+                    <i class="ph-duotone ph-arrow-left"></i>
                     Voltar ao sistema
                 </a>
             </footer>
@@ -1008,7 +933,7 @@
         <div class="profile-dialog-panel">
             <header class="profile-dialog-head">
                 <span class="profile-dialog-icon" aria-hidden="true">
-                    <i data-lucide="trash-2"></i>
+                    <i class="ph-duotone ph-trash"></i>
                 </span>
 
                 <div>
@@ -1025,7 +950,7 @@
                     id="close-remove-avatar"
                     aria-label="Fechar"
                 >
-                    <i data-lucide="x"></i>
+                    <i class="ph-duotone ph-x"></i>
                 </button>
             </header>
 
@@ -1057,7 +982,7 @@
                         type="submit"
                         class="profile-button danger"
                     >
-                        <i data-lucide="trash-2"></i>
+                        <i class="ph-duotone ph-trash"></i>
                         Remover foto
                     </button>
                 </form>
@@ -1100,63 +1025,6 @@
     const removeDialog =
         document.getElementById('remove-avatar-dialog');
 
-    function renderLucideIcons() {
-        if (window.lucide?.createIcons) {
-            window.lucide.createIcons({
-                attrs: {
-                    'stroke-width': 2,
-                    'aria-hidden': 'true',
-                },
-            });
-
-            return true;
-        }
-
-        return false;
-    }
-
-    function ensureLucideIcons() {
-        if (renderLucideIcons()) {
-            return;
-        }
-
-        const existingScript =
-            document.querySelector(
-                'script[data-profile-lucide-fallback]'
-            );
-
-        if (existingScript) {
-            existingScript.addEventListener(
-                'load',
-                renderLucideIcons,
-                {
-                    once: true,
-                }
-            );
-
-            return;
-        }
-
-        const script =
-            document.createElement('script');
-
-        script.src =
-            'https://unpkg.com/lucide@latest/dist/umd/lucide.js';
-
-        script.async = true;
-        script.dataset.profileLucideFallback = 'true';
-
-        script.addEventListener(
-            'load',
-            renderLucideIcons,
-            {
-                once: true,
-            }
-        );
-
-        document.head.appendChild(script);
-    }
-
     function busy(
         value,
         label = 'Processando imagem...'
@@ -1185,23 +1053,14 @@
             return;
         }
 
-        const icon = type === 'success'
-            ? 'circle-check'
-            : 'circle-alert';
-
         statusBox.className =
             `profile-status show ${type}`;
 
-        statusIcon.setAttribute(
-            'data-lucide',
-            icon
-        );
+        statusIcon.className = type === 'success' ? 'ph-duotone ph-check-circle' : 'ph-duotone ph-warning-circle';
 
         statusMessage.textContent =
             message
             || 'Não foi possível concluir a operação.';
-
-        renderLucideIcons();
 
         statusBox.scrollIntoView({
             behavior: 'smooth',
@@ -1524,23 +1383,6 @@
             )
         );
 
-    document.addEventListener(
-        'DOMContentLoaded',
-        ensureLucideIcons,
-        {
-            once: true,
-        }
-    );
-
-    window.addEventListener(
-        'load',
-        ensureLucideIcons,
-        {
-            once: true,
-        }
-    );
-
-    ensureLucideIcons();
 })();
 </script>
 @endpush
