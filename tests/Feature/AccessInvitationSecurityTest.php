@@ -557,6 +557,40 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertContains($response->status(), [403, 404]);
     }
 
+    public function test_member_services_page_requires_the_members_own_active_organization(): void
+    {
+        [$user, $tenantId, $associate] = $this->fixture();
+        DB::table('tenant_user')->where('tenant_id', $tenantId)->where('user_id', $user->id)
+            ->update(['is_admin' => false, 'roles' => json_encode(['associado'])]);
+        Schema::create('service_orders', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('associate_id');
+            $table->date('execution_date')->nullable();
+            $table->date('scheduled_date')->nullable();
+            $table->timestamp('scheduled_at')->nullable();
+            $table->softDeletes();
+        });
+        Schema::create('service_order_payments', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('service_order_id');
+            $table->string('type');
+            $table->string('status');
+            $table->decimal('amount', 14, 2);
+        });
+
+        $url = route('associate.services', ['tenant' => 'tenant-a']);
+        $this->actingAs($user)->get($url)->assertForbidden();
+        DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id]);
+        $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('Serviços recebidos')->assertSee('Você ainda não tem serviços registrados');
+        $this->get(route('associate.services', ['tenant' => 'slug-inexistente']))->assertForbidden();
+
+        DB::table('tenant_user')->where('tenant_id', $tenantId)->where('user_id', $user->id)->update(['status' => false]);
+        $this->get($url)->assertForbidden();
+    }
+
     public function test_wallet_renders_member_card_on_the_server_and_validates_only_active_memberships(): void
     {
         [$user, $tenantId, $associate] = $this->fixture();

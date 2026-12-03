@@ -72,6 +72,7 @@ class PortalNavigation
                 ['key' => 'dashboard', 'label' => 'Início', 'route' => 'associate.dashboard', 'icon' => 'house'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open'],
                 ['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package'],
+                ['key' => 'services', 'label' => 'Serviços', 'route' => 'associate.services', 'icon' => 'briefcase'],
                 ['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet'],
             ],
             'delivery' => [

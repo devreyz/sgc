@@ -51,6 +51,13 @@
             <div data-member-dashboard-deliveries aria-live="polite"><div class="portal-skeleton"></div></div>
         </section>
     </div>
+    <section class="member-panel" aria-labelledby="member-services-title">
+        <header class="member-panel-heading">
+            <h2 id="member-services-title"><i class="ph-duotone ph-briefcase" aria-hidden="true"></i> Serviços recebidos</h2>
+            <a class="member-text-link" href="{{ route('associate.services', $portalRoute) }}">Ver meus serviços <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+        </header>
+        <p class="text-sm">Consulte os atendimentos, os valores pagos e o que está em aberto.</p>
+    </section>
     <details class="member-details member-panel">
         <summary>Detalhes financeiros</summary>
         <dl class="member-metrics member-details-body">

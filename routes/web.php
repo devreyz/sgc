@@ -675,6 +675,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/projects/{project}/data/{section}', [AssociateProjectPortalController::class, 'data'])->name('projects.data');
         Route::get('/projects/{project}/receipts/{receipt}/download', [AssociateProjectPortalController::class, 'downloadReceipt'])->name('projects.receipts.download');
         Route::get('/deliveries', [AssociateDashboardController::class, 'deliveries'])->name('deliveries');
+        Route::get('/services', [AssociateDashboardController::class, 'services'])->name('services');
         Route::get('/ledger', [AssociateDashboardController::class, 'ledger'])->name('ledger');
     });
 

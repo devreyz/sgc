@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Associate;
 use App\Models\BankAccount;
 use App\Models\Document;
 use App\Models\ServiceExecution;
@@ -20,6 +21,7 @@ use App\Models\User;
 use App\Models\Tenant;
 use App\Http\Controllers\Services\ServiceManagementController;
 use App\Services\TemplatedPdfService;
+use App\Services\AssociateServiceHistory;
 use App\Services\Services\ServiceReportService;
 use App\Services\Services\ServiceCatalogService;
 use App\Services\Services\ServiceCompositionCalculator;
@@ -980,6 +982,50 @@ class ServiceProviderCompensationTest extends TestCase
         $extra = $payable->fresh();
         $extra->update(['status' => 'partially_paid', 'adjustment_amount' => 10]);
         $this->assertSame('Falta pagar o prestador', $resolver->resolve($order->fresh()));
+    }
+
+    public function test_member_service_history_is_scoped_and_shows_only_beneficiary_payments_net_of_reversals(): void
+    {
+        [$payable, $account, $actor] = $this->payable();
+        Schema::create('service_order_payments', function (Blueprint $table): void {
+            $this->base($table);
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('service_order_id');
+            $table->string('type');
+            $table->string('status');
+            $table->decimal('amount', 14, 2);
+        });
+        $associate = (new Associate)->forceFill(['id' => 29, 'tenant_id' => 1]);
+        $execution = $payable->execution;
+        $order = $execution->order;
+        $order->update(['associate_id' => $associate->id]);
+
+        $legacy = $order->replicate()->fill(['number' => 'LEGACY', 'status' => 'completed', 'operational_status' => 'draft', 'final_price' => 80]);
+        $legacy->saveQuietly();
+        $otherMember = $order->replicate()->fill(['number' => 'OTHER-MEMBER', 'associate_id' => 30]);
+        $otherMember->saveQuietly();
+        $otherTenant = $order->replicate()->fill(['number' => 'OTHER-TENANT']);
+        $otherTenant->tenant_id = 2;
+        $otherTenant->saveQuietly();
+        DB::table('service_order_payments')->insert(['tenant_id' => 1, 'service_order_id' => $legacy->id, 'type' => 'client', 'status' => 'billed', 'amount' => 80]);
+
+        $receivable = $this->receivableObligation($execution, 'OB-BENEFICIARY', 100, $associate->id);
+        $this->receivableObligation($execution, 'OB-OTHER-BENEFICIARY', 999, 30);
+        $payments = app(ServicePaymentService::class);
+        $payments->record($payable, 900, 'pix', '2026-09-09', $account->id, (string) Str::uuid(), $actor);
+        $partial = $payments->record($receivable, 40, 'pix', '2026-09-09', $account->id, (string) Str::uuid(), $actor);
+
+        $history = app(AssociateServiceHistory::class);
+        $services = collect($history->paginate($associate)->items())->keyBy('number');
+        $this->assertCount(2, $services);
+        $this->assertSame('Pago', $services['LEGACY']['payment']);
+        $this->assertSame('Pago parcialmente', $services[$order->number]['payment']);
+        $this->assertSame(['total' => 10000, 'paid' => 4000, 'due' => 6000], $services[$order->number]['amounts']);
+
+        $payments->reverse($partial, 'Pagamento registrado em duplicidade', (string) Str::uuid(), $actor);
+        $service = collect($history->paginate($associate)->items())->firstWhere('number', $order->number);
+        $this->assertSame('Em aberto', $service['payment']);
+        $this->assertSame(['total' => 10000, 'paid' => 0, 'due' => 10000], $service['amounts']);
     }
 
     public function test_correcting_receipt_account_preserves_the_payment_and_is_atomic(): void

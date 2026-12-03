@@ -10,7 +10,9 @@ use App\Models\ProductionDelivery;
 use App\Models\ProjectAssociate;
 use App\Models\ProjectAssociateProductLimit;
 use App\Models\SalesProject;
+use App\Models\Tenant;
 use App\Services\AssociateFinancialSummaryService;
+use App\Services\AssociateServiceHistory;
 use App\Support\PortalNavigation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -288,6 +290,19 @@ class AssociateDashboardController extends Controller
             abort(403);
         }
         return view('associate.ledger', $this->portalViewData('ledger'));
+    }
+
+    public function services(Request $request, AssociateServiceHistory $history)
+    {
+        $tenant = $request->route('tenant');
+        abort_unless($tenant instanceof Tenant && $tenant->active && $request->user()?->status, 403);
+
+        $associate = $this->currentAssociate();
+        abort_unless($associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
+
+        return response()->view('associate.services', $this->portalViewData('services') + [
+            'services' => $history->paginate($associate),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     private function currentAssociate(): ?Associate

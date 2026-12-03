@@ -13,74 +13,101 @@
         .front-face { left: 0; }
         .back-face { left: 93.6mm; }
         .caption { margin-bottom: 2mm; font-size: 8pt; font-weight: bold; color: #42574a; }
-        .card { position: relative; width: 85.6mm; height: 53.98mm; background: #f4f5ed; border-radius: 4mm; overflow: hidden; }
-        .cut-marks { position: absolute; top: 0; left: 0; width: 85.16mm; height: 53.54mm; border: .22mm dashed #66796d; }
-        .card-header { position: relative; height: 9.8mm; padding: 2mm 3mm; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; border-bottom: 1.2mm solid {{ $palette['accent'] }}; }
-        .header-logo { position: absolute; top: 2mm; left: 3mm; max-width: 9mm; max-height: 9mm; background: #fff; padding: .35mm; }
-        .with-logo { padding-left: 11mm; }
-        .card-title { margin-bottom: .7mm; font-size: 6pt; font-weight: bold; letter-spacing: .55pt; }
-        .issuer { font-size: 8pt; line-height: 1.15; overflow-wrap: break-word; }
-        .card-body { position: absolute; top: 18mm; left: 3mm; right: 3mm; }
-        .member-data { position: absolute; top: 0; left: 19mm; width: 60mm; }
-        .photo { display: block; width: 16mm; height: 20mm; text-align: center; background: #e0e9d9; color: #233d31; line-height: 20mm; font-size: 12pt; border-radius: 3mm; overflow: hidden; }
-        .photo img { vertical-align: middle; max-width: 16mm; max-height: 20mm; }
-        .label { display: block; font-size: 6pt; color: #4b5e51; }
-        .name { margin: .4mm 0 1.6mm; line-height: 1.15; overflow-wrap: break-word; }
-        .field { padding-top: 1.2mm; font-size: 7.5pt; overflow-wrap: break-word; }
-        .card-footer { position: absolute; bottom: 0; left: 0; right: 0; padding: 1.25mm 3mm; font-size: 6.5pt; background: {{ $palette['accent'] }}; color: {{ $palette['onAccent'] }}; }
-        .back .card-header { height: 4.8mm; font-size: 8pt; font-weight: bold; letter-spacing: .4pt; }
-        .back .card-body { top: 13mm; }
-        .verification-data { width: 46mm; }
-        .verification-qr { position: absolute; top: 0; right: 0; width: 30mm; height: 30mm; background: #fff; }
+        .card { position: relative; width: 85.6mm; height: 53.98mm; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; border-radius: 4.6mm; overflow: hidden; }
+        .cut-marks { position: absolute; top: 0; left: 0; width: 85.16mm; height: 53.54mm; border: .22mm dashed #788778; }
+        .card-header { position: absolute; top: 3.1mm; left: 3.6mm; right: 3.6mm; }
+        .header-logo { position: absolute; top: 0; left: 0; max-width: 7.5mm; max-height: 7.5mm; background: #fff; padding: .45mm; border-radius: 1.4mm; }
+        .with-logo { padding-left: 10mm; }
+        .eyebrow { margin-bottom: .6mm; font-size: 5.8pt; font-weight: bold; letter-spacing: .55pt; }
+        .issuer { font-size: 8.4pt; line-height: 1.13; overflow-wrap: break-word; }
+        .member { position: absolute; top: 14mm; left: 3.6mm; right: 3.6mm; }
+        .photo { position: absolute; top: 0; left: 0; width: 14mm; height: 14mm; text-align: center; background: {{ $palette['accent'] }}; color: {{ $palette['onAccent'] }}; line-height: 14mm; font-size: 11pt; font-weight: bold; border-radius: 3mm; overflow: hidden; }
+        .photo img { vertical-align: middle; max-width: 14mm; max-height: 14mm; }
+        .name { margin-left: 17mm; padding-top: 1mm; line-height: 1.15; overflow-wrap: break-word; }
+        .name strong { font-size: 10pt; }
+        .data-panel { position: absolute; left: 3.6mm; right: 3.6mm; padding: 1.2mm 2.4mm; background: #f7f8f0; color: #20372b; border-radius: 2.6mm; }
+        .front .data-panel { top: 30mm; bottom: 4mm; }
+        .data-panel table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        .data-panel td { width: 50%; padding: .7mm 1mm .65mm 0; vertical-align: top; line-height: 1.07; overflow-wrap: break-word; }
+        .label { display: block; margin-bottom: .38mm; font-size: 5.9pt; color: #4b5e51; }
+        .value { display: block; font-size: 7.1pt; }
+        .accent-line { position: absolute; left: 4mm; bottom: 1.65mm; width: 10mm; height: .8mm; border-radius: .4mm; background: {{ $palette['accent'] }}; }
+        .back .data-panel { top: 13mm; bottom: 4mm; }
+        .registration { position: absolute; top: 2.25mm; left: 2.8mm; width: 43mm; }
+        .registration div { padding: 0 0 1.55mm; }
+        .verify { position: absolute; top: 1.6mm; right: 2mm; width: 27mm; text-align: center; }
+        .verify img { display: block; width: 27mm; height: 27mm; background: #fff; }
+        .verify span { display: block; margin-top: 1mm; font-size: 5.9pt; line-height: 1.12; }
     </style>
 </head>
 <body>
+    @php
+        $document = \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj);
+        $documentLabel = strlen(preg_replace('/\D/', '', $document)) === 14 ? 'CNPJ' : 'CPF';
+        $city = $associate->city ? $associate->city.($associate->state ? '/'.$associate->state : '') : null;
+    @endphp
     <h1>Carteirinha de associado</h1>
     <p>Imprima em A4 a 100% ou em tamanho real. Cada face mede 85,60 × 53,98 mm.</p>
     <div class="sheet">
-            <div class="face front-face">
-                <div class="caption">Frente</div>
-                <div class="card">
-                    <div class="card-header">
-                        @if($logo)<img class="header-logo" src="{{ $logo }}" alt="">@endif
-                        <div @class(['with-logo' => $logo])>
-                            <div class="card-title">CARTEIRA DE IDENTIFICAÇÃO</div>
-                            <div class="issuer" style="font-size: {{ mb_strlen($tenant->name) > 56 ? '6.5' : '8' }}pt">{{ $tenant->name }}</div>
-                        </div>
+        <div class="face front-face">
+            <div class="caption">Frente</div>
+            <div class="card front">
+                <div class="card-header">
+                    @if($logo)<img class="header-logo" src="{{ $logo }}" alt="">@endif
+                    <div @class(['with-logo' => $logo])>
+                        <div class="eyebrow">CARTEIRA DE IDENTIFICAÇÃO</div>
+                        <strong class="issuer" @if(mb_strlen($tenant->name) > 56) style="font-size: 6.8pt" @endif>{{ $tenant->name }}</strong>
                     </div>
-                    <div class="card-body">
-                        <span class="photo">
-                            @if($photo)<img src="{{ $photo }}" alt="">
-                            @else{{ mb_strtoupper(mb_substr($name, 0, 2)) }}@endif
-                        </span>
-                        <div class="member-data">
-                                <span class="label">Associado</span>
-                                <div class="name" style="font-size: {{ mb_strlen($name) > 70 ? '7.5' : '10' }}pt"><strong>{{ $name }}</strong></div>
-                                <div class="field"><strong>Matrícula</strong> {{ $number }}</div>
-                                @if($admission)<div class="field"><strong>Admissão</strong> {{ $admission }}</div>@endif
-                        </div>
-                    </div>
-                    <div class="card-footer"><strong>SGC</strong> &nbsp; · &nbsp; Uso pessoal e intransferível</div>
-                    @if($cutMarks)<div class="cut-marks"></div>@endif
                 </div>
-            </div>
-            <div class="face back-face">
-                <div class="caption">Verso</div>
-                <div class="card back">
-                    <div class="card-header">VERIFICAÇÃO DA CARTEIRINHA</div>
-                    <div class="card-body">
-                        <div class="verification-data">
-                                @if($associate->cpf_cnpj)<div class="field"><strong>CPF/CNPJ</strong><br>{{ \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj) }}</div>@endif
-                                @if($associate->rg)<div class="field"><strong>RG</strong> {{ $associate->rg }}</div>@endif
-                                @if($associate->city)<div class="field"><strong>Município</strong><br>{{ $associate->city }}{{ $associate->state ? '/'.$associate->state : '' }}</div>@endif
-                                @if($tenant->cnpj)<div class="field"><strong>CNPJ da organização</strong><br>{{ $tenant->cnpj }}</div>@endif
-                        </div>
-                        <img class="verification-qr" src="{{ $qr }}" alt="QR Code para validar a carteirinha">
+                <div class="member">
+                    <span class="photo">
+                        @if($photo)<img src="{{ $photo }}" alt="">
+                        @else{{ mb_strtoupper(mb_substr($name, 0, 2)) }}@endif
+                    </span>
+                    <div class="name">
+                        <div class="eyebrow">NOME DO MEMBRO</div>
+                        <strong @if(mb_strlen($name) > 55) style="font-size: 8pt" @endif>{{ $name }}</strong>
                     </div>
-                    <div class="card-footer"><strong>SGC</strong> &nbsp; · &nbsp; Escaneie o QR Code para validar.</div>
-                    @if($cutMarks)<div class="cut-marks"></div>@endif
                 </div>
+                <div class="data-panel">
+                    <table>
+                        <tr>
+                            <td><span class="label">Matrícula</span><strong class="value">{{ $number }}</strong></td>
+                            <td>@if($document)<span class="label">{{ $documentLabel }}</span><strong class="value">{{ $document }}</strong>@endif</td>
+                        </tr>
+                        <tr>
+                            <td>@if($admission)<span class="label">Admissão</span><strong class="value">{{ $admission }}</strong>@endif</td>
+                            <td>@if($associate->rg)<span class="label">RG</span><strong class="value">{{ $associate->rg }}</strong>@endif</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="accent-line"></div>
+                @if($cutMarks)<div class="cut-marks"></div>@endif
             </div>
+        </div>
+        <div class="face back-face">
+            <div class="caption">Verso</div>
+            <div class="card back">
+                <div class="card-header">
+                    <div class="eyebrow">CARTEIRA DE IDENTIFICAÇÃO</div>
+                    <strong class="issuer">Cadastro e validação</strong>
+                </div>
+                <div class="data-panel">
+                    <div class="registration">
+                        @if($city)<div><span class="label">Município</span><strong class="value">{{ $city }}</strong></div>@endif
+                        @if($associate->dap_caf)<div><span class="label">CAF / DAP</span><strong class="value">{{ $associate->dap_caf }}</strong></div>@endif
+                        @if($associate->property_name)<div><span class="label">Propriedade</span><strong class="value">{{ $associate->property_name }}</strong></div>@endif
+                        @if($tenant->cnpj)<div><span class="label">CNPJ da organização</span><strong class="value">{{ $tenant->cnpj }}</strong></div>@endif
+                    </div>
+                    <div class="verify">
+                        <img src="{{ $qr }}" alt="QR Code para validar a carteirinha">
+                        <span>Escaneie para validar<br>Uso pessoal e intransferível</span>
+                    </div>
+                </div>
+                <div class="accent-line"></div>
+                @if($cutMarks)<div class="cut-marks"></div>@endif
+            </div>
+        </div>
     </div>
 </body>
 </html>
