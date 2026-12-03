@@ -8,52 +8,64 @@ use Illuminate\Support\Facades\Route;
 class PortalNavigation
 {
     /** The primary portal must already have passed the hub's access checks. */
-    public static function hub(mixed $tenant, ?array $primaryPortal): array
+    public static function hub(mixed $tenant, ?array $primaryPortal, ?array $otherPortal = null): array
     {
-        $navigation = self::make('account', 'home', $tenant);
-        $navigation['portal'] = 'hub';
-        $navigation['items'] = array_values(array_filter($navigation['items'], fn ($item) => $item['key'] === 'home'));
-        if (! $primaryPortal) {
-            return $navigation;
-        }
-
         $tenantSlug = is_object($tenant) ? ($tenant->slug ?? null) : $tenant;
+        $parameters = ['tenant' => $tenantSlug];
         $key = $primaryPortal['key'] ?? '';
-        [$label, $icon] = match ($key) {
-            'provider' => ['Ordens', 'clipboard-text'],
-            'member', 'delivery', 'delivery-viewer' => ['Entregas', 'package'],
-            'pre-distributions' => ['Planilhas', 'clipboard-text'],
-            'service-management' => ['Serviços', 'briefcase'],
-            'finance' => ['Financeiro', 'wallet'],
-            'accounting' => ['Contabilidade', 'calculator'],
-            'secretary' => ['Secretaria', 'files'],
-            'drive' => ['Arquivos', 'folder-open'],
-            'cashier' => ['Caixa', 'cash-register'],
-            'buyer' => ['Compras', 'buildings'],
-            default => ['Gestão', 'shield-check'],
-        };
+        $portalLabels = [
+            'provider' => ['Ordens', 'clipboard-text'], 'member' => ['Entregas', 'package'],
+            'delivery' => ['Entregas', 'package'], 'delivery-viewer' => ['Consultar', 'eye'],
+            'pre-distributions' => ['Planilhas', 'clipboard-text'], 'service-management' => ['Serviços', 'briefcase'],
+            'finance' => ['Financeiro', 'wallet'], 'accounting' => ['Contábil', 'calculator'],
+            'secretary' => ['Secretaria', 'files'], 'drive' => ['Arquivos', 'folder-open'],
+            'cashier' => ['Caixa', 'cash-register'], 'buyer' => ['Compras', 'buildings'],
+            'administration' => ['Gestão', 'shield-check'], 'system' => ['Super Admin', 'crown-simple'],
+        ];
+        [$label, $icon] = $portalLabels[$key] ?? ($tenantSlug ? ['Carteira', 'wallet'] : ['Organizações', 'buildings']);
 
         $destination = match ($key) {
-            'provider' => route('provider.orders', ['tenant' => $tenantSlug]),
-            'member' => route('associate.deliveries', ['tenant' => $tenantSlug]),
-            default => $primaryPortal['url'],
+            'provider' => route('provider.orders', $parameters),
+            'member' => route('associate.deliveries', $parameters),
+            default => $primaryPortal['url'] ?? ($tenantSlug ? route('wallet.show', $parameters) : route('tenant.select')),
         };
 
-        array_splice($navigation['items'], 1, 0, [[
-            'key' => 'workspace', 'label' => $label, 'icon' => $icon, 'url' => $destination,
-        ]]);
         [$secondaryLabel, $secondaryIcon, $secondaryRoute] = match ($key) {
             'member' => ['Carteira', 'wallet', 'wallet.show'],
             'provider' => ['Financeiro', 'wallet', 'provider.financial'],
-            'delivery' => ['Conferência', 'checks', 'delivery.conference-sheets.index'],
-            default => ['Ferramentas', 'squares-four', null],
+            'delivery' => auth()->user()?->can('view_delivery_conference_sheets')
+                ? ['Conferir', 'checks', 'delivery.conference-sheets.index']
+                : ['Projetos', 'folder-open', 'delivery.projects-list'],
+            default => $tenantSlug || $primaryPortal ? ['Organizações', 'buildings', 'tenant.select'] : ['Privacidade', 'lock-key', null],
         };
-        $navigation['items'][] = [
-            'key' => 'tools', 'label' => $secondaryLabel, 'icon' => $secondaryIcon,
-            'url' => $secondaryRoute ? route($secondaryRoute, ['tenant' => $tenantSlug]) : '#home-tools',
-        ];
+        $secondaryUrl = match ($secondaryRoute) {
+            null => url('/legal/privacidade.html'),
+            'tenant.select' => route($secondaryRoute),
+            default => route($secondaryRoute, $parameters),
+        };
+        $shortcut = $primaryPortal['shortcut'] ?? null;
+        if ($secondaryRoute === 'tenant.select' && $shortcut && $shortcut['url'] !== $destination) {
+            $secondaryLabel = match ($key) {
+                'finance' => 'Recibos',
+                'service-management' => 'Relatórios',
+                default => $shortcut['label'],
+            };
+            [$secondaryIcon, $secondaryUrl] = [str_replace('ph-', '', $shortcut['icon']), $shortcut['url']];
+        }
+        $otherLabel = $portalLabels[$otherPortal['key'] ?? ''] ?? null;
+        if ($secondaryRoute === 'tenant.select' && $secondaryUrl === route('tenant.select') && $otherLabel && $otherPortal['url'] !== $destination) {
+            [$secondaryLabel, $secondaryIcon] = $otherLabel;
+            $secondaryUrl = $otherPortal['url'];
+        }
 
-        return $navigation;
+        return ['portal' => 'hub', 'active' => 'home', 'aria_label' => 'Navegação principal do portal', 'items' => [
+            ['key' => 'home', 'label' => 'Início', 'icon' => 'house', 'url' => route('home')],
+            ['key' => 'workspace', 'label' => $label, 'icon' => $icon, 'url' => $destination],
+            ['key' => 'tools', 'label' => $secondaryLabel, 'icon' => $secondaryIcon, 'url' => $secondaryUrl],
+            ['key' => 'directory', 'label' => 'Ferramentas', 'icon' => 'squares-four', 'url' => '#home-tools'],
+            ['key' => 'profile', 'label' => $tenantSlug ? 'Perfil' : 'Sobre', 'icon' => $tenantSlug ? 'user-circle' : 'info',
+                'url' => $tenantSlug ? route('profile.show', $parameters) : url('/legal/')],
+        ]];
     }
 
     public static function make(string $portal, ?string $active = null, mixed $tenant = null): array

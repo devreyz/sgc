@@ -9,7 +9,7 @@
                 @php($detail = substr($day['date'], 8, 2).'/'.substr($day['date'], 5, 2).'/'.substr($day['date'], 0, 4).' · '.$day['count'].' '.($day['count'] === 1 ? 'entrega' : 'entregas'))
                 <button class="home-chart-bar" type="button" data-chart-bar="{{ $detail }}" aria-label="{{ $detail }}" aria-pressed="false">
                 <span class="home-activity-count">{{ $day['count'] }}</span>
-                <span class="home-activity-track" aria-hidden="true"><span style="height: {{ 100 * $day['count'] / $month['max'] }}%"></span></span>
+                <span class="home-activity-track" aria-hidden="true"><span style="--bar-level: {{ 100 * $day['count'] / $month['max'] }}%"></span></span>
                 <time datetime="{{ $day['date'] }}" @if($day['today']) aria-current="date" @endif>{{ str_pad((string) $day['day'], 2, '0', STR_PAD_LEFT) }}</time>
                 </button>
             </li>

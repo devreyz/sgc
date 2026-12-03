@@ -77,21 +77,25 @@ final class HubActivity
 
         return $groups;
     }
-    public function agenda(User $user, Tenant $tenant): array
+    public function agenda(User $user, Tenant $tenant, ?CarbonImmutable $start = null): array
     {
-        $start = CarbonImmutable::today('America/Sao_Paulo');
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+        $start ??= $today;
         $end = $start->addDays(6);
         $date = 'DATE(COALESCE(scheduled_at, scheduled_date))';
         $query = ServiceOrder::query()->where('tenant_id', $tenant->id)
             ->whereIn('service_provider_id', ServiceProvider::query()->select('id')
                 ->where('tenant_id', $tenant->id)->where('user_id', $user->id)->where('status', true))
-            ->where(fn ($query) => $query->whereNull('operational_status')->orWhere('operational_status', '!=', 'cancelled'));
+            ->where('status', '!=', 'cancelled')
+            ->where(fn ($query) => $query->whereNull('operational_status')->orWhereNotIn('operational_status', ['cancelled', 'draft'])
+                ->orWhere(fn ($legacy) => $legacy->where('operational_status', 'draft')->whereNull('service_version_id')));
         $counts = $query->whereRaw("$date BETWEEN ? AND ?", [$start->toDateString(), $end->toDateString()])
             ->selectRaw("$date AS day, COUNT(*) AS total")->groupByRaw($date)->pluck('total', 'day');
-        $days = collect(range(0, 6))->map(function (int $offset) use ($start, $counts): array {
+        $days = collect(range(0, 6))->map(function (int $offset) use ($start, $counts, $today): array {
             $day = $start->addDays($offset);
 
-            return ['label' => $day->format('d/m'), 'count' => (int) $counts->get($day->toDateString(), 0)];
+            return ['label' => $day->format('d/m'), 'date' => $day->toDateString(), 'today' => $day->equalTo($today),
+                'count' => (int) $counts->get($day->toDateString(), 0)];
         });
 
         $total = $days->sum('count');
@@ -104,6 +108,8 @@ final class HubActivity
             'total' => $total,
             'max' => max(1, $days->max('count')),
             'period' => $start->format('d/m').' - '.$end->format('d/m'),
+            'previous' => $start->subWeek()->toDateString() >= '1000-01-01' ? $start->subWeek()->toDateString() : null,
+            'next' => $start->addWeek()->toDateString() <= '9998-12-25' ? $start->addWeek()->toDateString() : null,
         ];
     }
 
@@ -142,7 +148,8 @@ final class HubActivity
 
                 return ['date' => $date, 'amount' => (float) $values->get($date->toDateString(), 0)];
             });
-            $series[$label] = ['days' => $days, 'max' => max(1, $days->max(fn ($day) => abs($day['amount']))), 'total' => $days->sum('amount')];
+            $series[$label] = ['days' => $days, 'max' => max(.01, $days->max(fn ($day) => abs($day['amount']))),
+                'total' => $days->sum('amount'), 'hasActivity' => $days->contains(fn ($day) => $day['amount'] != 0)];
         }
 
         return ['label' => ucfirst($start->locale('pt_BR')->translatedFormat('F \d\e Y')),

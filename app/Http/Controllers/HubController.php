@@ -266,6 +266,17 @@ class HubController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
+    public function agenda(Request $request, int $tenant, HubActivity $activity): Response
+    {
+        $currentTenant = $this->activityTenant($request, $tenant);
+        abort_unless($request->user()->hasRoleInTenant(HubActivity::PROVIDER_ROLES, $tenant), 403);
+        $input = $request->validate(['week' => ['required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9998-12-25']]);
+        $week = CarbonImmutable::createFromFormat('!Y-m-d', $input['week'], 'America/Sao_Paulo');
+
+        return response()->view('hub.agenda', ['activity' => $activity->agenda($request->user(), $currentTenant, $week)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function finances(Request $request, int $tenant, HubActivity $activity): Response
     {
         $currentTenant = $this->activityTenant($request, $tenant);
@@ -283,7 +294,10 @@ class HubController extends Controller
                 ->header('Cache-Control', 'private, no-store');
         }
 
-        return response()->view('hub.finances', ['groups' => $activity->finances($user, $currentTenant, $member, $provider, $organization)])
+        return response()->view('hub.finances', [
+            'groups' => $activity->finances($user, $currentTenant, $member, $provider, $organization),
+            'month' => $activity->financeMonth($user, $currentTenant, $member, $provider, $organization, CarbonImmutable::today('America/Sao_Paulo')),
+        ])
             ->header('Cache-Control', 'private, no-store');
     }
 

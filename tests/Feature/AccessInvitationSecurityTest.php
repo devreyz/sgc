@@ -1464,6 +1464,48 @@ class AccessInvitationSecurityTest extends TestCase
         $this->withSession(['tenant_id' => $tenantId + 1])->get($url)->assertForbidden();
     }
 
+    public function test_hub_agenda_loads_seven_days_only_for_the_current_providers_valid_orders(): void
+    {
+        [$user, $tenantId] = $this->fixture();
+        Schema::create('service_providers', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('user_id');
+            $table->boolean('status');
+            $table->softDeletes();
+        });
+        Schema::create('service_orders', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('service_provider_id');
+            $table->unsignedBigInteger('service_version_id')->nullable();
+            $table->date('scheduled_date');
+            $table->timestamp('scheduled_at')->nullable();
+            $table->string('operational_status')->nullable();
+            $table->string('status');
+            $table->softDeletes();
+        });
+        $provider = DB::table('service_providers')->insertGetId(['tenant_id' => $tenantId, 'user_id' => $user->id, 'status' => true]);
+        $order = ['tenant_id' => $tenantId, 'service_provider_id' => $provider, 'scheduled_date' => '2026-12-07',
+            'status' => 'scheduled', 'operational_status' => 'scheduled', 'service_version_id' => 1];
+        DB::table('service_orders')->insert([
+            $order,
+            array_replace($order, ['status' => 'cancelled']),
+            array_replace($order, ['operational_status' => 'draft']),
+            array_replace($order, ['service_provider_id' => $provider + 1]),
+            array_replace($order, ['tenant_id' => $tenantId + 1]),
+            array_replace($order, ['scheduled_date' => '2026-12-12']),
+        ]);
+
+        $url = route('hub.agenda', $tenantId).'?week=2026-12-03';
+        $this->actingAs($user)->withSession(['tenant_id' => $tenantId])->get($url)->assertForbidden();
+        DB::table('tenant_user')->where('user_id', $user->id)->update(['roles' => json_encode(['service_provider'])]);
+        $response = $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('07/12 · 1 ordem agendada')->assertSee('data-chart-period="2026-12-10"', false)->assertDontSee('12/12');
+        $this->assertSame(7, substr_count($response->getContent(), 'data-chart-bar='));
+        $this->withSession(['tenant_id' => $tenantId + 1])->get($url)->assertForbidden();
+    }
+
     public function test_hub_finances_billing_totals_require_accounting_access_and_exclude_drafts(): void
     {
         [$user, $tenantId] = $this->fixture();
@@ -1475,17 +1517,30 @@ class AccessInvitationSecurityTest extends TestCase
             $table->decimal('amount_paid');
             $table->softDeletes();
         });
+        Schema::create('customer_receipt_payments', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('customer_billing_receipt_id');
+            $table->decimal('amount', 12, 2);
+            $table->date('payment_date');
+        });
         DB::table('customer_billing_receipts')->insert([
             ['tenant_id' => $tenantId, 'status' => 'partially_paid', 'total_net' => 100, 'amount_paid' => 40],
             ['tenant_id' => $tenantId, 'status' => 'paid', 'total_net' => 20, 'amount_paid' => 20],
             ['tenant_id' => $tenantId, 'status' => 'draft', 'total_net' => 999, 'amount_paid' => 0],
             ['tenant_id' => $tenantId + 1, 'status' => 'pending_payment', 'total_net' => 999, 'amount_paid' => 0],
         ]);
+        $date = now('America/Sao_Paulo')->startOfMonth()->addDays(10);
+        DB::table('customer_receipt_payments')->insert([
+            ['tenant_id' => $tenantId, 'customer_billing_receipt_id' => 1, 'amount' => 40, 'payment_date' => $date->toDateString()],
+            ['tenant_id' => $tenantId, 'customer_billing_receipt_id' => 3, 'amount' => 999, 'payment_date' => $date->toDateString()],
+        ]);
         $url = route('hub.finances', $tenantId);
         $this->actingAs($user)->withSession(['tenant_id' => $tenantId])->get($url)->assertForbidden();
         $permission = \Spatie\Permission\Models\Permission::findOrCreate('view_accounting_processes', 'web');
         Role::findOrCreate('admin', 'web')->givePermissionTo($permission);
-        $response = $this->get($url)->assertOk()->assertSee('Faturamentos da organização')->assertDontSee('R$ 999,00');
+        $response = $this->get($url)->assertOk()->assertSee('Faturamentos da organização')->assertDontSee('R$ 999,00')
+            ->assertSee('data-finance-month-result', false)->assertSee($date->format('d/m/Y').' · R$ 40,00');
         $this->assertSame(2, preg_match_all('/>\s*R\$ 60,00\s*</', $response->getContent()));
     }
 

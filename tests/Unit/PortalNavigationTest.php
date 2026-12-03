@@ -16,13 +16,21 @@ class PortalNavigationTest extends TestCase
         $provider = collect(PortalNavigation::hub($tenant, ['key' => 'provider', 'url' => '/provider'])['items'])->keyBy('key');
         $member = collect(PortalNavigation::hub($tenant, ['key' => 'member', 'url' => '/member'])['items'])->keyBy('key');
 
-        $this->assertSame(['home', 'workspace', 'tools'], $provider->keys()->all());
-        $this->assertSame(['home', 'workspace', 'tools'], $member->keys()->all());
+        $keys = ['home', 'workspace', 'tools', 'directory', 'profile'];
+        $this->assertSame($keys, $provider->keys()->all());
+        $this->assertSame($keys, $member->keys()->all());
         $this->assertSame(route('wallet.show', ['tenant' => $tenant]), $member['tools']['url']);
         $this->assertSame(route('provider.financial', ['tenant' => $tenant]), $provider['tools']['url']);
         $this->assertSame(route('provider.orders', ['tenant' => $tenant]), $provider['workspace']['url']);
         $this->assertSame(route('associate.deliveries', ['tenant' => $tenant]), $member['workspace']['url']);
-        $this->assertSame(['home'], array_column(PortalNavigation::hub(null, null)['items'], 'key'));
+        $this->assertSame('#home-tools', $member['directory']['url']);
+        $this->assertSame(route('profile.show', ['tenant' => $tenant]), $member['profile']['url']);
+        $delivery = collect(PortalNavigation::hub($tenant, ['key' => 'delivery', 'url' => '/delivery'])['items'])->keyBy('key');
+        $this->assertSame(route('delivery.projects-list', ['tenant' => $tenant]), $delivery['tools']['url']);
+        foreach ([PortalNavigation::hub(null, null), PortalNavigation::hub($tenant, null)] as $navigation) {
+            $this->assertSame($keys, array_column($navigation['items'], 'key'));
+            $this->assertCount(5, array_unique(array_column($navigation['items'], 'url')));
+        }
     }
 
     public function test_hub_renders_only_the_available_workspace_in_its_navigation(): void
@@ -69,10 +77,11 @@ class PortalNavigationTest extends TestCase
         $hub->assertSee('href="'.route('associate.deliveries', $parameters).'"', false);
         $hub->assertDontSee('href="'.route('provider.orders', $parameters).'"', false);
         $hub->assertDontSee('href="#hub-screen-', false);
-        $hub->assertSee('Gráfico mensal de entregas')->assertSee('height: 100%', false)
+        $hub->assertSee('Gráfico mensal de entregas')->assertSee('--bar-level: 100%', false)
             ->assertSee('data-delivery-month="2026-12"', false)->assertSee('data-next="2027-01"', false)
             ->assertSee('hub-deliveries.js')->assertSee('data-delivery-forward', false)
             ->assertDontSee('id="home-notifications-title"', false);
+        $hub->assertSee('data-finance-placeholder', false)->assertDontSee('data-month-skeleton', false);
     }
 
     public function test_it_builds_tenant_aware_delivery_navigation(): void

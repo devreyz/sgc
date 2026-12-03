@@ -4,7 +4,6 @@
 
     const viewport = chart.querySelector('[data-delivery-scroll]');
     const status = chart.querySelector('[data-delivery-status]');
-    const skeleton = chart.querySelector('[data-month-skeleton]');
     const previousButton = chart.querySelector('[data-delivery-back]');
     const nextButton = chart.querySelector('[data-delivery-forward]');
     const edgeDistance = 80;
@@ -26,7 +25,7 @@
         const bars = [...viewport.querySelectorAll('[data-delivery-count]')];
         const max = bars.reduce((highest, day) => Math.max(highest, Number(day.dataset.deliveryCount)), 1);
         bars.forEach(day => {
-            day.querySelector('.home-activity-track > span').style.height = `${100 * Number(day.dataset.deliveryCount) / max}%`;
+            day.querySelector('.home-activity-track > span').style.setProperty('--bar-level', `${100 * Number(day.dataset.deliveryCount) / max}%`);
         });
     }
 
@@ -39,9 +38,9 @@
 
         loading = true;
         viewport.setAttribute('aria-busy', 'true');
+        const placeholderDelay = window.setTimeout(() => viewport.setAttribute('data-chart-loading', ''), 160);
         previousButton.disabled = nextButton.disabled = true;
         status.textContent = '';
-        skeleton.hidden = false;
 
         try {
             const url = new URL(chart.dataset.hubDeliveryChart, window.location.href);
@@ -68,7 +67,8 @@
         } catch {
             status.textContent = 'Não foi possível carregar o mês. Use as setas para tentar novamente.';
         } finally {
-            skeleton.hidden = true;
+            window.clearTimeout(placeholderDelay);
+            viewport.removeAttribute('data-chart-loading');
             loading = false;
             previousButton.disabled = nextButton.disabled = false;
             viewport.setAttribute('aria-busy', 'false');
