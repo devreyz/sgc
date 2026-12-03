@@ -1,37 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
+@extends('layouts.campo')
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1, viewport-fit=cover"
-    >
+@section('title', 'Links de acesso')
+@section('page-title', 'Links de acesso')
+@section('user-role', 'Administração')
 
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="referrer" content="no-referrer">
-    <meta name="robots" content="noindex,nofollow,noarchive">
+@push('head')
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+@endpush
 
-    <title>
-        Links de acesso - {{ config('app.name', 'ZeCoop SGC') }}
-    </title>
-
-    @vite([
-        'resources/css/app.css',
-        'resources/js/app.js'
-    ])
-
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css"
-    >
-
-    @php
+@php
         $totalInvitations = $invitations->count();
 
         $activeInvitations = $invitations
@@ -43,108 +21,67 @@
             ->count();
     @endphp
 
-    <style>
-        :root {
-            --access-primary: var(--color-primary, #22c55e);
-            --access-primary-dark: var(--color-primary-dark, #16a34a);
-            --access-primary-deep: var(--color-primary-deep, #15803d);
+@push('styles')
+<style>
+        .campo-invitations {
+            --access-primary: var(--color-primary, var(--ui-color-primary));
+            --access-primary-dark: var(--color-primary-dark, var(--ui-color-primary-strong));
+            --access-primary-deep: var(--color-primary-deep, var(--ui-color-primary-deep));
 
-            --access-surface: var(--color-surface, #ffffff);
-            --access-soft: var(--color-surface-soft, #f8faf9);
-            --access-muted: var(--color-surface-muted, #eef4f0);
+            --access-surface: var(--color-surface, var(--ui-color-surface));
+            --access-soft: var(--color-surface-soft, var(--ui-color-surface-soft));
+            --access-muted: var(--color-surface-muted, var(--ui-color-surface-muted));
 
-            --access-border: var(--color-border, #dce6df);
-            --access-border-strong: var(--color-border-strong, #c8d6cd);
+            --access-border: var(--color-border, var(--ui-color-border));
+            --access-border-strong: var(--color-border-strong, var(--ui-color-border-strong));
 
-            --access-text: var(--color-text, #102018);
-            --access-secondary: var(--color-text-secondary, #52645a);
-            --access-faded: var(--color-text-muted, #809087);
+            --access-text: var(--color-text, var(--ui-color-text));
+            --access-secondary: var(--color-text-secondary, var(--ui-color-text-secondary));
+            --access-faded: var(--color-text-muted, var(--ui-color-text-muted));
 
-            --access-danger: var(--color-danger, #dc2626);
-            --access-danger-dark: #b91c1c;
-            --access-danger-soft: #fff7f7;
+            --access-danger: var(--color-danger, var(--ui-color-danger));
+            --access-danger-dark: var(--ui-color-danger-strong);
+            --access-danger-soft: var(--ui-color-danger-soft);
 
-            --access-warning: var(--color-warning, #d97706);
-            --access-warning-soft: #fffbeb;
+            --access-warning: var(--color-warning, var(--ui-color-warning));
+            --access-warning-soft: var(--ui-color-warning-soft);
 
-            --access-info: var(--color-info, #0284c7);
-            --access-info-soft: #eff6ff;
+            --access-info: var(--color-info, var(--ui-color-info));
+            --access-info-soft: var(--ui-color-info-soft);
 
             --access-shadow-sm:
-                0 5px 18px rgba(15, 35, 24, .055);
+                var(--ui-shadow-sm);
 
             --access-shadow:
-                0 15px 42px rgba(15, 35, 24, .09);
+                var(--ui-shadow-sm);
 
             --access-shadow-lg:
                 0 28px 82px rgba(8, 24, 15, .28);
         }
 
-        * {
+        .campo-invitations * {
             box-sizing: border-box;
         }
 
-        html {
-            min-width: 320px;
-            min-height: 100%;
-            background: #eef4f0;
-        }
-
-        body {
-            margin: 0;
-            min-width: 320px;
-            min-height: 100vh;
-            min-height: 100dvh;
-            overflow-x: hidden;
-            background:
-                radial-gradient(
-                    circle at 8% 4%,
-                    rgba(34, 197, 94, .10),
-                    transparent 24rem
-                ),
-                radial-gradient(
-                    circle at 95% 96%,
-                    rgba(22, 163, 74, .07),
-                    transparent 26rem
-                ),
-                linear-gradient(
-                    180deg,
-                    #f8fbf9 0%,
-                    #f1f6f3 48%,
-                    #edf3ef 100%
-                );
-            color: var(--access-text);
-            font-family:
-                Inter,
-                ui-sans-serif,
-                system-ui,
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                sans-serif;
-            -webkit-font-smoothing: antialiased;
-            text-rendering: optimizeLegibility;
-        }
-
-        button,
-        input,
-        select,
-        textarea {
+        .campo-invitations button,
+        .campo-invitations input,
+        .campo-invitations select,
+        .campo-invitations textarea {
             font: inherit;
         }
 
-        button,
-        a,
-        input,
-        select {
+        .campo-invitations button,
+        .campo-invitations a,
+        .campo-invitations input,
+        .campo-invitations select {
             -webkit-tap-highlight-color: transparent;
         }
 
-        [hidden] {
+        .campo-invitations [hidden] {
             display: none !important;
         }
 
-        .access-page {
+        .campo-invitations .access-page {
             position: relative;
             isolation: isolate;
             width: min(100% - 28px, 1020px);
@@ -155,33 +92,7 @@
                 max(28px, env(safe-area-inset-bottom));
         }
 
-        .access-page::before {
-            position: fixed;
-            z-index: -1;
-            inset: 0;
-            opacity: .65;
-            background-image:
-                linear-gradient(
-                    rgba(21, 128, 61, .025) 1px,
-                    transparent 1px
-                ),
-                linear-gradient(
-                    90deg,
-                    rgba(21, 128, 61, .025) 1px,
-                    transparent 1px
-                );
-            background-size: 28px 28px;
-            mask-image:
-                linear-gradient(
-                    to bottom,
-                    rgba(0, 0, 0, .7),
-                    transparent 90%
-                );
-            content: "";
-            pointer-events: none;
-        }
-
-        .access-header {
+        .campo-invitations .access-header {
             position: relative;
             display: grid;
             min-width: 0;
@@ -196,33 +107,33 @@
             background:
                 linear-gradient(
                     90deg,
-                    rgba(236, 253, 245, .80),
-                    rgba(255, 255, 255, .985) 43%
+                    color-mix(in srgb, var(--ui-color-primary-soft) 80%, transparent),
+                    color-mix(in srgb, var(--ui-color-surface) 99%, transparent) 43%
                 ),
                 var(--access-surface);
             box-shadow: var(--access-shadow-sm);
         }
 
-        .access-header-icon {
+        .campo-invitations .access-header-icon {
             display: grid;
             width: 40px;
             height: 40px;
             place-items: center;
-            border: 1px solid rgba(34, 197, 94, .16);
+            border: 1px solid color-mix(in srgb, var(--ui-color-primary) 16%, transparent);
             border-radius: 11px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--access-primary-dark);
         }
 
-        .access-header-icon i {
+        .campo-invitations .access-header-icon i {
             font-size: 1.15rem;
         }
 
-        .access-header-copy {
+        .campo-invitations .access-header-copy {
             min-width: 0;
         }
 
-        .access-kicker {
+        .campo-invitations .access-kicker {
             display: flex;
             align-items: center;
             gap: .34rem;
@@ -233,11 +144,11 @@
             text-transform: uppercase;
         }
 
-        .access-kicker i {
+        .campo-invitations .access-kicker i {
             font-size: .84rem;
         }
 
-        .access-header h1 {
+        .campo-invitations .access-header h1 {
             margin: .13rem 0 0;
             overflow: hidden;
             color: var(--access-text);
@@ -249,7 +160,7 @@
             white-space: nowrap;
         }
 
-        .access-header p {
+        .campo-invitations .access-header p {
             margin: .23rem 0 0;
             overflow: hidden;
             color: var(--access-secondary);
@@ -259,38 +170,38 @@
             white-space: nowrap;
         }
 
-        .access-header-state {
+        .campo-invitations .access-header-state {
             display: inline-flex;
             min-height: 34px;
             align-items: center;
             gap: .34rem;
             padding: .34rem .5rem;
-            border: 1px solid rgba(34, 197, 94, .19);
+            border: 1px solid color-mix(in srgb, var(--ui-color-primary) 19%, transparent);
             border-radius: 999px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--access-primary-deep);
             font-size: .56rem;
             font-weight: 810;
             white-space: nowrap;
         }
 
-        .access-header-state i {
+        .campo-invitations .access-header-state i {
             font-size: .82rem;
         }
 
-        .access-content {
+        .campo-invitations .access-content {
             display: grid;
             gap: .75rem;
             margin-top: .75rem;
         }
 
-        .access-summary {
+        .campo-invitations .access-summary {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: .65rem;
         }
 
-        .summary-card {
+        .campo-invitations .summary-card {
             display: grid;
             min-width: 0;
             grid-template-columns: auto minmax(0, 1fr);
@@ -303,7 +214,7 @@
             box-shadow: var(--access-shadow-sm);
         }
 
-        .summary-icon {
+        .campo-invitations .summary-icon {
             display: grid;
             width: 38px;
             height: 38px;
@@ -313,46 +224,46 @@
             color: var(--access-primary-dark);
         }
 
-        .summary-icon i {
+        .campo-invitations .summary-icon i {
             font-size: 1.12rem;
         }
 
-        .summary-card.is-active .summary-icon {
-            background: #ecfdf5;
+        .campo-invitations .summary-card.is-active .summary-icon {
+            background: var(--ui-color-primary-soft);
             color: var(--access-primary-dark);
         }
 
-        .summary-card.is-used .summary-icon {
+        .campo-invitations .summary-card.is-used .summary-icon {
             background: var(--access-info-soft);
             color: var(--access-info);
         }
 
-        .summary-copy {
+        .campo-invitations .summary-copy {
             min-width: 0;
         }
 
-        .summary-copy span,
-        .summary-copy strong {
+        .campo-invitations .summary-copy span,
+        .campo-invitations .summary-copy strong {
             display: block;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
-        .summary-copy span {
+        .campo-invitations .summary-copy span {
             color: var(--access-faded);
             font-size: .57rem;
             font-weight: 680;
         }
 
-        .summary-copy strong {
+        .campo-invitations .summary-copy strong {
             margin-top: .1rem;
             color: var(--access-text);
             font-size: .74rem;
             font-weight: 840;
         }
 
-        .message {
+        .campo-invitations .message {
             display: none;
             align-items: flex-start;
             gap: .48rem;
@@ -367,35 +278,35 @@
             box-shadow: var(--access-shadow-sm);
         }
 
-        .message.show {
+        .campo-invitations .message.show {
             display: flex;
         }
 
-        .message i {
+        .campo-invitations .message i {
             flex: 0 0 auto;
             margin-top: .04rem;
             font-size: 1rem;
         }
 
-        .message.error {
-            border-color: #fecaca;
+        .campo-invitations .message.error {
+            border-color: var(--ui-color-danger-border);
             background: var(--access-danger-soft);
-            color: #991b1b;
+            color: var(--ui-color-danger-strong);
         }
 
-        .message.success {
-            border-color: #bbf7d0;
-            background: #ecfdf5;
-            color: #047857;
+        .campo-invitations .message.success {
+            border-color: var(--ui-color-success-border);
+            background: var(--ui-color-primary-soft);
+            color: var(--ui-color-success-strong);
         }
 
-        .message.warning {
-            border-color: #fde68a;
+        .campo-invitations .message.warning {
+            border-color: var(--ui-color-warning-border);
             background: var(--access-warning-soft);
-            color: #92400e;
+            color: var(--ui-color-warning-strong);
         }
 
-        .access-section {
+        .campo-invitations .access-section {
             overflow: hidden;
             border: 1px solid var(--access-border);
             border-radius: 15px;
@@ -403,7 +314,7 @@
             box-shadow: var(--access-shadow);
         }
 
-        .access-section-head {
+        .campo-invitations .access-section-head {
             display: flex;
             min-height: 66px;
             align-items: center;
@@ -419,29 +330,29 @@
                 );
         }
 
-        .section-heading {
+        .campo-invitations .section-heading {
             display: flex;
             min-width: 0;
             align-items: center;
             gap: .58rem;
         }
 
-        .section-icon {
+        .campo-invitations .section-icon {
             display: grid;
             width: 38px;
             height: 38px;
             flex: 0 0 auto;
             place-items: center;
             border-radius: 11px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--access-primary-dark);
         }
 
-        .section-icon i {
+        .campo-invitations .section-icon i {
             font-size: 1.13rem;
         }
 
-        .access-section-head h2 {
+        .campo-invitations .access-section-head h2 {
             margin: 0;
             color: var(--access-text);
             font-size: .86rem;
@@ -449,25 +360,25 @@
             letter-spacing: -.02em;
         }
 
-        .access-section-head p {
+        .campo-invitations .access-section-head p {
             margin: .14rem 0 0;
             color: var(--access-faded);
             font-size: .59rem;
             line-height: 1.42;
         }
 
-        .create-panel {
+        .campo-invitations .create-panel {
             display: flex;
             min-width: 0;
             align-items: flex-end;
             gap: .42rem;
         }
 
-        .field {
+        .campo-invitations .field {
             min-width: 128px;
         }
 
-        .field label {
+        .campo-invitations .field label {
             display: block;
             margin-bottom: .27rem;
             color: var(--access-secondary);
@@ -475,7 +386,7 @@
             font-weight: 760;
         }
 
-        .field select {
+        .campo-invitations .field select {
             width: 100%;
             min-height: 38px;
             padding: .42rem 2rem .42rem .58rem;
@@ -492,21 +403,21 @@
                 box-shadow 150ms ease;
         }
 
-        .field select:focus {
+        .campo-invitations .field select:focus {
             border-color: var(--access-primary);
             box-shadow:
-                0 0 0 3px rgba(34, 197, 94, .12);
+                0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 12%, transparent);
         }
 
-        .access-list {
+        .campo-invitations .access-list {
             display: grid;
             gap: .42rem;
             padding: .58rem;
         }
 
-        .access-row {
+        .campo-invitations .access-row {
             --row-tone: var(--access-primary-dark);
-            --row-soft: #ecfdf5;
+            --row-soft: var(--ui-color-primary-soft);
 
             display: grid;
             min-width: 0;
@@ -523,30 +434,30 @@
                 box-shadow 150ms ease;
         }
 
-        .access-row:hover {
+        .campo-invitations .access-row:hover {
             border-color: var(--access-border);
             background: var(--access-soft);
             box-shadow: 0 5px 15px rgba(15, 35, 24, .04);
         }
 
-        .access-row.status-consumed,
-        .access-row.status-used {
+        .campo-invitations .access-row.status-consumed,
+        .campo-invitations .access-row.status-used {
             --row-tone: var(--access-info);
             --row-soft: var(--access-info-soft);
         }
 
-        .access-row.status-revoked,
-        .access-row.status-expired {
+        .campo-invitations .access-row.status-revoked,
+        .campo-invitations .access-row.status-expired {
             --row-tone: var(--access-danger);
-            --row-soft: #fef2f2;
+            --row-soft: var(--ui-color-danger-soft);
         }
 
-        .access-row.status-claimed {
+        .campo-invitations .access-row.status-claimed {
             --row-tone: var(--access-warning);
             --row-soft: var(--access-warning-soft);
         }
 
-        .row-icon {
+        .campo-invitations .row-icon {
             display: grid;
             width: 36px;
             height: 36px;
@@ -556,15 +467,15 @@
             color: var(--row-tone);
         }
 
-        .row-icon i {
+        .campo-invitations .row-icon i {
             font-size: 1rem;
         }
 
-        .row-copy {
+        .campo-invitations .row-copy {
             min-width: 0;
         }
 
-        .row-title-line {
+        .campo-invitations .row-title-line {
             display: flex;
             min-width: 0;
             flex-wrap: wrap;
@@ -572,7 +483,7 @@
             gap: .34rem;
         }
 
-        .row-title-line strong {
+        .campo-invitations .row-title-line strong {
             overflow: hidden;
             color: var(--access-text);
             font-size: .72rem;
@@ -581,7 +492,7 @@
             white-space: nowrap;
         }
 
-        .row-copy > span {
+        .campo-invitations .row-copy > span {
             display: block;
             margin-top: .15rem;
             overflow: hidden;
@@ -592,7 +503,7 @@
             white-space: nowrap;
         }
 
-        .status-badge {
+        .campo-invitations .status-badge {
             display: inline-flex;
             min-height: 21px;
             align-items: center;
@@ -607,11 +518,11 @@
             text-transform: uppercase;
         }
 
-        .status-badge i {
+        .campo-invitations .status-badge i {
             font-size: .66rem;
         }
 
-        .btn {
+        .campo-invitations .btn {
             display: inline-flex;
             min-height: 38px;
             align-items: center;
@@ -626,14 +537,14 @@
                     var(--access-primary),
                     var(--access-primary-dark)
                 );
-            color: #fff;
+            color: var(--sgc-on-primary);
             cursor: pointer;
             font-size: .61rem;
             font-weight: 810;
             text-decoration: none;
             white-space: nowrap;
             box-shadow:
-                0 7px 16px rgba(22, 163, 74, .14);
+                0 7px 16px color-mix(in srgb, var(--ui-color-primary-strong) 14%, transparent);
             transition:
                 border-color 150ms ease,
                 background 150ms ease,
@@ -643,63 +554,63 @@
                 opacity 150ms ease;
         }
 
-        .btn:hover:not(:disabled),
-        .btn:focus-visible:not(:disabled) {
-            color: #fff;
+        .campo-invitations .btn:hover:not(:disabled),
+        .campo-invitations .btn:focus-visible:not(:disabled) {
+            color: var(--sgc-on-primary);
             outline: none;
             box-shadow:
-                0 10px 21px rgba(22, 163, 74, .19);
+                0 10px 21px color-mix(in srgb, var(--ui-color-primary-strong) 19%, transparent);
             transform: translateY(-1px);
         }
 
-        .btn i {
+        .campo-invitations .btn i {
             font-size: .9rem;
         }
 
-        .btn.secondary {
+        .campo-invitations .btn.secondary {
             border-color: var(--access-border-strong);
             background: var(--access-surface);
             color: var(--access-text);
             box-shadow: none;
         }
 
-        .btn.secondary:hover:not(:disabled),
-        .btn.secondary:focus-visible:not(:disabled) {
-            border-color: rgba(34, 197, 94, .36);
+        .campo-invitations .btn.secondary:hover:not(:disabled),
+        .campo-invitations .btn.secondary:focus-visible:not(:disabled) {
+            border-color: color-mix(in srgb, var(--ui-color-primary) 36%, transparent);
             background: var(--access-soft);
             color: var(--access-primary-dark);
             box-shadow: none;
         }
 
-        .btn.danger {
-            border-color: #fecaca;
+        .campo-invitations .btn.danger {
+            border-color: var(--ui-color-danger-border);
             background: var(--access-surface);
             color: var(--access-danger);
             box-shadow: none;
         }
 
-        .btn.danger:hover:not(:disabled),
-        .btn.danger:focus-visible:not(:disabled) {
+        .campo-invitations .btn.danger:hover:not(:disabled),
+        .campo-invitations .btn.danger:focus-visible:not(:disabled) {
             border-color: var(--access-danger);
             background: var(--access-danger);
-            color: #fff;
+            color: var(--sgc-on-primary);
             box-shadow:
-                0 8px 18px rgba(220, 38, 38, .15);
+                0 8px 18px color-mix(in srgb, var(--ui-color-danger) 15%, transparent);
         }
 
-        .btn:disabled {
+        .campo-invitations .btn:disabled {
             cursor: not-allowed;
             opacity: .5;
             transform: none;
             box-shadow: none;
         }
 
-        .btn:focus-visible {
-            outline: 3px solid rgba(34, 197, 94, .16);
+        .campo-invitations .btn:focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--ui-color-primary) 16%, transparent);
             outline-offset: 2px;
         }
 
-        .empty {
+        .campo-invitations .empty {
             display: grid;
             min-height: 170px;
             place-items: center;
@@ -711,7 +622,7 @@
             text-align: center;
         }
 
-        .empty-icon {
+        .campo-invitations .empty-icon {
             display: grid;
             width: 48px;
             height: 48px;
@@ -722,18 +633,18 @@
             color: var(--access-faded);
         }
 
-        .empty-icon i {
+        .campo-invitations .empty-icon i {
             font-size: 1.35rem;
         }
 
-        .empty strong {
+        .campo-invitations .empty strong {
             display: block;
             color: var(--access-text);
             font-size: .72rem;
             font-weight: 820;
         }
 
-        .empty p {
+        .campo-invitations .empty p {
             max-width: 360px;
             margin: .16rem auto 0;
             color: var(--access-faded);
@@ -741,7 +652,7 @@
             line-height: 1.45;
         }
 
-        .access-dialog {
+        .campo-invitations .access-dialog {
             position: fixed;
             z-index: 2000;
             inset: 0;
@@ -760,26 +671,26 @@
             background: transparent;
         }
 
-        .access-dialog:not([open]) {
+        .campo-invitations .access-dialog:not([open]) {
             display: none;
         }
 
-        .access-dialog[open] {
+        .campo-invitations .access-dialog[open] {
             display: grid;
             place-items: center;
         }
 
-        .access-dialog::backdrop {
+        .campo-invitations .access-dialog::backdrop {
             background: rgba(8, 24, 15, .66);
             backdrop-filter: blur(4px);
         }
 
-        .dialog-panel {
+        .campo-invitations .dialog-panel {
             position: relative;
             width: min(100%, 530px);
             max-height: min(88dvh, 720px);
             overflow: auto;
-            border: 1px solid rgba(220, 230, 223, .96);
+            border: 1px solid color-mix(in srgb, var(--ui-color-border) 96%, transparent);
             border-radius: 16px;
             background: var(--access-surface);
             box-shadow: var(--access-shadow-lg);
@@ -790,7 +701,7 @@
                 both;
         }
 
-        .dialog-panel::before {
+        .campo-invitations .dialog-panel::before {
             position: absolute;
             top: 0;
             right: 0;
@@ -805,16 +716,16 @@
             content: "";
         }
 
-        .dialog-panel.is-danger::before {
+        .campo-invitations .dialog-panel.is-danger::before {
             background:
                 linear-gradient(
                     90deg,
-                    #ef4444,
+                    var(--ui-color-danger),
                     var(--access-danger-dark)
                 );
         }
 
-        .dialog-header {
+        .campo-invitations .dialog-header {
             display: grid;
             grid-template-columns: auto minmax(0, 1fr) auto;
             gap: .62rem;
@@ -829,30 +740,30 @@
                 );
         }
 
-        .dialog-icon {
+        .campo-invitations .dialog-icon {
             display: grid;
             width: 38px;
             height: 38px;
             place-items: center;
             border-radius: 11px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--access-primary-dark);
         }
 
-        .dialog-panel.is-danger .dialog-icon {
-            background: #fef2f2;
+        .campo-invitations .dialog-panel.is-danger .dialog-icon {
+            background: var(--ui-color-danger-soft);
             color: var(--access-danger);
         }
 
-        .dialog-icon i {
+        .campo-invitations .dialog-icon i {
             font-size: 1.15rem;
         }
 
-        .dialog-heading {
+        .campo-invitations .dialog-heading {
             min-width: 0;
         }
 
-        .dialog-heading h2 {
+        .campo-invitations .dialog-heading h2 {
             margin: 0;
             color: var(--access-text);
             font-size: .84rem;
@@ -860,14 +771,14 @@
             letter-spacing: -.02em;
         }
 
-        .dialog-heading p {
+        .campo-invitations .dialog-heading p {
             margin: .14rem 0 0;
             color: var(--access-faded);
             font-size: .59rem;
             line-height: 1.42;
         }
 
-        .dialog-close {
+        .campo-invitations .dialog-close {
             display: grid;
             width: 34px;
             height: 34px;
@@ -879,68 +790,68 @@
             cursor: pointer;
         }
 
-        .dialog-close:hover,
-        .dialog-close:focus-visible {
-            border-color: rgba(34, 197, 94, .38);
+        .campo-invitations .dialog-close:hover,
+        .campo-invitations .dialog-close:focus-visible {
+            border-color: color-mix(in srgb, var(--ui-color-primary) 38%, transparent);
             color: var(--access-primary-dark);
             outline: none;
         }
 
-        .dialog-panel.is-danger .dialog-close:hover,
-        .dialog-panel.is-danger .dialog-close:focus-visible {
-            border-color: #fecaca;
+        .campo-invitations .dialog-panel.is-danger .dialog-close:hover,
+        .campo-invitations .dialog-panel.is-danger .dialog-close:focus-visible {
+            border-color: var(--ui-color-danger-border);
             color: var(--access-danger);
         }
 
-        .dialog-close i {
+        .campo-invitations .dialog-close i {
             font-size: 1rem;
         }
 
-        .dialog-body {
+        .campo-invitations .dialog-body {
             display: grid;
             gap: .62rem;
             padding: .82rem;
         }
 
-        .dialog-notice {
+        .campo-invitations .dialog-notice {
             display: flex;
             align-items: flex-start;
             gap: .42rem;
             padding: .62rem;
-            border: 1px solid #fde68a;
+            border: 1px solid var(--ui-color-warning-border);
             border-radius: 10px;
             background: var(--access-warning-soft);
-            color: #92400e;
+            color: var(--ui-color-warning-strong);
             font-size: .62rem;
             line-height: 1.5;
         }
 
-        .dialog-notice i {
+        .campo-invitations .dialog-notice i {
             flex: 0 0 auto;
             margin-top: .03rem;
             font-size: .92rem;
         }
 
-        .dialog-warning {
+        .campo-invitations .dialog-warning {
             display: flex;
             align-items: flex-start;
             gap: .42rem;
             padding: .62rem;
-            border: 1px solid #fecaca;
+            border: 1px solid var(--ui-color-danger-border);
             border-radius: 10px;
             background: var(--access-danger-soft);
-            color: #991b1b;
+            color: var(--ui-color-danger-strong);
             font-size: .62rem;
             line-height: 1.5;
         }
 
-        .dialog-warning i {
+        .campo-invitations .dialog-warning i {
             flex: 0 0 auto;
             margin-top: .03rem;
             font-size: .92rem;
         }
 
-        .secret-card {
+        .campo-invitations .secret-card {
             display: grid;
             gap: .38rem;
             padding: .62rem;
@@ -949,14 +860,14 @@
             background: var(--access-soft);
         }
 
-        .secret-card-head {
+        .campo-invitations .secret-card-head {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: .5rem;
         }
 
-        .secret-card-head strong {
+        .campo-invitations .secret-card-head strong {
             display: inline-flex;
             align-items: center;
             gap: .3rem;
@@ -965,12 +876,12 @@
             font-weight: 810;
         }
 
-        .secret-card-head i {
+        .campo-invitations .secret-card-head i {
             color: var(--access-primary-dark);
             font-size: .85rem;
         }
 
-        .secret-card code {
+        .campo-invitations .secret-card code {
             display: block;
             max-height: 112px;
             overflow: auto;
@@ -992,7 +903,7 @@
             user-select: all;
         }
 
-        .copy-button {
+        .campo-invitations .copy-button {
             display: inline-flex;
             min-height: 28px;
             align-items: center;
@@ -1008,19 +919,19 @@
             font-weight: 760;
         }
 
-        .copy-button:hover,
-        .copy-button:focus-visible {
-            border-color: rgba(34, 197, 94, .38);
-            background: #ecfdf5;
+        .campo-invitations .copy-button:hover,
+        .campo-invitations .copy-button:focus-visible {
+            border-color: color-mix(in srgb, var(--ui-color-primary) 38%, transparent);
+            background: var(--ui-color-primary-soft);
             color: var(--access-primary-dark);
             outline: none;
         }
 
-        .copy-button i {
+        .campo-invitations .copy-button i {
             font-size: .75rem;
         }
 
-        .dialog-actions {
+        .campo-invitations .dialog-actions {
             display: flex;
             flex-wrap: wrap;
             justify-content: flex-end;
@@ -1030,22 +941,22 @@
             background: var(--access-soft);
         }
 
-        .loading {
+        .campo-invitations .loading {
             position: fixed;
             z-index: 3000;
             inset: 0;
             display: none;
             place-items: center;
             padding: 1rem;
-            background: rgba(244, 248, 246, .82);
+            background: color-mix(in srgb, var(--ui-color-canvas) 82%, transparent);
             backdrop-filter: blur(5px);
         }
 
-        .loading.show {
+        .campo-invitations .loading.show {
             display: grid;
         }
 
-        .loading-card {
+        .campo-invitations .loading-card {
             display: grid;
             min-width: 160px;
             place-items: center;
@@ -1061,7 +972,7 @@
             text-align: center;
         }
 
-        .loading-card i {
+        .campo-invitations .loading-card i {
             color: var(--access-primary-dark);
             font-size: 1.5rem;
             animation: loading-spin .75s linear infinite;
@@ -1086,42 +997,42 @@
         }
 
         @media (max-width: 820px) {
-            .access-summary {
+            .campo-invitations .access-summary {
                 grid-template-columns: 1fr 1fr;
             }
 
-            .summary-card:last-child {
+            .campo-invitations .summary-card:last-child {
                 grid-column: 1 / -1;
             }
 
-            .access-section-head {
+            .campo-invitations .access-section-head {
                 align-items: stretch;
                 flex-direction: column;
             }
 
-            .create-panel {
+            .campo-invitations .create-panel {
                 width: 100%;
             }
 
-            .field {
+            .campo-invitations .field {
                 flex: 1;
             }
         }
 
         @media (max-width: 620px) {
-            .access-page {
+            .campo-invitations .access-page {
                 width: min(100% - 20px, 1020px);
                 padding-top:
                     max(10px, env(safe-area-inset-top));
             }
 
-            .access-header {
+            .campo-invitations .access-header {
                 grid-template-columns: auto minmax(0, 1fr);
                 padding: .68rem;
                 border-radius: 13px;
             }
 
-            .access-header-state {
+            .campo-invitations .access-header-state {
                 position: absolute;
                 top: .64rem;
                 right: .64rem;
@@ -1133,112 +1044,123 @@
                 border-radius: 10px;
             }
 
-            .access-header-state span {
+            .campo-invitations .access-header-state span {
                 display: none;
             }
 
-            .access-header-copy {
+            .campo-invitations .access-header-copy {
                 padding-right: 2.5rem;
             }
 
-            .access-header p {
+            .campo-invitations .access-header p {
                 white-space: normal;
             }
 
-            .access-summary {
+            .campo-invitations .access-summary {
                 grid-template-columns: 1fr;
             }
 
-            .summary-card:last-child {
+            .campo-invitations .summary-card:last-child {
                 grid-column: auto;
             }
 
-            .create-panel {
+            .campo-invitations .create-panel {
                 align-items: stretch;
                 flex-direction: column;
             }
 
-            .field {
+            .campo-invitations .field {
                 width: 100%;
             }
 
-            .create-panel .btn {
+            .campo-invitations .create-panel .btn {
                 width: 100%;
             }
 
-            .access-list {
+            .campo-invitations .access-list {
                 padding: .5rem;
             }
 
-            .access-row {
+            .campo-invitations .access-row {
                 grid-template-columns: auto minmax(0, 1fr);
                 align-items: start;
                 padding: .58rem;
             }
 
-            .access-row > .btn {
+            .campo-invitations .access-row > .btn {
                 grid-column: 1 / -1;
                 width: 100%;
             }
 
-            .row-copy > span {
+            .campo-invitations .row-copy > span {
                 overflow: visible;
                 text-overflow: clip;
                 white-space: normal;
             }
 
-            .dialog-actions {
+            .campo-invitations .dialog-actions {
                 align-items: stretch;
                 flex-direction: column-reverse;
             }
 
-            .dialog-actions .btn {
+            .campo-invitations .dialog-actions .btn {
                 width: 100%;
             }
         }
 
         @media (max-width: 390px) {
-            .access-page {
+            .campo-invitations .access-page {
                 width: min(100% - 16px, 1020px);
             }
 
-            .access-header-icon {
+            .campo-invitations .access-header-icon {
                 width: 37px;
                 height: 37px;
             }
 
-            .access-header h1 {
+            .campo-invitations .access-header h1 {
                 font-size: .98rem;
             }
 
-            .access-header p {
+            .campo-invitations .access-header p {
                 font-size: .61rem;
             }
 
-            .dialog-header,
-            .dialog-body {
+            .campo-invitations .dialog-header,
+            .campo-invitations .dialog-body {
                 padding: .7rem;
             }
 
-            .dialog-actions {
+            .campo-invitations .dialog-actions {
                 padding: .62rem .7rem .7rem;
             }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
+            .campo-invitations *,
+            .campo-invitations *::before,
+            .campo-invitations *::after {
                 scroll-behavior: auto !important;
                 animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
                 transition-duration: .01ms !important;
             }
         }
-    </style>
-</head>
 
-<body>
+        .campo-invitations {
+            grid-column: 1 / -1;
+            min-width: 0;
+}
+
+        .campo-invitations .access-page {
+            width: min(100%, 1020px);
+            padding-top: 0;
+}
+</style>
+@endpush
+
+@section('content')
+<div class="campo-invitations">
     <div
         class="loading"
         id="loading"
@@ -1252,7 +1174,7 @@
         </div>
     </div>
 
-    <main class="access-page">
+    <div class="access-page">
         <header class="access-header">
             <span class="access-header-icon" aria-hidden="true">
                 <i class="ph-duotone ph-link"></i>
@@ -1479,7 +1401,7 @@
                 </div>
             </section>
         </div>
-    </main>
+    </div>
 
     <dialog
         class="access-dialog"
@@ -1644,8 +1566,11 @@
             </footer>
         </div>
     </dialog>
+</div>
+@endsection
 
-    <script>
+@push('scripts')
+<script>
         (() => {
             const csrf =
                 document
@@ -2084,5 +2009,4 @@
             );
         })();
     </script>
-</body>
-</html>
+@endpush

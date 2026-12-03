@@ -1,37 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
+@extends('layouts.campo')
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1, viewport-fit=cover"
-    >
+@section('title', 'Segurança e acesso')
+@section('page-title', 'Segurança e acesso')
+@section('user-role', 'Minha conta')
 
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="referrer" content="no-referrer">
-    <meta name="robots" content="noindex,nofollow,noarchive">
+@push('head')
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+@endpush
 
-    <title>
-        Segurança e acesso - {{ config('app.name', 'ZeCoop SGC') }}
-    </title>
-
-    @vite([
-        'resources/css/app.css',
-        'resources/js/app.js'
-    ])
-
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css"
-    >
-
-    @php
+@php
         $activePasskeysCount = $activePasskeys->count();
 
         $googleAccounts = $oauthAccounts->where(
@@ -42,107 +20,66 @@
         $hasGoogleAccount = $googleAccounts->isNotEmpty();
     @endphp
 
-    <style>
-        :root {
-            --security-primary: var(--color-primary, #22c55e);
-            --security-primary-dark: var(--color-primary-dark, #16a34a);
-            --security-primary-deep: var(--color-primary-deep, #15803d);
+@push('styles')
+<style>
+        .campo-security {
+            --security-primary: var(--color-primary, var(--ui-color-primary));
+            --security-primary-dark: var(--color-primary-dark, var(--ui-color-primary-strong));
+            --security-primary-deep: var(--color-primary-deep, var(--ui-color-primary-deep));
 
-            --security-surface: var(--color-surface, #ffffff);
-            --security-soft: var(--color-surface-soft, #f8faf9);
-            --security-muted: var(--color-surface-muted, #eef4f0);
+            --security-surface: var(--color-surface, var(--ui-color-surface));
+            --security-soft: var(--color-surface-soft, var(--ui-color-surface-soft));
+            --security-muted: var(--color-surface-muted, var(--ui-color-surface-muted));
 
-            --security-border: var(--color-border, #dce6df);
-            --security-border-strong: var(--color-border-strong, #c8d6cd);
+            --security-border: var(--color-border, var(--ui-color-border));
+            --security-border-strong: var(--color-border-strong, var(--ui-color-border-strong));
 
-            --security-text: var(--color-text, #102018);
-            --security-secondary: var(--color-text-secondary, #52645a);
-            --security-faded: var(--color-text-muted, #809087);
+            --security-text: var(--color-text, var(--ui-color-text));
+            --security-secondary: var(--color-text-secondary, var(--ui-color-text-secondary));
+            --security-faded: var(--color-text-muted, var(--ui-color-text-muted));
 
-            --security-danger: var(--color-danger, #dc2626);
-            --security-danger-dark: #b91c1c;
-            --security-danger-soft: #fff7f7;
+            --security-danger: var(--color-danger, var(--ui-color-danger));
+            --security-danger-dark: var(--ui-color-danger-strong);
+            --security-danger-soft: var(--ui-color-danger-soft);
 
-            --security-warning: var(--color-warning, #d97706);
-            --security-warning-soft: #fffbeb;
+            --security-warning: var(--color-warning, var(--ui-color-warning));
+            --security-warning-soft: var(--ui-color-warning-soft);
 
-            --security-info: var(--color-info, #0284c7);
-            --security-info-soft: #eff6ff;
+            --security-info: var(--color-info, var(--ui-color-info));
+            --security-info-soft: var(--ui-color-info-soft);
 
             --security-shadow-sm:
-                0 5px 18px rgba(15, 35, 24, .055);
+                var(--ui-shadow-sm);
 
             --security-shadow:
-                0 15px 42px rgba(15, 35, 24, .09);
+                var(--ui-shadow-sm);
 
             --security-shadow-lg:
                 0 28px 82px rgba(8, 24, 15, .28);
         }
 
-        * {
+        .campo-security * {
             box-sizing: border-box;
         }
 
-        html {
-            min-width: 320px;
-            min-height: 100%;
-            background: #eef4f0;
-        }
-
-        body {
-            margin: 0;
-            min-width: 320px;
-            min-height: 100vh;
-            min-height: 100dvh;
-            overflow-x: hidden;
-            background:
-                radial-gradient(
-                    circle at 8% 4%,
-                    rgba(34, 197, 94, .10),
-                    transparent 24rem
-                ),
-                radial-gradient(
-                    circle at 95% 96%,
-                    rgba(22, 163, 74, .07),
-                    transparent 26rem
-                ),
-                linear-gradient(
-                    180deg,
-                    #f8fbf9 0%,
-                    #f1f6f3 48%,
-                    #edf3ef 100%
-                );
-            color: var(--security-text);
-            font-family:
-                Inter,
-                ui-sans-serif,
-                system-ui,
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                sans-serif;
-            -webkit-font-smoothing: antialiased;
-            text-rendering: optimizeLegibility;
-        }
-
-        button,
-        input,
-        select,
-        textarea {
+        .campo-security button,
+        .campo-security input,
+        .campo-security select,
+        .campo-security textarea {
             font: inherit;
         }
 
-        button,
-        a,
-        input {
+        .campo-security button,
+        .campo-security a,
+        .campo-security input {
             -webkit-tap-highlight-color: transparent;
         }
 
-        [hidden] {
+        .campo-security [hidden] {
             display: none !important;
         }
 
-        .security-page {
+        .campo-security .security-page {
             position: relative;
             isolation: isolate;
             width: min(100% - 28px, 980px);
@@ -153,33 +90,7 @@
                 max(28px, env(safe-area-inset-bottom));
         }
 
-        .security-page::before {
-            position: fixed;
-            z-index: -1;
-            inset: 0;
-            opacity: .65;
-            background-image:
-                linear-gradient(
-                    rgba(21, 128, 61, .025) 1px,
-                    transparent 1px
-                ),
-                linear-gradient(
-                    90deg,
-                    rgba(21, 128, 61, .025) 1px,
-                    transparent 1px
-                );
-            background-size: 28px 28px;
-            mask-image:
-                linear-gradient(
-                    to bottom,
-                    rgba(0, 0, 0, .7),
-                    transparent 90%
-                );
-            content: "";
-            pointer-events: none;
-        }
-
-        .security-topbar {
+        .campo-security .security-topbar {
             position: relative;
             display: grid;
             min-width: 0;
@@ -194,14 +105,14 @@
             background:
                 linear-gradient(
                     90deg,
-                    rgba(236, 253, 245, .80),
-                    rgba(255, 255, 255, .985) 43%
+                    color-mix(in srgb, var(--ui-color-primary-soft) 80%, transparent),
+                    color-mix(in srgb, var(--ui-color-surface) 99%, transparent) 43%
                 ),
                 var(--security-surface);
             box-shadow: var(--security-shadow-sm);
         }
 
-        .security-back {
+        .campo-security .security-back {
             display: grid;
             width: 40px;
             height: 40px;
@@ -217,23 +128,23 @@
                 transform 150ms ease;
         }
 
-        .security-back:hover,
-        .security-back:focus-visible {
-            border-color: rgba(34, 197, 94, .42);
+        .campo-security .security-back:hover,
+        .campo-security .security-back:focus-visible {
+            border-color: color-mix(in srgb, var(--ui-color-primary) 42%, transparent);
             color: var(--security-primary-dark);
             outline: none;
             transform: translateX(-1px);
         }
 
-        .security-back i {
+        .campo-security .security-back i {
             font-size: 1.05rem;
         }
 
-        .security-topbar-copy {
+        .campo-security .security-topbar-copy {
             min-width: 0;
         }
 
-        .security-kicker {
+        .campo-security .security-kicker {
             display: flex;
             align-items: center;
             gap: .34rem;
@@ -244,11 +155,11 @@
             text-transform: uppercase;
         }
 
-        .security-kicker i {
+        .campo-security .security-kicker i {
             font-size: .84rem;
         }
 
-        .security-topbar h1 {
+        .campo-security .security-topbar h1 {
             margin: .13rem 0 0;
             overflow: hidden;
             color: var(--security-text);
@@ -260,7 +171,7 @@
             white-space: nowrap;
         }
 
-        .security-topbar p {
+        .campo-security .security-topbar p {
             margin: .23rem 0 0;
             overflow: hidden;
             color: var(--security-secondary);
@@ -270,32 +181,32 @@
             white-space: nowrap;
         }
 
-        .security-state {
+        .campo-security .security-state {
             display: inline-flex;
             min-height: 34px;
             align-items: center;
             gap: .34rem;
             padding: .34rem .5rem;
-            border: 1px solid rgba(34, 197, 94, .19);
+            border: 1px solid color-mix(in srgb, var(--ui-color-primary) 19%, transparent);
             border-radius: 999px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--security-primary-deep);
             font-size: .56rem;
             font-weight: 810;
             white-space: nowrap;
         }
 
-        .security-state i {
+        .campo-security .security-state i {
             font-size: .82rem;
         }
 
-        .security-content {
+        .campo-security .security-content {
             display: grid;
             gap: .75rem;
             margin-top: .75rem;
         }
 
-        .status {
+        .campo-security .status {
             display: none;
             align-items: flex-start;
             gap: .48rem;
@@ -310,35 +221,35 @@
             box-shadow: var(--security-shadow-sm);
         }
 
-        .status.show {
+        .campo-security .status.show {
             display: flex;
         }
 
-        .status i {
+        .campo-security .status i {
             flex: 0 0 auto;
             margin-top: .04rem;
             font-size: 1rem;
         }
 
-        .status.error {
-            border-color: #fecaca;
+        .campo-security .status.error {
+            border-color: var(--ui-color-danger-border);
             background: var(--security-danger-soft);
-            color: #991b1b;
+            color: var(--ui-color-danger-strong);
         }
 
-        .status.success {
-            border-color: #bbf7d0;
-            background: #ecfdf5;
-            color: #047857;
+        .campo-security .status.success {
+            border-color: var(--ui-color-success-border);
+            background: var(--ui-color-primary-soft);
+            color: var(--ui-color-success-strong);
         }
 
-        .status.warning {
-            border-color: #fde68a;
+        .campo-security .status.warning {
+            border-color: var(--ui-color-warning-border);
             background: var(--security-warning-soft);
-            color: #92400e;
+            color: var(--ui-color-warning-strong);
         }
 
-        .reauth {
+        .campo-security .reauth {
             position: relative;
             display: grid;
             min-width: 0;
@@ -347,64 +258,64 @@
             align-items: center;
             padding: .72rem;
             overflow: hidden;
-            border: 1px solid #f3d79a;
+            border: 1px solid var(--ui-color-warning-border);
             border-left: 4px solid var(--security-warning);
             border-radius: 13px;
             background:
                 linear-gradient(
                     90deg,
-                    #fff9e9,
-                    rgba(255, 255, 255, .98) 48%
+                    var(--ui-color-warning-soft),
+                    color-mix(in srgb, var(--ui-color-surface) 98%, transparent) 48%
                 );
             box-shadow: var(--security-shadow-sm);
         }
 
-        .reauth-icon {
+        .campo-security .reauth-icon {
             display: grid;
             width: 40px;
             height: 40px;
             place-items: center;
             border-radius: 11px;
-            background: #fef3c7;
+            background: var(--ui-color-warning-soft);
             color: var(--security-warning);
         }
 
-        .reauth-icon i {
+        .campo-security .reauth-icon i {
             font-size: 1.18rem;
         }
 
-        .reauth-copy {
+        .campo-security .reauth-copy {
             min-width: 0;
         }
 
-        .reauth h2 {
+        .campo-security .reauth h2 {
             margin: 0;
             color: var(--security-text);
             font-size: .77rem;
             font-weight: 830;
         }
 
-        .reauth p {
+        .campo-security .reauth p {
             margin: .16rem 0 0;
-            color: #72551d;
+            color: var(--ui-color-warning-strong);
             font-size: .62rem;
             line-height: 1.45;
         }
 
-        .reauth-actions {
+        .campo-security .reauth-actions {
             display: flex;
             flex-wrap: wrap;
             justify-content: flex-end;
             gap: .38rem;
         }
 
-        .security-summary {
+        .campo-security .security-summary {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: .65rem;
         }
 
-        .summary-card {
+        .campo-security .summary-card {
             display: grid;
             min-width: 0;
             grid-template-columns: auto minmax(0, 1fr);
@@ -417,7 +328,7 @@
             box-shadow: var(--security-shadow-sm);
         }
 
-        .summary-icon {
+        .campo-security .summary-icon {
             display: grid;
             width: 38px;
             height: 38px;
@@ -427,46 +338,46 @@
             color: var(--security-primary-dark);
         }
 
-        .summary-icon i {
+        .campo-security .summary-icon i {
             font-size: 1.12rem;
         }
 
-        .summary-card.is-google .summary-icon {
+        .campo-security .summary-card.is-google .summary-icon {
             background: var(--security-info-soft);
             color: var(--security-info);
         }
 
-        .summary-card.is-session .summary-icon {
+        .campo-security .summary-card.is-session .summary-icon {
             background: var(--security-warning-soft);
             color: var(--security-warning);
         }
 
-        .summary-copy {
+        .campo-security .summary-copy {
             min-width: 0;
         }
 
-        .summary-copy span,
-        .summary-copy strong {
+        .campo-security .summary-copy span,
+        .campo-security .summary-copy strong {
             display: block;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
-        .summary-copy span {
+        .campo-security .summary-copy span {
             color: var(--security-faded);
             font-size: .57rem;
             font-weight: 680;
         }
 
-        .summary-copy strong {
+        .campo-security .summary-copy strong {
             margin-top: .1rem;
             color: var(--security-text);
             font-size: .72rem;
             font-weight: 830;
         }
 
-        .security-section {
+        .campo-security .security-section {
             overflow: hidden;
             border: 1px solid var(--security-border);
             border-radius: 15px;
@@ -474,7 +385,7 @@
             box-shadow: var(--security-shadow);
         }
 
-        .section-head {
+        .campo-security .section-head {
             display: flex;
             min-height: 64px;
             align-items: center;
@@ -490,34 +401,34 @@
                 );
         }
 
-        .section-heading {
+        .campo-security .section-heading {
             display: flex;
             min-width: 0;
             align-items: center;
             gap: .58rem;
         }
 
-        .section-icon {
+        .campo-security .section-icon {
             display: grid;
             width: 38px;
             height: 38px;
             flex: 0 0 auto;
             place-items: center;
             border-radius: 11px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--security-primary-dark);
         }
 
-        .section-icon.is-google {
+        .campo-security .section-icon.is-google {
             background: var(--security-info-soft);
             color: var(--security-info);
         }
 
-        .section-icon i {
+        .campo-security .section-icon i {
             font-size: 1.13rem;
         }
 
-        .section-head h2 {
+        .campo-security .section-head h2 {
             margin: 0;
             color: var(--security-text);
             font-size: .86rem;
@@ -525,7 +436,7 @@
             letter-spacing: -.02em;
         }
 
-        .section-head p {
+        .campo-security .section-head p {
             max-width: 590px;
             margin: .14rem 0 0;
             color: var(--security-faded);
@@ -533,16 +444,16 @@
             line-height: 1.42;
         }
 
-        .section-body {
+        .campo-security .section-body {
             padding: .58rem;
         }
 
-        .security-list {
+        .campo-security .security-list {
             display: grid;
             gap: .42rem;
         }
 
-        .security-row {
+        .campo-security .security-row {
             display: grid;
             min-width: 0;
             grid-template-columns: auto minmax(0, 1fr) auto;
@@ -558,13 +469,13 @@
                 box-shadow 150ms ease;
         }
 
-        .security-row:hover {
+        .campo-security .security-row:hover {
             border-color: var(--security-border);
             background: var(--security-soft);
             box-shadow: 0 5px 15px rgba(15, 35, 24, .04);
         }
 
-        .row-icon {
+        .campo-security .row-icon {
             display: grid;
             width: 36px;
             height: 36px;
@@ -574,20 +485,20 @@
             color: var(--security-primary-dark);
         }
 
-        .row-icon.is-google {
+        .campo-security .row-icon.is-google {
             background: var(--security-info-soft);
             color: var(--security-info);
         }
 
-        .row-icon i {
+        .campo-security .row-icon i {
             font-size: 1rem;
         }
 
-        .row-copy {
+        .campo-security .row-copy {
             min-width: 0;
         }
 
-        .row-title-line {
+        .campo-security .row-title-line {
             display: flex;
             min-width: 0;
             flex-wrap: wrap;
@@ -595,7 +506,7 @@
             gap: .34rem;
         }
 
-        .row-title-line strong {
+        .campo-security .row-title-line strong {
             overflow: hidden;
             color: var(--security-text);
             font-size: .72rem;
@@ -604,7 +515,7 @@
             white-space: nowrap;
         }
 
-        .row-copy > span {
+        .campo-security .row-copy > span {
             display: block;
             margin-top: .15rem;
             overflow: hidden;
@@ -615,31 +526,31 @@
             white-space: nowrap;
         }
 
-        .row-badge {
+        .campo-security .row-badge {
             display: inline-flex;
             min-height: 21px;
             align-items: center;
             gap: .22rem;
             padding: .16rem .32rem;
             border-radius: 999px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--security-primary-deep);
             font-size: .49rem;
             font-weight: 830;
             white-space: nowrap;
         }
 
-        .row-badge.is-revoked,
-        .row-badge.is-expired {
-            background: #fef2f2;
+        .campo-security .row-badge.is-revoked,
+        .campo-security .row-badge.is-expired {
+            background: var(--ui-color-danger-soft);
             color: var(--security-danger);
         }
 
-        .row-badge i {
+        .campo-security .row-badge i {
             font-size: .66rem;
         }
 
-        .empty {
+        .campo-security .empty {
             display: grid;
             min-height: 130px;
             place-items: center;
@@ -651,7 +562,7 @@
             text-align: center;
         }
 
-        .empty-icon {
+        .campo-security .empty-icon {
             display: grid;
             width: 46px;
             height: 46px;
@@ -662,18 +573,18 @@
             color: var(--security-faded);
         }
 
-        .empty-icon i {
+        .campo-security .empty-icon i {
             font-size: 1.3rem;
         }
 
-        .empty strong {
+        .campo-security .empty strong {
             display: block;
             color: var(--security-text);
             font-size: .72rem;
             font-weight: 820;
         }
 
-        .empty p {
+        .campo-security .empty p {
             max-width: 350px;
             margin: .16rem auto 0;
             color: var(--security-faded);
@@ -681,7 +592,7 @@
             line-height: 1.45;
         }
 
-        .btn {
+        .campo-security .btn {
             display: inline-flex;
             min-height: 38px;
             align-items: center;
@@ -696,14 +607,14 @@
                     var(--security-primary),
                     var(--security-primary-dark)
                 );
-            color: #fff;
+            color: var(--sgc-on-primary);
             cursor: pointer;
             font-size: .61rem;
             font-weight: 810;
             text-decoration: none;
             white-space: nowrap;
             box-shadow:
-                0 7px 16px rgba(22, 163, 74, .14);
+                0 7px 16px color-mix(in srgb, var(--ui-color-primary-strong) 14%, transparent);
             transition:
                 border-color 150ms ease,
                 background 150ms ease,
@@ -713,63 +624,63 @@
                 opacity 150ms ease;
         }
 
-        .btn:hover:not(:disabled),
-        .btn:focus-visible:not(:disabled) {
-            color: #fff;
+        .campo-security .btn:hover:not(:disabled),
+        .campo-security .btn:focus-visible:not(:disabled) {
+            color: var(--sgc-on-primary);
             outline: none;
             box-shadow:
-                0 10px 21px rgba(22, 163, 74, .19);
+                0 10px 21px color-mix(in srgb, var(--ui-color-primary-strong) 19%, transparent);
             transform: translateY(-1px);
         }
 
-        .btn i {
+        .campo-security .btn i {
             font-size: .9rem;
         }
 
-        .btn.secondary {
+        .campo-security .btn.secondary {
             border-color: var(--security-border-strong);
             background: var(--security-surface);
             color: var(--security-text);
             box-shadow: none;
         }
 
-        .btn.secondary:hover:not(:disabled),
-        .btn.secondary:focus-visible:not(:disabled) {
-            border-color: rgba(34, 197, 94, .36);
+        .campo-security .btn.secondary:hover:not(:disabled),
+        .campo-security .btn.secondary:focus-visible:not(:disabled) {
+            border-color: color-mix(in srgb, var(--ui-color-primary) 36%, transparent);
             background: var(--security-soft);
             color: var(--security-primary-dark);
             box-shadow: none;
         }
 
-        .btn.danger {
-            border-color: #fecaca;
+        .campo-security .btn.danger {
+            border-color: var(--ui-color-danger-border);
             background: var(--security-surface);
             color: var(--security-danger);
             box-shadow: none;
         }
 
-        .btn.danger:hover:not(:disabled),
-        .btn.danger:focus-visible:not(:disabled) {
+        .campo-security .btn.danger:hover:not(:disabled),
+        .campo-security .btn.danger:focus-visible:not(:disabled) {
             border-color: var(--security-danger);
             background: var(--security-danger);
-            color: #fff;
+            color: var(--sgc-on-primary);
             box-shadow:
-                0 8px 18px rgba(220, 38, 38, .15);
+                0 8px 18px color-mix(in srgb, var(--ui-color-danger) 15%, transparent);
         }
 
-        .btn:disabled {
+        .campo-security .btn:disabled {
             cursor: not-allowed;
             opacity: .46;
             transform: none;
             box-shadow: none;
         }
 
-        .btn:focus-visible {
-            outline: 3px solid rgba(34, 197, 94, .16);
+        .campo-security .btn:focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--ui-color-primary) 16%, transparent);
             outline-offset: 2px;
         }
 
-        .security-dialog {
+        .campo-security .security-dialog {
             position: fixed;
             z-index: 2000;
             inset: 0;
@@ -788,26 +699,26 @@
             background: transparent;
         }
 
-        .security-dialog:not([open]) {
+        .campo-security .security-dialog:not([open]) {
             display: none;
         }
 
-        .security-dialog[open] {
+        .campo-security .security-dialog[open] {
             display: grid;
             place-items: center;
         }
 
-        .security-dialog::backdrop {
+        .campo-security .security-dialog::backdrop {
             background: rgba(8, 24, 15, .64);
             backdrop-filter: blur(4px);
         }
 
-        .dialog-panel {
+        .campo-security .dialog-panel {
             position: relative;
             width: min(100%, 430px);
             max-height: min(86dvh, 620px);
             overflow: auto;
-            border: 1px solid rgba(220, 230, 223, .96);
+            border: 1px solid color-mix(in srgb, var(--ui-color-border) 96%, transparent);
             border-radius: 16px;
             background: var(--security-surface);
             box-shadow: var(--security-shadow-lg);
@@ -818,7 +729,7 @@
                 both;
         }
 
-        .dialog-panel::before {
+        .campo-security .dialog-panel::before {
             position: absolute;
             top: 0;
             right: 0;
@@ -833,16 +744,16 @@
             content: "";
         }
 
-        .dialog-panel.is-danger::before {
+        .campo-security .dialog-panel.is-danger::before {
             background:
                 linear-gradient(
                     90deg,
-                    #ef4444,
+                    var(--ui-color-danger),
                     var(--security-danger-dark)
                 );
         }
 
-        .dialog-header {
+        .campo-security .dialog-header {
             display: grid;
             grid-template-columns: auto minmax(0, 1fr) auto;
             gap: .62rem;
@@ -857,30 +768,30 @@
                 );
         }
 
-        .dialog-icon {
+        .campo-security .dialog-icon {
             display: grid;
             width: 38px;
             height: 38px;
             place-items: center;
             border-radius: 11px;
-            background: #ecfdf5;
+            background: var(--ui-color-primary-soft);
             color: var(--security-primary-dark);
         }
 
-        .dialog-panel.is-danger .dialog-icon {
-            background: #fef2f2;
+        .campo-security .dialog-panel.is-danger .dialog-icon {
+            background: var(--ui-color-danger-soft);
             color: var(--security-danger);
         }
 
-        .dialog-icon i {
+        .campo-security .dialog-icon i {
             font-size: 1.15rem;
         }
 
-        .dialog-heading {
+        .campo-security .dialog-heading {
             min-width: 0;
         }
 
-        .dialog-heading h2 {
+        .campo-security .dialog-heading h2 {
             margin: 0;
             color: var(--security-text);
             font-size: .84rem;
@@ -888,14 +799,14 @@
             letter-spacing: -.02em;
         }
 
-        .dialog-heading p {
+        .campo-security .dialog-heading p {
             margin: .14rem 0 0;
             color: var(--security-faded);
             font-size: .59rem;
             line-height: 1.42;
         }
 
-        .dialog-close {
+        .campo-security .dialog-close {
             display: grid;
             width: 34px;
             height: 34px;
@@ -907,28 +818,28 @@
             cursor: pointer;
         }
 
-        .dialog-close:hover,
-        .dialog-close:focus-visible {
-            border-color: rgba(34, 197, 94, .38);
+        .campo-security .dialog-close:hover,
+        .campo-security .dialog-close:focus-visible {
+            border-color: color-mix(in srgb, var(--ui-color-primary) 38%, transparent);
             color: var(--security-primary-dark);
             outline: none;
         }
 
-        .dialog-panel.is-danger .dialog-close:hover,
-        .dialog-panel.is-danger .dialog-close:focus-visible {
-            border-color: #fecaca;
+        .campo-security .dialog-panel.is-danger .dialog-close:hover,
+        .campo-security .dialog-panel.is-danger .dialog-close:focus-visible {
+            border-color: var(--ui-color-danger-border);
             color: var(--security-danger);
         }
 
-        .dialog-close i {
+        .campo-security .dialog-close i {
             font-size: 1rem;
         }
 
-        .dialog-body {
+        .campo-security .dialog-body {
             padding: .82rem;
         }
 
-        .dialog-body label {
+        .campo-security .dialog-body label {
             display: block;
             margin-bottom: .34rem;
             color: var(--security-secondary);
@@ -936,7 +847,7 @@
             font-weight: 760;
         }
 
-        .dialog-field {
+        .campo-security .dialog-field {
             width: 100%;
             min-height: 46px;
             padding: .56rem .68rem;
@@ -951,13 +862,13 @@
                 box-shadow 150ms ease;
         }
 
-        .dialog-field:focus {
+        .campo-security .dialog-field:focus {
             border-color: var(--security-primary);
             box-shadow:
-                0 0 0 3px rgba(34, 197, 94, .12);
+                0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 12%, transparent);
         }
 
-        .dialog-hint {
+        .campo-security .dialog-hint {
             display: flex;
             align-items: flex-start;
             gap: .35rem;
@@ -967,33 +878,33 @@
             line-height: 1.45;
         }
 
-        .dialog-hint i {
+        .campo-security .dialog-hint i {
             flex: 0 0 auto;
             margin-top: .02rem;
             font-size: .75rem;
             color: var(--security-primary-dark);
         }
 
-        .dialog-warning {
+        .campo-security .dialog-warning {
             display: flex;
             align-items: flex-start;
             gap: .42rem;
             padding: .62rem;
-            border: 1px solid #fecaca;
+            border: 1px solid var(--ui-color-danger-border);
             border-radius: 10px;
             background: var(--security-danger-soft);
-            color: #991b1b;
+            color: var(--ui-color-danger-strong);
             font-size: .62rem;
             line-height: 1.5;
         }
 
-        .dialog-warning i {
+        .campo-security .dialog-warning i {
             flex: 0 0 auto;
             margin-top: .03rem;
             font-size: .92rem;
         }
 
-        .dialog-actions {
+        .campo-security .dialog-actions {
             display: flex;
             justify-content: flex-end;
             gap: .42rem;
@@ -1002,22 +913,22 @@
             background: var(--security-soft);
         }
 
-        .loading {
+        .campo-security .loading {
             position: fixed;
             z-index: 3000;
             inset: 0;
             display: none;
             place-items: center;
             padding: 1rem;
-            background: rgba(244, 248, 246, .82);
+            background: color-mix(in srgb, var(--ui-color-canvas) 82%, transparent);
             backdrop-filter: blur(5px);
         }
 
-        .loading.show {
+        .campo-security .loading.show {
             display: grid;
         }
 
-        .loading-card {
+        .campo-security .loading-card {
             display: grid;
             min-width: 150px;
             place-items: center;
@@ -1033,7 +944,7 @@
             text-align: center;
         }
 
-        .loading-card i {
+        .campo-security .loading-card i {
             color: var(--security-primary-dark);
             font-size: 1.5rem;
             animation: loading-spin .75s linear infinite;
@@ -1058,42 +969,42 @@
         }
 
         @media (max-width: 760px) {
-            .security-summary {
+            .campo-security .security-summary {
                 grid-template-columns: 1fr 1fr;
             }
 
-            .summary-card.is-session {
+            .campo-security .summary-card.is-session {
                 grid-column: 1 / -1;
             }
 
-            .reauth {
+            .campo-security .reauth {
                 grid-template-columns: auto minmax(0, 1fr);
             }
 
-            .reauth-actions {
+            .campo-security .reauth-actions {
                 grid-column: 1 / -1;
                 justify-content: stretch;
             }
 
-            .reauth-actions .btn {
+            .campo-security .reauth-actions .btn {
                 flex: 1 1 180px;
             }
         }
 
         @media (max-width: 620px) {
-            .security-page {
+            .campo-security .security-page {
                 width: min(100% - 20px, 980px);
                 padding-top:
                     max(10px, env(safe-area-inset-top));
             }
 
-            .security-topbar {
+            .campo-security .security-topbar {
                 grid-template-columns: auto minmax(0, 1fr);
                 padding: .68rem;
                 border-radius: 13px;
             }
 
-            .security-state {
+            .campo-security .security-state {
                 position: absolute;
                 top: .64rem;
                 right: .64rem;
@@ -1105,114 +1016,125 @@
                 border-radius: 10px;
             }
 
-            .security-state span {
+            .campo-security .security-state span {
                 display: none;
             }
 
-            .security-topbar-copy {
+            .campo-security .security-topbar-copy {
                 padding-right: 2.5rem;
             }
 
-            .security-topbar p {
+            .campo-security .security-topbar p {
                 white-space: normal;
             }
 
-            .security-summary {
+            .campo-security .security-summary {
                 grid-template-columns: 1fr;
             }
 
-            .summary-card.is-session {
+            .campo-security .summary-card.is-session {
                 grid-column: auto;
             }
 
-            .section-head {
+            .campo-security .section-head {
                 min-height: 0;
                 align-items: stretch;
                 flex-direction: column;
                 padding: .62rem;
             }
 
-            .section-head > .btn {
+            .campo-security .section-head > .btn {
                 width: 100%;
             }
 
-            .section-body {
+            .campo-security .section-body {
                 padding: .5rem;
             }
 
-            .security-row {
+            .campo-security .security-row {
                 grid-template-columns: auto minmax(0, 1fr);
                 align-items: start;
                 padding: .58rem;
             }
 
-            .security-row > .btn {
+            .campo-security .security-row > .btn {
                 grid-column: 1 / -1;
                 width: 100%;
             }
 
-            .row-copy > span {
+            .campo-security .row-copy > span {
                 overflow: visible;
                 text-overflow: clip;
                 white-space: normal;
             }
 
-            .dialog-actions {
+            .campo-security .dialog-actions {
                 align-items: stretch;
                 flex-direction: column-reverse;
             }
 
-            .dialog-actions .btn {
+            .campo-security .dialog-actions .btn {
                 width: 100%;
             }
         }
 
         @media (max-width: 390px) {
-            .security-page {
+            .campo-security .security-page {
                 width: min(100% - 16px, 980px);
             }
 
-            .security-back {
+            .campo-security .security-back {
                 width: 37px;
                 height: 37px;
             }
 
-            .security-topbar h1 {
+            .campo-security .security-topbar h1 {
                 font-size: .98rem;
             }
 
-            .security-topbar p {
+            .campo-security .security-topbar p {
                 font-size: .61rem;
             }
 
-            .reauth {
+            .campo-security .reauth {
                 padding: .62rem;
             }
 
-            .dialog-header,
-            .dialog-body {
+            .campo-security .dialog-header,
+            .campo-security .dialog-body {
                 padding: .7rem;
             }
 
-            .dialog-actions {
+            .campo-security .dialog-actions {
                 padding: .62rem .7rem .7rem;
             }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
+            .campo-security *,
+            .campo-security *::before,
+            .campo-security *::after {
                 scroll-behavior: auto !important;
                 animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
                 transition-duration: .01ms !important;
             }
         }
-    </style>
-</head>
 
-<body>
+        .campo-security {
+            grid-column: 1 / -1;
+            min-width: 0;
+}
+
+        .campo-security .security-page {
+            width: min(100%, 1020px);
+            padding-top: 0;
+}
+</style>
+@endpush
+
+@section('content')
+<div class="campo-security">
     <div
         class="loading"
         id="loading"
@@ -1226,7 +1148,7 @@
         </div>
     </div>
 
-    <main class="security-page">
+    <div class="security-page">
         <header class="security-topbar">
             <a
                 class="security-back"
@@ -1577,7 +1499,7 @@
                 </div>
             </section>
         </div>
-    </main>
+    </div>
 
     <dialog
         class="security-dialog"
@@ -1722,8 +1644,11 @@
             </footer>
         </form>
     </dialog>
+</div>
+@endsection
 
-    <script>
+@push('scripts')
+<script>
         (() => {
             const csrf =
                 document
@@ -2017,5 +1942,4 @@
             });
         })();
     </script>
-</body>
-</html>
+@endpush

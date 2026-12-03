@@ -516,6 +516,46 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertContains($response->status(), [403, 404]);
     }
 
+    public function test_wallet_renders_member_card_on_the_server_and_validates_only_active_memberships(): void
+    {
+        [$user, $tenantId, $associate] = $this->fixture();
+        Schema::table('associates', function (Blueprint $table): void {
+            $table->string('validation_token', 100)->nullable()->unique();
+        });
+        DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id]);
+        $tenant = ['tenant' => 'tenant-a'];
+        $this->actingAs($user)->get(route('wallet.show', $tenant))->assertOk()
+            ->assertSee('Abrir PDF frente e verso')->assertSee('data-sgc-pdf');
+        $response = $this->get(route('wallet.print-card', $tenant))->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename="carteirinha-sgc.pdf"')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+
+        $token = $associate->fresh()->validation_token;
+        $this->assertSame(64, strlen($token));
+        $this->get(route('wallet.print-card', $tenant + ['cut_marks' => 0, 'download' => 1]))
+            ->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="carteirinha-sgc.pdf"');
+        $this->assertSame($token, $associate->fresh()->validation_token);
+        $validation = route('member-card.validate', ['token' => $token]);
+        $this->withSession(['tenant_id' => 999])->get($validation)->assertOk()
+            ->assertSee('Carteirinha válida')->assertSee('Admin L.')->assertDontSee('Admin Local');
+
+        DB::table('tenant_user')->where('tenant_id', $tenantId)->where('user_id', $user->id)->update(['status' => false]);
+        $this->get($validation)->assertNotFound()->assertSee('Carteirinha não validada');
+        $this->get(route('wallet.print-card', $tenant))->assertForbidden();
+    }
+
+    public function test_account_security_and_profile_render_with_the_shared_campo_theme(): void
+    {
+        [$user] = $this->fixture();
+
+        $this->actingAs($user)->get(route('security.index'))->assertOk()
+            ->assertSee('Segurança e acesso')->assertSee('sgc-campo-theme')->assertSee('noindex,nofollow,noarchive');
+        $this->get(route('profile.show', ['tenant' => 'tenant-a']))->assertOk()
+            ->assertSee('Meu perfil')->assertSee('sgc-campo-theme');
+    }
+
     public function test_admin_can_manage_access_for_member_without_associate(): void
     {
         [$admin, $tenantId] = $this->fixture();

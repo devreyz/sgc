@@ -3399,6 +3399,7 @@
     </style>
 
     @stack('styles')
+    @stack('head')
 </head>
 
 @php

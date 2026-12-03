@@ -7,6 +7,7 @@ use App\Models\ServiceOrder;
 use App\Models\ServiceOrderPayment as Payment;
 use App\Models\Tenant;
 use App\Services\AssociateFinancialSummaryService;
+use App\Services\MemberCardPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -63,17 +64,9 @@ class WalletController extends Controller
         $recentTransactions = $this->getRecentTransactions($user, $tenant);
 
         // Get membership card data
-        $memberNumber = str_pad($user->id, 6, '0', STR_PAD_LEFT);
-        if ($associate) {
-            $memberNumber = $associate->member_code 
-                ?? $associate->registration_number 
-                ?? str_pad($associate->id, 6, '0', STR_PAD_LEFT);
-        }
-
         $membershipCard = [
-            'member_since' => $tenantUser->created_at ?? now(),
-            'member_number' => $memberNumber,
-            'status' => 'active',
+            'member_since' => $associate?->admission_date ?? $associate?->created_at ?? $tenantUser?->created_at,
+            'member_number' => $associate ? MemberCardPdf::membershipNumber($associate) : null,
         ];
 
         return view('wallet.show', [
@@ -217,7 +210,7 @@ class WalletController extends Controller
     /**
      * Generate printable membership card.
      */
-    public function printCard(Request $request)
+    public function printCard(Request $request, MemberCardPdf $cards)
     {
         $user = Auth::user();
 
@@ -229,34 +222,21 @@ class WalletController extends Controller
                 : $routeTenant;
         }
 
-        if (! $tenant || ! $user->belongsToTenant($tenant->id)) {
-            return redirect()->route('home')->with('error', 'Acesso negado.');
-        }
+        abort_unless($tenant?->active && $user->status && $user->belongsToTenant($tenant->id), 403);
 
         // Check if user is an associate
         $associate = Associate::where('user_id', $user->id)
             ->where('tenant_id', $tenant->id)
-            ->first();
+            ->firstOrFail();
 
-        if (! $associate) {
-            return redirect()->back()->with('error', 'Apenas associados podem imprimir a carteirinha.');
-        }
-
-        // Generate validation token if not exists
-        if (! $associate->validation_token) {
-            $associate->validation_token = \Illuminate\Support\Str::random(64);
-            $associate->save();
-        }
-
-        // Generate validation URL
-        $validationUrl = url('/validate-card/' . $associate->validation_token);
-
-        return view('wallet.print-card', [
-            'user' => $user,
-            'tenant' => $tenant,
-            'associate' => $associate,
-            'memberDisplayName' => $associate->display_name,
-            'validationUrl' => $validationUrl,
+        return response($cards->render($tenant, $associate, $user, $request->boolean('cut_marks', true)), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline').'; filename="carteirinha-sgc.pdf"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-SGC-Document-Origin' => 'generated',
+            'X-SGC-Document-Title' => 'Carteirinha digital',
+            'X-SGC-Document-Path' => 'Carteirinhas',
         ]);
     }
 }

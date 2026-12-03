@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Associate;
 use App\Models\Tenant;
+use App\Services\MemberCardPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -21,7 +22,7 @@ class MemberCardValidationController extends Controller
             return $this->invalid();
         }
 
-        $associate = Associate::query()
+        $associate = Associate::withoutGlobalScope('tenant')
             ->where('validation_token', $token)
             ->with('user:id,status')
             ->first();
@@ -38,7 +39,7 @@ class MemberCardValidationController extends Controller
 
         $user = $associate->user;
 
-        if (! $user?->status) {
+        if (! $user?->status || ! $user->belongsToTenant($tenant->id)) {
             return $this->invalid();
         }
 
@@ -47,7 +48,7 @@ class MemberCardValidationController extends Controller
             'tenant' => $tenant,
             // A route pública confirma autenticidade; não é uma ficha cadastral.
             'memberDisplayName' => $this->maskName($associate->display_name),
-            'memberCode' => $this->maskCode((string) ($associate->member_code ?: $associate->registration_number ?: $associate->id)),
+            'memberCode' => $this->maskCode(MemberCardPdf::membershipNumber($associate)),
         ], 200, $this->privateHeaders());
     }
 

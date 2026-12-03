@@ -726,7 +726,7 @@
                                 </span>
 
                                 <span class="security-brand-description">
-                                    Acesso ao sistema
+                                    @yield('brand-description', 'Acesso ao sistema')
                                 </span>
                             </span>
                         </div>

@@ -14,21 +14,21 @@
 @section('content')
 <style>
     .notifications-shell {
-        --notify-green: var(--color-primary, #22c55e);
-        --notify-green-dark: var(--color-primary-dark, #16a34a);
-        --notify-surface: var(--color-surface, #ffffff);
-        --notify-soft: var(--color-surface-soft, #f8faf9);
-        --notify-muted: var(--color-surface-muted, #eef4f0);
-        --notify-border: var(--color-border, #dce6df);
-        --notify-border-strong: var(--color-border-strong, #c8d6cd);
-        --notify-text: var(--color-text, #102018);
-        --notify-secondary: var(--color-text-secondary, #52645a);
-        --notify-faded: var(--color-text-muted, #809087);
-        --notify-danger: var(--color-danger, #dc2626);
-        --notify-warning: var(--color-warning, #d97706);
-        --notify-info: var(--color-info, #0284c7);
-        --notify-shadow-sm: 0 5px 18px rgba(15, 35, 24, .055);
-        --notify-shadow: 0 12px 34px rgba(15, 35, 24, .075);
+        --notify-green: var(--color-primary, var(--ui-color-primary));
+        --notify-green-dark: var(--color-primary-dark, var(--ui-color-primary-strong));
+        --notify-surface: var(--color-surface, var(--ui-color-surface));
+        --notify-soft: var(--color-surface-soft, var(--ui-color-surface-soft));
+        --notify-muted: var(--color-surface-muted, var(--ui-color-surface-muted));
+        --notify-border: var(--color-border, var(--ui-color-border));
+        --notify-border-strong: var(--color-border-strong, var(--ui-color-border-strong));
+        --notify-text: var(--color-text, var(--ui-color-text));
+        --notify-secondary: var(--color-text-secondary, var(--ui-color-text-secondary));
+        --notify-faded: var(--color-text-muted, var(--ui-color-text-muted));
+        --notify-danger: var(--color-danger, var(--ui-color-danger));
+        --notify-warning: var(--color-warning, var(--ui-color-warning));
+        --notify-info: var(--color-info, var(--ui-color-info));
+        --notify-shadow-sm: var(--ui-shadow-sm);
+        --notify-shadow: var(--ui-shadow-sm);
 
         display: grid;
         width: min(100%, 1040px);
@@ -76,8 +76,8 @@
         background:
             linear-gradient(
                 90deg,
-                rgba(236, 253, 245, .72),
-                rgba(255, 255, 255, .98) 42%
+                color-mix(in srgb, var(--ui-color-primary-soft) 72%, transparent),
+                color-mix(in srgb, var(--ui-color-surface) 98%, transparent) 42%
             ),
             var(--notify-surface);
     }
@@ -88,7 +88,7 @@
         height: 38px;
         place-items: center;
         border-radius: 11px;
-        background: #ecfdf5;
+        background: var(--ui-color-primary-soft);
         color: var(--notify-green-dark);
     }
 
@@ -133,7 +133,7 @@
 
     .push-control.is-enabled .push-status-dot {
         background: var(--notify-green);
-        box-shadow: 0 0 0 4px rgba(34, 197, 94, .11);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-color-primary) 11%, transparent);
     }
 
     .push-primary-action,
@@ -158,12 +158,12 @@
             var(--notify-green),
             var(--notify-green-dark)
         );
-        color: #fff;
+        color: var(--sgc-on-primary);
         cursor: pointer;
         font-size: .61rem;
         font-weight: 790;
         white-space: nowrap;
-        box-shadow: 0 6px 14px rgba(22, 163, 74, .14);
+        box-shadow: 0 6px 14px color-mix(in srgb, var(--ui-color-primary-strong) 14%, transparent);
     }
 
     .push-primary-action svg {
@@ -250,9 +250,9 @@
     }
 
     .notification-filter.active {
-        border-color: rgba(34, 197, 94, .24);
-        background: #ecfdf5;
-        color: var(--notify-green-dark);
+        border-color: var(--ui-color-primary-border);
+        background: var(--ui-color-primary);
+        color: var(--sgc-on-primary);
     }
 
     .notification-filter-count {
@@ -269,8 +269,8 @@
     }
 
     .notification-filter.active .notification-filter-count {
-        background: rgba(34, 197, 94, .13);
-        color: var(--notify-green-dark);
+        background: color-mix(in srgb, var(--sgc-on-primary) 16%, transparent);
+        color: var(--sgc-on-primary);
     }
 
     .notifications-button {
@@ -318,7 +318,7 @@
         flex: 0 0 auto;
         place-items: center;
         border-radius: 10px;
-        background: #ecfdf5;
+        background: var(--ui-color-primary-soft);
         color: var(--notify-green-dark);
     }
 
@@ -349,7 +349,7 @@
 
     .notification-item {
         --notification-tone: var(--notify-info);
-        --notification-soft: #eff6ff;
+        --notification-soft: var(--ui-color-info-soft);
 
         position: relative;
         display: grid;
@@ -386,9 +386,9 @@
                 color-mix(
                     in srgb,
                     var(--notification-soft) 72%,
-                    #fff
+                    var(--ui-color-surface)
                 ),
-                #fff 42%
+                var(--ui-color-surface) 42%
             );
     }
 
@@ -411,21 +411,21 @@
     .notification-item.priority-critical,
     .notification-item.priority-high {
         --notification-tone: var(--notify-danger);
-        --notification-soft: #fef2f2;
+        --notification-soft: var(--ui-color-danger-soft);
     }
 
     .notification-item.type-payment,
     .notification-item.type-financial,
     .notification-item.type-wallet {
-        --notification-tone: #7c3aed;
-        --notification-soft: #f5f3ff;
+        --notification-tone: var(--ui-color-violet-strong);
+        --notification-soft: var(--ui-color-violet-soft);
     }
 
     .notification-item.type-delivery,
     .notification-item.type-distribution,
     .notification-item.type-project {
         --notification-tone: var(--notify-green-dark);
-        --notification-soft: #ecfdf5;
+        --notification-soft: var(--ui-color-primary-soft);
     }
 
     .notification-item.type-security,
@@ -433,13 +433,13 @@
     .notification-item.type-approval,
     .notification-item.type-request {
         --notification-tone: var(--notify-warning);
-        --notification-soft: #fffbeb;
+        --notification-soft: var(--ui-color-warning-soft);
     }
 
     .notification-item.type-document,
     .notification-item.type-report {
-        --notification-tone: #475569;
-        --notification-soft: #f1f5f9;
+        --notification-tone: var(--ui-color-text-secondary);
+        --notification-soft: var(--ui-color-surface-muted);
     }
 
     .notification-icon {
@@ -563,7 +563,7 @@
     .notification-open:hover,
     .notification-open:focus-visible {
         background: var(--notification-tone);
-        color: #fff;
+        color: var(--sgc-on-primary);
         outline: none;
     }
 

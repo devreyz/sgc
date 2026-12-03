@@ -7,28 +7,28 @@
 @section('content')
 <style>
     .profile-shell {
-        --profile-primary: var(--color-primary, #22c55e);
-        --profile-primary-dark: var(--color-primary-dark, #16a34a);
-        --profile-primary-deep: var(--color-primary-deep, #15803d);
+        --profile-primary: var(--color-primary, var(--ui-color-primary));
+        --profile-primary-dark: var(--color-primary-dark, var(--ui-color-primary-strong));
+        --profile-primary-deep: var(--color-primary-deep, var(--ui-color-primary-deep));
 
-        --profile-surface: var(--color-surface, #ffffff);
-        --profile-soft: var(--color-surface-soft, #f8faf9);
-        --profile-muted: var(--color-surface-muted, #eef4f0);
+        --profile-surface: var(--color-surface, var(--ui-color-surface));
+        --profile-soft: var(--color-surface-soft, var(--ui-color-surface-soft));
+        --profile-muted: var(--color-surface-muted, var(--ui-color-surface-muted));
 
-        --profile-border: var(--color-border, #dce6df);
-        --profile-border-strong: var(--color-border-strong, #c8d6cd);
+        --profile-border: var(--color-border, var(--ui-color-border));
+        --profile-border-strong: var(--color-border-strong, var(--ui-color-border-strong));
 
-        --profile-text: var(--color-text, #102018);
-        --profile-secondary: var(--color-text-secondary, #52645a);
-        --profile-faded: var(--color-text-muted, #809087);
+        --profile-text: var(--color-text, var(--ui-color-text));
+        --profile-secondary: var(--color-text-secondary, var(--ui-color-text-secondary));
+        --profile-faded: var(--color-text-muted, var(--ui-color-text-muted));
 
-        --profile-danger: var(--color-danger, #dc2626);
+        --profile-danger: var(--color-danger, var(--ui-color-danger));
 
         --profile-shadow-sm:
-            0 5px 18px rgba(15, 35, 24, .055);
+            var(--ui-shadow-sm);
 
         --profile-shadow:
-            0 15px 42px rgba(15, 35, 24, .085);
+            var(--ui-shadow-sm);
 
         display: grid;
         width: min(100%, 980px);
@@ -61,8 +61,8 @@
         background:
             linear-gradient(
                 90deg,
-                rgba(236, 253, 245, .78),
-                rgba(255, 255, 255, .98) 44%
+                color-mix(in srgb, var(--ui-color-primary-soft) 78%, transparent),
+                color-mix(in srgb, var(--ui-color-surface) 98%, transparent) 44%
             ),
             var(--profile-surface);
         box-shadow: var(--profile-shadow-sm);
@@ -73,9 +73,9 @@
         width: 40px;
         height: 40px;
         place-items: center;
-        border: 1px solid rgba(34, 197, 94, .15);
+        border: 1px solid color-mix(in srgb, var(--ui-color-primary) 15%, transparent);
         border-radius: 11px;
-        background: #ecfdf5;
+        background: var(--ui-color-primary-soft);
         color: var(--profile-primary-dark);
     }
 
@@ -158,7 +158,7 @@
         flex: 0 0 auto;
         place-items: center;
         border-radius: 10px;
-        background: #ecfdf5;
+        background: var(--ui-color-primary-soft);
         color: var(--profile-primary-dark);
     }
 
@@ -202,7 +202,7 @@
         height: 112px;
         place-items: center;
         overflow: hidden;
-        border: 3px solid rgba(34, 197, 94, .22);
+        border: 3px solid color-mix(in srgb, var(--ui-color-primary) 22%, transparent);
         border-radius: 28px;
         background:
             linear-gradient(
@@ -210,12 +210,12 @@
                 var(--profile-primary),
                 var(--profile-primary-dark)
             );
-        color: #fff;
+        color: var(--sgc-on-primary);
         font-size: 1.8rem;
         font-weight: 850;
         object-fit: cover;
         box-shadow:
-            0 12px 28px rgba(22, 163, 74, .16);
+            0 12px 28px color-mix(in srgb, var(--ui-color-primary-strong) 16%, transparent);
         transition: opacity 150ms ease;
     }
 
@@ -239,10 +239,10 @@
                 var(--profile-primary),
                 var(--profile-primary-dark)
             );
-        color: #fff;
+        color: var(--sgc-on-primary);
         cursor: pointer;
         box-shadow:
-            0 8px 18px rgba(22, 163, 74, .19);
+            0 8px 18px color-mix(in srgb, var(--ui-color-primary-strong) 19%, transparent);
         transition:
             transform 150ms ease,
             box-shadow 150ms ease;
@@ -252,7 +252,7 @@
     .profile-avatar-trigger:focus-visible {
         outline: none;
         box-shadow:
-            0 11px 22px rgba(22, 163, 74, .23);
+            0 11px 22px color-mix(in srgb, var(--ui-color-primary-strong) 23%, transparent);
         transform: translateY(-1px);
     }
 
@@ -303,7 +303,7 @@
                 var(--profile-primary),
                 var(--profile-primary-dark)
             );
-        color: #fff;
+        color: var(--sgc-on-primary);
         cursor: pointer;
         font: inherit;
         font-size: .61rem;
@@ -311,7 +311,7 @@
         text-decoration: none;
         white-space: nowrap;
         box-shadow:
-            0 7px 16px rgba(22, 163, 74, .14);
+            0 7px 16px color-mix(in srgb, var(--ui-color-primary-strong) 14%, transparent);
         transition:
             border-color 150ms ease,
             background 150ms ease,
@@ -323,10 +323,10 @@
 
     .profile-button:hover:not(:disabled),
     .profile-button:focus-visible:not(:disabled) {
-        color: #fff;
+        color: var(--sgc-on-primary);
         outline: none;
         box-shadow:
-            0 10px 21px rgba(22, 163, 74, .19);
+            0 10px 21px color-mix(in srgb, var(--ui-color-primary-strong) 19%, transparent);
         transform: translateY(-1px);
     }
 
@@ -344,14 +344,14 @@
 
     .profile-button.secondary:hover,
     .profile-button.secondary:focus-visible {
-        border-color: rgba(34, 197, 94, .38);
+        border-color: color-mix(in srgb, var(--ui-color-primary) 38%, transparent);
         background: var(--profile-soft);
         color: var(--profile-primary-dark);
         box-shadow: none;
     }
 
     .profile-button.danger {
-        border-color: #fecaca;
+        border-color: var(--ui-color-danger-border);
         background: var(--profile-surface);
         color: var(--profile-danger);
         box-shadow: none;
@@ -361,7 +361,7 @@
     .profile-button.danger:focus-visible {
         border-color: var(--profile-danger);
         background: var(--profile-danger);
-        color: #fff;
+        color: var(--sgc-on-primary);
     }
 
     .profile-button:disabled {
@@ -480,15 +480,15 @@
     }
 
     .profile-status.error {
-        border-color: #fecaca;
-        background: #fff7f7;
-        color: #991b1b;
+        border-color: var(--ui-color-danger-border);
+        background: var(--ui-color-danger-soft);
+        color: var(--ui-color-danger-strong);
     }
 
     .profile-status.success {
-        border-color: #bbf7d0;
-        background: #ecfdf5;
-        color: #047857;
+        border-color: var(--ui-color-success-border);
+        background: var(--ui-color-primary-soft);
+        color: var(--ui-color-success-strong);
     }
 
     .profile-status svg {
@@ -505,7 +505,7 @@
         display: none;
         place-items: center;
         padding: 1rem;
-        background: rgba(244, 248, 246, .82);
+        background: color-mix(in srgb, var(--ui-color-canvas) 82%, transparent);
         backdrop-filter: blur(5px);
     }
 
@@ -589,8 +589,8 @@
         background:
             linear-gradient(
                 90deg,
-                #ef4444,
-                #b91c1c
+                var(--ui-color-danger),
+                var(--ui-color-danger-strong)
             );
         content: "";
     }
@@ -616,7 +616,7 @@
         height: 37px;
         place-items: center;
         border-radius: 10px;
-        background: #fef2f2;
+        background: var(--ui-color-danger-soft);
         color: var(--profile-danger);
     }
 
@@ -653,7 +653,7 @@
 
     .profile-dialog-close:hover,
     .profile-dialog-close:focus-visible {
-        border-color: #fecaca;
+        border-color: var(--ui-color-danger-border);
         color: var(--profile-danger);
         outline: none;
     }
@@ -768,16 +768,8 @@
         </span>
 
         <div class="profile-header-copy">
-            <div class="profile-kicker">
-                <i data-lucide="shield-check"></i>
-                Minha conta
-            </div>
-
             <h1>Meu perfil</h1>
-
-            <p>
-                Consulte seus dados e mantenha sua foto de perfil atualizada.
-            </p>
+            <p>Dados da conta e foto de perfil.</p>
         </div>
     </header>
 
