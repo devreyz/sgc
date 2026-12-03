@@ -11,11 +11,14 @@ use App\Models\CustomerBillingReceipt;
 use App\Models\Organization;
 use App\Models\SalesProject;
 use App\Services\Accounting\AnalyticalDeliveryReport;
+use App\Services\Documents\ProgramDeliveryReport;
 
 class SecretarySystemPdfSample
 {
     public const SUPPORTED = [
         AnalyticalDeliveryReport::KEY,
+        ProgramDeliveryReport::KEY,
+        ProgramDeliveryReport::PNAE_KEY,
         'deliveries_associate', 'deliveries_product', 'financial_receipt',
         'project_associate_receipt', 'associate_portal_receipt', 'customer_billing_receipt', 'customer_organization_receipt',
         'associate_receipt_payments', 'service_payment_receipt', 'pdv_receipt',
@@ -24,6 +27,15 @@ class SecretarySystemPdfSample
     public function data(string $key): array
     {
         $date = now();
+        if (in_array($key, [ProgramDeliveryReport::KEY, ProgramDeliveryReport::PNAE_KEY], true)) {
+            return ['report' => [
+                'project' => 'Projeto de exemplo', 'contract' => null,
+                'date_from' => $date->toDateString(), 'date_to' => $date->toDateString(), 'total' => '60.00',
+                'members' => [['name' => 'Fornecedor de exemplo', 'cpf' => '00000000000', 'total' => '60.00', 'rows' => [[
+                    'product' => 'Milho verde', 'unit' => 'kg', 'quantity' => '20.0000', 'price' => '3.0000', 'gross' => '60.00',
+                ]]]],
+            ]];
+        }
         if ($key === AnalyticalDeliveryReport::KEY) {
             $period = $date->toDateString();
             $rows = collect([[

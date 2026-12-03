@@ -21,6 +21,9 @@
             <h1>Documentos do sistema</h1>
             <p>Relatórios, comprovantes e formulários gerados pelo SGC.</p>
         </div>
+        <a class="secretary-action" href="{{ route('secretary.library.index', ['tenant' => $tenant->slug]) }}">
+            <i class="ph ph-books" aria-hidden="true"></i> Biblioteca global
+        </a>
     </header>
     <nav class="flex flex-wrap gap-2" aria-label="Categorias de PDFs">
         @foreach($groups as $label => $entries)

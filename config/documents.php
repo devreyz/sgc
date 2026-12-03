@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'pdftotext' => env('DOCUMENT_PDFTOTEXT'),
     /*
     | Reemissão preguiçosa: nenhum lote é processado. A verificação acontece
     | somente quando um PDF arquivado é aberto ou solicitado pelo usuário.

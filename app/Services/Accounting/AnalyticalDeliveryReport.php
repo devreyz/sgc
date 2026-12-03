@@ -200,7 +200,7 @@ final class AnalyticalDeliveryReport
         return $totals;
     }
 
-    private function distributions(int $tenantId, array $projectIds): Builder
+    public function distributions(int $tenantId, array $projectIds): Builder
     {
         // Same-tenant historical labels remain available even if those dimension records were archived.
         return ProductionDelivery::withoutGlobalScopes()->from('production_deliveries as distribution')

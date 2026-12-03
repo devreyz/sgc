@@ -232,6 +232,20 @@ class DocumentTemplate extends Model
     public static function getSystemTemplateDefinitions(): array
     {
         return [
+            \App\Services\Documents\ProgramDeliveryReport::KEY => [
+                'label' => 'Relatório de pré-transmissão PAA',
+                'blade_view' => \App\Services\Documents\ProgramDeliveryReport::VIEW,
+                'type' => 'report',
+                'description' => 'Conferência interna de produtos e valores brutos por fornecedor.',
+                'project_types' => ['paa'],
+            ],
+            \App\Services\Documents\ProgramDeliveryReport::PNAE_KEY => [
+                'label' => 'Relatório de fornecimento PNAE',
+                'blade_view' => \App\Services\Documents\ProgramDeliveryReport::PNAE_VIEW,
+                'type' => 'report',
+                'description' => 'Relação interna de produtos entregues e valores brutos por fornecedor do PNAE.',
+                'project_types' => ['pnae'],
+            ],
             AnalyticalDeliveryReport::KEY => [
                 'label' => 'Relatório Analítico de Entregas',
                 'blade_view' => AnalyticalDeliveryReport::VIEW,

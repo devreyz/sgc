@@ -211,6 +211,51 @@ class SecretaryPortalSecurityTest extends TestCase
         $this->postJson($base.$key, $payload)->assertConflict();
     }
 
+    public function test_document_library_pins_published_versions_and_isolates_activations(): void
+    {
+        Schema::create('sales_projects', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('title');
+            $table->string('type');
+            $table->softDeletes();
+        });
+        DB::table('sales_projects')->insert([
+            ['id' => 1, 'tenant_id' => 1, 'title' => 'Projeto A', 'type' => 'PAA'],
+            ['id' => 2, 'tenant_id' => 2, 'title' => 'Projeto B', 'type' => 'PAA'],
+            ['id' => 3, 'tenant_id' => 1, 'title' => 'Projeto PNAE', 'type' => 'pnae'],
+        ]);
+        (require database_path('migrations/2024_01_01_000026_create_activity_log_table.php'))->up();
+        (require database_path('migrations/2026_02_18_000002_add_tenant_id_to_activity_log.php'))->up();
+        (require database_path('migrations/2026_12_03_080000_create_document_preset_library.php'))->up();
+        $v1 = \App\Models\DocumentPreset::create([
+            'code' => 'paa', 'version' => 1, 'name' => 'Pré-transmissão global', 'category' => 'PAA',
+            'type_key' => 'paa_pre_transmission', 'configuration' => ['paper_orientation' => 'landscape'],
+        ]);
+        $v1->forceFill(['published_at' => now()])->save();
+        $v2 = $v1->replicate(['published_at']);
+        $v2->fill(['version' => 2, 'configuration' => ['paper_orientation' => 'portrait']])->save();
+
+        $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
+        $this->get('/tenant-a/secretary/library')->assertOk()->assertSee('Pré-transmissão global');
+        $this->post('/tenant-a/secretary/library/'.$v2->id)->assertNotFound();
+        $this->post('/tenant-a/secretary/library/'.$v1->id, ['project_id' => 2])->assertNotFound();
+        $this->postJson('/tenant-a/secretary/library/'.$v1->id, ['project_id' => 3])->assertUnprocessable();
+        $this->post('/tenant-a/secretary/library/'.$v1->id, ['project_id' => 1])->assertRedirect();
+        $this->get('/tenant-a/secretary/library/'.$v1->id.'/preview')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $resolver = app(\App\Services\SystemPdfConfigurationResolver::class);
+        $this->assertNull($resolver->templateForKey('paa_pre_transmission', 1));
+        $this->assertNull($resolver->templateForKey('paa_pre_transmission', 2, context: ['sales_project_id' => 1]));
+        $this->assertSame('landscape', $resolver->templateForKey('paa_pre_transmission', 1, context: ['sales_project_id' => 1])->paper_orientation);
+        $activation = DB::table('document_preset_activations')->where('tenant_id', 1)->value('id');
+        $this->delete('/tenant-a/secretary/library/activations/'.$activation)->assertRedirect();
+        $this->assertNull($resolver->templateForKey('paa_pre_transmission', 1, context: ['sales_project_id' => 1]));
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $v1->update(['configuration' => ['paper_orientation' => 'portrait']]);
+    }
+
     public function test_secretary_data_never_returns_another_tenant_documents(): void
     {
         $user = User::query()->findOrFail(1);

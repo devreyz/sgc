@@ -396,6 +396,19 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
                 ->name('reports.analytical-deliveries');
             Route::post('/reports/analytical-deliveries', [\App\Http\Controllers\Accounting\AnalyticalDeliveryReportController::class, 'export'])
                 ->middleware('throttle:10,1')->name('reports.analytical-deliveries.export');
+            Route::controller(\App\Http\Controllers\Accounting\ProgramDocumentsController::class)
+                ->prefix('program-documents')->name('program-documents.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/report', 'generate')->middleware('throttle:10,1,program-report')->name('generate');
+                    Route::post('/cpr', 'import')->middleware('throttle:6,1,program-import')->name('import');
+                    Route::post('/invoice', 'importInvoice')->middleware('throttle:6,1,program-import')->name('invoice');
+                    Route::post('/dossier', 'dossier')->middleware('throttle:6,1,program-dossier')->name('dossier');
+                    Route::get('/{record}/file', 'file')->whereNumber('record')->name('file');
+                    Route::get('/{record}/review', 'review')->whereNumber('record')->name('review');
+                    Route::post('/{record}/approve', 'approve')->whereNumber('record')->middleware('throttle:15,1,program-review')->name('approve');
+                    Route::post('/{record}/cancel', 'cancel')->whereNumber('record')->middleware('throttle:15,1,program-review')->name('cancel');
+                    Route::post('/{record}/product-mappings', 'mapProduct')->whereNumber('record')->middleware('throttle:15,1,program-review')->name('map-product');
+                });
             Route::get('/access', [AccountingAccessController::class, 'index'])->name('access.index');
             Route::post('/access', [AccountingAccessController::class, 'store'])->middleware('throttle:20,1')->name('access.store');
             Route::delete('/access/{scope}', [AccountingAccessController::class, 'destroy'])->middleware('throttle:20,1')->whereNumber('scope')->name('access.destroy');
@@ -479,6 +492,12 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
 
     Route::prefix('secretary')->name('secretary.')->group(function () {
         Route::get('/', [SecretaryPortalController::class, 'index'])->name('index');
+        Route::controller(\App\Http\Controllers\Secretary\DocumentLibraryController::class)->prefix('library')->name('library.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{preset}/preview', 'preview')->whereNumber('preset')->middleware('throttle:20,1,document-preset-preview')->name('preview');
+            Route::post('/{preset}', 'activate')->whereNumber('preset')->middleware('throttle:30,1,document-preset-activation')->name('activate');
+            Route::delete('/activations/{activation}', 'deactivate')->whereNumber('activation')->middleware('throttle:30,1,document-preset-activation')->name('deactivate');
+        });
         Route::get('/data', [SecretaryPortalController::class, 'data'])->name('data');
         Route::get('/system-pdfs', [SecretaryPortalController::class, 'systemIndex'])->name('system.index');
         Route::get('/system-pdfs/{key}/edit', [SecretaryPortalController::class, 'editSystemDefault'])->name('system.edit');

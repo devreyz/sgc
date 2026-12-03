@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DocumentTemplate;
+use App\Models\DocumentPresetActivation;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\Schema;
 
@@ -85,6 +86,10 @@ class SystemPdfConfigurationResolver
         if (! Schema::hasTable('document_templates')) {
             return null;
         }
+        $allowedTypes = DocumentTemplate::getSystemTemplateDefinitions()[$key]['project_types'] ?? [];
+        if (filled($projectType) && $allowedTypes !== [] && ! in_array(strtolower($projectType), $allowedTypes, true)) {
+            return null;
+        }
 
         $base = DocumentTemplate::withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
@@ -98,18 +103,40 @@ class SystemPdfConfigurationResolver
                 $base->where(fn ($query) => $query->whereNull($field)
                     ->when(! empty($context[$field]), fn ($query) => $query->orWhere($field, (int) $context[$field])));
             }
-            return $base->where(fn ($query) => $query->whereNull('project_type')
+            $local = $base->where(fn ($query) => $query->whereNull('project_type')
                 ->when(filled($projectType), fn ($query) => $query->orWhere('project_type', $projectType)))
                 ->latest('id')->get()->sortByDesc(fn ($template) =>
                     ($template->sales_project_id ? 8 : 0) + ($template->customer_id ? 4 : 0)
                     + ($template->organization_id ? 2 : 0) + ($template->project_type ? 1 : 0))->first();
+
+            if ($local?->sales_project_id || $local?->customer_id || $local?->organization_id) {
+                return $local;
+            }
+
+            return $this->presetFor($key, $tenantId, (int) ($context['sales_project_id'] ?? 0)) ?? $local
+                ?? $this->presetFor($key, $tenantId);
         }
 
         $template = filled($projectType)
             ? (clone $base)->where('project_type', $projectType)->latest('id')->first()
             : null;
 
-        return $template ?? (clone $base)->whereNull('project_type')->latest('id')->first();
+        return $this->presetFor($key, $tenantId, (int) ($context['sales_project_id'] ?? 0))
+            ?? $template ?? (clone $base)->whereNull('project_type')->latest('id')->first()
+            ?? $this->presetFor($key, $tenantId);
+    }
+
+    private function presetFor(string $key, int $tenantId, ?int $projectId = null): ?DocumentTemplate
+    {
+        if ($projectId === 0 || ! Schema::hasTable('document_preset_activations')) {
+            return null;
+        }
+
+        $activation = DocumentPresetActivation::query()->with('preset')->where('tenant_id', $tenantId)
+            ->where('type_key', $key)->where('scope', $projectId ? 'project:'.$projectId : 'organization')->first();
+        $preset = $activation?->preset;
+
+        return $preset?->published_at && $preset->type_key === $key ? $preset->templateFor($tenantId) : null;
     }
 
     private function allowedSelection(?array $selected, array $available, ?array $defaults): array

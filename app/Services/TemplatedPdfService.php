@@ -407,11 +407,11 @@ HTML;
         $tenantId = (int) ($tenant?->id ?? session('tenant_id'));
         $projectType = $options['project_type'] ?? data_get($viewData, 'project.type');
         $configurationView = (string) ($options['configuration_view'] ?? $view);
-        $configured = $tenantId > 0
+        $configured = $options['resolved_system_configuration'] ?? ($tenantId > 0
             ? (isset($options['report_context'])
                 ? $this->systemPdfConfiguration->resolveForContext($configurationView, $tenantId, $projectType, $options['report_context'])
                 : $this->systemPdfConfiguration->resolve($configurationView, $tenantId, $projectType))
-            : [];
+            : []);
         if ($previewTemplate && $tenant && (int) $previewTemplate->tenant_id === (int) $tenant->id) {
             $definition = $previewTemplate->getSystemDefinition();
             if (($definition['blade_view'] ?? null) === $configurationView) {
@@ -425,6 +425,7 @@ HTML;
         $viewData['pdf_brand_logo_html'] = str_replace(['max-width:150px', 'max-width:54px'], 'max-width:48px', $this->tenantLogoHtml($tenant));
         $primaryColor = $configured['primary_color'] ?? '#374151';
         $accentColor = $configured['accent_color'] ?? '#64786f';
+        $viewData['system_pdf_primary_color'] = $primaryColor;
         $preferRuntimeLayout = (bool) ($options['prefer_runtime_layout'] ?? false);
         $paper = $preferRuntimeLayout
             ? ($options['paper'] ?? ($configured['paper'] ?? 'a4'))

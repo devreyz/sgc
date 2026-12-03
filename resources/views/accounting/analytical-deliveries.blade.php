@@ -16,6 +16,7 @@
 
 @section('content')
 <div class="col-span-full mx-auto grid w-full max-w-5xl gap-4 pb-5">
+    <a class="w-fit text-sm font-semibold underline" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">Documentos PAA e PNAE</a>
     <a class="w-fit text-sm font-semibold text-[var(--color-text-secondary)] underline" href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}">
         Voltar aos faturamentos
     </a>
