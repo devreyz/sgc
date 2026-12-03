@@ -44,6 +44,9 @@ class PortalNavigationTest extends TestCase
         ]);
 
         $hub->assertSee('data-portal-nav="hub"', false);
+        $hub->assertSee('data-home-portal-group data-home-area="work"', false);
+        $hub->assertDontSee('data-home-portal-group data-home-area="delivery"', false);
+        $hub->assertDontSee('data-home-portal-group data-home-area="money"', false);
         $hub->assertSee('href="'.route('associate.deliveries', $parameters).'"', false);
         $hub->assertDontSee('href="'.route('provider.orders', $parameters).'"', false);
         $hub->assertDontSee('href="#hub-screen-', false);

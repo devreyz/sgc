@@ -24,9 +24,28 @@
     $tenantSlug = $currentTenant?->slug;
     $portalPriority = array_flip(['provider', 'member', 'delivery', 'pre-distributions', 'delivery-viewer', 'buyer', 'cashier', 'service-management', 'finance', 'accounting', 'secretary', 'drive', 'administration', 'system']);
     $portals = $portals->sortBy(fn (array $portal) => $portalPriority[$portal['key'] ?? ''] ?? PHP_INT_MAX)->values();
-    $portalGroups = $portals->groupBy(fn (array $portal) => in_array($portal['key'] ?? '', [
-        'provider', 'member', 'delivery', 'pre-distributions', 'delivery-viewer', 'buyer', 'cashier',
-    ], true) ? 'Operação' : 'Gestão e organização');
+    $portalGroups = $portals->groupBy(fn (array $portal) => match ($portal['key'] ?? '') {
+        'provider', 'member', 'service-management' => 'work',
+        'delivery', 'pre-distributions', 'delivery-viewer', 'buyer' => 'delivery',
+        'finance', 'accounting', 'cashier' => 'money',
+        default => 'organization',
+    });
+    $portalAreas = [
+        'work' => 'Serviços e membros',
+        'delivery' => 'Entregas e compras',
+        'money' => 'Financeiro e vendas',
+        'organization' => 'Organização',
+    ];
+    $portalTiles = [
+        'provider' => ['Sou prestador', 'ph-briefcase'],
+        'service-management' => ['Gestão de serviços', 'ph-wrench'],
+        'delivery' => ['Registrar entregas', 'ph-package'],
+        'pre-distributions' => ['Pré-distribuições', 'ph-clipboard-text'],
+        'delivery-viewer' => ['Consultar entregas', 'ph-list-magnifying-glass'],
+        'buyer' => ['Compras', 'ph-shopping-bag'],
+        'cashier' => ['PDV', 'ph-cash-register'],
+        'finance' => ['Financeiro', 'ph-wallet'],
+    ];
     $bentoNavigation = \App\Support\PortalNavigation::hub($currentTenant, $portals->first());
     $unread = (int) ($unreadNotifications ?? 0);
     $latest = collect($recentNotifications ?? []);
@@ -307,45 +326,68 @@
 .home-notification-row:hover { background: var(--home-soft); }
 .home-notification-row strong { font-size: .82rem; overflow-wrap: anywhere; }
 .home-notification-row time { font-size: .73rem; color: var(--home-muted); }
-.home-search {
+.campo-home .home-search {
     display: flex;
     align-items: center;
-    gap: .42rem;
+    gap: .55rem;
     min-width: 0;
-    max-width: 100%;
-    padding-inline: .58rem;
+    width: min(100%, 17rem);
+    padding-inline: .7rem;
     border: 1px solid var(--home-line);
-    border-radius: 9px;
+    border-radius: 11px;
     background: var(--home-soft);
     color: var(--home-muted);
 }
-.home-search input { width: 10rem; max-width: 100%; min-width: 0; min-height: 2.45rem; padding: .25rem 0; border: 0; background: transparent; color: var(--home-ink); font: inherit; font-size: .85rem; }
-.home-search input::placeholder { color: var(--home-muted); }
-.home-portal-groups { display: grid; gap: 1rem; }
-.home-portal-group h3 { margin: 0 0 .45rem; font-size: .8rem; color: var(--home-muted); font-weight: 700; }
-.home-portals { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 12rem),1fr)); gap: .55rem; }
-.home-portal {
-    display: flex;
+.campo-home .home-search:focus-within { outline: 2px solid var(--ui-color-focus); outline-offset: 2px; }
+.campo-home .home-search input,
+.campo-home .home-search input:focus {
+    width: 100%;
     min-width: 0;
-    align-items: center;
-    gap: .55rem;
-    min-height: 4.4rem;
-    padding: .62rem;
-    border: 1px solid var(--home-line);
-    border-radius: 10px;
-    background: var(--home-card);
+    min-height: 2.75rem;
+    padding: .25rem 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--home-ink);
+    font: inherit;
+}
+.home-search input::placeholder { color: var(--home-muted); }
+.home-directory > .home-heading { margin-bottom: 1rem; }
+.home-directory > .home-heading h2 { font-size: 1.17rem; }
+.home-portal-groups { display: grid; gap: 1.15rem; }
+.home-portal-group {
+    --portal-tile: var(--home-soft);
+    --portal-ink: var(--home-ink);
+}
+[data-home-area="work"] { --portal-tile: var(--ui-color-info-soft); --portal-ink: var(--ui-color-info-strong); }
+[data-home-area="delivery"] { --portal-tile: var(--ui-color-success-soft); --portal-ink: var(--ui-color-success-strong); }
+[data-home-area="money"] { --portal-tile: var(--ui-color-warning-soft); --portal-ink: var(--ui-color-warning-strong); }
+.home-portal-group:not([hidden]) ~ .home-portal-group:not([hidden]) { border-top: 1px solid var(--home-line); padding-top: 1rem; }
+.home-portal-group h3 { margin: 0 0 .55rem; font-size: .92rem; color: var(--home-ink); font-weight: 750; }
+.home-portals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.home-portal {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: .4rem;
+    min-height: 5.75rem;
+    padding: .65rem .55rem;
+    border-radius: 12px;
+    background: var(--portal-tile);
     color: var(--home-ink);
 }
-.home-portal:hover, .home-resource:hover { background: var(--home-soft); }
-.home-portal .home-icon { background: var(--home-accent); color: var(--sgc-on-accent); }
+.home-portal:hover { background: color-mix(in srgb, var(--portal-tile) 90%, var(--portal-ink)); }
+.home-resource:hover { background: var(--home-soft); }
+.home-portal-icon { font-size: 1.4rem; line-height: 1; color: var(--portal-ink); }
 .home-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .55rem; }
 .home-shortcut { display: flex; align-items: center; gap: .5rem; min-height: 2.9rem; min-width: 0; padding: .45rem .6rem; border: 1px solid var(--home-line); border-radius: 10px; background: var(--home-card); color: var(--home-ink); font-size: .8rem; font-weight: 720; overflow-wrap: anywhere; }
 .home-shortcut i { flex: none; font-size: 1.17rem; color: var(--ui-color-success-strong); }
 .home-shortcut:hover { background: var(--home-soft); }
-.home-portal-copy { display: grid; gap: .14rem; min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
-.home-portal-copy strong { font-size: .84rem; font-weight: 750; line-height: 1.18; }
+.home-portal-copy { display: grid; gap: .2rem; min-width: 0; overflow-wrap: break-word; }
+.home-portal-copy strong { font-size: .82rem; font-weight: 730; line-height: 1.22; text-wrap: balance; }
 .home-portal-copy small { color: var(--home-muted); font-size: .75rem; line-height: 1.3; }
-.home-portal-arrow { color: var(--home-muted); flex: none; }
 .home-resource { display: flex; gap: .5rem; min-width: 0; min-height: 2.7rem; align-items: center; padding: .3rem .35rem; border-radius: 8px; color: var(--home-ink); overflow-wrap: anywhere; font-size: .84rem; }
 .home-resource > i { color: var(--home-muted); }
 .home-resource > strong { flex: 1; min-width: 0; }
@@ -360,10 +402,17 @@
 @media (min-width: 800px) {
     .home-workspace { grid-template-columns: minmax(0,1.75fr) minmax(0,1fr); }
 }
+@media (max-width: 767px) {
+    .home-directory { border: 0; padding: .2rem 0; background: transparent; }
+    .home-portal { justify-items: center; align-content: center; text-align: center; }
+    .home-portal-copy small { display: none; }
+}
 @media (max-width: 480px) {
     .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .home-search { width: 100%; }
-    .home-search input { flex: 1; }
+    .campo-home .home-search { width: 100%; }
+}
+@media (max-width: 350px) {
+    .home-portals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
 
@@ -399,31 +448,35 @@
     @endif
 
     <div class="home-workspace">
-        <section class="home-card" aria-labelledby="home-portals-title">
+        <section class="home-card home-directory" aria-labelledby="home-portals-title">
             <header class="home-heading">
-                <h2 id="home-portals-title">Seus portais</h2>
+                <h2 id="home-portals-title">Ferramentas</h2>
                 @if($portals->count() > 3)
-                    <label class="home-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Buscar portal" aria-label="Buscar portal" data-home-search></label>
+                    <label class="home-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Buscar ferramenta" aria-label="Buscar ferramenta" data-home-search></label>
                 @endif
             </header>
             @if($portals->isNotEmpty())
                 <div class="home-portal-groups">
-                    @foreach($portalGroups as $group => $entries)
-                        <section class="home-portal-group" data-home-portal-group>
-                            @if($portalGroups->count() > 1)<h3>{{ $group }}</h3>@endif
+                    @foreach($portalAreas as $area => $group)
+                        @continue(! $portalGroups->has($area))
+                        <section class="home-portal-group" data-home-portal-group data-home-area="{{ $area }}" aria-labelledby="home-area-{{ $area }}">
+                            <h3 id="home-area-{{ $area }}">{{ $group }}</h3>
                             <nav class="home-portals" aria-label="{{ $group }}">
-                                @foreach($entries as $portal)
-                                    <a class="home-portal" href="{{ $portal['url'] }}" data-home-portal data-name="{{ $portal['name'] }}">
-                                        <span class="home-icon"><i class="ph-duotone {{ $portalIcons[$portal['icon']] ?? 'ph-squares-four' }}" aria-hidden="true"></i></span>
-                                        <span class="home-portal-copy"><strong>{{ $portal['name'] }}</strong><small>{{ $portal['description'] }}</small></span>
-                                        <i class="ph ph-caret-right home-portal-arrow" aria-hidden="true"></i>
+                                @foreach($portalGroups[$area] as $portal)
+                                    @php
+                                        [$label, $icon] = $portalTiles[$portal['key'] ?? '']
+                                            ?? [$portal['name'], $portalIcons[$portal['icon']] ?? 'ph-squares-four'];
+                                    @endphp
+                                    <a class="home-portal" href="{{ $portal['url'] }}" data-home-portal data-name="{{ $portal['name'] }}" data-search="{{ $group }} {{ $portal['name'] }} {{ $label }} {{ $portal['description'] }}">
+                                        <i class="ph-duotone {{ $icon }} home-portal-icon" aria-hidden="true"></i>
+                                        <span class="home-portal-copy"><strong>{{ $label }}</strong><small>{{ $portal['description'] }}</small></span>
                                     </a>
                                 @endforeach
                             </nav>
                         </section>
                     @endforeach
                 </div>
-                <p class="home-muted" data-home-empty hidden role="status">Nenhum portal encontrado.</p>
+                <p class="home-muted" data-home-empty hidden role="status">Nenhuma ferramenta encontrada.</p>
             @else
                 <p class="home-muted">{{ $error ?? 'Nenhum portal disponível para sua conta nesta organização.' }}</p>
             @endif
@@ -555,7 +608,7 @@
             const query = normalize(search.value.trim());
             let matches = 0;
             portals.forEach(portal => {
-                portal.hidden = !normalize(portal.textContent).includes(query);
+                portal.hidden = !normalize(portal.dataset.search).includes(query);
                 if (!portal.hidden) matches++;
             });
             groups.forEach(group => { group.hidden = !group.querySelector('[data-home-portal]:not([hidden])'); });
