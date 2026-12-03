@@ -1315,6 +1315,48 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_hub_delivery_month_renders_every_day_and_respects_the_current_scope(): void
+    {
+        [$user, $tenantId, $associate] = $this->fixture();
+        Schema::create('production_deliveries', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('associate_id');
+            $table->unsignedBigInteger('parent_delivery_id')->nullable();
+            $table->date('delivery_date');
+            $table->softDeletes();
+        });
+        DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id]);
+        $other = DB::table('associates')->insertGetId(['tenant_id' => $tenantId, 'nickname' => 'Outro membro']);
+        $delivery = ['tenant_id' => $tenantId, 'associate_id' => $associate->id, 'delivery_date' => '2024-02-29'];
+        DB::table('production_deliveries')->insert($delivery);
+        DB::table('production_deliveries')->insert(array_replace($delivery, ['delivery_date' => '2024-03-01']));
+        DB::table('production_deliveries')->insert(array_replace($delivery, ['associate_id' => $other]));
+        DB::table('production_deliveries')->insert(array_replace($delivery, ['tenant_id' => $tenantId + 1]));
+        DB::table('production_deliveries')->insert($delivery + ['parent_delivery_id' => 1]);
+        DB::table('production_deliveries')->insert($delivery + ['deleted_at' => now()]);
+
+        $url = route('hub.deliveries.month', ['tenant' => $tenantId, 'month' => '2024-02']);
+        $this->actingAs($user)->withSession(['tenant_id' => $tenantId])->get($url)->assertForbidden();
+        DB::table('tenant_user')->where('user_id', $user->id)->update(['roles' => json_encode(['associado'])]);
+
+        $response = $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('Fevereiro de 2024')->assertSee('1 entrega')
+            ->assertSee('data-previous="2024-01"', false)->assertSee('data-next="2024-03"', false)
+            ->assertSee('datetime="2024-02-29"', false)->assertDontSee('datetime="2024-03-01"', false);
+        $this->assertSame(29, substr_count($response->getContent(), 'data-delivery-count='));
+        $this->assertSame(28, substr_count($response->getContent(), 'data-delivery-count="0"'));
+        $this->getJson(route('hub.deliveries.month', ['tenant' => $tenantId, 'month' => '2024-13']))->assertUnprocessable();
+
+        DB::table('tenant_user')->where('user_id', $user->id)->update(['roles' => json_encode(['registrador_entregas'])]);
+        $this->get($url)->assertOk()->assertSee('2 entregas');
+        $this->get(route('hub.deliveries.month', ['tenant' => $tenantId, 'month' => '2024-03']))
+            ->assertOk()->assertSee('Março de 2024')->assertSee('1 entrega');
+        $this->get(route('hub.deliveries.month', ['tenant' => $tenantId, 'month' => '2024-01']))
+            ->assertOk()->assertSee('Janeiro de 2024')->assertSee('0 entregas');
+        $this->withSession(['tenant_id' => $tenantId + 1])->get($url)->assertForbidden();
+    }
+
     private function fixture(): array
     {
         $userId = DB::table('users')->insertGetId([

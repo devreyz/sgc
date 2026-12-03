@@ -110,6 +110,8 @@ Route::get('/storage/{path}', function (string $path) {
 
 // Home route - mostra welcome ou hub se logado
 Route::get('/', [HubController::class, 'index'])->middleware('public.headers')->name('home');
+Route::get('/hub/deliveries/{tenant}', [HubController::class, 'deliveryMonth'])->whereNumber('tenant')
+    ->middleware(['auth', 'throttle:60,1,hub-delivery-month'])->name('hub.deliveries.month');
 Route::get('/app', function () {
     if (auth()->check()) {
         return redirect()->route('home');

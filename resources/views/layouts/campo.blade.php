@@ -3500,7 +3500,7 @@
     </div>
     @hasSection('app-header')
         @yield('app-header')
-    @else
+    @elseif(! $__env->hasSection('hide-app-header'))
     <header class="app-header">
         <div class="app-header__content">
             <div class="app-header__left">

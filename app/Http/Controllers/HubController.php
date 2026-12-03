@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\OrganizationAuthorizedEmail;
 use App\Services\DrivePortalAccess;
 use App\Services\HubActivity;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -237,8 +239,30 @@ class HubController extends Controller
         }
 
         // Mostrar hub de seleção com tenant context
-        $activity = app(HubActivity::class)->for($user, $currentTenant, array_column($roles, 'key'));
+        $keys = array_column($roles, 'key');
+        $activityService = app(HubActivity::class);
+        $activity = in_array('provider', $keys, true) ? $activityService->agenda($user, $currentTenant) : null;
+        $personal = in_array('member', $keys, true);
+        $deliveries = $personal || in_array('delivery', $keys, true)
+            ? $activityService->deliveries($user, $currentTenant, $personal, CarbonImmutable::today('America/Sao_Paulo'))
+            : null;
 
-        return view('hub', compact('roles', 'user', 'currentTenant', 'activity'));
+        return view('hub', compact('roles', 'user', 'currentTenant', 'activity', 'deliveries'));
+    }
+
+    public function deliveryMonth(Request $request, int $tenant, HubActivity $activity): Response
+    {
+        $user = $request->user();
+        abort_unless((int) $request->session()->get('tenant_id') === $tenant, 403);
+        $currentTenant = $user->tenants()->where('tenants.active', true)->wherePivot('status', true)
+            ->where('tenants.id', $tenant)->firstOrFail();
+        $personal = $user->hasRoleInTenant('associado', $tenant);
+        abort_unless($personal || $user->hasRoleInTenant('registrador_entregas', $tenant), 403);
+
+        $input = $request->validate(['month' => ['required', 'string', 'regex:/\A(?!9999)[1-9]\d{3}-(?:0[1-9]|1[0-2])\z/']]);
+        $month = CarbonImmutable::createFromFormat('!Y-m', $input['month'], 'America/Sao_Paulo');
+
+        return response()->view('hub.delivery-month', ['month' => $activity->deliveries($user, $currentTenant, $personal, $month)])
+            ->header('Cache-Control', 'private, no-store');
     }
 }

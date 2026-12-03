@@ -29,6 +29,7 @@ class PortalNavigationTest extends TestCase
     {
         $this->withoutVite();
         $tenant = new Tenant(['name' => 'Organização Teste', 'slug' => 'organizacao-principal']);
+        $tenant->id = 1;
         $parameters = ['tenant' => $tenant->slug];
 
         $hub = $this->view('hub', [
@@ -41,21 +42,26 @@ class PortalNavigationTest extends TestCase
                 'icon' => 'users',
                 'url' => route('associate.dashboard', $parameters),
             ]],
-            'activity' => [
-                'title' => 'Minhas entregas', 'unit' => 'registros de entrega', 'period' => '01/12 - 07/12',
-                'url' => route('associate.deliveries', $parameters), 'total' => 2, 'max' => 2,
-                'days' => [['label' => '01/12', 'count' => 2]],
+            'deliveries' => [
+                'title' => 'Minhas entregas', 'month' => '2026-12', 'label' => 'Dezembro de 2026',
+                'previous' => '2026-11', 'next' => '2027-01', 'url' => route('associate.deliveries', $parameters),
+                'total' => 2, 'max' => 2, 'days' => [['date' => '2026-12-01', 'day' => 1, 'count' => 2, 'today' => false]],
             ],
         ]);
 
         $hub->assertSee('data-portal-nav="hub"', false);
+        $hub->assertSee('<header class="home-feature home-rings"', false);
+        $hub->assertDontSee('<header class="app-header">', false);
+        $hub->assertSee('data-home-search-trigger', false)->assertSee('id="userMenuToggle"', false);
         $hub->assertSee('data-home-portal-group data-home-area="work"', false);
         $hub->assertDontSee('data-home-portal-group data-home-area="delivery"', false);
         $hub->assertDontSee('data-home-portal-group data-home-area="money"', false);
         $hub->assertSee('href="'.route('associate.deliveries', $parameters).'"', false);
         $hub->assertDontSee('href="'.route('provider.orders', $parameters).'"', false);
         $hub->assertDontSee('href="#hub-screen-', false);
-        $hub->assertSee('Quantidade por dia')->assertSee('height: 100%', false)
+        $hub->assertSee('Gráfico mensal de entregas')->assertSee('height: 100%', false)
+            ->assertSee('data-delivery-month="2026-12"', false)->assertSee('data-next="2027-01"', false)
+            ->assertSee('hub-deliveries.js')->assertSee('data-delivery-forward', false)
             ->assertDontSee('id="home-notifications-title"', false);
     }
 

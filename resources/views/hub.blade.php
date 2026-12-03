@@ -222,11 +222,11 @@
 
 @endphp
 
-@section('page-title', 'Início')
-@section('user-role', 'Minha conta')
+@section('hide-app-header', '1')
 
 @section('content')
 <style>
+html:has(.campo-home) { --app-header-rendered-height: 0px; }
 /* SGC Campo — Hub. A navegação global continua sendo definida pelo PortalNavigation. */
 .campo-home {
     --home-bg: var(--ui-color-bg, var(--color-bg, #f4f4ef));
@@ -256,25 +256,22 @@
 .campo-home :is(a,button,input):focus-visible { outline: 2px solid var(--ui-color-focus, #53795a); outline-offset: 3px; }
 .campo-home button { cursor: pointer; }
 .home-muted { color: var(--home-muted); font-size: .84rem; line-height: 1.45; }
-/* Perfil / cabeçalho com densidade de aplicativo */
-.home-apphead { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: .7rem; padding: .15rem 0 .05rem; }
-.home-apphead-start { display: flex; min-width: 0; align-items: center; gap: .68rem; }
-.home-avatar { display: grid; flex: 0 0 46px; width: 46px; height: 46px; place-items: center; border: 1px solid color-mix(in srgb, var(--home-rail) 14%, transparent); border-radius: 15px; background: var(--home-rail); color: var(--home-accent); font-size: 1.15rem; font-weight: 850; }
-.home-intro { display: grid; min-width: 0; gap: .06rem; }
-.home-intro h1 { color: var(--home-text); font-size: clamp(1.1rem,2.6vw,1.45rem); font-weight: 830; letter-spacing: -.035em; line-height: 1.15; overflow-wrap: anywhere; }
-.home-intro p { color: var(--home-muted); font-size: .76rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-app-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .38rem; }
-.campo-home .home-icon-action { position: relative; display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--home-border); border-radius: 13px; background: var(--home-surface); color: var(--home-text); transition: background-color .15s, transform .15s; }
-.home-icon-action:hover { background: var(--home-soft); }
-.home-icon-action i { font-size: 1.25rem; line-height: 1; }
-/* Um único bloco de foco; sem cartões aninhados. */
-.home-feature { display: flex; align-items: center; justify-content: space-between; gap: .85rem 1.5rem; min-width: 0; padding: clamp(.95rem,2.5vw,1.5rem); border-radius: 18px; background: var(--home-rail); color: var(--home-rail-ink); }
-.home-feature-copy { min-width: 0; }
-.home-feature-eyebrow { display: inline-flex; align-items: center; gap: .42rem; color: var(--home-rail-muted); font-size: .74rem; font-weight: 750; }
-.home-feature-eyebrow i { color: var(--home-accent); font-size: .9rem; }
-.home-feature h2 { margin: .32rem 0 .18rem; color: var(--home-rail-ink); font-size: clamp(1.25rem, 3vw, 1.95rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 810; }
-.home-feature p { max-width: 55ch; color: var(--home-rail-muted); font-size: .8rem; line-height: 1.42; }
-.home-feature-actions { display: flex; flex-wrap: wrap; align-items: center; flex: 0 0 auto; gap: .4rem; }
+.home-feature { display: grid; gap: .85rem; min-width: 0; padding: clamp(.95rem,2.5vw,1.5rem); border-radius: 18px; background: var(--home-rail); color: var(--home-rail-ink); --home-ring-ink: var(--home-accent); --home-ring-size: 6.75rem; }
+.home-feature-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; }
+.home-feature h1 { font-size: clamp(1.35rem,3.2vw,2rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 830; overflow-wrap: anywhere; }
+.home-feature p { margin-top: .2rem; color: var(--home-rail-muted); font-size: .82rem; overflow-wrap: anywhere; }
+.home-feature-tools, .home-feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.home-feature-actions { max-width: 100%; }
+.home-feature .home-icon-action { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid #ffffff32; border-radius: 12px; background: #ffffff0e; color: var(--home-rail-ink); }
+.home-feature .home-icon-action:hover { background: #ffffff24; }
+.home-feature .app-sidebar-toggle[aria-pressed="true"] { background: var(--home-accent); color: var(--home-on-accent); }
+.home-feature .home-icon-action:focus-visible, .home-feature a:focus-visible { outline-color: var(--home-accent); }
+.home-feature .home-icon-action i { font-size: 1.18rem; }
+.home-feature .home-account { border-color: transparent; background: var(--home-accent); color: var(--home-on-accent); font-weight: 820; }
+.home-feature .home-account:hover { background: var(--sgc-accent-hover, var(--home-accent)); }
+@media (max-width:1199px) { .home-feature .app-sidebar-toggle { display: none; } }
+.home-rings { position: relative; isolation: isolate; }
+.home-rings::before { position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; content: ""; background: radial-gradient(circle at 98% 145%, transparent calc(var(--home-ring-size, 3rem) - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) var(--home-ring-size, 3rem), transparent calc(var(--home-ring-size, 3rem) + 1px), transparent calc(var(--home-ring-size, 3rem) * 1.375 - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) calc(var(--home-ring-size, 3rem) * 1.375), transparent calc(var(--home-ring-size, 3rem) * 1.375 + 1px), transparent calc(var(--home-ring-size, 3rem) * 1.77 - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) calc(var(--home-ring-size, 3rem) * 1.77), transparent calc(var(--home-ring-size, 3rem) * 1.77 + 1px)); opacity: .16; }
 .home-primary-link { display: inline-flex; align-items: center; justify-content: center; gap: .48rem; min-height: 43px; max-width: 100%; padding: .58rem .8rem; border: 1px solid transparent; border-radius: 10px; background: var(--home-accent); color: var(--home-on-accent); font-size: .8rem; font-weight: 810; line-height: 1.25; transition: transform .16s, filter .16s; }
 .home-primary-link:hover { filter: brightness(1.03); transform: translateY(-1px); }
 .home-primary-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -302,6 +299,7 @@
 .home-workspace.has-activity { grid-template-areas: 'directory activity' 'directory resources'; grid-template-rows: auto 1fr; }
 .has-activity > .home-directory { grid-area: directory; }
 .has-activity > .home-side { grid-area: resources; }
+.home-activity-stack { grid-area: activity; display: grid; min-width: 0; gap: .85rem; }
 .home-directory { min-width: 0; }
 .home-dir-top { display: grid; gap: .72rem; }
 .home-dir-title { display: flex; align-items: baseline; justify-content: space-between; gap: .45rem; }
@@ -345,7 +343,7 @@
 .home-news-row { display: grid; gap: .2rem; padding: .65rem 0; }
 .home-news-row strong { font-size: .82rem; }
 .home-news-row p { white-space: pre-line; }
-.home-activity { grid-area: activity; min-width: 0; padding: .9rem; border: 1px solid var(--home-border); border-radius: 12px; background: var(--home-surface); }
+.home-activity { min-width: 0; padding: .9rem; border: 1px solid var(--home-border); border-radius: 12px; background: var(--home-surface); --home-ring-size: 5.85rem; }
 .home-activity-total { color: var(--home-muted); font-size: .8rem; }
 .home-activity-total strong { color: var(--home-text); font-size: 1.5rem; line-height: 1; margin-inline-end: .2rem; }
 .home-activity-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.15rem, 1vw, .45rem); padding: 0; margin: .8rem 0; list-style: none; }
@@ -353,6 +351,21 @@
 .home-activity-count { font-size: .75rem; color: var(--home-text); }
 .home-activity-track { display: flex; align-items: end; width: min(100%, 1.5rem); background: var(--home-soft); border-radius: 5px; overflow: hidden; }
 .home-activity-track > span { width: 100%; background: var(--ui-color-success-strong); border-radius: 5px 5px 0 0; }
+.home-delivery-controls { display: flex; gap: .25rem; }
+.home-delivery-controls button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--home-border); border-radius: 9px; background: var(--home-surface); color: var(--home-text); }
+.home-delivery-controls button:hover { background: var(--home-soft); }
+.home-delivery-controls button:disabled { opacity: .5; cursor: default; }
+.home-delivery-scroll { display: flex; align-items: flex-start; gap: .85rem; overflow-x: auto; overflow-anchor: none; overscroll-behavior-x: contain; margin: .45rem 0 .65rem; padding-bottom: .35rem; scrollbar-color: var(--home-muted) var(--home-soft); }
+.home-delivery-scroll:focus-visible { outline: 2px solid var(--ui-color-focus, #53795a); outline-offset: 2px; border-radius: 5px; }
+.home-delivery-month { flex: none; padding-right: .7rem; border-right: 1px solid var(--home-border); }
+.home-delivery-month:last-child { padding-right: 0; border-right: 0; }
+.home-delivery-month-label { display: flex; align-items: baseline; gap: .5rem; position: sticky; left: 0; z-index: 1; width: fit-content; padding: .15rem .4rem .25rem 0; background: var(--home-surface); color: var(--home-text); font-size: .81rem; white-space: nowrap; }
+.home-delivery-month-label span { color: var(--home-muted); font-size: .73rem; }
+.home-delivery-days { display: grid; grid-auto-flow: column; grid-auto-columns: 2.3rem; gap: .15rem; margin: 0; padding: 0; list-style: none; }
+.home-delivery-days li { display: grid; grid-template-rows: 1.1rem 4.6rem 1.25rem; justify-items: center; gap: .2rem; color: var(--home-muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.home-delivery-days time { line-height: 1.25rem; }
+.home-delivery-today time { min-width: 1.25rem; border-radius: 50%; text-align: center; background: var(--home-accent); color: var(--home-on-accent); font-weight: 800; }
+.home-delivery-status:empty { display: none; }
 .home-news-row .home-link { width: fit-content; }
 .home-resource-list { display: grid; grid-template-columns: 1fr; }
 .home-resource { display: grid; grid-template-columns: 24px minmax(0,1fr) 16px; gap: .55rem; min-width: 0; align-items: center; min-height: 47px; padding: .53rem .25rem; border-bottom: 1px solid var(--home-border); color: var(--home-text); font-size: .83rem; }
@@ -369,9 +382,9 @@
 .home-contact[open] summary i { transform: rotate(180deg); }
 .home-contact-copy { display: grid; gap: .35rem; padding: .25rem 0 .65rem; }
 /* Navegação inferior existente do layout, sem criar uma segunda barra. */
-@media(max-width:1023px) {
+@media(max-width:767px) {
     body.has-app-nav:has(.campo-home) .nav-tabs {
-        left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: calc(62px + env(safe-area-inset-bottom, 0px));
+        top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: calc(62px + env(safe-area-inset-bottom, 0px));
         margin: 0; padding: 5px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
         border-radius: 16px 16px 0 0; border-width: 1px 0 0; border-color: var(--home-border, var(--ui-color-border,#dce3d9));
         background: var(--ui-color-surface,var(--color-surface,#fffefb)); box-shadow: 0 -9px 25px rgba(15,41,25,.085);
@@ -394,9 +407,7 @@
 }
 @media(max-width:620px) {
     .campo-home { gap: 1.1rem; }
-    .home-feature { align-items: flex-start; flex-direction: column; gap: .55rem; border-radius: 14px; }
-    .home-feature-actions { width: 100%; justify-content: space-between; }
-    .home-feature h2 { font-size: 1.38rem; }
+    .home-feature { gap: .65rem; border-radius: 14px; --home-ring-size: 5.6rem; }
     .home-quickrail { grid-auto-columns: minmax(108px, 33%); margin-right: calc(-1 * max(0px, env(safe-area-inset-right))); }
     .home-rail-hint { display:flex; }
     .home-portals { grid-template-columns:repeat(3,minmax(0,1fr)); gap: .42rem; }
@@ -406,12 +417,8 @@
     .home-dir-top { gap: .6rem; }
 }
 @media(max-width:360px) {
-    .home-app-actions { gap: .24rem; }
-    .campo-home .home-icon-action { width: 40px; height: 40px; flex-basis: 40px; }
-    .home-avatar { width: 40px; height: 40px; flex-basis: 40px; }
     .home-portals { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .home-quickrail { grid-auto-columns: minmax(104px, 44%); }
-    .home-feature-actions { align-items: stretch; }
 }
 @media (prefers-reduced-motion:reduce) {
     .campo-home *, .campo-home *::before, .campo-home *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -419,39 +426,32 @@
 </style>
 
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
-    <header class="home-apphead" aria-label="Início do SGC">
-        <div class="home-apphead-start">
-            <span class="home-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $firstName, 0, 1)) }}</span>
-            <div class="home-intro">
+    <header class="home-feature home-rings" aria-label="Início do SGC">
+        <div class="home-feature-top">
+            <div>
                 <h1>Olá, {{ $firstName }}</h1>
-                <p title="{{ $currentTenant?->name ?? ($isSystemContext ? 'Administração do SGC' : 'Minha conta') }}">{{ $currentTenant?->name ?? ($isSystemContext ? 'Administração do SGC' : 'Minha conta') }}</p>
+                <p>{{ $currentTenant?->name ?? ($isSystemContext ? 'Administração do SGC' : 'Minha conta') }}</p>
+            </div>
+            <div class="home-feature-tools">
+                <button class="home-icon-action app-sidebar-toggle" type="button" id="app-sidebar-toggle" aria-controls="app-portal-navigation" aria-pressed="false" aria-label="Navegação compacta" title="Navegação compacta"><i class="ph ph-sidebar-simple" aria-hidden="true"></i></button>
+                @if($portals->isNotEmpty())
+                    <button class="home-icon-action" type="button" data-home-search-trigger title="Buscar ferramenta" aria-label="Buscar ferramenta"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
+                @endif
+                <button class="home-icon-action" type="button" data-sgc-theme-toggle aria-label="Ativar tema escuro" title="Alternar tema claro ou escuro" aria-pressed="false"><i class="ph ph-moon" data-sgc-theme-icon aria-hidden="true"></i></button>
+                <button class="home-icon-action home-account" type="button" id="userMenuToggle" aria-label="Abrir menu da conta" aria-controls="userMenuSheet" aria-expanded="false"><span aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $firstName, 0, 1)) }}</span></button>
             </div>
         </div>
-        <div class="home-app-actions">
-            @if($portals->isNotEmpty())
-                <button class="home-icon-action" type="button" data-home-search-trigger title="Buscar ferramenta" aria-label="Buscar ferramenta"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
-            @endif
-            @if($profileUrl)
-                <a class="home-icon-action" href="{{ $profileUrl }}" title="Meu perfil" aria-label="Meu perfil"><i class="ph ph-user-circle" aria-hidden="true"></i></a>
-            @endif
-        </div>
+        @if($portals->isNotEmpty() || $currentTenant || $isSystemContext)
+            <div class="home-feature-actions">
+                @if($firstPortal = $portals->first())
+                    <a class="home-primary-link" href="{{ $firstPortal['url'] }}" data-home-continue><i class="ph ph-arrow-up-right" aria-hidden="true"></i><span>Abrir {{ $firstPortal['name'] }}</span></a>
+                @endif
+                @if($currentTenant || $isSystemContext)
+                    <a class="home-tenant-switch" href="{{ route('tenant.select') }}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i><span>{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }}</span></a>
+                @endif
+            </div>
+        @endif
     </header>
-
-    <section class="home-feature" aria-label="Seu espaço de trabalho">
-        <div class="home-feature-copy">
-            <span class="home-feature-eyebrow"><i class="ph-fill ph-circle" aria-hidden="true"></i> Espaço de trabalho</span>
-            <h2>{{ $portals->count() }} {{ $portals->count() === 1 ? 'ferramenta disponível' : 'ferramentas disponíveis' }}</h2>
-            <p>Escolha o que precisa fazer na organização ou retome sua última atividade.</p>
-        </div>
-        <div class="home-feature-actions">
-            @if($firstPortal = $portals->first())
-                <a class="home-primary-link" href="{{ $firstPortal['url'] }}" data-home-continue><i class="ph ph-arrow-up-right" aria-hidden="true"></i><span>Abrir {{ $firstPortal['name'] }}</span></a>
-            @endif
-            @if($currentTenant || $isSystemContext)
-                <a class="home-tenant-switch" href="{{ route('tenant.select') }}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i><span>{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }}</span></a>
-            @endif
-        </div>
-    </section>
 
     @if($portals->isNotEmpty())
         <section class="home-block home-quick" aria-labelledby="home-quick-title" data-home-quick>
@@ -465,7 +465,7 @@
                         [$label, $icon] = $portalTiles[$portal['key'] ?? '']
                             ?? [$portal['name'], $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
                     @endphp
-                    <a class="home-quickitem" href="{{ $portal['url'] }}" data-home-quick-portal data-name="{{ $portal['name'] }}">
+                    <a @class(['home-quickitem', 'home-rings' => $loop->first]) href="{{ $portal['url'] }}" data-home-quick-portal data-name="{{ $portal['name'] }}">
                         <span class="home-quickicon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
                         <strong>{{ $label }}</strong>
                     </a>
@@ -475,9 +475,27 @@
         </section>
     @endif
 
-    <div @class(["home-workspace", "has-activity" => ! empty($activity)])>
+    <div @class(["home-workspace", "has-activity" => ! empty($activity) || ! empty($deliveries)])>
+        @if(! empty($activity) || ! empty($deliveries))
+        <div class="home-activity-stack">
+        @if(! empty($deliveries))
+            <section class="home-activity home-rings" data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" aria-labelledby="home-delivery-title">
+                <header class="home-block-head">
+                    <h2 id="home-delivery-title">{{ $deliveries['title'] }}</h2>
+                    <div class="home-delivery-controls">
+                        <button type="button" data-delivery-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                        <button type="button" data-delivery-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                    </div>
+                </header>
+                <div class="home-delivery-scroll" data-delivery-scroll tabindex="0" role="region" aria-label="Gráfico mensal de entregas">
+                    @include('hub.delivery-month', ['month' => $deliveries])
+                </div>
+                <p class="home-muted home-delivery-status" data-delivery-status role="status"></p>
+                <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+            </section>
+        @endif
         @if(! empty($activity))
-            <section class="home-activity" aria-labelledby="home-activity-title">
+            <section class="home-activity home-rings" aria-labelledby="home-activity-title">
                 <header class="home-block-head">
                     <h2 id="home-activity-title">{{ $activity['title'] }}</h2>
                     <span class="home-muted">{{ $activity['period'] }}</span>
@@ -490,6 +508,8 @@
                 </ol>
                 <a class="home-link" href="{{ $activity['url'] }}">Ver detalhes <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
             </section>
+        @endif
+        </div>
         @endif
         <section class="home-directory" id="home-tools" aria-labelledby="home-tools-title">
             <div class="home-dir-top">
@@ -604,6 +624,9 @@
 @endsection
 
 @push('scripts')
+@if(! empty($deliveries))
+<script src="{{ asset('assets/hub-deliveries.js') }}?v=1" defer></script>
+@endif
 <script>
 (() => {
     const home = document.querySelector('[data-home-root]');

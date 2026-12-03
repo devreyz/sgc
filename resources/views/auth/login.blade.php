@@ -75,7 +75,8 @@ html[data-theme="dark"] .brand-mark .brand-dark{display:block}
 .auth-option-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:rgba(21,67,41,.08);color:inherit}
 .auth-option.is-primary .auth-option-icon{background:color-mix(in srgb,var(--accent-text) 11%,transparent)}
 html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgba(46,38,23,.11)}
-.auth-option-icon .icon{width:23px;height:23px}.google-icon{display:block;width:23px;height:23px}
+.auth-option-icon .icon{width:23px;height:23px}.google-icon,.yahoo-icon{display:block;width:23px;height:23px}
+.auth-option-icon.is-yahoo{background:#f1e8ff}
 .auth-option-copy{display:block;min-width:0}.auth-option-copy strong{display:block;font-size:14px;line-height:1.32;font-weight:780;letter-spacing:-.01em}.auth-option-copy span{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
 .auth-option.is-primary .auth-option-copy span{color:color-mix(in srgb,var(--accent-text) 86%,transparent)}
 .auth-option-end{width:17px;height:17px;color:var(--muted)}.auth-option.is-primary .auth-option-end{color:var(--accent-text)}.auth-option-end .icon{width:17px;height:17px}
@@ -184,7 +185,11 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
         </a>
         @if (filled(config('services.yahoo.client_id')) && filled(config('services.yahoo.client_secret')) && filled(config('services.yahoo.redirect')))
           <a class="auth-option" id="yahoo-login" href="{{ route('auth.yahoo.redirect') }}">
-            <span class="auth-option-icon" aria-hidden="true"><strong>Y!</strong></span>
+            <span class="auth-option-icon is-yahoo" aria-hidden="true">
+              <svg class="yahoo-icon" viewBox="0 0 24 24" focusable="false">
+                <path fill="#6001D2" d="m18.86 1.56l-4.59 10.31h5.13L24 1.56h-5.14M0 6.71l5.15 11.56l-1.85 4.17h4.53l6.86-15.73h-4.5l-2.8 6.73l-2.77-6.73H0m15.62 6.16c-1.67 0-2.91 1.25-2.91 2.71c0 1.42 1.2 2.61 2.79 2.61c1.68 0 2.93-1.23 2.93-2.69c0-1.47-1.2-2.63-2.81-2.63Z"/>
+              </svg>
+            </span>
             <span class="auth-option-copy"><strong>Entrar com Yahoo</strong></span>
             <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
           </a>
