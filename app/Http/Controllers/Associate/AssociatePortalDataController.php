@@ -54,7 +54,7 @@ class AssociatePortalDataController extends Controller
 
         return response()->json([
             'summary' => [
-                'receivable' => $financial['outstanding'],
+                'receivable' => $financial['receivable'],
                 'unbilled' => $financial['unbilled'],
                 'issued_this_month' => $financial['issued_this_month'],
                 'paid_this_month' => $financial['paid_this_month'],

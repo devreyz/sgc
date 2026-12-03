@@ -21,6 +21,7 @@
         "minishlink/web-push": "10.1",
         "openspout/openspout": "4.28.5",
         "simplesoftwareio/simple-qrcode": "^4.2",
+        "socialiteproviders/yahoo": "~4.1.0",
         "spatie/laravel-activitylog": "^4.10"
     },
     "require-dev": {

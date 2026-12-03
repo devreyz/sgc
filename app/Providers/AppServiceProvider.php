@@ -69,6 +69,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -78,6 +79,8 @@ use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Passkeys;
+use SocialiteProviders\Manager\SocialiteWasCalled;
+use SocialiteProviders\Yahoo\Provider as YahooProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -104,6 +107,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(function (SocialiteWasCalled $event): void {
+            $event->extendSocialite('yahoo', YahooProvider::class);
+        });
+
         Queue::before(function (JobProcessing $event): void {
             if ($event->job->getQueue() === 'notifications') {
                 Cache::put('system:notifications:last_job_started', now()->toIso8601String(), now()->addDays(2));

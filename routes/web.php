@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\AccessInvitationController;
 use App\Http\Controllers\Auth\AuthenticationStateController;
 use App\Http\Controllers\Auth\CsrfTokenController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\YahooAuthController;
 use App\Http\Controllers\Auth\GoogleDriveOAuthController;
 use App\Http\Controllers\Auth\InvitationPasskeyController;
 use App\Http\Controllers\Auth\NativeGoogleAuthController;
@@ -177,6 +178,11 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
     ->middleware('throttle:google-callback')
     ->name('auth.google.callback');
 Route::middleware('guest')->group(function () {
+    Route::get('/auth/yahoo/redirect', [YahooAuthController::class, 'redirect'])
+        ->middleware('throttle:15,1')->name('auth.yahoo.redirect');
+    Route::get('/auth/yahoo/callback', [YahooAuthController::class, 'callback'])
+        ->middleware('throttle:15,1')->name('auth.yahoo.callback');
+
     Route::get('/auth/google/native/challenge', [NativeGoogleAuthController::class, 'challenge'])
         ->middleware(['auth.failures:google_native_challenge', 'throttle:google-native'])
         ->name('auth.google.native.challenge');

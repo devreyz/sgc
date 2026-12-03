@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Passkeys\Actions\GenerateVerificationOptions;
 use Laravel\Passkeys\Support\WebAuthn;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -216,6 +218,135 @@ class AccessInvitationSecurityTest extends TestCase
             $t->text('last_error')->nullable();
             $t->timestamps();
         });
+    }
+
+    public function test_yahoo_redirect_uses_socialite_and_requests_openid_scopes(): void
+    {
+        $this->configureYahoo();
+        $response = $this->get(route('auth.yahoo.redirect'))->assertRedirect();
+        $location = parse_url($response->headers->get('Location'));
+        $this->assertSame('api.login.yahoo.com', $location['host']);
+        parse_str($location['query'], $parameters);
+
+        $this->assertSame('openid email profile', $parameters['scope']);
+        $this->assertSame(route('auth.yahoo.callback'), $parameters['redirect_uri']);
+        $response->assertSessionHas('state', $parameters['state']);
+
+        Socialite::fake('yahoo');
+        $this->get(route('auth.yahoo.redirect'))->assertRedirect('https://socialite.fake/yahoo/authorize');
+    }
+
+    public function test_yahoo_denies_an_unknown_email_without_provisioning_a_user_or_account(): void
+    {
+        $this->configureYahoo();
+        Socialite::fake('yahoo', $this->yahooUser('new-yahoo-subject', 'nova@yahoo.com'));
+
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('login'))->assertSessionHas('error');
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('oauth_accounts', 0);
+    }
+
+    public function test_yahoo_links_a_verified_email_to_an_authorized_existing_user(): void
+    {
+        $this->configureYahoo();
+        $userId = DB::table('users')->insertGetId(['name' => 'Nome local', 'email' => 'existente@yahoo.com.br']);
+        $tenantId = DB::table('tenants')->insertGetId(['name' => 'Associação', 'slug' => 'associacao', 'active' => true]);
+        DB::table('tenant_user')->insert(['user_id' => $userId, 'tenant_id' => $tenantId, 'status' => true]);
+        Socialite::fake('yahoo', $this->yahooUser('existing-yahoo-subject', 'EXISTENTE@yahoo.com.br'));
+
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('tenant.select'));
+        $this->assertAuthenticatedAs(User::findOrFail($userId));
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseHas('oauth_accounts', [
+            'user_id' => $userId, 'provider' => 'yahoo', 'provider_email_verified' => true,
+        ]);
+    }
+
+    public function test_yahoo_rejects_unverified_or_unauthorized_email_matches(): void
+    {
+        $this->configureYahoo();
+        DB::table('users')->insert(['name' => 'Conta existente', 'email' => 'existente@yahoo.com']);
+        Socialite::fake('yahoo', $this->yahooUser('unauthorized-subject', 'existente@yahoo.com'));
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('login'))->assertSessionHas('error');
+
+        Socialite::fake('yahoo', $this->yahooUser('unverified-subject', 'outra@yahoo.com', false));
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('login'))->assertSessionHas('error');
+        $this->assertGuest();
+        $this->assertDatabaseCount('oauth_accounts', 0);
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_yahoo_checks_organization_access_even_when_the_identity_is_already_linked(): void
+    {
+        $this->configureYahoo();
+        $userId = DB::table('users')->insertGetId(['name' => 'Pessoa vinculada', 'email' => 'vinculada@yahoo.com']);
+        DB::table('oauth_accounts')->insert([
+            'user_id' => $userId, 'provider' => 'yahoo', 'provider_subject' => 'linked-yahoo-subject', 'linked_at' => now(),
+        ]);
+        Socialite::fake('yahoo', $this->yahooUser('linked-yahoo-subject', 'vinculada@yahoo.com'));
+        $callback = route('auth.yahoo.callback');
+
+        $this->get($callback)->assertRedirect(route('login'))->assertSessionHas('error');
+        $tenantId = DB::table('tenants')->insertGetId(['name' => 'Associação', 'slug' => 'associacao', 'active' => true]);
+        DB::table('tenant_user')->insert(['user_id' => $userId, 'tenant_id' => $tenantId, 'status' => false]);
+        $this->get($callback)->assertRedirect(route('login'))->assertSessionHas('error');
+        $this->assertGuest();
+        $this->assertDatabaseHas('oauth_accounts', ['provider_subject' => 'linked-yahoo-subject', 'last_used_at' => null]);
+
+        DB::table('tenant_user')->where('user_id', $userId)->update(['status' => true]);
+        $this->get($callback)->assertRedirect(route('tenant.select'));
+        $this->assertAuthenticatedAs(User::findOrFail($userId));
+    }
+
+    public function test_yahoo_allows_a_pre_authorized_global_admin_without_organization_membership(): void
+    {
+        $this->configureYahoo();
+        $userId = DB::table('users')->insertGetId(['name' => 'Admin', 'email' => 'admin@yahoo.com']);
+        $user = User::findOrFail($userId);
+        $user->assignRole(Role::findOrCreate('super_admin', 'web'));
+        Socialite::fake('yahoo', $this->yahooUser('admin-yahoo-subject', 'admin@yahoo.com'));
+
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseHas('oauth_accounts', ['user_id' => $userId, 'provider_subject' => 'admin-yahoo-subject']);
+    }
+
+    public function test_yahoo_callback_handles_cancellation_and_provider_failure(): void
+    {
+        $this->configureYahoo();
+        $this->get(route('auth.yahoo.callback', ['error' => 'access_denied']))
+            ->assertRedirect(route('login'))->assertSessionHas('error', 'Você cancelou a entrada com Yahoo.');
+
+        Socialite::fake('yahoo', fn () => throw new \RuntimeException('Provider unavailable'));
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Não foi possível concluir a autenticação com Yahoo. Tente novamente.');
+        $this->assertGuest();
+        $this->assertDatabaseCount('oauth_accounts', 0);
+    }
+
+    public function test_yahoo_rejects_a_callback_without_session_state(): void
+    {
+        $this->configureYahoo();
+
+        $this->get(route('auth.yahoo.callback', ['code' => 'unused-code', 'state' => 'unexpected-state']))
+            ->assertRedirect(route('login'))->assertSessionHas('error');
+        $this->assertGuest();
+        $this->assertDatabaseCount('oauth_accounts', 0);
+    }
+
+    private function configureYahoo(): void
+    {
+        config(['services.yahoo' => [
+            'client_id' => 'test-client', 'client_secret' => 'test-secret', 'redirect' => '/auth/yahoo/callback',
+        ]]);
+    }
+
+    private function yahooUser(string $subject, string $email, bool $verified = true): SocialiteUser
+    {
+        return (new SocialiteUser)->setRaw(['email_verified' => $verified])
+            ->map(['id' => $subject, 'email' => $email, 'name' => 'Pessoa Yahoo']);
     }
 
     public function test_invitation_secrets_are_independent_hashed_and_revealed_once(): void

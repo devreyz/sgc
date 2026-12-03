@@ -50,4 +50,10 @@ return [
         'picker_api_key' => env('SGC_DRIVE_PICKER_API_KEY'),
     ],
 
+    'yahoo' => [
+        'client_id' => env('YAHOO_CLIENT_ID'),
+        'client_secret' => env('YAHOO_CLIENT_SECRET'),
+        'redirect' => env('YAHOO_REDIRECT_URI', '/auth/yahoo/callback'),
+    ],
+
 ];

@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\ReceiptStatus;
+use App\Http\Controllers\Associate\AssociatePortalDataController;
 use App\Models\AssociateReceipt;
+use App\Models\User;
 use App\Services\AssociateFinancialSummaryService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -186,6 +189,51 @@ class AssociatePortalFinancialTruthTest extends TestCase
             array_sum(array_column($summary['fee_breakdown'], 'amount')),
             0.00001,
         );
+    }
+
+    public function test_home_and_statement_show_the_same_receivable_when_distributions_await_issuance(): void
+    {
+        Schema::table('sales_projects', function (Blueprint $table): void {
+            $table->string('status')->default('completed');
+            $table->boolean('restrict_participants')->default(false);
+            $table->string('title')->nullable();
+            $table->unsignedBigInteger('customer_id')->nullable();
+            $table->decimal('max_total_value_per_associate', 14, 2)->nullable();
+        });
+        Schema::table('production_deliveries', function (Blueprint $table): void {
+            $table->unsignedBigInteger('product_id')->nullable();
+            $table->date('delivery_date')->nullable();
+        });
+        Schema::create('project_associates', function (Blueprint $table): void {
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('sales_project_id');
+            $table->unsignedBigInteger('associate_id');
+            $table->string('status');
+        });
+        Schema::create('associates', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('user_id');
+            $table->softDeletes();
+        });
+        DB::table('associates')->insert(['id' => 30, 'tenant_id' => 1, 'user_id' => 99]);
+        $this->insertDelivery(2, 1, 100, 90, 'approved', 10);
+        $this->insertDelivery(3, 1, 50, 45, 'approved', 5);
+        DB::table('production_deliveries')->where('id', 2)->update(['billing_status' => 'billed']);
+
+        session(['tenant_id' => 1]);
+        $request = Request::create('/tenant-a/associate/data/ledger/summary');
+        $route = app('router')->getRoutes()->match($request);
+        $request->setRouteResolver(fn () => $route);
+        $request->setUserResolver(fn () => (new User)->forceFill(['id' => 99]));
+        $controller = app(AssociatePortalDataController::class);
+        $home = $controller->dashboard($request)->getData(true)['summary'];
+        $statement = $controller->ledger($request)->getData(true);
+
+        $this->assertSame(90, $statement['receivable']);
+        $this->assertSame(135, $statement['outstanding']);
+        $this->assertSame($statement['receivable'], $home['receivable']);
+        $this->assertSame(45, $home['unbilled']);
     }
 
     private function insertDelivery(

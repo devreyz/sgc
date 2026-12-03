@@ -182,6 +182,13 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
           <span class="auth-option-copy"><strong>Continuar com Google</strong><span>Conta vinculada ao SGC</span></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
+        @if (filled(config('services.yahoo.client_id')) && filled(config('services.yahoo.client_secret')) && filled(config('services.yahoo.redirect')))
+          <a class="auth-option" id="yahoo-login" href="{{ route('auth.yahoo.redirect') }}">
+            <span class="auth-option-icon" aria-hidden="true"><strong>Y!</strong></span>
+            <span class="auth-option-copy"><strong>Entrar com Yahoo</strong></span>
+            <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          </a>
+        @endif
       </div>
       <div class="feedback login-status is-progress" id="login-status" role="status" aria-live="polite" aria-atomic="true">
         <span class="feedback-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint" id="login-status-icon"/></svg></span>
