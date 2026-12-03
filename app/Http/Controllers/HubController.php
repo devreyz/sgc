@@ -275,6 +275,14 @@ class HubController extends Controller
         $organization = $activity->canViewBillingTotals($user, $tenant);
         abort_unless($member || $provider || $organization, 403);
 
+        if ($request->has('month')) {
+            $input = $request->validate(['month' => ['required', 'string', 'regex:/\A(?!9999)[1-9]\d{3}-(?:0[1-9]|1[0-2])\z/']]);
+            $month = CarbonImmutable::createFromFormat('!Y-m', $input['month'], 'America/Sao_Paulo');
+
+            return response()->view('hub.finance-month', $activity->financeMonth($user, $currentTenant, $member, $provider, $organization, $month))
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         return response()->view('hub.finances', ['groups' => $activity->finances($user, $currentTenant, $member, $provider, $organization)])
             ->header('Cache-Control', 'private, no-store');
     }

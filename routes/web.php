@@ -347,6 +347,8 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
             ->middleware('throttle:invitation-create')->name('store');
         Route::post('/invitations/{invitation}/sent', [AccessInvitationAdminController::class, 'sent'])
             ->middleware('throttle:invitation-send')->name('sent');
+        Route::delete('/invitations', [AccessInvitationAdminController::class, 'revokeAll'])
+            ->middleware('throttle:10,1,invite-revoke-all')->name('revoke-all');
         Route::delete('/invitations/{invitation}', [AccessInvitationAdminController::class, 'revoke'])
             ->name('revoke');
     });
@@ -357,6 +359,8 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
             ->middleware('throttle:invitation-create')->name('store');
         Route::post('/invitations/{invitation}/sent', [AccessInvitationAdminController::class, 'memberSent'])
             ->middleware('throttle:invitation-send')->name('sent');
+        Route::delete('/invitations', [AccessInvitationAdminController::class, 'memberRevokeAll'])
+            ->middleware('throttle:10,1,invite-revoke-all')->name('revoke-all');
         Route::delete('/invitations/{invitation}', [AccessInvitationAdminController::class, 'memberRevoke'])
             ->name('revoke');
     });

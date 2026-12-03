@@ -9,20 +9,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 @endpush
 
-@php
-        $totalInvitations = $invitations->count();
-
-        $activeInvitations = $invitations
-            ->whereIn('status', ['pending', 'claimed'])
-            ->count();
-
-        $consumedInvitations = $invitations
-            ->whereNotNull('consumed_at')
-            ->count();
-    @endphp
-
 @push('styles')
 <style>
+        .campo-invitations .btn[aria-current="page"] { background: var(--sgc-accent); color: var(--sgc-on-accent); }
         .campo-invitations {
             --access-primary: var(--color-primary, var(--ui-color-primary));
             --access-primary-dark: var(--color-primary-dark, var(--ui-color-primary-strong));
@@ -1115,6 +1104,7 @@
                         </div>
                     </div>
 
+                    @if($allowed['create'])
                     <div class="create-panel">
                         <div class="field">
                             <label for="invite-ttl">Validade</label>
@@ -1143,14 +1133,30 @@
                             Gerar link
                         </button>
                     </div>
+                    @endif
                 </header>
 
+                <nav class="create-panel" aria-label="Filtrar convites">
+                    @foreach(['all' => 'Todos', 'active' => 'Ativos', 'closed' => 'Encerrados'] as $key => $label)
+                        <a class="btn secondary" href="{{ request()->fullUrlWithQuery(['filter' => $key, 'page' => 1]) }}" @if($filter === $key) aria-current="page" @endif>{{ $label }}</a>
+                    @endforeach
+                    @if($allowed['revoke'] && $activeInvitations > 0)
+                        <form method="POST" action="{{ $revokeAllUrl }}" onsubmit="return confirm('Revogar todos os convites ativos deste membro? Os links e códigos deixarão de funcionar.')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn secondary danger" type="submit">Revogar todos os ativos</button>
+                        </form>
+                    @endif
+                </nav>
                 <div class="access-list">
                     @forelse($invitations as $invitation)
                         @php
                             $status = strtolower(
                                 (string) $invitation->status
                             );
+                            if (in_array($status, ['pending', 'claimed'], true) && $invitation->expires_at->isPast()) {
+                                $status = 'expired';
+                            }
 
                             $statusLabel = match ($status) {
                                 'pending' => 'Pendente',
@@ -1218,7 +1224,7 @@
                                 </span>
                             </div>
 
-                            @if($canRevoke)
+                            @if($canRevoke && $allowed['revoke'])
                                 <button
                                     type="button"
                                     class="btn secondary danger revoke"
@@ -1237,7 +1243,7 @@
                                     <i class="ph-duotone ph-link-break"></i>
                                 </span>
 
-                                <strong>Nenhum convite emitido</strong>
+                                <strong>Nenhum convite neste filtro</strong>
 
                                 <p>
                                     Selecione a validade e gere um link temporário
@@ -1247,6 +1253,7 @@
                         </div>
                     @endforelse
                 </div>
+                {{ $invitations->links() }}
             </section>
         </div>
     </div>
@@ -1566,7 +1573,7 @@
 
             document
                 .getElementById('new-invite')
-                .addEventListener(
+                ?.addEventListener(
                     'click',
                     async () => {
                         busy(true, 'Gerando link de acesso...');

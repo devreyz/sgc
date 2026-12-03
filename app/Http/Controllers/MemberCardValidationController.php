@@ -44,7 +44,6 @@ class MemberCardValidationController extends Controller
         }
 
         return response()->view('member-card.valid', [
-            'associate' => $associate,
             'tenant' => $tenant,
             // A route pública confirma autenticidade; não é uma ficha cadastral.
             'memberDisplayName' => $this->maskName($associate->display_name),

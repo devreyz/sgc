@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#173c2e">
+    @include('components.campo-public-theme')
 
     <title>
         {{ $documentView
@@ -69,7 +71,7 @@
 
         html {
             min-height: 100%;
-            background: #f7f9f8;
+            background: var(--page);
         }
 
         body {
@@ -423,7 +425,7 @@
             padding: .38rem .6rem;
             border: 1px solid var(--border);
             border-radius: 8px;
-            background: #fff;
+            background: var(--surface);
             color: var(--text-2);
             cursor: pointer;
             font-size: .66rem;
@@ -625,7 +627,7 @@
             overflow: hidden;
             border: 0;
             border-radius: 14px;
-            background: #fff;
+            background: var(--surface);
             color: var(--text);
             box-shadow: 0 26px 80px rgba(18, 40, 28, .22);
         }
@@ -751,7 +753,7 @@
             border: 1px solid var(--border);
             border-radius: 8px;
             outline: 0;
-            background: #fff;
+            background: var(--surface);
             color: var(--text);
             font: inherit;
             font-size: .71rem;
@@ -955,6 +957,32 @@
                 border-left: 0;
             }
         }
+
+        :root {
+            --green: #173c2e; --green-strong: #173c2e; --green-soft: #e7f0e7;
+            --text: #1d2922; --text-2: #4e6155; --muted: #647167;
+            --border: #d9e0d7; --border-soft: #e7eae2;
+            --surface: #fffefb; --surface-soft: #f0f0e9;
+            --page: #f4f4ef; --hero: #edf2e5;
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --text: #eef4ed; --text-2: #c3d0c7; --muted: #a5b7ac;
+            --border: #34433b; --border-soft: #2b3932;
+            --surface: #1e2924; --surface-soft: #26352d;
+            --page: #121b17; --hero: #23352b;
+            --green: #b7d8bb; --green-strong: #c3eccb; --green-soft: #244333;
+            --blue: #b0d3f0; --blue-soft: #243949;
+            --amber: #f0ce91; --amber-soft: #443721;
+            --red: #ffa8a4; --red-soft: #472d2d;
+            --violet: #d4baff; --violet-soft: #392e4b;
+        }
+        .topbar { padding: .65rem .8rem; margin-bottom: .7rem; border-radius: 15px; background: #173c2e; color: #f6faef; }
+        .topbar .brand, .topbar .reference-top { color: inherit; }
+        .topbar .brand i { color: #d9f172; }
+        .topbar .receipt-theme { min-width: 38px; min-height: 38px; border: 1px solid #ffffff45; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+        .dialog-head { background: var(--hero); }
+        .btn.primary { border-color: transparent; background: #d9f172; color: #173c2e; }
     </style>
 </head>
 
@@ -971,6 +999,7 @@
                     {{ $documentView['reference'] }}
                 </span>
             @endif
+            <button class="receipt-theme" type="button" data-public-theme-toggle aria-label="Alternar tema" title="Alternar tema"><i class="ph-fill ph-half-moon" aria-hidden="true"></i></button>
         </header>
 
         @if(!$documentView)

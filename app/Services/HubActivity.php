@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Enums\CustomerReceiptStatus;
 use App\Models\Associate;
+use App\Models\AssociateReceiptPayment;
 use App\Models\CustomerBillingReceipt;
+use App\Models\CustomerReceiptPayment;
 use App\Models\ProductionDelivery;
 use App\Models\ServiceOrder;
 use App\Models\ServiceObligation;
@@ -14,6 +16,7 @@ use App\Models\User;
 use App\Services\Accounting\AccountingAccessService;
 use App\Support\FinancialAmount;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 final class HubActivity
 {
@@ -102,6 +105,49 @@ final class HubActivity
             'max' => max(1, $days->max('count')),
             'period' => $start->format('d/m').' - '.$end->format('d/m'),
         ];
+    }
+
+    public function financeMonth(User $user, Tenant $tenant, bool $member, bool $provider, bool $organization, CarbonImmutable $month): array
+    {
+        $start = $month->startOfMonth();
+        $end = $start->addMonth();
+        $queries = [];
+        if ($member) {
+            $queries['Entregas'] = AssociateReceiptPayment::query()->where('tenant_id', $tenant->id)
+                ->whereHas('receipt', fn ($query) => $query->where('tenant_id', $tenant->id)
+                    ->whereIn('associate_id', Associate::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->select('id')));
+        }
+        if ($provider) {
+            $queries['Serviços'] = DB::table('service_payment_allocations as allocation')
+                ->join('service_payment_events as event', 'event.id', '=', 'allocation.service_payment_event_id')
+                ->join('service_obligations as obligation', 'obligation.id', '=', 'allocation.service_obligation_id')
+                ->where('allocation.tenant_id', $tenant->id)->where('event.tenant_id', $tenant->id)
+                ->where('obligation.tenant_id', $tenant->id)->where('obligation.direction', 'payable')
+                ->whereIn('event.status', ['confirmed', 'reversed'])
+                ->whereIn('obligation.service_provider_id', ServiceProvider::query()->where('tenant_id', $tenant->id)
+                    ->where('user_id', $user->id)->where('status', true)->select('id'));
+        }
+        if ($organization) {
+            $queries['Faturamentos da organização'] = CustomerReceiptPayment::query()->where('tenant_id', $tenant->id)
+                ->whereHas('receipt', fn ($query) => $query->where('tenant_id', $tenant->id)->where('status', '!=', 'draft'));
+        }
+
+        $series = [];
+        foreach ($queries as $label => $query) {
+            [$date, $amount] = $label === 'Serviços' ? ['event.payment_date', 'allocation.amount'] : ['payment_date', 'amount'];
+            $values = $query->where($date, '>=', $start->toDateString())->where($date, '<', $end->toDateString())
+                ->selectRaw("DATE($date) as day, SUM($amount) as total")->groupByRaw("DATE($date)")->pluck('total', 'day');
+            $days = collect(range(0, $start->daysInMonth - 1))->map(function (int $index) use ($start, $values): array {
+                $date = $start->addDays($index);
+
+                return ['date' => $date, 'amount' => (float) $values->get($date->toDateString(), 0)];
+            });
+            $series[$label] = ['days' => $days, 'max' => max(1, $days->max(fn ($day) => abs($day['amount']))), 'total' => $days->sum('amount')];
+        }
+
+        return ['label' => ucfirst($start->locale('pt_BR')->translatedFormat('F \d\e Y')),
+            'previous' => $start->format('Y-m') === '1000-01' ? null : $start->subMonth()->format('Y-m'),
+            'next' => $start->format('Y-m') === '9998-12' ? null : $end->format('Y-m'), 'series' => $series];
     }
 
     public function deliveries(User $user, Tenant $tenant, bool $personal, CarbonImmutable $month): array

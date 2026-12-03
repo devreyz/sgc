@@ -42,6 +42,16 @@ class PortalNavigation
         array_splice($navigation['items'], 1, 0, [[
             'key' => 'workspace', 'label' => $label, 'icon' => $icon, 'url' => $destination,
         ]]);
+        [$secondaryLabel, $secondaryIcon, $secondaryRoute] = match ($key) {
+            'member' => ['Carteira', 'wallet', 'wallet.show'],
+            'provider' => ['Financeiro', 'wallet', 'provider.financial'],
+            'delivery' => ['Conferência', 'checks', 'delivery.conference-sheets.index'],
+            default => ['Ferramentas', 'squares-four', null],
+        };
+        $navigation['items'][] = [
+            'key' => 'tools', 'label' => $secondaryLabel, 'icon' => $secondaryIcon,
+            'url' => $secondaryRoute ? route($secondaryRoute, ['tenant' => $tenantSlug]) : '#home-tools',
+        ];
 
         return $navigation;
     }

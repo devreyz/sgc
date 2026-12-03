@@ -42,7 +42,7 @@ class WalletController extends Controller
         }
 
         // Check if user is a member of this tenant
-        if (! $user->belongsToTenant($tenant->id)) {
+        if (! $tenant->active || ! $user->status || ! $user->belongsToTenant($tenant->id)) {
             return redirect()->route('home')->with('error', 'Você não tem acesso a esta organização.');
         }
 
@@ -69,7 +69,7 @@ class WalletController extends Controller
             'member_number' => $associate ? MemberCardPdf::membershipNumber($associate) : null,
         ];
 
-        return view('wallet.show', [
+        return response()->view('wallet.show', [
             'user' => $user,
             'tenant' => $tenant,
             'associate' => $associate,
@@ -77,7 +77,7 @@ class WalletController extends Controller
             'financialSummary' => $financialSummary,
             'recentTransactions' => $recentTransactions,
             'membershipCard' => $membershipCard,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     /**

@@ -16,8 +16,10 @@ class PortalNavigationTest extends TestCase
         $provider = collect(PortalNavigation::hub($tenant, ['key' => 'provider', 'url' => '/provider'])['items'])->keyBy('key');
         $member = collect(PortalNavigation::hub($tenant, ['key' => 'member', 'url' => '/member'])['items'])->keyBy('key');
 
-        $this->assertSame(['home', 'workspace'], $provider->keys()->all());
-        $this->assertSame(['home', 'workspace'], $member->keys()->all());
+        $this->assertSame(['home', 'workspace', 'tools'], $provider->keys()->all());
+        $this->assertSame(['home', 'workspace', 'tools'], $member->keys()->all());
+        $this->assertSame(route('wallet.show', ['tenant' => $tenant]), $member['tools']['url']);
+        $this->assertSame(route('provider.financial', ['tenant' => $tenant]), $provider['tools']['url']);
         $this->assertSame(route('provider.orders', ['tenant' => $tenant]), $provider['workspace']['url']);
         $this->assertSame(route('associate.deliveries', ['tenant' => $tenant]), $member['workspace']['url']);
         $this->assertSame(['home'], array_column(PortalNavigation::hub(null, null)['items'], 'key'));

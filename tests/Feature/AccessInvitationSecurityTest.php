@@ -563,9 +563,9 @@ class AccessInvitationSecurityTest extends TestCase
         Schema::table('associates', function (Blueprint $table): void {
             $table->string('validation_token', 100)->nullable()->unique();
         });
-        DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id]);
+        DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id, 'cpf_cnpj' => '52998224725']);
         $tenant = ['tenant' => 'tenant-a'];
-        $this->actingAs($user)->get(route('wallet.show', $tenant))->assertOk()
+        $this->actingAs($user)->get(route('wallet.show', $tenant))->assertOk()->assertSee('529.982.247-25')->assertHeader('Cache-Control', 'no-store, private')
             ->assertSee('Abrir PDF frente e verso')->assertSee('data-sgc-pdf');
         $response = $this->get(route('wallet.print-card', $tenant))->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
@@ -580,7 +580,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertSame($token, $associate->fresh()->validation_token);
         $validation = route('member-card.validate', ['token' => $token]);
         $this->withSession(['tenant_id' => 999])->get($validation)->assertOk()
-            ->assertSee('Carteirinha válida')->assertSee('Admin L.')->assertDontSee('Admin Local');
+            ->assertSee('Carteirinha válida')->assertSee('Admin L.')->assertDontSee('Admin Local')->assertDontSee('529.982.247-25');
 
         DB::table('tenant_user')->where('tenant_id', $tenantId)->where('user_id', $user->id)->update(['status' => false]);
         $this->get($validation)->assertNotFound()->assertSee('Carteirinha não validada');
@@ -768,9 +768,30 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertSame('expired', $expired->fresh()->status);
 
         $revoked = $service->issue($admin, $associate, $tenantId)['invitation'];
+        $previous = [$revoked->token_hash, $revoked->code_hash];
         $service->revoke($revoked, $admin, Request::create('/security', 'DELETE'));
 
         $this->assertSame('revoked', $revoked->fresh()->status);
+        $this->assertNotSame($previous[0], $revoked->fresh()->token_hash);
+        $this->assertNotSame($previous[1], $revoked->fresh()->code_hash);
+    }
+
+    public function test_admin_revokes_all_active_links_for_one_member_only(): void
+    {
+        [$admin, $tenantId, $associate] = $this->fixture();
+        $other = Associate::query()->forceCreate(['tenant_id' => $tenantId, 'nickname' => 'Outro membro']);
+        $service = app(AccessInvitationService::class);
+        $invite = $service->issue($admin, $associate, $tenantId)['invitation'];
+        $untouched = $service->issue($admin, $other, $tenantId)['invitation'];
+        $parameters = ['tenant' => 'tenant-a', 'associate' => $associate->id];
+        $this->actingAs($admin)->withSession(['tenant_id' => $tenantId])->get(route('security.associates.access.index', $parameters))
+            ->assertOk()->assertSee('Revogar todos os ativos');
+        $this->delete(route('security.associates.access.revoke-all', $parameters))->assertRedirect();
+        $this->assertSame('revoked', $invite->fresh()->status);
+        $this->assertNotSame($invite->token_hash, $invite->fresh()->token_hash);
+        $this->assertSame('pending', $untouched->fresh()->status);
+        $this->get(route('security.associates.access.index', $parameters + ['filter' => 'active']))
+            ->assertOk()->assertSee('Nenhum convite neste filtro');
     }
 
     public function test_user_handle_is_random_stable_and_not_based_on_sequential_id(): void
@@ -1380,6 +1401,7 @@ class AccessInvitationSecurityTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('tenant_id');
             $table->string('status');
+            $table->date('payment_date');
         });
         Schema::create('service_payment_allocations', function (Blueprint $table): void {
             $table->id();
@@ -1393,7 +1415,7 @@ class AccessInvitationSecurityTest extends TestCase
         $id = DB::table('service_obligations')->insertGetId($obligation);
         DB::table('service_obligations')->insert(array_replace($obligation, ['tenant_id' => $tenantId + 1, 'principal_amount' => 999]));
         DB::table('service_obligations')->insert(array_replace($obligation, ['service_provider_id' => $provider + 1, 'principal_amount' => 999]));
-        $event = DB::table('service_payment_events')->insertGetId(['tenant_id' => $tenantId, 'status' => 'confirmed']);
+        $event = DB::table('service_payment_events')->insertGetId(['tenant_id' => $tenantId, 'status' => 'confirmed', 'payment_date' => '2024-02-29']);
         DB::table('service_payment_allocations')->insert(['tenant_id' => $tenantId, 'service_payment_event_id' => $event, 'service_obligation_id' => $id, 'amount' => 40]);
 
         $url = route('hub.finances', $tenantId);
@@ -1402,6 +1424,9 @@ class AccessInvitationSecurityTest extends TestCase
         $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertSee('Serviços')->assertSee('Recebido')->assertSee('R$ 40,00')
             ->assertSee('A receber')->assertSee('R$ 80,00')->assertDontSee('R$ 999,00');
+        $month = $this->get($url.'?month=2024-02')->assertOk()->assertSee('Fevereiro de 2024')
+            ->assertSee('29/02/2024 · R$ 40,00')->assertDontSee('R$ 80,00');
+        $this->assertSame(29, substr_count($month->getContent(), 'data-chart-bar='));
         $this->withSession(['tenant_id' => $tenantId + 1])->get($url)->assertForbidden();
     }
 
@@ -1427,7 +1452,7 @@ class AccessInvitationSecurityTest extends TestCase
         $permission = \Spatie\Permission\Models\Permission::findOrCreate('view_accounting_processes', 'web');
         Role::findOrCreate('admin', 'web')->givePermissionTo($permission);
         $response = $this->get($url)->assertOk()->assertSee('Faturamentos da organização')->assertDontSee('R$ 999,00');
-        $this->assertSame(2, substr_count($response->getContent(), 'R$ 60,00'));
+        $this->assertSame(2, preg_match_all('/>\s*R\$ 60,00\s*</', $response->getContent()));
     }
 
     private function fixture(): array

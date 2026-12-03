@@ -254,6 +254,9 @@
 .home-muted { color: var(--home-muted); font-size: .84rem; line-height: 1.45; }
 .home-feature { display: grid; min-width: 0; padding: clamp(.95rem,2.5vw,1.5rem); border-radius: 18px; background: var(--home-rail); color: var(--home-rail-ink); --home-ring-ink: var(--home-accent); --home-ring-size: 6.75rem; }
 .home-feature h2 { color: var(--home-rail-ink); font-size: clamp(1.3rem,3vw,1.85rem); line-height: 1.15; letter-spacing: -.03em; font-weight: 820; overflow-wrap: anywhere; }
+.home-feature { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .65rem; }
+.home-switch-org { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .45rem .65rem; border: 1px solid #ffffff45; border-radius: 10px; color: var(--home-rail-ink); font-size: .76rem; font-weight: 740; }
+.home-switch-org:hover { background: #ffffff1a; }
 .home-rings { position: relative; isolation: isolate; }
 .home-rings::before { position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; content: ""; background: radial-gradient(circle at 98% 145%, transparent calc(var(--home-ring-size, 3rem) - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) var(--home-ring-size, 3rem), transparent calc(var(--home-ring-size, 3rem) + 1px), transparent calc(var(--home-ring-size, 3rem) * 1.375 - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) calc(var(--home-ring-size, 3rem) * 1.375), transparent calc(var(--home-ring-size, 3rem) * 1.375 + 1px), transparent calc(var(--home-ring-size, 3rem) * 1.77 - 1px), var(--home-ring-ink, var(--ui-color-success-strong)) calc(var(--home-ring-size, 3rem) * 1.77), transparent calc(var(--home-ring-size, 3rem) * 1.77 + 1px)); opacity: .16; }
 /* Títulos de seção simples, sem múltiplas molduras */
@@ -288,6 +291,22 @@
 .home-finance-group dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .7rem; padding: .55rem .65rem; border-radius: 8px; background: var(--home-soft); font-size: .83rem; }
 .home-finance-group dl > .home-finance-highlight { background: var(--ui-color-success-soft, var(--home-soft)); }
 .home-finance-group dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.home-finance-group dl > div { position: relative; }
+.home-finance-value { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; }
+.home-finance-value::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+.home-finance-value:is(:hover,[aria-pressed="true"])::after { box-shadow: inset 0 0 0 1px var(--ui-color-primary-strong); }
+.home-finance-track { flex-basis: 100%; height: .45rem; border-radius: 999px; background: var(--home-border); overflow: hidden; }
+.home-finance-track span { display: block; height: 100%; border-radius: inherit; background: var(--ui-color-success-strong); }
+.home-finance-highlight .home-finance-track span { background: var(--ui-color-primary-strong); }
+.home-finance-month-button { cursor: pointer; padding: .45rem 0; border: 0; background: transparent; }
+.home-finance-history, .home-finance-series { display: grid; gap: .55rem; min-width: 0; }
+.home-finance-series h4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; font-size: .84rem; }
+.home-finance-series h4 small { font-size: .78rem; }
+.home-finance-days { display: grid; grid-auto-flow: column; grid-auto-columns: 4.7rem; gap: .25rem; overflow-x: auto; padding: .3rem 0; list-style: none; }
+.home-finance-days li { display: grid; grid-template-rows: auto 3.6rem auto; gap: .15rem; justify-items: center; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.home-finance-day-value { white-space: nowrap; font-size: .68rem; }
+.home-finance-days .is-reversal .home-activity-track > span { background: var(--ui-color-danger-strong); }
+[data-finance-history-status]:empty, [data-finance-history]:empty { display: none; }
 [data-home-finance-status]:empty { display: none; }
 [data-home-finance-retry] { border: 0; padding: .5rem 0; background: transparent; }
 .home-directory { min-width: 0; }
@@ -356,6 +375,15 @@
 .home-delivery-days time { line-height: 1.25rem; }
 .home-delivery-today time { min-width: 1.25rem; border-radius: 50%; text-align: center; background: var(--home-accent); color: var(--home-on-accent); font-weight: 800; }
 .home-delivery-status:empty { display: none; }
+.home-delivery-days li, .home-finance-days li, .home-activity-chart li { display: block; }
+.home-chart-bar { display: grid; grid-template-rows: 1.15rem 3.6rem 1.25rem; gap: .2rem; justify-items: center; width: 100%; padding: 0; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; }
+.home-delivery-days .home-chart-bar { grid-template-rows: 1.1rem 4.6rem 1.25rem; }
+.home-activity-chart .home-chart-bar { grid-template-rows: 1.1rem 3.5rem auto; }
+.home-chart-bar:is(:hover,[aria-pressed="true"]) { background: var(--home-soft); }
+.home-chart-caption:empty { display: none; }
+.home-month-skeleton { display: flex; justify-content: space-around; align-items: end; gap: .35rem; height: 3.5rem; margin-block: .5rem; }
+.home-month-skeleton span { width: 9%; height: var(--bar-height); border-radius: 6px 6px 2px 2px; background: var(--home-border); animation: home-skeleton-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes home-skeleton-pulse { to { opacity: .35; } }
 .home-news-row .home-link { width: fit-content; }
 .home-resource-list { display: grid; grid-template-columns: 1fr; }
 .home-resource { display: grid; grid-template-columns: 24px minmax(0,1fr) 16px; gap: .55rem; min-width: 0; align-items: center; min-height: 47px; padding: .53rem .25rem; border-bottom: 1px solid var(--home-border); color: var(--home-text); font-size: .83rem; }
@@ -399,12 +427,16 @@
 }
 @media (prefers-reduced-motion:reduce) {
     .campo-home *, .campo-home *::before, .campo-home *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    .home-month-skeleton span { animation: none; }
 }
 </style>
 
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
     <section class="home-feature home-rings" aria-labelledby="home-greeting">
         <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
+        @if($currentTenant || $isSystemContext)
+            <a class="home-switch-org" href="{{ route('tenant.select') }}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i>{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }}</a>
+        @endif
     </section>
 
     @if($suggestedPortals->isNotEmpty())
@@ -452,6 +484,8 @@
                 <div class="home-delivery-scroll" data-delivery-scroll tabindex="0" role="region" aria-label="Gráfico mensal de entregas">
                     @include('hub.delivery-month', ['month' => $deliveries])
                 </div>
+                @include('hub.month-skeleton')
+                <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite"></p>
                 <p class="home-muted home-delivery-status" data-delivery-status role="status"></p>
                 @unless($navigationUrls->contains($deliveries['url']) || $quickLinks->contains('url', $deliveries['url']))
                     <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
@@ -459,7 +493,7 @@
             </section>
         @endif
         @if(! empty($activity))
-            <section id="home-panel-agenda" @if(count($activityTabs) > 1) role="tabpanel" @endif aria-labelledby="home-activity-title" @if($initialTab !== 'agenda') hidden @endif>
+            <section id="home-panel-agenda" data-chart-series @if(count($activityTabs) > 1) role="tabpanel" @endif aria-labelledby="home-activity-title" @if($initialTab !== 'agenda') hidden @endif>
                 <header class="home-block-head">
                     <h2 id="home-activity-title">{{ $activity['title'] }}</h2>
                     <span class="home-muted">{{ $activity['period'] }}</span>
@@ -467,9 +501,13 @@
                 <p class="home-activity-total"><strong>{{ $activity['total'] }}</strong> {{ $activity['unit'] }}</p>
                 <ol class="home-activity-chart" aria-label="Quantidade por dia">
                     @foreach($activity['days'] as $day)
-                        <li><span class="home-activity-count">{{ $day['count'] }}</span><span class="home-activity-track" aria-hidden="true"><span style="height: {{ 100 * $day['count'] / $activity['max'] }}%"></span></span><span>{{ $day['label'] }}</span></li>
+                        @php
+                            $detail = $day['label'].' · '.$day['count'].' '.($day['count'] === 1 ? 'ordem agendada' : 'ordens agendadas');
+                        @endphp
+                        <li><button type="button" class="home-chart-bar" data-chart-bar="{{ $detail }}" aria-label="{{ $detail }}" aria-pressed="false"><span class="home-activity-count">{{ $day['count'] }}</span><span class="home-activity-track" aria-hidden="true"><span style="height: {{ 100 * $day['count'] / $activity['max'] }}%"></span></span><span>{{ $day['label'] }}</span></button></li>
                     @endforeach
                 </ol>
+                <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite"></p>
 
             </section>
         @endif
@@ -483,6 +521,7 @@
                 <section id="home-panel-finance" @if(count($activityTabs) > 1) role="tabpanel" @endif aria-labelledby="home-tab-finance" hidden
                     data-home-finance-url="{{ route('hub.finances', $currentTenant->id) }}">
                     <div data-home-finance-content></div>
+                    @include('hub.month-skeleton')
                     <p class="home-muted" data-home-finance-status role="status"></p>
                     <button class="home-link" type="button" data-home-finance-retry hidden>Tentar novamente</button>
                 </section>
@@ -603,7 +642,7 @@
 
 @push('scripts')
 @if(! empty($deliveries))
-<script src="{{ asset('assets/hub-deliveries.js') }}?v=1" defer></script>
+<script src="{{ asset('assets/hub-deliveries.js') }}?v=2" defer></script>
 @endif
 <script>
 (() => {
@@ -645,6 +684,14 @@
     };
     home.addEventListener('click', recordVisit);
     home.addEventListener('auxclick', recordVisit);
+    home.addEventListener('click', event => {
+        const bar = event.target.closest('[data-chart-bar]');
+        if (!bar) return;
+        const chart = bar.closest('[data-chart-series], [data-hub-delivery-chart]');
+        chart.querySelector('[data-chart-bar][aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+        bar.setAttribute('aria-pressed', 'true');
+        chart.querySelector('[data-chart-caption]').textContent = bar.dataset.chartBar;
+    });
     window.addEventListener('pageshow', updateSuggestions);
     updateSuggestions();
 
@@ -660,7 +707,9 @@
         if (!finance || financeLoading || financeLoaded) return;
         financeLoading = true;
         finance.setAttribute('aria-busy', 'true');
-        financeStatus.textContent = 'Carregando valores…';
+        const skeleton = finance.querySelector(':scope > [data-month-skeleton]');
+        skeleton.hidden = false;
+        financeStatus.textContent = '';
         financeRetry.hidden = true;
         try {
             const response = await fetch(finance.dataset.homeFinanceUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
@@ -676,6 +725,7 @@
             financeStatus.textContent = 'Não foi possível carregar os valores.';
             financeRetry.hidden = false;
         } finally {
+            skeleton.hidden = true;
             financeLoading = false;
             finance.setAttribute('aria-busy', 'false');
         }
@@ -703,6 +753,36 @@
         });
     });
     financeRetry?.addEventListener('click', loadFinance);
+    finance?.addEventListener('click', async event => {
+        const button = event.target.closest('[data-finance-month]');
+        if (!button?.dataset.financeMonth) return;
+        const history = finance.querySelector('[data-finance-history]');
+        const message = finance.querySelector('[data-finance-history-status]');
+        const skeleton = finance.querySelector('[data-hub-finances] [data-month-skeleton]');
+        if (history.getAttribute('aria-busy') === 'true') return;
+        history.setAttribute('aria-busy', 'true');
+        skeleton.hidden = false;
+        message.textContent = '';
+        try {
+            const url = new URL(finance.dataset.homeFinanceUrl, window.location.href);
+            url.searchParams.set('month', button.dataset.financeMonth);
+            const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok || response.redirected) throw new Error('Month unavailable');
+            const template = document.createElement('template');
+            template.innerHTML = (await response.text()).trim();
+            const result = template.content.querySelector('[data-finance-month-result]');
+            if (!result) throw new Error('Unexpected month');
+            history.replaceChildren(result);
+            if (!button.closest('[data-finance-history]')) button.hidden = true;
+            history.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+            message.textContent = '';
+        } catch {
+            message.textContent = 'Não foi possível carregar o mês. Tente novamente.';
+        } finally {
+            skeleton.hidden = true;
+            history.setAttribute('aria-busy', 'false');
+        }
+    });
     activity?.querySelector('[data-home-finance-open]')?.addEventListener('click', event => {
         event.currentTarget.hidden = true;
         finance.hidden = false;

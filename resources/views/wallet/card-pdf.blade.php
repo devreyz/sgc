@@ -13,7 +13,7 @@
         .front-face { left: 0; }
         .back-face { left: 93.6mm; }
         .caption { margin-bottom: 2mm; font-size: 8pt; font-weight: bold; color: #42574a; }
-        .card { position: relative; width: 85.6mm; height: 53.98mm; background: #f4f5ed; }
+        .card { position: relative; width: 85.6mm; height: 53.98mm; background: #f4f5ed; border-radius: 4mm; overflow: hidden; }
         .cut-marks { position: absolute; top: 0; left: 0; width: 85.16mm; height: 53.54mm; border: .22mm dashed #66796d; }
         .card-header { position: relative; height: 9.8mm; padding: 2mm 3mm; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; border-bottom: 1.2mm solid {{ $palette['accent'] }}; }
         .header-logo { position: absolute; top: 2mm; left: 3mm; max-width: 9mm; max-height: 9mm; background: #fff; padding: .35mm; }
@@ -22,7 +22,7 @@
         .issuer { font-size: 8pt; line-height: 1.15; overflow-wrap: break-word; }
         .card-body { position: absolute; top: 18mm; left: 3mm; right: 3mm; }
         .member-data { position: absolute; top: 0; left: 19mm; width: 60mm; }
-        .photo { display: block; width: 16mm; height: 20mm; text-align: center; background: #e0e9d9; color: #233d31; line-height: 20mm; font-size: 12pt; }
+        .photo { display: block; width: 16mm; height: 20mm; text-align: center; background: #e0e9d9; color: #233d31; line-height: 20mm; font-size: 12pt; border-radius: 3mm; overflow: hidden; }
         .photo img { vertical-align: middle; max-width: 16mm; max-height: 20mm; }
         .label { display: block; font-size: 6pt; color: #4b5e51; }
         .name { margin: .4mm 0 1.6mm; line-height: 1.15; overflow-wrap: break-word; }
@@ -70,7 +70,8 @@
                     <div class="card-header">VERIFICAÇÃO DA CARTEIRINHA</div>
                     <div class="card-body">
                         <div class="verification-data">
-                                <div class="field"><strong>CPF/CNPJ</strong><br>{{ \App\Support\DocumentMask::forDisplay($associate->cpf_cnpj) }}</div>
+                                @if($associate->cpf_cnpj)<div class="field"><strong>CPF/CNPJ</strong><br>{{ \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj) }}</div>@endif
+                                @if($associate->rg)<div class="field"><strong>RG</strong> {{ $associate->rg }}</div>@endif
                                 @if($associate->city)<div class="field"><strong>Município</strong><br>{{ $associate->city }}{{ $associate->state ? '/'.$associate->state : '' }}</div>@endif
                                 @if($tenant->cnpj)<div class="field"><strong>CNPJ da organização</strong><br>{{ $tenant->cnpj }}</div>@endif
                         </div>

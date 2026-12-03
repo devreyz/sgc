@@ -4,8 +4,7 @@
 @section('brand-description', 'Consulta de carteirinha')
 
 @section('heading')
-    <h1>Carteirinha não validada</h1>
-    <p>{{ $message }}</p>
+    <x-campo-verification :valid="false" title="Carteirinha não validada" :message="$message" />
 @endsection
 
 @section('content')

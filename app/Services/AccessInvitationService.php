@@ -133,12 +133,13 @@ class AccessInvitationService
         // Compatibilidade com convites validados antes desta correcao. A etapa
         // de OTP nao consome o convite; ao reabrir o link, ela recomeca.
         if ($invitation?->status === 'claimed' && $invitation->expires_at->isFuture()) {
-            $invitation->forceFill([
+            AccessInvitation::query()->whereKey($invitation->id)->where('status', 'claimed')->update([
                 'status' => 'pending',
                 'claimed_at' => null,
                 'claimed_session_hash' => null,
                 'enrollment_expires_at' => null,
-            ])->save();
+            ]);
+            $invitation->refresh();
         }
 
         if (! $invitation || $invitation->status !== 'pending') {
@@ -319,21 +320,33 @@ class AccessInvitationService
 
     public function revoke(AccessInvitation $invitation, User $actor, Request $request): void
     {
-        DB::transaction(function () use ($invitation): void {
-            $locked = AccessInvitation::query()->whereKey($invitation->id)->lockForUpdate()->firstOrFail();
-            if (in_array($locked->status, ['consumed', 'revoked', 'expired', 'locked'], true)) {
-                throw new RuntimeException('Este convite nao pode ser revogado.');
-            }
-            $locked->forceFill(['status' => 'revoked', 'revoked_at' => now()])->save();
-        });
+        $count = $this->revokeOpen(AccessInvitation::query()->whereKey($invitation->id)
+            ->where('tenant_id', $invitation->tenant_id), $actor, $request);
+        abort_if($count === 0, 409, 'Este convite já foi encerrado ou expirou.');
+    }
 
-        $this->audit->record('access_invitation_revoked', 'success', [
-            'tenant_id' => $invitation->tenant_id,
-            'actor_user_id' => $actor->id,
-            'target_user_id' => $invitation->membership?->user_id ?? $invitation->associate?->user_id,
-            'associate_id' => $invitation->associate_id,
-            'invitation_id' => $invitation->id,
-        ], $request);
+    public function revokeOpen(\Illuminate\Database\Eloquent\Builder $scope, User $actor, Request $request): int
+    {
+        return DB::transaction(function () use ($scope, $actor, $request): int {
+            $open = (clone $scope)->whereIn('status', ['pending', 'claimed'])
+                ->where('expires_at', '>', now())->orderBy('id')->lockForUpdate()->get();
+            foreach ($open as $invitation) {
+                $invitation->forceFill([
+                    'status' => 'revoked', 'revoked_at' => now(),
+                    'token_hash' => hash('sha256', random_bytes(32)), 'code_hash' => hash('sha256', random_bytes(32)),
+                    'claimed_at' => null, 'claimed_session_hash' => null, 'enrollment_expires_at' => null,
+                ])->save();
+                $this->audit->record('access_invitation_revoked', 'success', [
+                    'tenant_id' => $invitation->tenant_id,
+                    'actor_user_id' => $actor->id,
+                    'target_user_id' => $invitation->membership?->user_id ?? $invitation->associate?->user_id,
+                    'associate_id' => $invitation->associate_id,
+                    'invitation_id' => $invitation->id,
+                ], $request);
+            }
+
+            return $open->count();
+        });
     }
 
     public function normalizeCode(string $code): string

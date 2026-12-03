@@ -11,6 +11,8 @@ use App\Services\AccessInvitationService;
 use App\Services\SecurityAuditService;
 use App\Services\TenantIdentityService;
 use App\Services\TenantSecurityAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,19 +28,14 @@ class AccessInvitationAdminController extends Controller
         $record = $authorization->authorizeAssociate(
             $request->user(), $tenant->id, $associate, 'access-links.view'
         );
-        $invitations = AccessInvitation::query()
+        $scope = AccessInvitation::query()
             ->where('tenant_id', $tenant->id)
-            ->where('associate_id', $record->id)
-            ->latest()
-            ->limit(25)
-            ->get();
-        $issuerNames = $identities->namesForUsers($tenant->id, $invitations->pluck('issued_by_user_id'));
+            ->where('associate_id', $record->id);
 
-        return view('auth.access-invitations-admin', [
+        return response()->view('auth.access-invitations-admin', $this->listing($request, $tenant, $scope, $authorization, $identities) + [
             'targetLabel' => trim((string) ($record->nickname ?: $record->property_name))
                 ?: $record->display_name,
-            'invitations' => $invitations,
-            'issuerNames' => $issuerNames,
+            'revokeAllUrl' => route('security.associates.access.revoke-all', [$tenant->slug, $record->id]),
             'storeUrl' => route('security.associates.access.store', [
                 'tenant' => $tenant->slug,
                 'associate' => $record->id,
@@ -53,7 +50,7 @@ class AccessInvitationAdminController extends Controller
                 'associate' => $record->id,
                 'invitation' => '__ID__',
             ]),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function memberIndex(
@@ -67,23 +64,11 @@ class AccessInvitationAdminController extends Controller
             $request->user(), $tenant->id, $membership, 'access-links.view'
         );
         $associateId = $this->associateIdFor($record);
-        $invitations = AccessInvitation::query()
-            ->where('tenant_id', $tenant->id)
-            ->where(function ($query) use ($record, $associateId): void {
-                $query->where('tenant_user_id', $record->id);
-                if ($associateId) {
-                    $query->orWhere('associate_id', $associateId);
-                }
-            })
-            ->latest()
-            ->limit(25)
-            ->get();
-        $issuerNames = $identities->namesForUsers($tenant->id, $invitations->pluck('issued_by_user_id'));
+        $scope = $this->memberInvitationQuery($tenant->id, $record->id, $associateId);
 
-        return view('auth.access-invitations-admin', [
+        return response()->view('auth.access-invitations-admin', $this->listing($request, $tenant, $scope, $authorization, $identities) + [
             'targetLabel' => $record->display_name,
-            'invitations' => $invitations,
-            'issuerNames' => $issuerNames,
+            'revokeAllUrl' => route('security.members.access.revoke-all', [$tenant->slug, $record->id]),
             'storeUrl' => route('security.members.access.store', [
                 'tenant' => $tenant->slug,
                 'membership' => $record->id,
@@ -98,7 +83,61 @@ class AccessInvitationAdminController extends Controller
                 'membership' => $record->id,
                 'invitation' => '__ID__',
             ]),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function listing(Request $request, Tenant $tenant, Builder $scope, TenantSecurityAuthorization $authorization, TenantIdentityService $identities): array
+    {
+        $filter = $request->validate(['filter' => 'nullable|in:all,active,closed'])['filter'] ?? 'all';
+        $now = now();
+        $active = (clone $scope)->whereIn('status', ['pending', 'claimed'])->where('expires_at', '>', $now);
+        $list = match ($filter) {
+            'active' => clone $active,
+            'closed' => (clone $scope)->where(fn ($query) => $query->whereNotIn('status', ['pending', 'claimed'])->orWhere('expires_at', '<=', $now)),
+            default => clone $scope,
+        };
+        $invitations = $list->latest()->orderByDesc('id')->paginate(25)->withQueryString();
+        $allowed = [];
+        foreach (['create', 'revoke'] as $action) {
+            try {
+                $authorization->authorize($request->user(), $tenant->id, 'access-links.'.$action);
+                $allowed[$action] = true;
+            } catch (AuthorizationException) {
+                $allowed[$action] = false;
+            }
+        }
+
+        return [
+            'invitations' => $invitations, 'filter' => $filter, 'allowed' => $allowed,
+            'totalInvitations' => $scope->count(), 'activeInvitations' => $active->count(),
+            'consumedInvitations' => (clone $scope)->whereIn('status', ['consumed', 'used'])->count(),
+            'issuerNames' => $identities->namesForUsers($tenant->id, $invitations->pluck('issued_by_user_id')),
+        ];
+    }
+
+    public function revokeAll(Request $request, Tenant $tenant, string $associate, TenantSecurityAuthorization $authorization, AccessInvitationService $service)
+    {
+        $record = $authorization->authorizeAssociate($request->user(), $tenant->id, $associate, 'access-links.revoke');
+        $scope = AccessInvitation::query()->where('tenant_id', $tenant->id)->where('associate_id', $record->id);
+
+        return back()->with('success', $this->revocationMessage($service->revokeOpen($scope, $request->user(), $request)));
+    }
+
+    public function memberRevokeAll(Request $request, Tenant $tenant, string $membership, TenantSecurityAuthorization $authorization, AccessInvitationService $service)
+    {
+        $record = $authorization->authorizeMembership($request->user(), $tenant->id, $membership, 'access-links.revoke');
+        $scope = $this->memberInvitationQuery($tenant->id, $record->id, $this->associateIdFor($record));
+
+        return back()->with('success', $this->revocationMessage($service->revokeOpen($scope, $request->user(), $request)));
+    }
+
+    private function revocationMessage(int $count): string
+    {
+        return match ($count) {
+            0 => 'Nenhum convite ativo para revogar.',
+            1 => '1 convite revogado.',
+            default => "$count convites revogados.",
+        };
     }
 
     public function store(

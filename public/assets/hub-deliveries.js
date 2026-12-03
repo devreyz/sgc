@@ -4,6 +4,7 @@
 
     const viewport = chart.querySelector('[data-delivery-scroll]');
     const status = chart.querySelector('[data-delivery-status]');
+    const skeleton = chart.querySelector('[data-month-skeleton]');
     const previousButton = chart.querySelector('[data-delivery-back]');
     const nextButton = chart.querySelector('[data-delivery-forward]');
     const edgeDistance = 80;
@@ -39,7 +40,8 @@
         loading = true;
         viewport.setAttribute('aria-busy', 'true');
         previousButton.disabled = nextButton.disabled = true;
-        status.textContent = 'Carregando mês…';
+        status.textContent = '';
+        skeleton.hidden = false;
 
         try {
             const url = new URL(chart.dataset.hubDeliveryChart, window.location.href);
@@ -66,6 +68,7 @@
         } catch {
             status.textContent = 'Não foi possível carregar o mês. Use as setas para tentar novamente.';
         } finally {
+            skeleton.hidden = true;
             loading = false;
             previousButton.disabled = nextButton.disabled = false;
             viewport.setAttribute('aria-busy', 'false');
