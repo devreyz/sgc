@@ -17,16 +17,39 @@ final class YahooAuthController extends Controller
 {
     public function redirect(Request $request): RedirectResponse
     {
+        $request->session()->forget('yahoo_link_user');
+        return $this->start($request, 'login');
+    }
+
+    public function link(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->status, 403);
+        if (! $request->user()->recentlyAuthenticated()) {
+            return redirect()->route('security.index')->with('error', 'Confirme sua identidade antes de vincular o Yahoo.');
+        }
+
+        return $this->start($request, 'security.index');
+    }
+
+    private function start(Request $request, string $returnRoute): RedirectResponse
+    {
         $this->requireHttps($request);
-        if (! $this->configured()) {
-            return redirect()->route('login')->with('error', 'A entrada com Yahoo ainda não está disponível.');
+        if (! self::configured()) {
+            return redirect()->route($returnRoute)->with('error', 'A autenticação com Yahoo ainda não está disponível.');
         }
 
         try {
             // Yahoo uses a space-delimited scope value. The package still defaults to openid2.
-            return Socialite::driver('yahoo')->setScopes(['openid email profile'])->redirect();
+            $response = Socialite::driver('yahoo')->setScopes(['openid email profile'])->redirect();
+            if ($returnRoute === 'security.index') {
+                $request->session()->put('yahoo_link_user', $request->user()->getKey());
+            }
+
+            return $response;
         } catch (Throwable) {
-            return redirect()->route('login')->with('error', 'Não foi possível iniciar a autenticação com Yahoo.');
+            $request->session()->forget('yahoo_link_user');
+
+            return redirect()->route($returnRoute)->with('error', 'Não foi possível iniciar a autenticação com Yahoo.');
         }
     }
 
@@ -37,7 +60,27 @@ final class YahooAuthController extends Controller
         SecurityAuditService $audit,
     ): RedirectResponse {
         $this->requireHttps($request);
-        if (! $this->configured()) {
+        $linkUser = $request->session()->pull('yahoo_link_user');
+        $actor = $request->user();
+        if ($linkUser !== null) {
+            if (! $actor?->status || $actor->getKey() !== $linkUser || ! $actor->recentlyAuthenticated() || ! self::configured()) {
+                return redirect()->route($actor ? 'security.index' : 'login')->with('error', 'A vinculação expirou. Confirme sua identidade e tente novamente.');
+            }
+            try {
+                $accounts->link($actor, Socialite::driver('yahoo')->user());
+            } catch (Throwable) {
+                $audit->record('yahoo_link_failed', 'denied', ['target_user_id' => $actor->id], $request);
+
+                return redirect()->route('security.index')->with('error', 'Não foi possível vincular o Yahoo. Use uma conta verificada que ainda não esteja vinculada a outro usuário.');
+            }
+            $audit->record('yahoo_linked', 'success', ['target_user_id' => $actor->id], $request);
+
+            return redirect()->route('security.index')->with('success', 'Yahoo vinculado com sucesso.');
+        }
+        if ($actor) {
+            return redirect()->route('security.index');
+        }
+        if (! self::configured()) {
             return redirect()->route('login')->with('error', 'A entrada com Yahoo ainda não está disponível.');
         }
 
@@ -67,7 +110,7 @@ final class YahooAuthController extends Controller
         return redirect()->to($redirector->pathAfterLogin($user));
     }
 
-    private function configured(): bool
+    public static function configured(): bool
     {
         return filled(config('services.yahoo.client_id')) && filled(config('services.yahoo.client_secret'))
             && filled(config('services.yahoo.redirect'));

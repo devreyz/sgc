@@ -336,6 +336,47 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertDatabaseCount('oauth_accounts', 0);
     }
 
+    public function test_yahoo_can_be_linked_from_security_with_a_different_verified_email(): void
+    {
+        $this->configureYahoo();
+        [$user] = $this->fixture();
+        $originalEmail = $user->email;
+        Socialite::fake('yahoo', $this->yahooUser('linked-from-security', 'different@yahoo.com'));
+
+        $this->actingAs($user)->post(route('security.yahoo.link'))
+            ->assertRedirect(route('security.index'))->assertSessionHas('error');
+        $user->forceFill(['last_authenticated_at' => now()])->saveQuietly();
+
+        $this->post(route('security.yahoo.link'))->assertRedirect('https://socialite.fake/yahoo/authorize');
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('security.index'))
+            ->assertSessionHas('success')->assertSessionMissing('yahoo_link_user');
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame($originalEmail, $user->fresh()->email);
+        $this->assertDatabaseHas('oauth_accounts', [
+            'user_id' => $user->id, 'provider' => 'yahoo', 'provider_subject' => 'linked-from-security',
+            'provider_email' => 'different@yahoo.com', 'provider_email_verified' => true,
+        ]);
+        $this->get(route('security.index'))->assertOk()->assertSee('different@yahoo.com')->assertDontSee('Vincular Yahoo');
+    }
+
+    public function test_yahoo_link_preserves_an_identity_already_linked_to_another_user(): void
+    {
+        $this->configureYahoo();
+        [$user] = $this->fixture();
+        $user->forceFill(['last_authenticated_at' => now()])->saveQuietly();
+        $owner = DB::table('users')->insertGetId(['name' => 'Outra pessoa', 'email' => 'owner@example.test']);
+        DB::table('oauth_accounts')->insert([
+            'user_id' => $owner, 'provider' => 'yahoo', 'provider_subject' => 'existing-yahoo-identity', 'linked_at' => now(),
+        ]);
+        Socialite::fake('yahoo', $this->yahooUser('existing-yahoo-identity', 'owner@yahoo.com'));
+
+        $this->actingAs($user)->post(route('security.yahoo.link'))->assertRedirect('https://socialite.fake/yahoo/authorize');
+        $this->get(route('auth.yahoo.callback'))->assertRedirect(route('security.index'))->assertSessionHas('error');
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseCount('oauth_accounts', 1);
+        $this->assertDatabaseHas('oauth_accounts', ['user_id' => $owner, 'provider_subject' => 'existing-yahoo-identity']);
+    }
+
     private function configureYahoo(): void
     {
         config(['services.yahoo' => [

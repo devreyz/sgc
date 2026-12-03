@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\OrganizationAuthorizedEmail;
 use App\Services\DrivePortalAccess;
+use App\Services\HubActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -64,14 +65,6 @@ class HubController extends Controller
         }
 
         $currentTenant = $userTenants->firstWhere('id', $currentTenantId);
-        $notificationQuery = $user->notifications()
-            ->where('data->tenant_id', $currentTenant->id)
-            ->whereNull('read_at');
-        $unreadNotifications = (clone $notificationQuery)->count();
-        $recentNotifications = $unreadNotifications > 0
-            ? $notificationQuery->limit(3)->get(['id', 'data', 'created_at'])
-            : collect();
-
         // Detectar as roles disponíveis do usuário no tenant atual
         $roles = [];
 
@@ -240,10 +233,12 @@ class HubController extends Controller
         if (count($roles) === 0) {
             $notice = 'Seu usuário não possui painéis atribuídos nesta organização. Contate o administrador para atribuir permissões.';
 
-            return view('hub', compact('roles', 'user', 'currentTenant', 'unreadNotifications', 'recentNotifications'))->with('error', $notice);
+            return view('hub', compact('roles', 'user', 'currentTenant'))->with('error', $notice);
         }
 
         // Mostrar hub de seleção com tenant context
-        return view('hub', compact('roles', 'user', 'currentTenant', 'unreadNotifications', 'recentNotifications'));
+        $activity = app(HubActivity::class)->for($user, $currentTenant, array_column($roles, 'key'));
+
+        return view('hub', compact('roles', 'user', 'currentTenant', 'activity'));
     }
 }

@@ -180,8 +180,6 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
 Route::middleware('guest')->group(function () {
     Route::get('/auth/yahoo/redirect', [YahooAuthController::class, 'redirect'])
         ->middleware('throttle:15,1')->name('auth.yahoo.redirect');
-    Route::get('/auth/yahoo/callback', [YahooAuthController::class, 'callback'])
-        ->middleware('throttle:15,1')->name('auth.yahoo.callback');
 
     Route::get('/auth/google/native/challenge', [NativeGoogleAuthController::class, 'challenge'])
         ->middleware(['auth.failures:google_native_challenge', 'throttle:google-native'])
@@ -190,6 +188,8 @@ Route::middleware('guest')->group(function () {
         ->middleware(['auth.failures:google_native', 'throttle:google-native'])
         ->name('auth.google.native');
 });
+Route::get('/auth/yahoo/callback', [YahooAuthController::class, 'callback'])
+    ->middleware('throttle:15,1')->name('auth.yahoo.callback');
 Route::get('/auth/google-drive/callback', [GoogleDriveOAuthController::class, 'callback'])
     ->middleware(['auth', 'throttle:google-drive-oauth'])
     ->name('auth.google-drive.callback');
@@ -229,6 +229,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/tenant/select', [TenantController::class, 'select'])->name('tenant.select');
     Route::post('/tenant/switch', [TenantController::class, 'switch'])->name('tenant.switch');
     Route::get('/security', [SecurityController::class, 'index'])->name('security.index');
+    Route::post('/security/yahoo/link', [YahooAuthController::class, 'link'])
+        ->middleware('throttle:10,1')->name('security.yahoo.link');
     Route::post('/notifications/push/devices', [PushDeviceController::class, 'store'])
         ->middleware('throttle:20,1')->name('notifications.push.devices.store');
     Route::delete('/notifications/push/devices', [PushDeviceController::class, 'destroy'])

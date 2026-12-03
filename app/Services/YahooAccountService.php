@@ -12,12 +12,44 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 
 final class YahooAccountService
 {
+    public function link(User $actor, SocialiteUser $identity): void
+    {
+        $subject = (string) $identity->getId();
+        $email = mb_strtolower(trim((string) $identity->getEmail()));
+        if (blank($subject) || strlen($subject) > 191 || ! $this->isVerifiedEmail($identity, $email)) {
+            throw new AccountProofRequiredException('Yahoo identity must be verified.');
+        }
+
+        DB::transaction(function () use ($actor, $subject, $email): void {
+            $user = User::query()->lockForUpdate()->find($actor->id);
+            if (! $user?->status || ! $user->recentlyAuthenticated()) {
+                throw new AccountProofRequiredException('Yahoo linking requires recent authentication.');
+            }
+            $account = $user->oauthAccounts()->where('provider', 'yahoo')->lockForUpdate()->first();
+            if ($account && ! hash_equals($account->provider_subject, $subject)) {
+                throw new AccountProofRequiredException('A different Yahoo identity is already linked.');
+            }
+            if (OAuthAccount::query()->where('provider', 'yahoo')->where('provider_subject', $subject)
+                ->where('user_id', '!=', $user->id)->exists()) {
+                throw new AccountProofRequiredException('Yahoo identity belongs to another user.');
+            }
+
+            ($account ?? new OAuthAccount)->fill([
+                'provider' => 'yahoo',
+                'user_id' => $user->id,
+                'provider_subject' => $subject,
+                'provider_email' => $email,
+                'provider_email_verified' => true,
+                'linked_at' => $account?->linked_at ?? now(),
+            ])->save();
+        }, 3);
+    }
+
     public function resolve(SocialiteUser $identity): User
     {
         $subject = (string) $identity->getId();
         $email = mb_strtolower(trim((string) $identity->getEmail()));
-        $verified = in_array($identity->getRaw()['email_verified'] ?? null, [true, 'true'], true)
-            && strlen($email) <= 191 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+        $verified = $this->isVerifiedEmail($identity, $email);
 
         if (blank($subject) || strlen($subject) > 191) {
             throw new AccountProofRequiredException('Missing or invalid Yahoo subject.');
@@ -68,5 +100,11 @@ final class YahooAccountService
 
             return $user;
         }, 3);
+    }
+
+    private function isVerifiedEmail(SocialiteUser $identity, string $email): bool
+    {
+        return in_array($identity->getRaw()['email_verified'] ?? null, [true, 'true'], true)
+            && strlen($email) <= 191 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 }

@@ -41,6 +41,11 @@ class PortalNavigationTest extends TestCase
                 'icon' => 'users',
                 'url' => route('associate.dashboard', $parameters),
             ]],
+            'activity' => [
+                'title' => 'Minhas entregas', 'unit' => 'registros de entrega', 'period' => '01/12 - 07/12',
+                'url' => route('associate.deliveries', $parameters), 'total' => 2, 'max' => 2,
+                'days' => [['label' => '01/12', 'count' => 2]],
+            ],
         ]);
 
         $hub->assertSee('data-portal-nav="hub"', false);
@@ -50,6 +55,8 @@ class PortalNavigationTest extends TestCase
         $hub->assertSee('href="'.route('associate.deliveries', $parameters).'"', false);
         $hub->assertDontSee('href="'.route('provider.orders', $parameters).'"', false);
         $hub->assertDontSee('href="#hub-screen-', false);
+        $hub->assertSee('Quantidade por dia')->assertSee('height: 100%', false)
+            ->assertDontSee('id="home-notifications-title"', false);
     }
 
     public function test_it_builds_tenant_aware_delivery_navigation(): void

@@ -84,6 +84,7 @@ class OrganizationSettingsPage extends Page implements HasForms
             'primary_color' => $tenant->primary_color,
             'secondary_color' => $tenant->secondary_color,
             'accent_color' => $tenant->accent_color,
+            'member_card_organization_colors' => (bool) data_get($tenant->settings, \App\Support\MemberCardPalette::SETTING, false),
             // Institucional
             'description' => $tenant->description,
             'mission' => $tenant->mission,
@@ -258,6 +259,11 @@ class OrganizationSettingsPage extends Page implements HasForms
                                     ->maxSize(2048)
                                     ->helperText('Versão do logo para tema escuro (opcional)')
                                     ->columnSpan(2),
+
+                                Forms\Components\Toggle::make('member_card_organization_colors')
+                                    ->label('Usar cores da organização nas carteirinhas')
+                                    ->helperText('Aplica a cor primária e a de destaque à carteira digital e ao PDF.')
+                                    ->columnSpanFull(),
 
                                 Forms\Components\ColorPicker::make('primary_color')
                                     ->label('Cor Primária')
@@ -470,7 +476,15 @@ class OrganizationSettingsPage extends Page implements HasForms
             $data['document_settings'],
         );
 
-        $tenant->update($data);
+        $useOrganizationColors = (bool) ($data['member_card_organization_colors'] ?? false);
+        unset($data['member_card_organization_colors']);
+
+        $tenant->getConnection()->transaction(function () use ($tenant, $data, $useOrganizationColors): void {
+            $current = Tenant::query()->lockForUpdate()->findOrFail($tenant->id);
+            $settings = $current->settings ?? [];
+            $settings[\App\Support\MemberCardPalette::SETTING] = $useOrganizationColors;
+            $current->update($data + ['settings' => $settings]);
+        });
 
         Notification::make()
             ->success()

@@ -47,8 +47,6 @@
         'finance' => ['Financeiro', 'ph-wallet'],
     ];
     $bentoNavigation = \App\Support\PortalNavigation::hub($currentTenant, $portals->first());
-    $unread = (int) ($unreadNotifications ?? 0);
-    $latest = collect($recentNotifications ?? []);
     $tenantSettings = data_get($currentTenant, 'settings', []);
     if (is_string($tenantSettings)) {
         $tenantSettings = json_decode($tenantSettings, true) ?: [];
@@ -185,9 +183,6 @@
     $eventsUrl ??= $normalizeResourceUrl(
         $tenantValue(['hub.links.events', 'links.events', 'links.calendar'])
     );
-    $notificationsUrl = $tenantSlug
-        ? $resolveNamedRoute(['notifications.index'], $tenantRouteParameters)
-        : null;
     $securityUrl = $resolveNamedRoute(['security.index']);
     $profileUrl = $tenantSlug ? route('profile.show', $tenantRouteParameters) : null;
     $walletUrl = $tenantSlug && $portals->contains('key', 'member') ? route('wallet.show', $tenantRouteParameters) : null;
@@ -197,9 +192,8 @@
         ['label' => 'Atas e reuniões', 'description' => 'Decisões e registros oficiais', 'icon' => 'ph-notebook', 'tone' => 'violet', 'url' => $minutesUrl],
         ['label' => 'Documentos', 'description' => 'Arquivos da organização', 'icon' => 'ph-folder-open', 'tone' => 'blue', 'url' => $documentsUrl],
         ['label' => 'Agenda e eventos', 'description' => 'Compromissos e atividades', 'icon' => 'ph-calendar-dots', 'tone' => 'amber', 'url' => $eventsUrl],
-        ['label' => 'Notificações', 'description' => 'Avisos e atualizações', 'icon' => 'ph-bell-ringing', 'tone' => 'sky', 'url' => $notificationsUrl],
         ['label' => 'Meu perfil', 'description' => 'Dados pessoais e acesso', 'icon' => 'ph-user-circle', 'tone' => 'green', 'url' => $profileUrl],
-        ['label' => 'Segurança', 'description' => 'Passkeys e conta Google', 'icon' => 'ph-key', 'tone' => 'slate', 'url' => $securityUrl],
+        ['label' => 'Segurança', 'description' => 'Passkeys e contas vinculadas', 'icon' => 'ph-key', 'tone' => 'slate', 'url' => $securityUrl],
         ['label' => 'Minha carteira', 'description' => 'Carteirinha e extrato', 'icon' => 'ph-wallet', 'tone' => 'amber', 'url' => $walletUrl],
     ])->filter(fn (array $resource) => filled($resource['url']))->unique('url')->values();
 
@@ -273,7 +267,6 @@
 .campo-home .home-icon-action { position: relative; display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--home-border); border-radius: 13px; background: var(--home-surface); color: var(--home-text); transition: background-color .15s, transform .15s; }
 .home-icon-action:hover { background: var(--home-soft); }
 .home-icon-action i { font-size: 1.25rem; line-height: 1; }
-.home-unread { position: absolute; top: -5px; right: -5px; display: grid; min-width: 19px; height: 19px; place-items: center; padding: 0 4px; border: 2px solid var(--home-bg); border-radius: 999px; background: #b63b32; color: white; font-size: .62rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 /* Um único bloco de foco; sem cartões aninhados. */
 .home-feature { display: flex; align-items: center; justify-content: space-between; gap: .85rem 1.5rem; min-width: 0; padding: clamp(.95rem,2.5vw,1.5rem); border-radius: 18px; background: var(--home-rail); color: var(--home-rail-ink); }
 .home-feature-copy { min-width: 0; }
@@ -306,6 +299,9 @@
 .home-rail-hint { display: none; align-items: center; gap: .35rem; color: var(--home-muted); font-size: .73rem; }
 /* Área principal à esquerda, contexto à direita no desktop */
 .home-workspace { display: grid; min-width: 0; grid-template-columns: minmax(0, 1.66fr) minmax(288px, .78fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.home-workspace.has-activity { grid-template-areas: 'directory activity' 'directory resources'; grid-template-rows: auto 1fr; }
+.has-activity > .home-directory { grid-area: directory; }
+.has-activity > .home-side { grid-area: resources; }
 .home-directory { min-width: 0; }
 .home-dir-top { display: grid; gap: .72rem; }
 .home-dir-title { display: flex; align-items: baseline; justify-content: space-between; gap: .45rem; }
@@ -344,15 +340,19 @@
 .home-side-section { min-width: 0; padding-top: 1rem; border-top: 1px solid var(--home-border); }
 .home-side-section:first-child { padding-top: 0; border-top: 0; }
 .home-side .home-block-head { margin-bottom: .55rem; }
-.home-notification-list, .home-news-list, .home-resource-list { list-style: none; padding: 0; }
-.home-notification-list li + li, .home-news-list li + li { border-top: 1px solid var(--home-border); }
-.home-notification-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .65rem; align-items: baseline; min-height: 50px; padding: .65rem .25rem; border-radius: 8px; color: var(--home-text); }
-.home-notification-row:hover { background: var(--home-soft); }
-.home-notification-row strong { font-size: .81rem; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
-.home-notification-row time { flex: none; font-size: .72rem; color: var(--home-muted); }
+.home-news-list, .home-resource-list { list-style: none; padding: 0; }
+.home-news-list li + li { border-top: 1px solid var(--home-border); }
 .home-news-row { display: grid; gap: .2rem; padding: .65rem 0; }
 .home-news-row strong { font-size: .82rem; }
 .home-news-row p { white-space: pre-line; }
+.home-activity { grid-area: activity; min-width: 0; padding: .9rem; border: 1px solid var(--home-border); border-radius: 12px; background: var(--home-surface); }
+.home-activity-total { color: var(--home-muted); font-size: .8rem; }
+.home-activity-total strong { color: var(--home-text); font-size: 1.5rem; line-height: 1; margin-inline-end: .2rem; }
+.home-activity-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.15rem, 1vw, .45rem); padding: 0; margin: .8rem 0; list-style: none; }
+.home-activity-chart li { min-width: 0; display: grid; grid-template-rows: 1.1rem 3.5rem auto; justify-items: center; gap: .23rem; color: var(--home-muted); font-size: .63rem; font-variant-numeric: tabular-nums; }
+.home-activity-count { font-size: .75rem; color: var(--home-text); }
+.home-activity-track { display: flex; align-items: end; width: min(100%, 1.5rem); background: var(--home-soft); border-radius: 5px; overflow: hidden; }
+.home-activity-track > span { width: 100%; background: var(--ui-color-success-strong); border-radius: 5px 5px 0 0; }
 .home-news-row .home-link { width: fit-content; }
 .home-resource-list { display: grid; grid-template-columns: 1fr; }
 .home-resource { display: grid; grid-template-columns: 24px minmax(0,1fr) 16px; gap: .55rem; min-width: 0; align-items: center; min-height: 47px; padding: .53rem .25rem; border-bottom: 1px solid var(--home-border); color: var(--home-text); font-size: .83rem; }
@@ -387,6 +387,7 @@
 }
 @media(max-width:900px) {
     .home-workspace { grid-template-columns:minmax(0,1fr); }
+    .home-workspace.has-activity { grid-template-areas: 'activity' 'directory' 'resources'; grid-template-rows: auto; }
     .home-side { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; }
     .home-side-section { padding-top: 1rem; border-top: 1px solid var(--home-border); }
     .home-portals { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -429,12 +430,6 @@
         <div class="home-app-actions">
             @if($portals->isNotEmpty())
                 <button class="home-icon-action" type="button" data-home-search-trigger title="Buscar ferramenta" aria-label="Buscar ferramenta"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
-            @endif
-            @if($notificationsUrl)
-                <a class="home-icon-action" href="{{ $notificationsUrl }}" title="Notificações" aria-label="Notificações{{ $unread ? ' · '.$unread.' não lidas' : '' }}">
-                    <i class="ph ph-bell" aria-hidden="true"></i>
-                    @if($unread > 0)<span class="home-unread">{{ $unread > 99 ? '99+' : $unread }}</span>@endif
-                </a>
             @endif
             @if($profileUrl)
                 <a class="home-icon-action" href="{{ $profileUrl }}" title="Meu perfil" aria-label="Meu perfil"><i class="ph ph-user-circle" aria-hidden="true"></i></a>
@@ -480,7 +475,22 @@
         </section>
     @endif
 
-    <div class="home-workspace">
+    <div @class(["home-workspace", "has-activity" => ! empty($activity)])>
+        @if(! empty($activity))
+            <section class="home-activity" aria-labelledby="home-activity-title">
+                <header class="home-block-head">
+                    <h2 id="home-activity-title">{{ $activity['title'] }}</h2>
+                    <span class="home-muted">{{ $activity['period'] }}</span>
+                </header>
+                <p class="home-activity-total"><strong>{{ $activity['total'] }}</strong> {{ $activity['unit'] }}</p>
+                <ol class="home-activity-chart" aria-label="Quantidade por dia">
+                    @foreach($activity['days'] as $day)
+                        <li><span class="home-activity-count">{{ $day['count'] }}</span><span class="home-activity-track" aria-hidden="true"><span style="height: {{ 100 * $day['count'] / $activity['max'] }}%"></span></span><span>{{ $day['label'] }}</span></li>
+                    @endforeach
+                </ol>
+                <a class="home-link" href="{{ $activity['url'] }}">Ver detalhes <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+            </section>
+        @endif
         <section class="home-directory" id="home-tools" aria-labelledby="home-tools-title">
             <div class="home-dir-top">
                 <div class="home-dir-title">
@@ -508,7 +518,7 @@
                 <div class="home-portal-groups">
                     @foreach($portalAreas as $area => $group)
                         @continue(! $portalGroups->has($area))
-                        <section class="home-portal-group" data-home-portal-group id="home-area-{{ $area }}" data-home-area="{{ $area }}" aria-labelledby="home-group-{{ $area }}">
+                        <section class="home-portal-group" data-home-portal-group data-home-area="{{ $area }}" id="home-area-{{ $area }}" aria-labelledby="home-group-{{ $area }}">
                             <div class="home-group-heading"><h3 id="home-group-{{ $area }}">{{ $group }}</h3><small>{{ $portalGroups[$area]->count() }} {{ $portalGroups[$area]->count() === 1 ? 'acesso' : 'acessos' }}</small></div>
                             <nav class="home-portals" aria-label="{{ $group }}">
                                 @foreach($portalGroups[$area] as $portal)
@@ -531,21 +541,7 @@
             @endif
         </section>
 
-        <aside class="home-side" aria-label="Avisos e recursos da organização" id="home-more">
-            @if($notificationsUrl)
-                <section class="home-side-section" aria-labelledby="home-notifications-title">
-                    <header class="home-block-head"><div><h2 id="home-notifications-title">Notificações</h2>@if($unread > 0)<p>{{ $unread }} {{ $unread === 1 ? 'não lida' : 'não lidas' }}</p>@endif</div><a class="home-link" href="{{ $notificationsUrl }}">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a></header>
-                    @if($latest->isNotEmpty())
-                        <ul class="home-notification-list">
-                            @foreach($latest as $notification)
-                                <li><a class="home-notification-row" href="{{ route('notifications.open', ['tenant' => $tenantSlug, 'notification' => $notification->id]) }}"><strong>{{ data_get($notification->data, 'title') ?: 'Notificação' }}</strong>@if($notification->created_at)<time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->timezone('America/Sao_Paulo')->format('d/m') }}</time>@endif</a></li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="home-muted">Você está em dia com os avisos desta organização.</p>
-                    @endif
-                </section>
-            @endif
+        <aside class="home-side" aria-label="Recursos da organização" id="home-more">
             @if($hubResources->isNotEmpty())
                 <section class="home-side-section" id="hub-screen-resources" aria-labelledby="home-resources-title">
                     <header class="home-block-head"><h2 id="home-resources-title">Atalhos e conta</h2></header>
@@ -567,7 +563,7 @@
                 </section>
             @endif
             @if($hubNews->isNotEmpty())
-                <section class="home-side-section" id="{{ $notificationsUrl ? 'hub-news' : 'hub-screen-news' }}" aria-labelledby="home-news-title">
+                <section class="home-side-section" id="hub-news" aria-labelledby="home-news-title">
                     <header class="home-block-head"><h2 id="home-news-title">Mural da organização</h2></header>
                     <ul class="home-news-list">
                         @foreach($hubNews as $news)

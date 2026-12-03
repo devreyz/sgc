@@ -18,6 +18,8 @@
         );
 
         $hasGoogleAccount = $googleAccounts->isNotEmpty();
+        $hasYahooAccount = $oauthAccounts->contains('provider', 'yahoo');
+        $yahooAvailable = \App\Http\Controllers\Auth\YahooAuthController::configured();
     @endphp
 
 @push('styles')
@@ -1099,9 +1101,9 @@
                     </span>
 
                     <div class="summary-copy">
-                        <span>Conta Google</span>
+                        <span>Contas externas</span>
                         <strong>
-                            {{ $hasGoogleAccount ? 'Vinculada' : 'Não vinculada' }}
+                            {{ $oauthAccounts->count() }} {{ $oauthAccounts->count() === 1 ? 'vinculada' : 'vinculadas' }}
                         </strong>
                     </div>
                 </article>
@@ -1250,15 +1252,15 @@
                         </span>
 
                         <div>
-                            <h2>Conta Google</h2>
+                            <h2>Contas vinculadas</h2>
 
                             <p>
-                                Identidade vinculada pelo identificador
-                                permanente fornecido pelo Google.
+                                Use Google ou Yahoo para entrar no SGC.
                             </p>
                         </div>
                     </div>
 
+                    <div class="flex flex-wrap gap-2">
                     @if(!$hasGoogleAccount)
                         <a
                             class="btn"
@@ -1270,6 +1272,15 @@
                             Vincular Google
                         </a>
                     @endif
+                    @if(! $hasYahooAccount && $yahooAvailable)
+                        <form method="POST" action="{{ route('security.yahoo.link') }}">
+                            @csrf
+                            <button class="btn secondary" type="submit">
+                                <i class="ph ph-link-simple" aria-hidden="true"></i> Vincular Yahoo
+                            </button>
+                        </form>
+                    @endif
+                    </div>
                 </header>
 
                 <div class="section-body">
@@ -1277,10 +1288,10 @@
                         @forelse($oauthAccounts as $account)
                             <article class="security-row">
                                 <span
-                                    class="row-icon is-google"
+                                    @class(['row-icon', 'is-google' => $account->provider === 'google'])
                                     aria-hidden="true"
                                 >
-                                    <i class="ph ph-google-logo"></i>
+                                    <i class="ph {{ $account->provider === 'google' ? 'ph-google-logo' : 'ph-at' }}"></i>
                                 </span>
 
                                 <div class="row-copy">
@@ -1317,8 +1328,7 @@
                                     <strong>Nenhuma conta externa vinculada</strong>
 
                                     <p>
-                                        Vincule sua conta Google para facilitar
-                                        o acesso em outros dispositivos.
+                                        Vincule uma conta para facilitar o acesso em outros dispositivos.
                                     </p>
                                 </div>
                             </div>

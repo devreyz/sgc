@@ -5,7 +5,6 @@
     <title>Carteirinha de associado</title>
     <style>
         @page { margin: 11mm; }
-        * { box-sizing: border-box; }
         body { margin: 0; color: #20372b; font: 10pt DejaVu Sans, sans-serif; }
         h1 { margin: 0 0 2mm; font-size: 16pt; }
         p { margin: 0 0 7mm; color: #4b5e51; }
@@ -15,11 +14,11 @@
         .back-face { left: 93.6mm; }
         .caption { margin-bottom: 2mm; font-size: 8pt; font-weight: bold; color: #42574a; }
         .card { position: relative; width: 85.6mm; height: 53.98mm; background: #f4f5ed; }
-        .card.cut { outline: .25mm dashed #66796d; }
-        .card-header { position: relative; height: 11mm; padding: 2mm 3mm; background: #173c2e; color: #fff; }
-        .header-logo { position: absolute; top: 2mm; left: 3mm; max-width: 10mm; max-height: 10mm; }
-        .with-logo { padding-left: 12mm; }
-        .card-title { font-size: 6pt; font-weight: bold; color: #e1f48e; }
+        .cut-marks { position: absolute; top: 0; left: 0; width: 85.16mm; height: 53.54mm; border: .22mm dashed #66796d; }
+        .card-header { position: relative; height: 9.8mm; padding: 2mm 3mm; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; border-bottom: 1.2mm solid {{ $palette['accent'] }}; }
+        .header-logo { position: absolute; top: 2mm; left: 3mm; max-width: 9mm; max-height: 9mm; background: #fff; padding: .35mm; }
+        .with-logo { padding-left: 11mm; }
+        .card-title { margin-bottom: .7mm; font-size: 6pt; font-weight: bold; letter-spacing: .55pt; }
         .issuer { font-size: 8pt; line-height: 1.15; overflow-wrap: break-word; }
         .card-body { position: absolute; top: 18mm; left: 3mm; right: 3mm; }
         .member-data { position: absolute; top: 0; left: 19mm; width: 60mm; }
@@ -28,11 +27,11 @@
         .label { display: block; font-size: 6pt; color: #4b5e51; }
         .name { margin: .4mm 0 1.6mm; line-height: 1.15; overflow-wrap: break-word; }
         .field { padding-top: 1.2mm; font-size: 7.5pt; overflow-wrap: break-word; }
-        .card-footer { position: absolute; bottom: 0; left: 0; right: 0; padding: 1.25mm 3mm; font-size: 6.5pt; background: #e2edcb; color: #244532; }
-        .back .card-header { height: 6mm; padding-top: 2mm; font-size: 8pt; font-weight: bold; }
+        .card-footer { position: absolute; bottom: 0; left: 0; right: 0; padding: 1.25mm 3mm; font-size: 6.5pt; background: {{ $palette['accent'] }}; color: {{ $palette['onAccent'] }}; }
+        .back .card-header { height: 4.8mm; font-size: 8pt; font-weight: bold; letter-spacing: .4pt; }
         .back .card-body { top: 13mm; }
         .verification-data { width: 46mm; }
-        .verification-qr { position: absolute; top: 0; right: 0; width: 30mm; height: 30mm; }
+        .verification-qr { position: absolute; top: 0; right: 0; width: 30mm; height: 30mm; background: #fff; }
     </style>
 </head>
 <body>
@@ -41,12 +40,12 @@
     <div class="sheet">
             <div class="face front-face">
                 <div class="caption">Frente</div>
-                <div class="card{{ $cutMarks ? ' cut' : '' }}">
+                <div class="card">
                     <div class="card-header">
                         @if($logo)<img class="header-logo" src="{{ $logo }}" alt="">@endif
                         <div @class(['with-logo' => $logo])>
                             <div class="card-title">CARTEIRA DE IDENTIFICAÇÃO</div>
-                            <div class="issuer">{{ $tenant->name }}</div>
+                            <div class="issuer" style="font-size: {{ mb_strlen($tenant->name) > 56 ? '6.5' : '8' }}pt">{{ $tenant->name }}</div>
                         </div>
                     </div>
                     <div class="card-body">
@@ -61,12 +60,13 @@
                                 @if($admission)<div class="field"><strong>Admissão</strong> {{ $admission }}</div>@endif
                         </div>
                     </div>
-                    <div class="card-footer">Uso pessoal e intransferível</div>
+                    <div class="card-footer"><strong>SGC</strong> &nbsp; · &nbsp; Uso pessoal e intransferível</div>
+                    @if($cutMarks)<div class="cut-marks"></div>@endif
                 </div>
             </div>
             <div class="face back-face">
                 <div class="caption">Verso</div>
-                <div class="card back{{ $cutMarks ? ' cut' : '' }}">
+                <div class="card back">
                     <div class="card-header">VERIFICAÇÃO DA CARTEIRINHA</div>
                     <div class="card-body">
                         <div class="verification-data">
@@ -76,7 +76,8 @@
                         </div>
                         <img class="verification-qr" src="{{ $qr }}" alt="QR Code para validar a carteirinha">
                     </div>
-                    <div class="card-footer">Escaneie o QR Code para validar no SGC.</div>
+                    <div class="card-footer"><strong>SGC</strong> &nbsp; · &nbsp; Escaneie o QR Code para validar.</div>
+                    @if($cutMarks)<div class="cut-marks"></div>@endif
                 </div>
             </div>
     </div>

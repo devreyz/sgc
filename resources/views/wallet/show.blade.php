@@ -14,39 +14,46 @@
         'total_fees' => ['Taxas', 'ph-receipt'],
         'unbilled' => ['Aguardando emissão', 'ph-file-dashed'],
     ];
-    $chartMax = max(1, ...array_map(fn ($key) => abs((float) $financialSummary[$key]), array_keys($metrics)));
+    $palette = \App\Support\MemberCardPalette::for($tenant);
 @endphp
 
 @push('styles')
 <style>
-    .wallet-page { grid-column: 1 / -1; margin-inline: auto; width: min(100%, 1060px); min-width: 0; }
-    .wallet-page .wallet-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 1rem; align-items: start; }
-    .wallet-page .wallet-panel { min-width: 0; padding: clamp(1rem, 2.5vw, 1.45rem); border: 1px solid var(--ui-color-border); border-radius: 16px; background: var(--ui-color-surface); box-shadow: var(--ui-shadow-sm); }
-    .wallet-page h2 { margin: 0 0 1rem; font-size: 1.05rem; font-weight: 750; }
-    .wallet-page .wallet-card { padding: clamp(.95rem, 3vw, 1.4rem); border-radius: 14px; background: var(--sgc-rail); color: var(--sgc-rail-text); }
-    .wallet-page .wallet-card-header { display: flex; align-items: center; gap: .65rem; padding-bottom: .8rem; border-bottom: 1px solid var(--sgc-rail-divider); overflow-wrap: anywhere; }
-    .wallet-page .wallet-card-header small { display: block; color: var(--sgc-accent); }
-    .wallet-page .wallet-logo { width: 2.5rem; height: 2.5rem; flex: none; padding: .2rem; object-fit: contain; background: #fff; border-radius: .45rem; }
-    .wallet-page .wallet-member { display: flex; gap: .8rem; align-items: center; margin-top: .95rem; }
-    .wallet-page .wallet-photo { display: grid; place-items: center; width: 3.125rem; height: 3.125rem; object-fit: cover; border-radius: .6rem; background: var(--sgc-rail-hover); flex: none; }
-    .wallet-page .wallet-member h3 { margin: 0; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
-    .wallet-page .wallet-card dl { display: flex; flex-wrap: wrap; gap: .7rem 1.2rem; margin: .85rem 0 0; }
-    .wallet-page .wallet-card dt { color: var(--sgc-rail-muted); font-size: .72rem; }
-    .wallet-page .wallet-card dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
-    .wallet-page .wallet-export { display: flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: .55rem .75rem; border-radius: .65rem; background: var(--ui-color-primary); color: var(--sgc-on-primary); font-weight: 750; text-decoration: none; }
-    .wallet-page .wallet-export:hover { background: var(--ui-color-primary-strong); }
-    .wallet-page .wallet-export-options { padding: .4rem 0; font-size: .84rem; }
-    .wallet-page .wallet-export-options a { text-decoration: underline; color: var(--ui-color-text-secondary); }
-    .wallet-page .wallet-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; margin: 0; }
-    .wallet-page .wallet-metric { padding: .75rem; border: 1px solid var(--ui-color-border); border-radius: .65rem; background: var(--ui-color-surface-soft); min-width: 0; }
-    .wallet-page .wallet-metric dt { color: var(--ui-color-text-secondary); font-size: .78rem; }
-    .wallet-page .wallet-metric dd { margin: .2rem 0 .45rem; font-weight: 750; font-size: clamp(.94rem, 2vw, 1.2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .wallet-page .wallet-meter { height: .3rem; border-radius: 999px; background: var(--ui-color-border); overflow: hidden; }
-    .wallet-page .wallet-meter span { display: block; height: 100%; background: var(--ui-color-primary); }
+    .wallet-page { grid-column: 1 / -1; width: min(100%, 1080px); min-width: 0; margin-inline: auto; }
+    .wallet-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: start; }
+    .wallet-panel { min-width: 0; padding: clamp(.85rem, 2.5vw, 1.35rem); border: 1px solid var(--ui-color-border); border-radius: 16px; background: var(--ui-color-surface); }
+    .wallet-panel h2 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .85rem; font-size: 1rem; font-weight: 750; }
+    .wallet-panel h2 i { color: var(--ui-color-success-strong); font-size: 1.2rem; }
+    .wallet-card { overflow: hidden; position: relative; border-radius: 16px; border: 1px solid var(--ui-color-border); background: #f4f5ed; color: #20372b; }
+    .wallet-card-header { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: .65rem; padding: .84rem 1rem; background: var(--card-primary); color: var(--card-on-primary); border-bottom: .28rem solid var(--card-accent); overflow-wrap: anywhere; }
+    .wallet-card-header small { display: block; margin-bottom: .2rem; font-size: .62rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .wallet-logo { width: 2.4rem; height: 2.4rem; padding: .24rem; object-fit: contain; background: #fff; border-radius: .5rem; }
+    .wallet-logo-fallback { display: grid; place-items: center; background: var(--card-accent); color: var(--card-on-accent); font-size: 1.35rem; }
+    .wallet-member { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .85rem; align-items: center; padding: 1rem; }
+    .wallet-photo { width: clamp(3.6rem,14vw,5rem); aspect-ratio: 4 / 5; display: grid; place-items: center; object-fit: cover; border-radius: .65rem; background: #e1e9df; color: #214836; font-weight: 750; }
+    .wallet-member h3 { margin: .18rem 0 0; font-size: clamp(.95rem, 4.5vw, 1.45rem); font-weight: 780; line-height: 1.15; overflow-wrap: anywhere; }
+    .wallet-member small { color: #516258; font-size: .7rem; }
+    .wallet-card dl { display: flex; flex-wrap: wrap; gap: .45rem 1.25rem; margin: 0; padding: .65rem 1rem; background: var(--card-accent); color: var(--card-on-accent); }
+    .wallet-card dt { font-size: .68rem; }
+    .wallet-card dd { margin: 0; font-size: .86rem; font-weight: 760; overflow-wrap: anywhere; }
+    .wallet-card-actions { display: grid; gap: .5rem; margin-top: .75rem; }
+    .wallet-export { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: .55rem .75rem; border-radius: .65rem; background: var(--sgc-accent); color: var(--sgc-on-accent); font-weight: 750; text-decoration: none; }
+    .wallet-export:hover { background: var(--sgc-accent-hover); }
+    .wallet-export-options { padding: .25rem 0; color: var(--ui-color-text-secondary); font-size: .83rem; }
+    .wallet-export-options summary { cursor: pointer; margin-bottom: .3rem; }
+    .wallet-export-options a { text-decoration: underline; color: inherit; }
+    .wallet-metrics { margin: 0; }
+    .wallet-metric { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; min-width: 0; padding: .7rem .1rem; border-bottom: 1px solid var(--ui-color-border); }
+    .wallet-metric:last-child { border-bottom: 0; }
+    .wallet-metric dt { color: var(--ui-color-text-secondary); font-size: .81rem; }
+    .wallet-metric dd { margin: 0; text-align: end; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .wallet-metric.is-highlight { margin-bottom: .5rem; padding: .75rem; border: 0; border-radius: .65rem; background: var(--ui-color-success-soft); }
+    .wallet-metric.is-highlight dd { color: var(--ui-color-success-strong); }
     .wallet-page .wallet-transaction { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .65rem; padding: .75rem 0; border-bottom: 1px solid var(--ui-color-border); }
     .wallet-page .wallet-transaction:last-child { border-bottom: 0; padding-bottom: 0; }
     .wallet-page .wallet-transaction small { display: block; color: var(--ui-color-text-secondary); }
     .wallet-page .wallet-transaction strong { overflow-wrap: anywhere; }
+    .wallet-history { grid-column: 1 / -1; }
     @media (max-width: 730px) { .wallet-page .wallet-layout { grid-template-columns: minmax(0,1fr); } }
 </style>
 @endpush
@@ -56,10 +63,14 @@
     <div class="wallet-layout">
         @if($associate)
             <section class="wallet-panel" aria-labelledby="wallet-card-title">
-                <h2 id="wallet-card-title">Carteirinha digital</h2>
-                <article class="wallet-card">
+                <h2 id="wallet-card-title"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i>Carteirinha digital</h2>
+                <article class="wallet-card" style="--card-primary: {{ $palette['primary'] }}; --card-on-primary: {{ $palette['onPrimary'] }}; --card-accent: {{ $palette['accent'] }}; --card-on-accent: {{ $palette['onAccent'] }}">
                     <div class="wallet-card-header">
-                        @if($logoUrl)<img class="wallet-logo" src="{{ $logoUrl }}" alt="">@endif
+                        @if($logoUrl)
+                            <img class="wallet-logo" src="{{ $logoUrl }}" alt="">
+                        @else
+                            <span class="wallet-logo wallet-logo-fallback"><i class="ph-duotone ph-plant" aria-hidden="true"></i></span>
+                        @endif
                         <div><small>Carteira de identificação</small><strong>{{ $tenant->name }}</strong></div>
                     </div>
                     <div class="wallet-member">
@@ -68,7 +79,7 @@
                         @else
                             <span class="wallet-photo" aria-hidden="true">{{ mb_strtoupper(mb_substr($memberDisplayName, 0, 2)) }}</span>
                         @endif
-                        <h3>{{ $memberDisplayName }}</h3>
+                        <div><small>Nome do membro</small><h3>{{ $memberDisplayName }}</h3></div>
                     </div>
                     <dl>
                         <div><dt>Matrícula</dt><dd>{{ $membershipCard['member_number'] }}</dd></div>
@@ -77,7 +88,7 @@
                         @endif
                     </dl>
                 </article>
-                <div class="mt-3">
+                <div class="wallet-card-actions">
                     <a class="wallet-export" data-sgc-pdf href="{{ route('wallet.print-card', ['tenant' => $tenant->slug]) }}" title="Carteirinha digital">
                         <i class="ph ph-identification-card" aria-hidden="true"></i> Abrir PDF frente e verso
                     </a>
@@ -90,22 +101,21 @@
         @endif
 
         <section class="wallet-panel" aria-labelledby="wallet-summary-title">
-            <h2 id="wallet-summary-title">Resumo financeiro</h2>
+            <h2 id="wallet-summary-title"><i class="ph-duotone ph-wallet" aria-hidden="true"></i>Resumo financeiro</h2>
             <dl class="wallet-metrics">
                 @foreach($metrics as $key => [$label, $icon])
                     @if($associate || !in_array($key, ['total_distributed', 'total_fees', 'unbilled'], true))
-                        <div class="wallet-metric">
+                        <div @class(['wallet-metric', 'is-highlight' => $key === 'pending_payment'])>
                             <dt><i class="ph {{ $icon }}" aria-hidden="true"></i> {{ $label }}</dt>
                             <dd>{{ $money($financialSummary[$key]) }}</dd>
-                            <div class="wallet-meter" aria-hidden="true"><span style="width: {{ 100 * abs((float) $financialSummary[$key]) / $chartMax }}%"></span></div>
                         </div>
                     @endif
                 @endforeach
             </dl>
         </section>
 
-        <section class="wallet-panel" aria-labelledby="wallet-transactions-title">
-            <h2 id="wallet-transactions-title">Transações recentes</h2>
+        <section class="wallet-panel wallet-history" aria-labelledby="wallet-transactions-title">
+            <h2 id="wallet-transactions-title"><i class="ph-duotone ph-clock-counter-clockwise" aria-hidden="true"></i>Transações recentes</h2>
             @forelse($recentTransactions as $transaction)
                 <article class="wallet-transaction">
                     <div>

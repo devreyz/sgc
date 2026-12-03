@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Associate;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\MemberCardPalette;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -39,6 +40,7 @@ final class MemberCardPdf
             'photo' => $this->localImage($user->avatar),
             'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) $qr),
             'cutMarks' => $cutMarks,
+            'palette' => MemberCardPalette::for($tenant),
         ])->setPaper('a4')->setOption(['isRemoteEnabled' => false])->output();
     }
 
