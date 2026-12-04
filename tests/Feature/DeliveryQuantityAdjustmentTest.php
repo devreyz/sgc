@@ -86,7 +86,31 @@ class DeliveryQuantityAdjustmentTest extends TestCase
         $this->assertSame('50.0000', ProductionDelivery::findOrFail(1)->quantity);
     }
 
-    private function delivery(int $id, ?int $parentId, float $quantity, string $status): void
+    public function test_fractional_balance_and_storage_scale_are_checked_under_the_delivery_lock(): void
+    {
+        $this->delivery(1, null, '0.3001', 'approved');
+        $this->delivery(2, 1, '0.1000', 'approved');
+        $this->delivery(3, 1, '0.2000', 'approved');
+        $actor = new User;
+        $actor->id = 7;
+        $service = app(DeliveryQuantityAdjustmentService::class);
+
+        try {
+            $service->adjust(ProductionDelivery::findOrFail(1), '0.00011', null, $actor);
+            $this->fail('Uma quantidade que excede a escala da coluna deveria ser rejeitada.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+        $this->assertDatabaseCount('production_delivery_quantity_adjustments', 0);
+
+        $adjustment = ProductionDelivery::withoutEvents(fn () => $service
+            ->adjust(ProductionDelivery::findOrFail(1), null, null, $actor));
+
+        $this->assertSame('0.0001', $adjustment->quantity);
+        $this->assertSame('0.3000', ProductionDelivery::findOrFail(1)->quantity);
+    }
+
+    private function delivery(int $id, ?int $parentId, string|float $quantity, string $status): void
     {
         DB::table('production_deliveries')->insert([
             'id' => $id,

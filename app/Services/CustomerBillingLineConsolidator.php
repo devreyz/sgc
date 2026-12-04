@@ -5,7 +5,8 @@ namespace App\Services;
 use App\Models\CustomerProjectFee;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
-use App\Support\FinancialAmount;
+use App\Support\Decimal;
+use App\Support\FinancialPrecisionPolicy;
 use Illuminate\Support\Collection;
 
 /**
@@ -17,8 +18,6 @@ use Illuminate\Support\Collection;
  */
 final class CustomerBillingLineConsolidator
 {
-    private const SCALE = 8;
-
     public function __construct(private readonly ProjectFinancialCalculator $calculator) {}
 
     /**
@@ -27,6 +26,7 @@ final class CustomerBillingLineConsolidator
      */
     public function consolidate(Collection $distributions, SalesProject $project): array
     {
+        $policy = FinancialPrecisionPolicy::customerBilling();
         $customerFees = CustomerProjectFee::query()
             ->where('tenant_id', $project->tenant_id)
             ->where('sales_project_id', $project->id)
@@ -38,13 +38,14 @@ final class CustomerBillingLineConsolidator
         $groups = [];
         foreach ($distributions as $distribution) {
             $unit = $this->unit($distribution);
-            $price = $this->decimal($distribution->unit_price);
+            $price = Decimal::of($distribution->unit_price);
+            $quantity = Decimal::of($distribution->quantity);
             $ncm = $distribution->relationLoaded('product') ? trim((string) ($distribution->product?->ncm ?? '')) : '';
             $key = implode('|', [
                 (int) $distribution->sales_project_id,
                 (int) $distribution->product_id,
                 mb_strtolower($unit),
-                $price,
+                (string) $price->strippedOfTrailingZeros(),
                 $ncm,
             ]);
 
@@ -56,17 +57,13 @@ final class CustomerBillingLineConsolidator
                     'product' => $this->productName($distribution),
                     'unit' => $unit,
                     'ncm' => $ncm !== '' ? $ncm : null,
-                    'unit_price' => $price,
-                    'quantity' => '0.00000000',
+                    'unit_price' => (string) $price,
+                    'quantity' => '0',
                     'distribution_ids' => [],
                 ];
             }
 
-            $groups[$key]['quantity'] = bcadd(
-                $groups[$key]['quantity'],
-                $this->decimal($distribution->quantity),
-                self::SCALE,
-            );
+            $groups[$key]['quantity'] = (string) $quantity->plus($groups[$key]['quantity']);
             $groups[$key]['distribution_ids'][] = (int) $distribution->id;
         }
 
@@ -78,16 +75,17 @@ final class CustomerBillingLineConsolidator
         $totalNet = '0.00';
 
         foreach ($groups as $group) {
-            $rawGross = bcmul($group['quantity'], $group['unit_price'], self::SCALE);
-            $documentGross = FinancialAmount::cents($rawGross);
+            $exactGross = Decimal::of($group['quantity'])->multipliedBy($group['unit_price']);
+            $rawGross = (string) $exactGross->toScale(max(8, $exactGross->getScale()));
+            $documentGross = (string) $policy->round($exactGross);
             $calculation = $this->calculator->calculateWithFees($project, $rawGross, $customerFees);
             $lineDiscounts = '0.00';
             $lineAccruals = '0.00';
             $lineFees = [];
 
             foreach ($calculation['fees'] as $fee) {
-                $amount = FinancialAmount::cents($fee['amount'] ?? '0');
-                $fee['raw_amount'] = (string) ($fee['amount'] ?? '0');
+                $amount = (string) $policy->round(Decimal::of($fee['amount']));
+                $fee['raw_amount'] = $fee['amount'];
                 $fee['amount'] = $amount;
                 $lineFees[] = $fee;
 
@@ -110,7 +108,7 @@ final class CustomerBillingLineConsolidator
             $lineFee = bcsub($lineDiscounts, $lineAccruals, 2);
             $documentAmount = bcsub(bcadd($documentGross, $lineAccruals, 2), $lineDiscounts, 2);
             $lines[] = array_merge($group, [
-                'quantity' => $this->trimDecimal($group['quantity']),
+                'quantity' => (string) Decimal::of($group['quantity'])->strippedOfTrailingZeros(),
                 'raw_amount' => $rawGross,
                 'document_gross' => $documentGross,
                 'document_fees' => $lineFee,
@@ -150,19 +148,5 @@ final class CustomerBillingLineConsolidator
         $name = $distribution->relationLoaded('product') ? $distribution->product?->name : null;
 
         return trim((string) ($name ?: 'Produto #'.$distribution->product_id));
-    }
-
-    private function decimal(mixed $value): string
-    {
-        $value = trim((string) ($value ?? '0'));
-
-        return preg_match('/^-?\d+(?:\.\d+)?$/', $value) ? $value : '0';
-    }
-
-    private function trimDecimal(string $value): string
-    {
-        $value = rtrim(rtrim($value, '0'), '.');
-
-        return $value === '' || $value === '-0' ? '0' : $value;
     }
 }

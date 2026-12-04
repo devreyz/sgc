@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Decimal;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,7 +54,7 @@ class CustomerProjectFee extends Model
     }
 
     /**
-     * Calcula o valor desta taxa sobre um montante bruto (BCMath scale=8).
+     * Calcula o valor exato desta taxa sobre um montante bruto.
      */
     public function calculate(string $grossAmount): string
     {
@@ -62,7 +63,7 @@ class CustomerProjectFee extends Model
         }
 
         if ($this->type === 'percentage') {
-            return bcmul($grossAmount, bcdiv((string) $this->value, '100', 8), 8);
+            return (string) Decimal::percentage($grossAmount, $this->value);
         }
 
         // fixed

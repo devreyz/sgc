@@ -82,6 +82,7 @@ class PortalNavigationTest extends TestCase
             ->assertSee('hub-deliveries.js')->assertSee('data-delivery-forward', false)
             ->assertDontSee('id="home-notifications-title"', false);
         $hub->assertSee('data-finance-placeholder', false)->assertDontSee('data-month-skeleton', false);
+        $hub->assertDontSee('data-home-quick-description', false);
     }
 
     public function test_it_builds_tenant_aware_delivery_navigation(): void

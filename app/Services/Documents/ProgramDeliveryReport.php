@@ -4,7 +4,9 @@ namespace App\Services\Documents;
 
 use App\Models\SalesProject;
 use App\Services\Accounting\AnalyticalDeliveryReport;
-use App\Support\FinancialAmount;
+use App\Support\Decimal;
+use App\Support\FinancialPrecisionPolicy;
+use Brick\Math\RoundingMode;
 use Illuminate\Validation\ValidationException;
 
 final class ProgramDeliveryReport
@@ -23,6 +25,7 @@ final class ProgramDeliveryReport
 
     public function build(SalesProject $project, array $filters): array
     {
+        $policy = FinancialPrecisionPolicy::programDelivery();
         $source = $this->deliveries->distributions($project->tenant_id, [$project->id])
             ->whereBetween('distribution.delivery_date', [$filters['date_from'], $filters['date_to']])
             ->orderBy('distribution.id')->limit(10001)->select([
@@ -56,8 +59,9 @@ final class ProgramDeliveryReport
                 'product_id' => $row->product_id, 'product' => $row->product, 'unit' => $unit, 'price' => $price,
                 'quantity' => '0.0000', 'gross' => '0', 'distribution_ids' => [],
             ];
-            $line['quantity'] = bcadd($line['quantity'], $row->quantity, 4);
-            $line['gross'] = bcadd($line['gross'], bcmul($row->quantity, $price, 8), 8);
+            $quantity = Decimal::of($row->quantity);
+            $line['quantity'] = (string) $quantity->plus($line['quantity']);
+            $line['gross'] = (string) $quantity->multipliedBy($price)->plus($line['gross']);
             $line['distribution_ids'][] = $row->id;
             $groups[$group]['prices'][$price] = $line;
         }
@@ -69,11 +73,13 @@ final class ProgramDeliveryReport
         $total = '0.00';
         foreach ($groups as $group) {
             $member = &$members[$group['member']];
-            $accumulated = '0';
+            $accumulated = Decimal::of('0');
             $rounded = '0.00';
             foreach ($group['prices'] as $line) {
-                $accumulated = bcadd($accumulated, $line['gross'], 8);
-                $cents = FinancialAmount::cents($accumulated);
+                $line['exact_amount'] = $line['gross'];
+                $accumulated = $accumulated->plus($line['exact_amount']);
+                // The existing program document presents each price line as the increment of its rounded subtotal.
+                $cents = (string) $policy->round($accumulated);
                 $line['gross'] = bcsub($cents, $rounded, 2);
                 $rounded = $cents;
                 $member['rows'][] = $line;
@@ -87,14 +93,13 @@ final class ProgramDeliveryReport
             'project' => $project->title, 'contract' => $project->contract_number,
             'date_from' => $filters['date_from'], 'date_to' => $filters['date_to'],
             'members' => collect($members)->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values()->all(), 'total' => $total,
+            'precision_policy' => $policy->metadata(),
         ];
     }
 
     public static function decimal(string $amount, int $scale): string
     {
-        [$integer, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
-
-        return preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $integer).','.str_pad(substr($fraction, 0, $scale), $scale, '0');
+        return Decimal::format(Decimal::of($amount), $scale, RoundingMode::Down);
     }
 
     public static function validCpf(string $cpf): bool

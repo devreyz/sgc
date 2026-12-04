@@ -4,7 +4,8 @@ namespace App\Services\Accounting;
 
 use App\Enums\DeliveryStatus;
 use App\Models\ProductionDelivery;
-use App\Support\FinancialAmount;
+use App\Support\Decimal;
+use App\Support\FinancialPrecisionPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
@@ -123,9 +124,11 @@ final class AnalyticalDeliveryReport
             throw ValidationException::withMessages(['report' => 'Nenhuma distribuição aprovada corresponde aos filtros selecionados.']);
         }
 
-        $rows = collect($lines)->map(function (array $line): array {
+        $policy = FinancialPrecisionPolicy::analyticalDelivery();
+        $rows = collect($lines)->map(function (array $line) use ($policy): array {
             foreach (['gross', 'fees', 'net'] as $column) {
-                $line[$column] = FinancialAmount::cents($line[$column]);
+                $line['exact'][$column] = $line[$column];
+                $line[$column] = (string) $policy->round(Decimal::of($line[$column]));
             }
             natcasesort($line['projects']);
 
@@ -168,6 +171,7 @@ final class AnalyticalDeliveryReport
             ]),
             'totals' => self::totals($rows),
             'row_label' => $rowLabel,
+            'precision_policy' => FinancialPrecisionPolicy::analyticalDelivery()->metadata(),
         ];
     }
 
@@ -185,17 +189,21 @@ final class AnalyticalDeliveryReport
 
     private static function totals(Collection $rows): array
     {
-        $totals = ['quantity' => [], 'count' => 0, 'gross' => '0.00', 'fees' => '0.00', 'net' => '0.00'];
+        $totals = ['quantity' => [], 'count' => 0];
         foreach ($rows as $row) {
             $unit = mb_strtolower($row['unit']);
             $totals['quantity'][$unit] ??= ['unit' => $row['unit'], 'value' => '0'];
             $totals['quantity'][$unit]['value'] = bcadd($totals['quantity'][$unit]['value'], $row['quantity'], 4);
             $totals['count'] += $row['count'];
-            foreach (['gross', 'fees', 'net'] as $column) {
-                $totals[$column] = bcadd($totals[$column], $row[$column], 2);
-            }
         }
         ksort($totals['quantity']);
+
+        $policy = FinancialPrecisionPolicy::analyticalDelivery();
+        foreach (['gross', 'fees', 'net'] as $column) {
+            $comparison = $policy->compareAggregation($rows->map(fn (array $row) => $row['exact'][$column] ?? $row[$column]));
+            $totals[$column] = $comparison['rounded_total'];
+            $totals['precision'][$column] = $comparison;
+        }
 
         return $totals;
     }

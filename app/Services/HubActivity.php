@@ -94,7 +94,8 @@ final class HubActivity
         $days = collect(range(0, 6))->map(function (int $offset) use ($start, $counts, $today): array {
             $day = $start->addDays($offset);
 
-            return ['label' => $day->format('d/m'), 'date' => $day->toDateString(), 'today' => $day->equalTo($today),
+            return ['label' => $day->format('d/m'), 'weekday' => $day->locale('pt_BR')->translatedFormat('D'),
+                'date' => $day->toDateString(), 'today' => $day->equalTo($today),
                 'count' => (int) $counts->get($day->toDateString(), 0)];
         });
 
@@ -106,7 +107,6 @@ final class HubActivity
             'url' => route('provider.dashboard', ['tenant' => $tenant->slug]),
             'days' => $days,
             'total' => $total,
-            'max' => max(1, $days->max('count')),
             'period' => $start->format('d/m').' - '.$end->format('d/m'),
             'previous' => $start->subWeek()->toDateString() >= '1000-01-01' ? $start->subWeek()->toDateString() : null,
             'next' => $start->addWeek()->toDateString() <= '9998-12-25' ? $start->addWeek()->toDateString() : null,

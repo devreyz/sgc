@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Decimal;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,7 +55,7 @@ class ProjectFee extends Model
         }
 
         if ($this->type === 'percentage') {
-            return bcmul($grossAmount, bcdiv((string) $this->value, '100', 8), 8);
+            return (string) Decimal::percentage($grossAmount, $this->value);
         }
 
         // fixed

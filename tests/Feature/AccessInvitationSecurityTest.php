@@ -1502,7 +1502,8 @@ class AccessInvitationSecurityTest extends TestCase
         DB::table('tenant_user')->where('user_id', $user->id)->update(['roles' => json_encode(['service_provider'])]);
         $response = $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertSee('07/12 · 1 ordem agendada')->assertSee('data-chart-period="2026-12-10"', false)->assertDontSee('12/12');
-        $this->assertSame(7, substr_count($response->getContent(), 'data-chart-bar='));
+        $response->assertSee('data-period-scroll', false)->assertDontSee('home-activity-track', false);
+        $this->assertSame(7, substr_count($response->getContent(), 'data-agenda-day'));
         $this->withSession(['tenant_id' => $tenantId + 1])->get($url)->assertForbidden();
     }
 
@@ -1540,7 +1541,8 @@ class AccessInvitationSecurityTest extends TestCase
         $permission = \Spatie\Permission\Models\Permission::findOrCreate('view_accounting_processes', 'web');
         Role::findOrCreate('admin', 'web')->givePermissionTo($permission);
         $response = $this->get($url)->assertOk()->assertSee('Faturamentos da organização')->assertDontSee('R$ 999,00')
-            ->assertSee('data-finance-month-result', false)->assertSee($date->format('d/m/Y').' · R$ 40,00');
+            ->assertSee('data-finance-month-result', false)->assertSee($date->format('d/m/Y').' · R$ 40,00')
+            ->assertSee('aria-controls="home-finance-balances"', false)->assertDontSee('<summary>', false);
         $this->assertSame(2, preg_match_all('/>\s*R\$ 60,00\s*</', $response->getContent()));
     }
 

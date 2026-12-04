@@ -10,6 +10,8 @@ use App\Models\ServiceObligation;
 use App\Models\ServicePaymentPlanInstallment;
 use App\Models\User;
 use App\Services\Services\ServicePaymentService;
+use App\Services\Services\ServiceMoney;
+use App\Support\FinancialAmount;
 use Illuminate\Validation\ValidationException;
 
 class FinancialDocumentPaymentService
@@ -73,14 +75,18 @@ class FinancialDocumentPaymentService
 
     public function balance(FinancialDocumentIdentity $identity): float
     {
+        return (float) $this->balanceDecimal($identity);
+    }
+
+    public function balanceDecimal(FinancialDocumentIdentity $identity): string
+    {
         $document = $identity->documentable;
 
         return match ($document?->getMorphClass()) {
-            AssociateReceipt::class, CustomerBillingReceipt::class => (float) $document->remaining_amount,
-            ServiceObligation::class => (float) $document->balance,
-            ServicePaymentPlanInstallment::class => $document->status === 'scheduled' && $document->plan?->status === 'active' ? $document->balanceCents() / 100 : 0.0,
-            FinancialReceipt::class => 0.0,
-            default => 0.0,
+            AssociateReceipt::class, CustomerBillingReceipt::class => FinancialAmount::remaining($document->total_net, $document->amount_paid),
+            ServiceObligation::class => ServiceMoney::decimal($document->balanceCents()),
+            ServicePaymentPlanInstallment::class => $document->status === 'scheduled' && $document->plan?->status === 'active' ? ServiceMoney::decimal($document->balanceCents()) : '0.00',
+            default => '0.00',
         };
     }
 

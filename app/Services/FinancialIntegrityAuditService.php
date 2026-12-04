@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\Decimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -243,23 +245,28 @@ class FinancialIntegrityAuditService
                 $issues->push($this->issue($base, 'warning', 'duplicate_snapshot_id', 'O snapshot contem IDs de distribuicao duplicados.'));
             }
 
-            $gross = $linked->sum(fn ($distribution) => (float) ($distribution->gross_value
-                ?: ((float) $distribution->quantity * (float) $distribution->unit_price)));
-            if ($linked->isNotEmpty() && abs($gross - (float) ($receipt->total_gross ?? 0)) > 0.01) {
+            $comparable = $linked->isNotEmpty() && $receipt->total_gross !== null
+                && $linked->every(fn ($row) => $row->quantity !== null && $row->unit_price !== null);
+            $gross = $comparable ? Decimal::sum($linked->map(fn ($row) => Decimal::of((string) $row->quantity)
+                ->multipliedBy(Decimal::of((string) $row->unit_price)))) : null;
+            if ($gross !== null && ! $gross->toScale(2, RoundingMode::HalfUp)->isEqualTo(
+                Decimal::of((string) $receipt->total_gross)->toScale(2, RoundingMode::HalfUp),
+            )) {
                 $issues->push($this->issue($base, 'warning', 'frozen_gross_mismatch', 'Total bruto congelado diverge das distribuicoes atualmente vinculadas.', [
-                    'linked_gross' => round($gross, 4),
-                    'frozen_gross' => (float) ($receipt->total_gross ?? 0),
+                    'linked_gross' => (string) $gross,
+                    'frozen_gross' => (string) $receipt->total_gross,
                 ]));
             }
 
-            $paid = collect($payments->get($receipt->id, collect()))->sum(fn ($payment) => (float) $payment->amount);
-            if (abs($paid - (float) ($receipt->amount_paid ?? 0)) > 0.01) {
+            $paid = Decimal::sum(collect($payments->get($receipt->id, collect()))->map(fn ($payment) => (string) $payment->amount));
+            if ($receipt->amount_paid !== null && ! $paid->isEqualTo(Decimal::of((string) $receipt->amount_paid))) {
                 $issues->push($this->issue($base, 'critical', 'payment_total_mismatch', 'amount_paid diverge da soma das parcelas registradas.', [
-                    'payments_total' => round($paid, 2),
-                    'amount_paid' => (float) ($receipt->amount_paid ?? 0),
+                    'payments_total' => (string) $paid->toScale(2, RoundingMode::HalfUp),
+                    'amount_paid' => (string) $receipt->amount_paid,
                 ]));
             }
-            if (($receipt->status ?? null) === 'paid' && $paid + 0.01 < (float) ($receipt->total_net ?? 0)) {
+            if (($receipt->status ?? null) === 'paid' && ($receipt->total_net === null
+                || $paid->isLessThan(Decimal::of((string) $receipt->total_net)->toScale(2, RoundingMode::HalfUp)))) {
                 $issues->push($this->issue($base, 'critical', 'paid_without_sufficient_payments', 'Documento marcado como pago sem parcelas suficientes.'));
             }
         }

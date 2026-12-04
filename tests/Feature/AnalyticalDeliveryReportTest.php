@@ -88,6 +88,26 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->assertNull($singleProject['groups']->sole()['sections']->sole()['rows']->sole()['unit_price']);
     }
 
+    public function test_totals_round_the_exact_group_and_expose_the_sum_of_displayed_lines(): void
+    {
+        $this->buildDeliveryReportSchema();
+        DB::table('production_deliveries')->whereIn('id', [91, 92])->update([
+            'quantity' => '1.0000', 'unit_price' => '10.0040', 'net_value' => '10.0040', 'admin_fee_amount' => '0.0000',
+        ]);
+
+        $report = app(AnalyticalDeliveryReport::class)->build(
+            1,
+            SalesProject::withoutGlobalScopes()->whereIn('id', [10, 20])->get(),
+            ['date_from' => '2026-08-01', 'date_to' => '2026-08-31', 'grouping' => 'customer'],
+        );
+
+        $this->assertSame('20.01', $report['totals']['gross']);
+        $this->assertSame('20.00', $report['totals']['precision']['gross']['sum_of_rounded_lines']);
+        $this->assertSame('0.01', $report['totals']['precision']['gross']['difference']);
+        $this->assertSame(2, $report['totals']['count']);
+        $this->assertDatabaseHas('production_deliveries', ['id' => 91, 'unit_price' => '10.0040']);
+    }
+
     public function test_system_template_preview_respects_column_choices_and_uses_landscape_by_default(): void
     {
         $this->buildDeliveryReportSchema();

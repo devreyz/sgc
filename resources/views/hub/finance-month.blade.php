@@ -6,8 +6,8 @@
     <header class="home-block-head">
         <div><h3>Recebimentos por dia</h3><p class="home-muted">{{ $label }}</p></div>
         <div class="home-delivery-controls">
-            <button type="button" data-chart-period="{{ $previous }}" @disabled(!$previous) aria-label="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
-            <button type="button" data-chart-period="{{ $next }}" @disabled(!$next) aria-label="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+            <button type="button" data-chart-period="{{ $previous }}" data-period-direction="-1" @disabled(!$previous) aria-label="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+            <button type="button" data-chart-period="{{ $next }}" data-period-direction="1" @disabled(!$next) aria-label="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
         </div>
     </header>
     @foreach($series as $name => $data)
@@ -24,7 +24,7 @@
                 @endif
                 <strong aria-label="Total líquido do mês, R$ {{ number_format($data['total'], 2, ',', '.') }}">R$ {{ number_format($data['total'], 2, ',', '.') }}</strong>
             </div>
-            <ol class="home-finance-days" tabindex="0" aria-label="{{ $name }} — {{ $label }}">
+            <ol class="home-finance-days home-period-scroll" data-period-scroll tabindex="0" aria-label="{{ $name }} - {{ $label }}">
                 @foreach($data['days'] as $day)
                     @php($amount = 'R$ '.number_format($day['amount'], 2, ',', '.'))
                     <li @class(['is-reversal' => $day['amount'] < 0])>

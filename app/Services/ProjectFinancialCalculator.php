@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\ProjectFee;
 use App\Models\SalesProject;
+use App\Support\Decimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
 
 /**
@@ -155,7 +157,7 @@ class ProjectFinancialCalculator
             return $this->buildResult($gross, [], '0', '0');
         }
 
-        $amount = bcmul($gross, bcdiv($pct, '100', self::SCALE), self::SCALE);
+        $amount = (string) Decimal::percentage($gross, $pct);
 
         $fees = [[
             'id' => null,
@@ -165,7 +167,7 @@ class ProjectFinancialCalculator
             'nature' => 'discount',
             'rate' => $pct,
             'amount' => $amount,
-            'label' => number_format((float) $pct, 2, ',', '.').'%',
+            'label' => Decimal::format(Decimal::of($pct), 2, RoundingMode::HalfUp).'%',
         ]];
 
         return $this->buildResult($gross, $fees, $amount, '0');
@@ -174,15 +176,15 @@ class ProjectFinancialCalculator
     private function applyFees(string $gross, $projectFees): array
     {
         $fees = [];
-        $totalDiscounts = '0';
-        $totalAccruals = '0';
+        $totalDiscounts = Decimal::of('0');
+        $totalAccruals = Decimal::of('0');
 
         foreach ($projectFees as $fee) {
             $amount = $fee->calculate($gross);
             $nature = $fee->nature ?? 'discount';
             $typeLabel = $fee->type === 'percentage'
-                ? number_format((float) $fee->value, 2, ',', '.').'%'
-                : 'R$ '.number_format((float) $fee->value, 2, ',', '.');
+                ? Decimal::format(Decimal::of($fee->value), 2, RoundingMode::HalfUp).'%'
+                : 'R$ '.Decimal::format(Decimal::of($fee->value), 2, RoundingMode::HalfUp);
 
             $fees[] = [
                 'id' => $fee->id,
@@ -196,24 +198,24 @@ class ProjectFinancialCalculator
             ];
 
             if ($nature === 'discount') {
-                $totalDiscounts = bcadd($totalDiscounts, $amount, self::SCALE);
+                $totalDiscounts = $totalDiscounts->plus($amount);
             } else {
-                $totalAccruals = bcadd($totalAccruals, $amount, self::SCALE);
+                $totalAccruals = $totalAccruals->plus($amount);
             }
         }
 
-        return $this->buildResult($gross, $fees, $totalDiscounts, $totalAccruals);
+        return $this->buildResult($gross, $fees, (string) $totalDiscounts, (string) $totalAccruals);
     }
 
     private function buildResult(string $gross, array $fees, string $totalDiscounts, string $totalAccruals): array
     {
         // Líquido = Bruto - Descontos + Acréscimos
-        $net = bcsub(bcadd($gross, $totalAccruals, self::SCALE), $totalDiscounts, self::SCALE);
-        $totalFee = bcsub($totalDiscounts, $totalAccruals, self::SCALE); // redução líquida
+        $totalFee = Decimal::of($totalDiscounts)->minus($totalAccruals);
+        $net = Decimal::of($gross)->minus($totalFee);
 
         // Percentual efetivo para retrocompatibilidade
         $effPct = bccomp($gross, '0', self::SCALE) !== 0
-            ? bcmul(bcdiv($totalFee, $gross, self::SCALE), '100', self::SCALE)
+            ? bcmul(bcdiv((string) $totalFee, $gross, self::SCALE), '100', self::SCALE)
             : '0';
 
         return [
@@ -221,8 +223,8 @@ class ProjectFinancialCalculator
             'fees' => $fees,
             'total_discounts' => $totalDiscounts,
             'total_accruals' => $totalAccruals,
-            'total_fee' => $totalFee,
-            'net' => $net,
+            'total_fee' => (string) $totalFee,
+            'net' => (string) $net,
             'admin_fee_percentage_eff' => $effPct,
         ];
     }

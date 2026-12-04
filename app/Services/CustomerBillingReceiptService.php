@@ -12,6 +12,7 @@ use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
 use App\Services\Accounting\BillingAuthorizationValidityService;
 use App\Support\FinancialAmount;
+use App\Support\FinancialPrecisionPolicy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -143,6 +144,7 @@ class CustomerBillingReceiptService
             'fee_source' => $consolidated['fees'] !== [] ? 'customer_project_fees' : 'no_fees',
             'document_lines' => $consolidated['lines'],
             'rounding' => 'HALF_UP_PER_CONSOLIDATED_LINE',
+            'precision_policy' => FinancialPrecisionPolicy::customerBilling()->metadata(),
             'snapshot_version' => 2,
         ];
 
@@ -236,6 +238,7 @@ class CustomerBillingReceiptService
                 'project_snapshots' => $projectSnapshots,
                 'document_lines' => $documentLines,
                 'rounding' => 'HALF_UP_PER_CONSOLIDATED_LINE',
+                'precision_policy' => FinancialPrecisionPolicy::customerBilling()->metadata(),
                 'snapshot_version' => 2,
             ],
         ];
@@ -521,7 +524,11 @@ class CustomerBillingReceiptService
             throw new \RuntimeException('A cobranca nao pertence ao tenant atual.');
         }
 
-        $amount = FinancialAmount::cents($data['amount'] ?? 0);
+        try {
+            $amount = FinancialAmount::paymentCents($data['amount'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            throw new \RuntimeException('Informe um valor de pagamento válido.', previous: $exception);
+        }
         if (bccomp($amount, '0', 2) <= 0) {
             throw new \RuntimeException('O valor do recebimento deve ser maior que zero.');
         }

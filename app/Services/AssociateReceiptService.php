@@ -14,7 +14,9 @@ use App\Models\BankAccount;
 use App\Models\CashMovement;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
+use App\Support\Decimal;
 use App\Support\FinancialAmount;
+use App\Support\FinancialPrecisionPolicy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -79,52 +81,36 @@ class AssociateReceiptService
      */
     public function computeSnapshot(Collection $distributions, SalesProject $project): array
     {
-        $totalGross = '0';
-        $totalFees = '0';
-        $totalNet = '0';
-        $totalDiscounts = '0';
-        $totalAccruals = '0';
+        $policy = FinancialPrecisionPolicy::associateReceipt();
+        $totalGross = $totalDiscounts = $totalAccruals = Decimal::of('0');
         $feeDetails = null;
 
         foreach ($distributions as $dist) {
-            // Valor bruto da distribuição: usa coluna gross_value se existir,
-            // senão recalcula como qty * price
-            $gross = $dist->gross_value ?? null;
-            if ($gross === null || bccomp((string) $gross, '0', 8) <= 0) {
-                $gross = bcmul((string) ($dist->quantity ?? 0), (string) ($dist->unit_price ?? 0), 8);
-            }
-            $gross = (string) $gross;
-
+            $gross = $dist->exactGrossValue();
             $result = $this->calculator->calculate($project, $gross);
-
-            $totalGross = bcadd($totalGross, $gross, 8);
-            $totalFees = bcadd($totalFees, $result['total_fee'], 8);
-            $totalNet = bcadd($totalNet, $result['net'], 8);
-            $netFee = (string) ($result['total_fee'] ?? '0');
-            $discounts = (string) ($result['total_discounts'] ?? (bccomp($netFee, '0', 8) >= 0 ? $netFee : '0'));
-            $accruals = (string) ($result['total_accruals'] ?? (bccomp($netFee, '0', 8) < 0 ? bcsub('0', $netFee, 8) : '0'));
-            $totalDiscounts = bcadd($totalDiscounts, $discounts, 8);
-            $totalAccruals = bcadd($totalAccruals, $accruals, 8);
-
-            // Estrutura das taxas é a mesma para todas as distribuições do projeto
-            if ($feeDetails === null) {
-                $feeDetails = $result['fees'];
-            }
+            $netFee = Decimal::of($result['total_fee']);
+            $totalGross = $totalGross->plus($gross);
+            $totalDiscounts = $totalDiscounts->plus($result['total_discounts'] ?? ($netFee->isNegative() ? '0' : $netFee));
+            $totalAccruals = $totalAccruals->plus($result['total_accruals'] ?? ($netFee->isNegative() ? $netFee->abs() : '0'));
+            $feeDetails ??= $result['fees'];
         }
 
-        // fee_snapshot escalonado para exibição (percentuais já congelados)
+        $totalFees = $totalDiscounts->minus($totalAccruals);
+        $totalNet = $totalGross->minus($totalFees);
         $feeSnapshot = [
             'fees' => $feeDetails ?? [],
-            'total_discounts' => $totalDiscounts,
-            'total_accruals' => $totalAccruals,
-            'total_fee' => $totalFees,
+            'total_discounts' => (string) $totalDiscounts,
+            'total_accruals' => (string) $totalAccruals,
+            'total_fee' => (string) $totalFees,
             'distribution_count' => $distributions->count(),
+            'precision_policy' => $policy->metadata(),
+            'exact_totals' => ['gross' => (string) $totalGross, 'fees' => (string) $totalFees, 'net' => (string) $totalNet],
         ];
 
         return [
-            'total_gross' => $totalGross,
-            'total_fees' => $totalFees,
-            'total_net' => $totalNet,
+            'total_gross' => (string) $policy->round($totalGross),
+            'total_fees' => (string) $policy->round($totalFees),
+            'total_net' => (string) $policy->round($totalNet),
             'fee_snapshot' => $feeSnapshot,
         ];
     }
@@ -598,7 +584,11 @@ class AssociateReceiptService
             throw new \RuntimeException('O comprovante nao pertence ao tenant atual.');
         }
 
-        $amount = FinancialAmount::cents($data['amount'] ?? 0);
+        try {
+            $amount = FinancialAmount::paymentCents($data['amount'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            throw new \RuntimeException('Informe um valor de pagamento válido.', previous: $exception);
+        }
         if (bccomp($amount, '0', 2) <= 0) {
             throw new \RuntimeException('O valor do pagamento deve ser maior que zero.');
         }

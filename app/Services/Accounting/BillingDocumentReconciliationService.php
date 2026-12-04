@@ -232,7 +232,7 @@ final class BillingDocumentReconciliationService
                 'Quantidades dos comprovantes dos membros são reconstruídas pelas distribuições da seleção salva; os documentos antigos não congelam quantidade/preço individual. Igualdade atual não certifica a via histórica impressa.',
                 'Brutos são comparáveis no mesmo conjunto de distribuições. Taxas e líquidos do cliente e dos membros podem ser diferentes por regra contratual; diferença de líquido, sozinha, não indica erro.',
                 'Um comprovante do membro pode reunir várias folhas/períodos, do mesmo cliente ou de clientes diferentes, para pagamento integral. Isso é permitido e não gera bloqueio; os totais integrais são apresentados separadamente da parcela desta folha.',
-                'Valores monetários usam decimais e arredondamento em centavos; diferenças de até R$ 0,01 são toleradas. Anexos PDF externos não são lidos por OCR.',
+                'Valores monetários são comparados em centavos. Diferenças de R$ 0,01 aparecem para conferência. Anexos PDF externos não são lidos por OCR.',
             ],
         ];
     }
@@ -259,8 +259,11 @@ final class BillingDocumentReconciliationService
 
     private function differentMoney(mixed $a, mixed $b): bool
     {
-        $difference = bcsub(FinancialAmount::cents($a), FinancialAmount::cents($b), 2);
-        return bccomp($difference, '0.01', 2) > 0 || bccomp($difference, '-0.01', 2) < 0;
+        if ($a === null || $b === null) {
+            return $a !== $b;
+        }
+
+        return bccomp(FinancialAmount::cents($a), FinancialAmount::cents($b), 2) !== 0;
     }
 
     private function unitTotals(Collection $rows): array

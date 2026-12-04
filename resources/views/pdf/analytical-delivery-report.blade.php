@@ -55,12 +55,15 @@
     $moneyColumns = ['unit_price', 'gross', 'fees', 'net'];
     $numericColumns = [...$moneyColumns, 'quantity', 'count'];
     $show = fn (string $section): bool => !isset($visible_sections) || in_array($section, $visible_sections, true);
-    $quantityLabel = function (string $value, string $unit): string {
+    $decimalLabel = fn (string $value, int $scale): string => \App\Support\Decimal::format(
+        \App\Support\Decimal::of($value), $scale, \Brick\Math\RoundingMode::HalfUp,
+    );
+    $quantityLabel = function (string $value, string $unit) use ($decimalLabel): string {
         $decimals = str_ends_with($value, '0') ? 3 : 4;
 
-        return number_format((float) $value, $decimals, ',', '.').' '.$unit;
+        return $decimalLabel($value, $decimals).' '.$unit;
     };
-    $moneyLabel = fn (string $value, int $decimals = 2): string => 'R$ '.number_format((float) $value, $decimals, ',', '.');
+    $moneyLabel = fn (string $value, int $decimals = 2): string => 'R$ '.$decimalLabel($value, $decimals);
     $totalLabel = fn (array $totals, string $column): string => match ($column) {
         'quantity' => collect($totals['quantity'])->map(fn ($unit) => $quantityLabel($unit['value'], $unit['unit']))->implode(' + '),
         'count' => number_format($totals['count'], 0, ',', '.'),
@@ -187,5 +190,13 @@
             @endif
         </tbody>
     </table>
+    @if ($show('totals'))
+        @php($residues = collect($report['totals']['precision'] ?? [])->filter(fn ($value, $column) => in_array($column, $totalColumns, true) && $value['difference'] !== '0.00'))
+        @if ($residues->isNotEmpty())
+            <p>Diferença entre o total geral e a soma das linhas detalhadas arredondadas:
+                {{ $residues->map(fn ($value, $column) => $labels[$column].' '.$moneyLabel($value['difference']))->implode(' · ') }}.
+            </p>
+        @endif
+    @endif
 @endif
 @endsection

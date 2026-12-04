@@ -8,6 +8,7 @@ use App\Enums\ReceiptStatus;
 use App\Services\AssociateProjectLimitService;
 use App\Services\ProjectFinancialCalculator;
 use App\Services\TenantResolver;
+use App\Support\Decimal;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -465,6 +466,11 @@ class ProductionDelivery extends Model
     public function getGrossValueAttribute(): float
     {
         return $this->quantity * $this->unit_price;
+    }
+
+    public function exactGrossValue(): string
+    {
+        return (string) Decimal::of($this->quantity)->multipliedBy(Decimal::of($this->unit_price));
     }
 
     /**

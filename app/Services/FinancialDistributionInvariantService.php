@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Organization;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
+use App\Support\Decimal;
 use Illuminate\Support\Collection;
 
 class FinancialDistributionInvariantService
@@ -53,8 +54,10 @@ class FinancialDistributionInvariantService
                 || is_null($distribution->parent_delivery_id)
                 || is_null($distribution->customer_id)
                 || is_null($distribution->product_id)
-                || (float) $distribution->quantity <= 0
-                || (float) $distribution->unit_price <= 0
+                || $distribution->quantity === null
+                || $distribution->unit_price === null
+                || ! Decimal::of($distribution->quantity)->isPositive()
+                || ! Decimal::of($distribution->unit_price)->isPositive()
                 || $this->statusValue($distribution) !== DeliveryStatus::APPROVED->value;
         });
 

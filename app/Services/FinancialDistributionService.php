@@ -16,6 +16,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Revenue;
 use App\Models\ServiceOrder;
 use App\Models\StockMovement;
+use App\Support\Decimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
@@ -36,17 +37,16 @@ class FinancialDistributionService
             $project = $delivery->salesProject;
             $adminFeePercentage = (string) ($delivery->admin_fee_percentage ?? ($project->admin_fee_percentage ?? '0'));
 
-            $grossValue = (string) ($delivery->gross_value ?? bcmul((string) $delivery->quantity, (string) $delivery->unit_price, 8));
-            $adminFeeAmount = (string) ($delivery->admin_fee_amount ?? bcmul($grossValue, bcdiv($adminFeePercentage, '100', 8), 8));
-            $netValue = (string) ($delivery->net_value ?? bcsub($grossValue, $adminFeeAmount, 8));
+            $grossValue = $delivery->exactGrossValue();
+            $adminFeeAmount = (string) ($delivery->admin_fee_amount ?? Decimal::percentage($grossValue, $adminFeePercentage));
+            $netValue = (string) ($delivery->net_value ?? Decimal::of($grossValue)->minus($adminFeeAmount));
 
             // Calcula cost_price_used se não estiver preenchido
             $costPriceUsed = $delivery->cost_price_used;
             if (!$costPriceUsed && $delivery->unit_price) {
                 $unitPrice = (string) $delivery->unit_price;
                 if (bccomp($adminFeePercentage, '0', 8) > 0) {
-                    $taxPerUnit = bcmul($unitPrice, bcdiv($adminFeePercentage, '100', 8), 8);
-                    $costPriceUsed = bcsub($unitPrice, $taxPerUnit, 8);
+                    $costPriceUsed = (string) Decimal::of($unitPrice)->minus(Decimal::percentage($unitPrice, $adminFeePercentage));
                 } else {
                     $costPriceUsed = $delivery->product->cost_price ?? $delivery->unit_price;
                 }
@@ -62,8 +62,8 @@ class FinancialDistributionService
 
             // Get associate's current balance
             $associate = $delivery->associate;
-            $currentBalance = (string) $this->getAssociateBalance($associate);
-            $newBalance = bcadd($currentBalance, $netValue, 8);
+            $currentBalance = $associate->ledgerEntries()->latest('id')->value('balance_after') ?? '0';
+            $newBalance = (string) Decimal::of($currentBalance)->plus($netValue);
 
             $projectTitle = $project ? $project->title : 'Avulsa';
 

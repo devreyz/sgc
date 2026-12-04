@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\FinancialCheckInstrument;
 use App\Models\FinancialDocumentIdentity;
 use App\Models\User;
+use App\Support\Decimal;
+use App\Support\FinancialAmount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -31,9 +33,13 @@ class FinancialCheckService
             if ($identity->checks()->where('status', 'issued')->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['check' => 'Já existe um cheque emitido aguardando entrega para este comprovante.']);
             }
-            $amount = round((float) $data['amount'], 2);
-            $balance = $this->payments->balance($identity);
-            if ($amount <= 0 || $amount > $balance + .0001) {
+            try {
+                $amount = Decimal::of(FinancialAmount::paymentCents($data['amount'] ?? null));
+            } catch (\InvalidArgumentException) {
+                throw ValidationException::withMessages(['amount' => 'Informe um valor válido para o cheque.']);
+            }
+            $balance = $this->payments->balanceDecimal($identity);
+            if (! $amount->isPositive() || $amount->isGreaterThan($balance)) {
                 throw ValidationException::withMessages(['amount' => 'O cheque deve ter valor positivo e não pode superar o saldo do comprovante.']);
             }
 
@@ -41,7 +47,7 @@ class FinancialCheckService
                 'tenant_id' => $identity->tenant_id,
                 'financial_document_identity_id' => $identity->id,
                 'operation_key' => $operationKey,
-                'amount' => $amount,
+                'amount' => (string) $amount,
                 'check_number' => $data['check_number'],
                 'bank_name' => $data['bank_name'],
                 'account_reference' => $data['account_reference'] ?? null,
@@ -56,7 +62,7 @@ class FinancialCheckService
             activity('financial_check')->performedOn($check)->causedBy($actor)->withProperties([
                 'tenant_id' => $identity->tenant_id,
                 'identity_id' => $identity->id,
-                'amount' => $amount,
+                'amount' => (string) $amount,
                 'status' => 'issued',
             ])->log('Cheque emitido e aguardando entrega');
 

@@ -9,6 +9,7 @@
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1.2",
         "bezhansalleh/filament-shield": "^3.2",
+        "brick/math": "^0.14.8",
         "filament/filament": "^3.2",
         "google/auth": "^1.37",
         "laravel/framework": "^12.61.1",

@@ -3,6 +3,10 @@
 namespace App\Services\Services;
 
 use App\Models\ServiceVersion;
+use App\Support\Decimal;
+use Brick\Math\BigDecimal;
+use Brick\Math\Exception\NumberFormatException;
+use Brick\Math\RoundingMode;
 use Illuminate\Validation\ValidationException;
 
 /** Controlled arithmetic: catalog configuration never contains executable expressions. */
@@ -12,38 +16,58 @@ class ServiceCalculationRules
 
     public function amount(string $method, mixed $quantity, mixed $rate, mixed $percentage, mixed $base): float
     {
-        foreach (compact('quantity', 'rate', 'percentage', 'base') as $key => $value) {
-            $this->number($value, $key);
-        }
-        // BCMath does not accept scientific notation, which HTML numeric inputs can submit.
-        $quantity = number_format((float) $quantity, 8, '.', '');
-        $rate = number_format((float) $rate, 8, '.', '');
-        $percentage = number_format((float) $percentage, 8, '.', '');
-        $base = number_format((float) $base, 8, '.', '');
-        if (str_starts_with($method, 'percent') && (float) $percentage > 100) {
+        return (float) $this->amountDecimal($method, $quantity, $rate, $percentage, $base);
+    }
+
+    public function amountDecimal(string $method, mixed $quantity, mixed $rate, mixed $percentage, mixed $base): string
+    {
+        $quantity = $this->decimalNumber($quantity, 'quantity');
+        $rate = $this->decimalNumber($rate, 'rate');
+        $percentage = $this->decimalNumber($percentage, 'percentage');
+        $base = $this->decimalNumber($base, 'base');
+        if (str_starts_with($method, 'percent') && $percentage->isGreaterThan(100)) {
             throw ValidationException::withMessages(['percentage' => 'O percentual deve estar entre 0 e 100.']);
         }
         $raw = match ($method) {
-            'fixed', 'fixed_addition', 'fixed_deduction' => (string) $rate,
-            'quantity_x_rate' => bcmul((string) $quantity, (string) $rate, 8),
-            'percent_of_base', 'percent_addition', 'percent_deduction' => bcdiv(bcmul((string) $base, (string) $percentage, 8), '100', 8),
+            'fixed', 'fixed_addition', 'fixed_deduction' => $rate,
+            'quantity_x_rate' => $quantity->multipliedBy($rate),
+            'percent_of_base', 'percent_addition', 'percent_deduction' => Decimal::percentage($base, $percentage),
             default => throw ValidationException::withMessages(['calculation_method' => 'Método de cálculo inválido.']),
         };
 
-        if (bccomp($raw, '999999999.99', 8) > 0) {
+        if ($raw->isGreaterThan('999999999.99')) {
             throw ValidationException::withMessages(['amount' => 'O resultado excede o limite financeiro permitido.']);
         }
 
-        return (float) bcadd($raw, '0.005', 2);
+        return (string) $raw->toScale(2, RoundingMode::HalfUp);
     }
 
     public function number(mixed $value, string $field): float
     {
-        if (! is_numeric($value) || ! is_finite((float) $value) || (float) $value < 0 || (float) $value > 999999999.99) {
-            throw ValidationException::withMessages([$field => 'Informe um número válido, não negativo e dentro do limite permitido.']);
+        return (float) (string) $this->decimalNumber($value, $field);
+    }
+
+    private function decimalNumber(mixed $value, string $field): BigDecimal
+    {
+        $error = fn () => ValidationException::withMessages([$field => 'Informe um número válido, não negativo e dentro do limite permitido.']);
+        if (! is_numeric($value)) {
+            throw $error();
         }
 
-        return (float) $value;
+        $input = trim((string) $value);
+        if (strlen($input) > 140 || (preg_match('/[eE]([+-]?\d+)$/D', $input, $matches) && abs((int) $matches[1]) > 100)) {
+            throw $error();
+        }
+        try {
+            $number = BigDecimal::of($input);
+        } catch (NumberFormatException) {
+            throw $error();
+        }
+        if ($number->getScale() > 100 || $number->isNegative() || $number->isGreaterThan('999999999.99')) {
+            throw $error();
+        }
+
+        return $number;
     }
 
     public static function meterPair(array $snapshot): array

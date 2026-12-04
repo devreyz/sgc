@@ -45,6 +45,7 @@ use App\Services\ReceiptDataBuilder;
 use App\Services\ReceiptFeeColumnService;
 use App\Services\TemplatedPdfService;
 use App\Services\TenantGoogleDriveService;
+use App\Support\Decimal;
 use App\Support\DocumentMask;
 use App\Support\PortalNavigation;
 use Carbon\Carbon;
@@ -288,7 +289,8 @@ class DeliveryRegistrationController extends Controller
                 || ($this->hasCurrentAssociateReceiptLink($d) && ($d->associateReceipt?->isLocked() ?? false)),
         ]);
 
-        $distributedQty = (float) $distributions->sum('qty');
+        $exactDistributed = Decimal::sum($delivery->distributions->pluck('quantity'));
+        $distributedQty = (float) (string) $exactDistributed;
         $adjustments = ($delivery->relationLoaded('quantityAdjustments') ? $delivery->quantityAdjustments : collect())->map(fn ($adjustment) => [
             'id' => (int) $adjustment->id,
             'kind' => $adjustment->kind,
@@ -303,12 +305,12 @@ class DeliveryRegistrationController extends Controller
         $issueSeverity = null;
 
         if ($delivery->status === DeliveryStatus::APPROVED) {
-            if ($distributedQty <= 0 || $distributedQty + 0.0005 < (float) $delivery->quantity) {
+            if ($exactDistributed->isZero() || $exactDistributed->isLessThan($delivery->quantity)) {
                 $issueCount++;
                 $issueSeverity = 'warning';
             }
 
-            if ($distributedQty > (float) $delivery->quantity + 0.0005) {
+            if ($exactDistributed->isGreaterThan($delivery->quantity)) {
                 $issueCount++;
                 $issueSeverity = 'critical';
             }
@@ -451,16 +453,16 @@ class DeliveryRegistrationController extends Controller
         }
 
         foreach ($parents as $parent) {
-            $distributed = (float) ProductionDelivery::where('tenant_id', $tenantId)
+            $distributed = Decimal::sum(ProductionDelivery::where('tenant_id', $tenantId)
                 ->where('parent_delivery_id', $parent->id)
                 ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
-                ->sum('quantity');
+                ->pluck('quantity'));
 
-            if ($distributed - (float) $parent->quantity > 0.0001) {
+            if ($distributed->isGreaterThan($parent->quantity)) {
                 return sprintf(
                     'A entrega #%d possui %.4f distribuidos para apenas %.4f recebidos.',
                     $parent->id,
-                    $distributed,
+                    (string) $distributed,
                     (float) $parent->quantity
                 );
             }
@@ -1781,12 +1783,13 @@ class DeliveryRegistrationController extends Controller
                 $issueSeverity = null;
 
                 if ($d->status === DeliveryStatus::APPROVED) {
-                    if ((float) $distributions->sum('qty') <= 0 || (float) $distributions->sum('qty') + 0.0005 < (float) $d->quantity) {
+                    $exactDistributed = Decimal::sum($d->distributions->pluck('quantity'));
+                    if ($exactDistributed->isZero() || $exactDistributed->isLessThan($d->quantity)) {
                         $issueCount++;
                         $issueSeverity = 'warning';
                     }
 
-                    if ((float) $distributions->sum('qty') > (float) $d->quantity + 0.0005) {
+                    if ($exactDistributed->isGreaterThan($d->quantity)) {
                         $issueCount++;
                         $issueSeverity = 'critical';
                     }
@@ -2691,20 +2694,12 @@ class DeliveryRegistrationController extends Controller
             ->whereNull('parent_delivery_id')
             ->findOrFail($deliveryId);
         $validated = $request->validate([
-            'quantity' => 'nullable|numeric|min:0.0001',
+            'quantity' => 'nullable|numeric|min:0.0001|decimal:0,4',
             'reason' => 'nullable|string|max:1000',
         ]);
-        $distributed = (float) $delivery->distributions()
-            ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
-            ->sum('quantity');
-        $available = max(0.0, (float) $delivery->quantity - $distributed);
-        $quantity = array_key_exists('quantity', $validated) && $validated['quantity'] !== null
-            ? (float) $validated['quantity']
-            : $available;
-
         $adjustment = app(DeliveryQuantityAdjustmentService::class)->adjust(
             $delivery,
-            $quantity,
+            $validated['quantity'] ?? null,
             $validated['reason'] ?? null,
             $request->user(),
         );

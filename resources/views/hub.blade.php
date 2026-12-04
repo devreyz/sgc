@@ -286,7 +286,6 @@
 .home-activity-tabs button[aria-selected="true"] { background: var(--home-accent); color: var(--home-on-accent); }
 .home-activity-tabs button[aria-selected="false"]:hover { border-color: var(--home-border); }
 .home-finance-groups { display: grid; gap: .7rem; }
-.home-finance-totals summary { cursor: pointer; padding: .55rem 0; font-weight: 750; }
 .home-finance-group h4 { font-size: .9rem; margin-top: .65rem; }
 .home-finance-group dl { display: grid; gap: .35rem; margin: .45rem 0 0; }
 .home-finance-group dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .7rem; padding: .55rem .65rem; border-radius: 8px; background: var(--home-soft); font-size: .83rem; }
@@ -297,8 +296,9 @@
 .home-finance-series-head { display: flex; justify-content: space-between; align-items: center; gap: .35rem; min-height: 2.35rem; font-size: .84rem; }
 .home-finance-series-head > strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .campo-home .home-finance-filter { width: auto; max-width: 62%; min-width: 0; min-height: 2.35rem; padding: .25rem 1.7rem .25rem .5rem; font-size: .74rem; }
-.home-finance-days { display: grid; grid-auto-flow: column; grid-auto-columns: 4.55rem; gap: .2rem; overflow-x: auto; overflow-y: hidden; padding: .35rem 0; list-style: none; scrollbar-color: var(--home-muted) var(--home-soft); scrollbar-gutter: stable; }
-.home-finance-days li { display: grid; grid-template-rows: auto 3.6rem auto; gap: .15rem; justify-items: center; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.home-period-scroll { display: grid; grid-auto-flow: column; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding: .35rem .2rem; list-style: none; scrollbar-color: var(--home-muted) var(--home-soft); }
+.home-finance-days { grid-auto-columns: 4.55rem; gap: .2rem; scrollbar-gutter: stable; }
+.home-finance-days li { font-size: .72rem; font-variant-numeric: tabular-nums; }
 .home-finance-day-value { white-space: nowrap; font-size: .68rem; }
 .home-finance-days .is-reversal .home-activity-track > span { background: var(--ui-color-danger-strong); }
 [data-home-finance-status]:empty, [data-agenda-status]:empty { display: none; }
@@ -349,8 +349,16 @@
 .home-activity { min-width: 0; padding: .9rem; border: 1px solid var(--home-border); border-radius: 12px; background: var(--home-surface); --home-ring-size: 5.85rem; }
 .home-activity-total { color: var(--home-muted); font-size: .8rem; }
 .home-activity-total strong { color: var(--home-text); font-size: 1.5rem; line-height: 1; margin-inline-end: .2rem; }
-.home-activity-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.15rem, 1vw, .45rem); padding: 0; margin: .8rem 0; list-style: none; }
-.home-activity-chart li { min-width: 0; display: grid; grid-template-rows: 1.1rem 3.5rem auto; justify-items: center; gap: .23rem; color: var(--home-muted); font-size: .63rem; font-variant-numeric: tabular-nums; }
+.home-agenda-days { grid-auto-columns: 5rem; gap: .5rem; margin: .55rem 0 .25rem; }
+.home-agenda-day { display: grid; justify-items: center; align-content: center; gap: .1rem; width: 100%; aspect-ratio: 1;
+    padding: .3rem; border: 1px solid var(--home-border); border-radius: 9px; background: var(--home-surface); color: var(--home-text); }
+.home-agenda-day time { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.home-agenda-weekday, .home-agenda-count { font-size: .68rem; color: var(--home-muted); }
+.home-agenda-weekday { text-transform: capitalize; }
+.home-agenda-count.has-orders { color: var(--ui-color-success-strong); font-weight: 800; }
+.home-agenda-day.is-today { background: var(--home-accent); color: var(--home-on-accent); border-color: var(--home-accent); }
+.home-agenda-day.is-today :is(.home-agenda-weekday, .home-agenda-count) { color: inherit; }
+[data-chart-loading] .home-agenda-count { color: transparent; border-radius: 4px; background: var(--home-border); }
 .home-activity-count { font-size: .75rem; color: var(--home-text); }
 .home-activity-track { display: flex; align-items: end; width: min(100%, 1.5rem); background: var(--home-soft); border-radius: 5px; overflow: hidden; }
 .home-activity-track > span { width: 100%; height: var(--bar-level, 0%); background: var(--ui-color-success-strong); border-radius: 5px 5px 0 0; }
@@ -369,12 +377,12 @@
 .home-delivery-days time { line-height: 1.25rem; }
 .home-delivery-today time { min-width: 1.25rem; border-radius: 50%; text-align: center; background: var(--home-accent); color: var(--home-on-accent); font-weight: 800; }
 .home-delivery-status:empty { display: none; }
-.home-delivery-days li, .home-finance-days li, .home-activity-chart li { display: block; }
 .home-chart-bar { display: grid; grid-template-rows: 1.15rem 6rem 1.25rem; gap: .2rem; justify-items: center; width: 100%; padding: 0; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; }
 .home-delivery-days .home-chart-bar { grid-template-rows: 1.1rem 4.6rem 1.25rem; }
-.home-activity-chart .home-chart-bar { grid-template-rows: 1.1rem 5rem 1.25rem; }
 .home-chart-bar time { padding-inline: .14rem; }
-.home-chart-bar:is(:hover,[aria-pressed="true"]) { background: var(--home-soft); }
+:is(.home-agenda-day, .home-chart-bar):hover { box-shadow: inset 0 0 0 1px var(--home-muted); }
+:is(.home-agenda-day, .home-chart-bar)[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ui-color-focus, #53795a); }
+.campo-home :is(.home-agenda-day, .home-chart-bar, .home-period-scroll):focus-visible { outline: 2px solid var(--ui-color-focus, #53795a); outline-offset: -2px; }
 .home-chart-caption { min-height: 1.35rem; margin: 0; }
 .home-placeholder-text { width: 3.1rem; height: .65rem; align-self: center; border-radius: .25rem; background: var(--home-border); }
 .home-finance-series-head .home-placeholder-text { width: 6rem; }
@@ -398,9 +406,12 @@
 .home-extra-shortcut { display: inline-flex; gap: .3rem; align-items: center; min-height: 38px; max-width: 100%; padding: .42rem .55rem; border: 1px solid var(--home-border); border-radius: 9px; background: var(--home-surface); color: var(--home-text); font-size: .77rem; font-weight: 710; overflow-wrap: anywhere; }
 .home-extra-shortcut:hover { background: var(--home-soft); }
 .home-extra-shortcut i { font-size: 1rem; color: var(--ui-color-primary-strong,var(--home-rail)); }
-.home-contact summary { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 42px; cursor: pointer; list-style: none; font-size: .9rem; font-weight: 800; }
-.home-contact summary::-webkit-details-marker { display: none; }
-.home-contact[open] summary i { transform: rotate(180deg); }
+.home-disclosure-toggle { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; width: 100%; min-height: 46px;
+    padding: .55rem .7rem; border: 1px solid var(--home-border); border-radius: 9px; background: var(--home-surface); color: var(--home-text); text-align: start; font-size: .86rem; font-weight: 760; }
+.home-disclosure-toggle:hover, .home-disclosure-toggle[aria-expanded="true"] { background: var(--home-soft); }
+.home-disclosure-toggle i { color: var(--ui-color-success-strong); font-size: 1rem; }
+.home-disclosure-toggle[aria-expanded="true"] i:last-child { transform: rotate(180deg); }
+.home-disclosure-content { padding: .55rem .2rem .15rem; }
 .home-contact-copy { display: grid; gap: .35rem; padding: .25rem 0 .65rem; }
 @media(min-width:1024px) and (max-width:1199px) {
     .home-workspace { grid-template-columns: minmax(0,1.3fr) minmax(240px,.72fr); gap: 1.2rem; }
@@ -444,7 +455,7 @@
     @if($suggestedPortals->isNotEmpty())
         <section class="home-block home-quick" aria-labelledby="home-quick-title" data-home-quick>
             <div class="home-block-head">
-                <div><h2 id="home-quick-title">Acesso rápido</h2><p data-home-quick-description>Ferramentas disponíveis no seu perfil</p></div>
+                <h2 id="home-quick-title">Acesso rápido</h2>
                 <a class="home-link" href="#home-tools">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
             </div>
             <nav class="home-quickrail" aria-label="Acessos rápidos">
@@ -591,8 +602,7 @@
                 </section>
             @endif
             @if($currentTenant)
-                <details class="home-side-section home-contact" id="hub-screen-contact">
-                    <summary>Dados e contato <i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+                <x-hub-disclosure class="home-side-section" id="hub-screen-contact" panel="home-contact-content" label="Dados e contato" icon="ph-address-book">
                     <div class="home-contact-copy">
                         @if($tenantDocument)<p class="home-muted">CNPJ {{ $tenantDocument }}</p>@endif
                         @if($tenantLocation)<p class="home-muted">{{ $tenantLocation }}</p>@endif
@@ -614,7 +624,7 @@
                     @if(!$tenantDocument && !$tenantLocation && !$tenantDescription && !$tenantWhatsappUrl && !$tenantPhoneUrl && !$tenantEmailUrl && !$tenantWebsite && $tenantSocials->isEmpty())
                         <p class="home-muted">A organização ainda não informou canais de contato.</p>
                     @endif
-                </details>
+                </x-hub-disclosure>
             @endif
         </aside>
     </div>
@@ -650,8 +660,6 @@
             portal.classList.toggle('home-rings', index === 0);
             rail.append(portal);
         });
-        home.querySelector('[data-home-quick-description]').textContent = count(sorted[0]) > 0
-            ? 'Suas ferramentas mais abertas neste aparelho' : 'Ferramentas disponíveis no seu perfil';
     };
     const recordVisit = event => {
         if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
@@ -666,6 +674,13 @@
     home.addEventListener('click', recordVisit);
     home.addEventListener('auxclick', recordVisit);
     home.addEventListener('click', event => {
+        const toggle = event.target.closest('[data-home-disclosure]');
+        if (toggle) {
+            const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+            toggle.setAttribute('aria-expanded', String(expanded));
+            document.getElementById(toggle.getAttribute('aria-controls')).hidden = !expanded;
+            return;
+        }
         const bar = event.target.closest('[data-chart-bar]');
         if (!bar || bar.closest('[aria-busy="true"]')) return;
         const chart = bar.closest('[data-chart-series], [data-hub-delivery-chart]');
@@ -765,8 +780,13 @@
     });
 
     function bindPeriod(panel, { endpoint, content, status, param, resultSelector }) {
-        panel?.addEventListener('click', async event => {
-            const button = event.target.closest('[data-chart-period]');
+        const visibleStrip = '[data-period-scroll]:not([hidden] *)';
+        const atEdge = (strip, direction) => direction < 0 ? strip.scrollLeft < 2
+            : strip.scrollWidth - strip.clientWidth - strip.scrollLeft < 2;
+        let lastWheel = -Infinity;
+        let touchStart;
+
+        async function loadPeriod(button, strip = null) {
             if (!button?.dataset.chartPeriod) return;
             const chart = panel.querySelector(content);
             if (chart.getAttribute('aria-busy') === 'true') return;
@@ -779,10 +799,17 @@
                 const result = await fetchChart(url, resultSelector);
                 const selection = chart.querySelector('[data-finance-series]:not([hidden])')?.dataset.financeSeries;
                 if (selection) selectFinanceSeries(result, selection);
-                const restoreFocus = document.activeElement === button;
+                const active = document.activeElement;
                 chart.replaceChildren(result);
-                if (param === 'month') alignFinanceSeries(result);
-                if (restoreFocus) {
+                if (strip) {
+                    const newStrip = result.querySelector(visibleStrip);
+                    if (newStrip) {
+                        newStrip.scrollLeft = button.dataset.periodDirection === '-1' ? newStrip.scrollWidth : 0;
+                        newStrip.dataset.positioned = 'true';
+                        if (strip.contains(active)) newStrip.focus({ preventScroll: true });
+                    }
+                } else if (param === 'month') alignFinanceSeries(result);
+                if (active === button) {
                     const controls = [...result.querySelectorAll('[data-chart-period]:not(:disabled)')];
                     (controls.find(control => control.getAttribute('aria-label') === button.getAttribute('aria-label')) ?? controls[0])?.focus({ preventScroll: true });
                 }
@@ -793,6 +820,44 @@
                 chart.removeAttribute('data-chart-loading');
                 chart.removeAttribute('aria-busy');
             }
+        }
+
+        const stepAtEdge = (strip, direction) => {
+            if (!strip || !atEdge(strip, direction)) return false;
+            const button = panel.querySelector(`[data-period-direction="${direction}"]:not(:disabled)`);
+            if (!button) return false;
+            loadPeriod(button, strip);
+            return true;
+        };
+        panel.addEventListener('click', event => loadPeriod(event.target.closest('[data-chart-period]')));
+        panel.addEventListener('wheel', event => {
+            const strip = event.target.closest(visibleStrip);
+            const delta = event.shiftKey ? event.deltaX || event.deltaY : event.deltaX;
+            if (!strip || !delta || (!event.shiftKey && Math.abs(delta) <= Math.abs(event.deltaY))) return;
+            if (event.timeStamp - lastWheel > 180 && stepAtEdge(strip, Math.sign(delta))) event.preventDefault();
+            lastWheel = event.timeStamp;
+        }, { passive: false });
+        panel.addEventListener('touchstart', event => {
+            const strip = event.target.closest(visibleStrip);
+            const touch = event.touches[0];
+            touchStart = strip && event.touches.length === 1 && { strip, x: touch.clientX, y: touch.clientY,
+                left: atEdge(strip, -1), right: atEdge(strip, 1) };
+        }, { passive: true });
+        panel.addEventListener('touchend', event => {
+            const start = touchStart;
+            touchStart = null;
+            if (!start) return;
+            const touch = event.changedTouches[0];
+            const delta = start.x - touch.clientX;
+            if (Math.abs(delta) > Math.max(40, Math.abs(start.y - touch.clientY)) && (delta < 0 ? start.left : start.right)) {
+                stepAtEdge(start.strip, Math.sign(delta));
+            }
+        }, { passive: true });
+        panel.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+        panel.addEventListener('keydown', event => {
+            const strip = event.target.closest(visibleStrip);
+            const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (direction && stepAtEdge(strip, direction)) event.preventDefault();
         });
     }
 
