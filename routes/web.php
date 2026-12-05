@@ -7,13 +7,17 @@ Route::middleware([\App\Http\Middleware\InvitationSecurityHeaders::class])->grou
         ->where('compact', '[A-Za-z0-9_-]{43}')->name('member-card.compact');
     Route::get('/member-access/{identifier?}', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'show'])
         ->where('identifier', '[a-f0-9]{64}')->name('member-card.access');
+    Route::get('/member-access/{identifier}/scan', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'show'])
+        ->where('identifier', '[a-f0-9]{64}')->name('member-card.scan');
     Route::post('/member-access', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'login'])
-        ->middleware('throttle:20,15')->name('member-card.login');
+        ->middleware('throttle:20,15,member-card.login:')->name('member-card.login');
     Route::prefix('/{tenant:slug}/member-cards/{associate}')->middleware(['auth:web', 'tenant.slug', 'auth.recent'])->group(function () {
         Route::get('/', [\App\Http\Controllers\MemberCardAdminController::class, 'show'])->name('member-card.admin');
-        Route::post('/issue', [\App\Http\Controllers\MemberCardAdminController::class, 'issue'])->middleware('throttle:10,1')->name('member-card.issue');
+        Route::get('/issued/{credential}/pdf', [\App\Http\Controllers\MemberCardAdminController::class, 'pdf'])
+            ->whereNumber('credential')->middleware('throttle.operations:30,1')->name('member-card.issued.pdf');
+        Route::post('/issue', [\App\Http\Controllers\MemberCardAdminController::class, 'issue'])->middleware('throttle.operations:10,1')->name('member-card.issue');
         Route::post('/revoke', [\App\Http\Controllers\MemberCardAdminController::class, 'revoke'])->name('member-card.revoke');
-        Route::post('/photo', [\App\Http\Controllers\MemberCardAdminController::class, 'photo'])->middleware('throttle:10,1')->name('member-card.photo');
+        Route::post('/photo', [\App\Http\Controllers\MemberCardAdminController::class, 'photo'])->middleware('throttle.operations:10,1')->name('member-card.photo');
     });
     Route::middleware(\App\Http\Middleware\MemberCardContext::class)->group(function () {
         Route::get('/member-portal', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'portal'])->name('member-card.portal');
@@ -277,13 +281,13 @@ Route::middleware('auth')->group(function () {
 });
 
 // Public Document Verification Routes (no authentication required)
-Route::get('/verify/{hash}', [DocumentVerificationController::class, 'verify'])->middleware('throttle:30,1')->name('document.verify');
-Route::get('/qrcode/{hash}', [DocumentVerificationController::class, 'qrcode'])->middleware('throttle:60,1')->name('document.qrcode');
+Route::get('/verify/{hash}', [DocumentVerificationController::class, 'verify'])->middleware('throttle.operations:30,1')->name('document.verify');
+Route::get('/qrcode/{hash}', [DocumentVerificationController::class, 'qrcode'])->middleware('throttle.operations:60,1')->name('document.qrcode');
 Route::get('/receipt/{publicId}', [FinancialDocumentController::class, 'show'])
-    ->middleware(['throttle:30,1', 'financial.headers'])->whereUuid('publicId')->name('financial-documents.show');
+    ->middleware(['throttle.operations:30,1', 'financial.headers'])->whereUuid('publicId')->name('financial-documents.show');
 Route::get('/receipt/{publicId}/qr.svg', [FinancialDocumentController::class, 'qr'])
-    ->middleware(['throttle:60,1', 'financial.headers'])->whereUuid('publicId')->name('financial-documents.qr');
-Route::middleware(['auth', 'throttle:10,1'])->group(function (): void {
+    ->middleware(['throttle.operations:60,1', 'financial.headers'])->whereUuid('publicId')->name('financial-documents.qr');
+Route::middleware(['auth', 'throttle.operations:10,1'])->group(function (): void {
     Route::post('/receipt/{publicId}/payments', [FinancialDocumentController::class, 'pay'])
         ->whereUuid('publicId')->name('financial-documents.pay');
     Route::post('/receipt/{publicId}/checks', [FinancialDocumentController::class, 'issueCheck'])
@@ -310,23 +314,23 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/', [$controller, 'index'])->name('index');
         Route::get('/catalog', [$controller, 'catalog'])->name('catalog');
         Route::get('/reference-price', [$controller, 'referencePrice'])->name('reference-price');
-        Route::post('/', [$controller, 'store'])->middleware('throttle:30,1')->name('store');
+        Route::post('/', [$controller, 'store'])->middleware('throttle.operations:30,1')->name('store');
         Route::get('/consolidated', [$controller, 'consolidate'])->name('consolidated');
         Route::get('/origins', [$controller, 'origins'])->name('origins');
         Route::get('/snippets', [$controller, 'snippets'])->name('snippets');
-        Route::post('/links', [$controller, 'linkExisting'])->middleware('throttle:30,1')->name('links.store');
-        Route::post('/reports', [$controller, 'createReport'])->middleware('throttle:10,1')->name('reports.store');
+        Route::post('/links', [$controller, 'linkExisting'])->middleware('throttle.operations:30,1')->name('links.store');
+        Route::post('/reports', [$controller, 'createReport'])->middleware('throttle.operations:10,1')->name('reports.store');
         Route::get('/reports', [$controller, 'reports'])->name('reports.index');
         Route::get('/reports/{report}/pdf', [$controller, 'reportPdf'])->whereNumber('report')->name('reports.pdf');
         Route::get('/reports/{report}', [$controller, 'reportSource'])->whereNumber('report')->name('reports.source');
-        Route::post('/links/{link}/reverse', [$controller, 'reverseLink'])->whereNumber('link')->middleware('throttle:30,1')->name('links.reverse');
+        Route::post('/links/{link}/reverse', [$controller, 'reverseLink'])->whereNumber('link')->middleware('throttle.operations:30,1')->name('links.reverse');
         Route::get('/{sheet}', [$controller, 'show'])->whereNumber('sheet')->name('show');
-        Route::get('/{sheet}/pdf', [$controller, 'sheetPdf'])->whereNumber('sheet')->middleware('throttle:30,1')->name('sheets.pdf');
+        Route::get('/{sheet}/pdf', [$controller, 'sheetPdf'])->whereNumber('sheet')->middleware('throttle.operations:30,1')->name('sheets.pdf');
         Route::get('/{sheet}/table', [$controller, 'sheetTable'])->whereNumber('sheet')->name('sheets.table');
-        Route::put('/{sheet}', [$controller, 'update'])->whereNumber('sheet')->middleware('throttle:60,1')->name('update');
+        Route::put('/{sheet}', [$controller, 'update'])->whereNumber('sheet')->middleware('throttle.operations:60,1')->name('update');
         Route::put('/{sheet}/details', [$controller, 'updateDetails'])->whereNumber('sheet')->name('details');
-        Route::post('/{sheet}/duplicate', [$controller, 'duplicate'])->whereNumber('sheet')->middleware('throttle:30,1')->name('duplicate');
-        Route::post('/{sheet}/transition', [$controller, 'transition'])->whereNumber('sheet')->middleware('throttle:30,1')->name('transition');
+        Route::post('/{sheet}/duplicate', [$controller, 'duplicate'])->whereNumber('sheet')->middleware('throttle.operations:30,1')->name('duplicate');
+        Route::post('/{sheet}/transition', [$controller, 'transition'])->whereNumber('sheet')->middleware('throttle.operations:30,1')->name('transition');
         Route::post('/{sheet}/items/{item}/cancel', [$controller, 'cancelItem'])->whereNumber('sheet')->whereNumber('item')->name('items.cancel');
         Route::get('/{sheet}/history', [$controller, 'history'])->whereNumber('sheet')->name('history');
         Route::get('/{sheet}/reconciliation', [$controller, 'reconciliation'])->whereNumber('sheet')->name('reconciliation');
@@ -350,18 +354,18 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         ->middleware(['auth.recent', 'throttle:google-drive-oauth'])
         ->name('settings.google-drive.connect');
     Route::get('/settings/google-drive/destination', [GoogleDriveOAuthController::class, 'destination'])
-        ->middleware('throttle:20,1')->name('settings.google-drive.destination');
+        ->middleware('throttle.operations:20,1')->name('settings.google-drive.destination');
     Route::post('/settings/google-drive/destination', [GoogleDriveOAuthController::class, 'saveDestination'])
-        ->middleware('throttle:10,1')->name('settings.google-drive.destination.save');
+        ->middleware('throttle.operations:10,1')->name('settings.google-drive.destination.save');
 
     Route::prefix('drive')->name('drive.')->controller(\App\Http\Controllers\DrivePortalController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::get('/files', 'files')->middleware('throttle:120,1')->name('files');
-        Route::post('/files', 'store')->middleware('throttle:40,1')->name('store');
+        Route::get('/files', 'files')->middleware('throttle.operations:120,1')->name('files');
+        Route::post('/files', 'store')->middleware('throttle.operations:40,1')->name('store');
         Route::patch('/files/{file}', 'update')->where('file', '[A-Za-z0-9_-]{1,200}')
-            ->middleware('throttle:40,1')->name('update');
+            ->middleware('throttle.operations:40,1')->name('update');
         Route::get('/files/{file}/download', 'download')->where('file', '[A-Za-z0-9_-]{1,200}')
-            ->middleware('throttle:60,1')->name('download');
+            ->middleware('throttle.operations:60,1')->name('download');
     });
 
     Route::prefix('security/associates/{associate}/access')->name('security.associates.access.')->group(function () {
@@ -396,23 +400,23 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
     Route::prefix('finance')->name('finance.')->middleware(['any.role:financeiro,tesoureiro,operador_caixa'])->group(function () {
         Route::get('/', [FinancialPortalController::class, 'index'])->name('index');
         Route::get('/document-verification', [DocumentQuickVerificationController::class, 'index'])->name('documents.verify');
-        Route::post('/document-verification', [DocumentQuickVerificationController::class, 'verify'])->middleware('throttle:90,1')->name('documents.verify.run');
+        Route::post('/document-verification', [DocumentQuickVerificationController::class, 'verify'])->middleware('throttle.operations:90,1')->name('documents.verify.run');
         Route::get('/receipts', [FinancialPortalController::class, 'receipts'])->name('receipts.index');
         Route::get('/receipts/create', [FinancialPortalController::class, 'create'])->name('receipts.create');
-        Route::post('/receipts', [FinancialPortalController::class, 'store'])->middleware('throttle:30,1')->name('receipts.store');
+        Route::post('/receipts', [FinancialPortalController::class, 'store'])->middleware('throttle.operations:30,1')->name('receipts.store');
         Route::get('/receipts/{financialReceipt}', [FinancialPortalController::class, 'show'])->name('receipts.show');
         Route::get('/receipts/{financialReceipt}/edit', [FinancialPortalController::class, 'edit'])->name('receipts.edit');
-        Route::put('/receipts/{financialReceipt}', [FinancialPortalController::class, 'update'])->middleware('throttle:30,1')->name('receipts.update');
-        Route::post('/receipts/{financialReceipt}/issue', [FinancialPortalController::class, 'issue'])->middleware('throttle:15,1')->name('receipts.issue');
-        Route::post('/receipts/{financialReceipt}/cancel', [FinancialPortalController::class, 'cancel'])->middleware('throttle:10,1')->name('receipts.cancel');
+        Route::put('/receipts/{financialReceipt}', [FinancialPortalController::class, 'update'])->middleware('throttle.operations:30,1')->name('receipts.update');
+        Route::post('/receipts/{financialReceipt}/issue', [FinancialPortalController::class, 'issue'])->middleware('throttle.operations:15,1')->name('receipts.issue');
+        Route::post('/receipts/{financialReceipt}/cancel', [FinancialPortalController::class, 'cancel'])->middleware('throttle.operations:10,1')->name('receipts.cancel');
         Route::get('/receipts/{financialReceipt}/print', [FinancialPortalController::class, 'print'])->name('receipts.print');
         Route::get('/management/{module}', [FinanceManagementController::class, 'index'])->name('management.index');
         Route::get('/management/{module}/data', [FinanceManagementController::class, 'data'])->name('management.data');
         Route::get('/management/{module}/{record}', [FinanceManagementController::class, 'show'])->whereNumber('record')->name('management.show');
         Route::get('/management/{module}/{record}/print', [FinanceManagementController::class, 'print'])->whereNumber('record')->name('management.print');
-        Route::post('/management/{module}/data', [FinanceManagementController::class, 'store'])->middleware('throttle:30,1')->name('management.store');
-        Route::put('/management/{module}/data/{record}', [FinanceManagementController::class, 'update'])->middleware('throttle:30,1')->name('management.update');
-        Route::delete('/management/{module}/data/{record}', [FinanceManagementController::class, 'destroy'])->middleware('throttle:20,1')->name('management.destroy');
+        Route::post('/management/{module}/data', [FinanceManagementController::class, 'store'])->middleware('throttle.operations:30,1')->name('management.store');
+        Route::put('/management/{module}/data/{record}', [FinanceManagementController::class, 'update'])->middleware('throttle.operations:30,1')->name('management.update');
+        Route::delete('/management/{module}/data/{record}', [FinanceManagementController::class, 'destroy'])->middleware('throttle.operations:20,1')->name('management.destroy');
     });
 
     Route::prefix('accounting')
@@ -420,50 +424,50 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         ->group(function () {
             Route::get('/', [AccountingPortalController::class, 'index'])->name('index');
             Route::get('/document-verification', [DocumentQuickVerificationController::class, 'index'])->name('documents.verify');
-            Route::post('/document-verification', [DocumentQuickVerificationController::class, 'verify'])->middleware('throttle:90,1')->name('documents.verify.run');
+            Route::post('/document-verification', [DocumentQuickVerificationController::class, 'verify'])->middleware('throttle.operations:90,1')->name('documents.verify.run');
             Route::get('/data/queue', [AccountingPortalController::class, 'queue'])->name('data.queue');
             Route::get('/processes', [AccountingPortalController::class, 'processes'])->name('processes.index');
             Route::get('/reports/analytical-deliveries', [\App\Http\Controllers\Accounting\AnalyticalDeliveryReportController::class, 'index'])
                 ->name('reports.analytical-deliveries');
             Route::post('/reports/analytical-deliveries', [\App\Http\Controllers\Accounting\AnalyticalDeliveryReportController::class, 'export'])
-                ->middleware('throttle:10,1')->name('reports.analytical-deliveries.export');
+                ->middleware('throttle.operations:10,1')->name('reports.analytical-deliveries.export');
             Route::controller(\App\Http\Controllers\Accounting\ProgramDocumentsController::class)
                 ->prefix('program-documents')->name('program-documents.')->group(function () {
                     Route::get('/', 'index')->name('index');
-                    Route::post('/report', 'generate')->middleware('throttle:10,1,program-report')->name('generate');
-                    Route::post('/cpr', 'import')->middleware('throttle:6,1,program-import')->name('import');
-                    Route::post('/invoice', 'importInvoice')->middleware('throttle:6,1,program-import')->name('invoice');
-                    Route::post('/dossier', 'dossier')->middleware('throttle:6,1,program-dossier')->name('dossier');
+                    Route::post('/report', 'generate')->middleware('throttle.operations:10,1')->name('generate');
+                    Route::post('/cpr', 'import')->middleware('throttle.operations:6,1')->name('import');
+                    Route::post('/invoice', 'importInvoice')->middleware('throttle.operations:6,1')->name('invoice');
+                    Route::post('/dossier', 'dossier')->middleware('throttle.operations:6,1')->name('dossier');
                     Route::get('/{record}/file', 'file')->whereNumber('record')->name('file');
                     Route::get('/{record}/review', 'review')->whereNumber('record')->name('review');
-                    Route::post('/{record}/approve', 'approve')->whereNumber('record')->middleware('throttle:15,1,program-review')->name('approve');
-                    Route::post('/{record}/cancel', 'cancel')->whereNumber('record')->middleware('throttle:15,1,program-review')->name('cancel');
-                    Route::post('/{record}/product-mappings', 'mapProduct')->whereNumber('record')->middleware('throttle:15,1,program-review')->name('map-product');
+                    Route::post('/{record}/approve', 'approve')->whereNumber('record')->middleware('throttle.operations:15,1')->name('approve');
+                    Route::post('/{record}/cancel', 'cancel')->whereNumber('record')->middleware('throttle.operations:15,1')->name('cancel');
+                    Route::post('/{record}/product-mappings', 'mapProduct')->whereNumber('record')->middleware('throttle.operations:15,1')->name('map-product');
                 });
             Route::get('/access', [AccountingAccessController::class, 'index'])->name('access.index');
-            Route::post('/access', [AccountingAccessController::class, 'store'])->middleware('throttle:20,1')->name('access.store');
-            Route::delete('/access/{scope}', [AccountingAccessController::class, 'destroy'])->middleware('throttle:20,1')->whereNumber('scope')->name('access.destroy');
+            Route::post('/access', [AccountingAccessController::class, 'store'])->middleware('throttle.operations:20,1')->name('access.store');
+            Route::delete('/access/{scope}', [AccountingAccessController::class, 'destroy'])->middleware('throttle.operations:20,1')->whereNumber('scope')->name('access.destroy');
             Route::get('/billings/create', [AccountingBillingController::class, 'create'])->name('billings.create');
             Route::get('/billings/{receipt}/member-receipts', [\App\Http\Controllers\Accounting\AccountingAssociateReceiptController::class, 'index'])
                 ->whereNumber('receipt')->name('billings.member-receipts');
             Route::post('/billings/{receipt}/member-receipts', [\App\Http\Controllers\Accounting\AccountingAssociateReceiptController::class, 'store'])
-                ->middleware('throttle:10,1')->whereNumber('receipt')->name('billings.member-receipts.store');
+                ->middleware('throttle.operations:10,1')->whereNumber('receipt')->name('billings.member-receipts.store');
             Route::get('/billings/{receipt}/member-receipts/{associateReceipt}/print', [\App\Http\Controllers\Accounting\AccountingAssociateReceiptController::class, 'print'])
                 ->whereNumber('receipt')->whereNumber('associateReceipt')->name('billings.member-receipts.print');
             Route::get('/billings/context', [AccountingBillingController::class, 'context'])->name('billings.context');
             Route::get('/billings/manual', [AccountingBillingController::class, 'manual'])->name('billings.manual');
-            Route::post('/billings/select', [AccountingBillingController::class, 'select'])->middleware('throttle:60,1')->name('billings.select');
-            Route::post('/billings/preview', [AccountingBillingController::class, 'preview'])->middleware('throttle:60,1')->name('billings.preview');
-            Route::post('/billings', [AccountingBillingController::class, 'store'])->middleware('throttle:20,1')->name('billings.store');
+            Route::post('/billings/select', [AccountingBillingController::class, 'select'])->middleware('throttle.operations:60,1')->name('billings.select');
+            Route::post('/billings/preview', [AccountingBillingController::class, 'preview'])->middleware('throttle.operations:60,1')->name('billings.preview');
+            Route::post('/billings', [AccountingBillingController::class, 'store'])->middleware('throttle.operations:20,1')->name('billings.store');
             Route::get('/billings/{receipt}/edit', [AccountingBillingController::class, 'edit'])->whereNumber('receipt')->name('billings.edit');
             Route::get('/billings/{receipt}/context', [AccountingBillingController::class, 'context'])->whereNumber('receipt')->name('billings.context.edit');
             Route::get('/billings/{receipt}/manual', [AccountingBillingController::class, 'manual'])->whereNumber('receipt')->name('billings.manual.edit');
-            Route::post('/billings/{receipt}/select', [AccountingBillingController::class, 'select'])->middleware('throttle:60,1')->whereNumber('receipt')->name('billings.select.edit');
-            Route::post('/billings/{receipt}/preview', [AccountingBillingController::class, 'preview'])->middleware('throttle:60,1')->whereNumber('receipt')->name('billings.preview.edit');
-            Route::put('/billings/{receipt}', [AccountingBillingController::class, 'update'])->middleware('throttle:20,1')->whereNumber('receipt')->name('billings.update');
-            Route::post('/billings/{receipt}/freeze', [AccountingBillingController::class, 'freeze'])->middleware('throttle:10,1')->whereNumber('receipt')->name('billings.freeze');
-            Route::post('/billings/{receipt}/reopen', [AccountingBillingController::class, 'reopen'])->middleware('throttle:10,1')->whereNumber('receipt')->name('billings.reopen');
-            Route::post('/billings/{receipt}/payments', [AccountingBillingController::class, 'payment'])->middleware('throttle:20,1')->whereNumber('receipt')->name('billings.payments.store');
+            Route::post('/billings/{receipt}/select', [AccountingBillingController::class, 'select'])->middleware('throttle.operations:60,1')->whereNumber('receipt')->name('billings.select.edit');
+            Route::post('/billings/{receipt}/preview', [AccountingBillingController::class, 'preview'])->middleware('throttle.operations:60,1')->whereNumber('receipt')->name('billings.preview.edit');
+            Route::put('/billings/{receipt}', [AccountingBillingController::class, 'update'])->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('billings.update');
+            Route::post('/billings/{receipt}/freeze', [AccountingBillingController::class, 'freeze'])->middleware('throttle.operations:10,1')->whereNumber('receipt')->name('billings.freeze');
+            Route::post('/billings/{receipt}/reopen', [AccountingBillingController::class, 'reopen'])->middleware('throttle.operations:10,1')->whereNumber('receipt')->name('billings.reopen');
+            Route::post('/billings/{receipt}/payments', [AccountingBillingController::class, 'payment'])->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('billings.payments.store');
             Route::get('/data/processes', [AccountingPortalController::class, 'processesData'])->name('data.processes');
             Route::get('/source-receipts', [AccountingPortalController::class, 'sourceReceipts'])->name('source-receipts.index');
             Route::get('/data/source-receipts', [AccountingPortalController::class, 'sourceReceiptsData'])->name('data.source-receipts');
@@ -472,99 +476,99 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
             Route::get('/source-receipts/{associateReceipt}/document', [AccountingPortalController::class, 'sourceDocument'])
                 ->whereNumber('associateReceipt')->name('source-receipts.document');
             Route::post('/source-receipts/{associateReceipt}/document/refresh', [AccountingPortalController::class, 'refreshSourceDocument'])
-                ->middleware('throttle:10,1')->whereNumber('associateReceipt')->name('source-receipts.document.refresh');
+                ->middleware('throttle.operations:10,1')->whereNumber('associateReceipt')->name('source-receipts.document.refresh');
             Route::get('/source-receipts/{associateReceipt}/document/status', [AccountingPortalController::class, 'sourceDocumentStatus'])
                 ->whereNumber('associateReceipt')->name('source-receipts.document.status');
             Route::post('/processes/{receipt}/document/refresh', [AccountingPortalController::class, 'refreshBillingDocument'])
-                ->middleware('throttle:10,1')->whereNumber('receipt')->name('processes.document.refresh');
+                ->middleware('throttle.operations:10,1')->whereNumber('receipt')->name('processes.document.refresh');
             Route::get('/processes/{receipt}/document/status', [AccountingPortalController::class, 'billingDocumentStatus'])
                 ->whereNumber('receipt')->name('processes.document.status');
             Route::get('/processes/{receipt}', [AccountingPortalController::class, 'show'])
                 ->whereNumber('receipt')
                 ->name('processes.show');
             Route::get('/processes/{receipt}/reports/{reportType}', [\App\Http\Controllers\Accounting\AccountingDossierReportController::class, 'export'])
-                ->middleware('throttle:20,1')->whereNumber('receipt')->whereIn('reportType', ['members', 'acceptance', 'documents'])->name('processes.reports.export');
+                ->middleware('throttle.operations:20,1')->whereNumber('receipt')->whereIn('reportType', ['members', 'acceptance', 'documents'])->name('processes.reports.export');
             Route::get('/data/processes/{receipt}', [AccountingPortalController::class, 'processData'])
                 ->whereNumber('receipt')
                 ->name('data.processes.show');
             Route::post('/data/processes/{receipt}/integrity/repair', [AccountingPortalController::class, 'repairIntegrity'])
-                ->middleware('throttle:10,1')->whereNumber('receipt')->name('data.processes.integrity.repair');
+                ->middleware('throttle.operations:10,1')->whereNumber('receipt')->name('data.processes.integrity.repair');
             Route::post('/data/processes/{receipt}/authorization/send', [AccountingPortalController::class, 'sendAuthorization'])
-                ->middleware('throttle:20,1')->whereNumber('receipt')->name('data.processes.authorization.send');
+                ->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('data.processes.authorization.send');
             Route::post('/data/processes/{receipt}/authorization/access', [AccountingPortalController::class, 'storeAuthorizationAccess'])
-                ->middleware('throttle:10,1')->whereNumber('receipt')->name('data.processes.authorization.access');
+                ->middleware('throttle.operations:10,1')->whereNumber('receipt')->name('data.processes.authorization.access');
             Route::post('/data/processes/{receipt}/authorizations/{billingAuthorization}/cancel', [AccountingPortalController::class, 'cancelAuthorization'])
-                ->middleware('throttle:10,1')->whereNumber('receipt')->whereNumber('billingAuthorization')->name('data.processes.authorization.cancel');
+                ->middleware('throttle.operations:10,1')->whereNumber('receipt')->whereNumber('billingAuthorization')->name('data.processes.authorization.cancel');
             Route::get('/fiscal', [AccountingFiscalController::class, 'index'])->name('fiscal.index');
             Route::get('/data/fiscal', [AccountingFiscalController::class, 'data'])->name('fiscal.data');
             Route::get('/fiscal/settings', [AccountingFiscalController::class, 'settings'])->name('fiscal.settings');
-            Route::post('/fiscal/settings', [AccountingFiscalController::class, 'storeSettings'])->middleware('throttle:20,1')->name('fiscal.settings.store');
+            Route::post('/fiscal/settings', [AccountingFiscalController::class, 'storeSettings'])->middleware('throttle.operations:20,1')->name('fiscal.settings.store');
             Route::get('/fiscal/{receipt}/billing-sheet', [AccountingFiscalController::class, 'billingSheet'])->whereNumber('receipt')->name('fiscal.billing-sheet');
             Route::get('/fiscal/{receipt}', [AccountingFiscalController::class, 'show'])->whereNumber('receipt')->name('fiscal.show');
-            Route::post('/fiscal/{receipt}/prepare', [AccountingFiscalController::class, 'prepare'])->middleware('throttle:20,1')->whereNumber('receipt')->name('fiscal.prepare');
+            Route::post('/fiscal/{receipt}/prepare', [AccountingFiscalController::class, 'prepare'])->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('fiscal.prepare');
         });
 
     Route::prefix('delivery/conference-sheets')->name('delivery.conference-sheets.')->group(function () {
         Route::get('/', [DeliveryConferenceSheetController::class, 'index'])->name('index');
-        Route::post('/', [DeliveryConferenceSheetController::class, 'store'])->middleware('throttle:30,1')->name('store');
-        Route::get('/eligible', [DeliveryConferenceSheetController::class, 'eligible'])->middleware('throttle:60,1')->name('eligible');
-        Route::post('/prepare-billing', [DeliveryConferenceSheetController::class, 'prepareBilling'])->middleware('throttle:10,1')->name('prepare-billing');
+        Route::post('/', [DeliveryConferenceSheetController::class, 'store'])->middleware('throttle.operations:30,1')->name('store');
+        Route::get('/eligible', [DeliveryConferenceSheetController::class, 'eligible'])->middleware('throttle.operations:60,1')->name('eligible');
+        Route::post('/prepare-billing', [DeliveryConferenceSheetController::class, 'prepareBilling'])->middleware('throttle.operations:10,1')->name('prepare-billing');
         Route::get('/{sheet}', [DeliveryConferenceSheetController::class, 'show'])->whereNumber('sheet')->name('show');
         Route::get('/{sheet}/preview', [DeliveryConferenceSheetController::class, 'preview'])->whereNumber('sheet')->name('preview');
         Route::get('/{sheet}/pdf', [DeliveryConferenceSheetController::class, 'download'])->whereNumber('sheet')->name('pdf');
-        Route::put('/{sheet}', [DeliveryConferenceSheetController::class, 'update'])->middleware('throttle:20,1')->whereNumber('sheet')->name('update');
-        Route::post('/{sheet}/issue', [DeliveryConferenceSheetController::class, 'issue'])->middleware('throttle:10,1')->whereNumber('sheet')->name('issue');
-        Route::post('/{sheet}/review', [DeliveryConferenceSheetController::class, 'review'])->middleware('throttle:20,1')->whereNumber('sheet')->name('review');
-        Route::post('/{sheet}/documents', [DeliveryConferenceSheetController::class, 'upload'])->middleware('throttle:20,1')->whereNumber('sheet')->name('documents.store');
+        Route::put('/{sheet}', [DeliveryConferenceSheetController::class, 'update'])->middleware('throttle.operations:20,1')->whereNumber('sheet')->name('update');
+        Route::post('/{sheet}/issue', [DeliveryConferenceSheetController::class, 'issue'])->middleware('throttle.operations:10,1')->whereNumber('sheet')->name('issue');
+        Route::post('/{sheet}/review', [DeliveryConferenceSheetController::class, 'review'])->middleware('throttle.operations:20,1')->whereNumber('sheet')->name('review');
+        Route::post('/{sheet}/documents', [DeliveryConferenceSheetController::class, 'upload'])->middleware('throttle.operations:20,1')->whereNumber('sheet')->name('documents.store');
         Route::get('/{sheet}/documents/{document}', [DeliveryConferenceSheetController::class, 'document'])->whereNumber(['sheet', 'document'])->name('documents.download');
-        Route::post('/{sheet}/revision', [DeliveryConferenceSheetController::class, 'revision'])->middleware('throttle:10,1')->whereNumber('sheet')->name('revision');
-        Route::post('/{sheet}/cancel', [DeliveryConferenceSheetController::class, 'cancel'])->middleware('throttle:10,1')->whereNumber('sheet')->name('cancel');
+        Route::post('/{sheet}/revision', [DeliveryConferenceSheetController::class, 'revision'])->middleware('throttle.operations:10,1')->whereNumber('sheet')->name('revision');
+        Route::post('/{sheet}/cancel', [DeliveryConferenceSheetController::class, 'cancel'])->middleware('throttle.operations:10,1')->whereNumber('sheet')->name('cancel');
     });
 
     Route::prefix('secretary')->name('secretary.')->group(function () {
         Route::get('/', [SecretaryPortalController::class, 'index'])->name('index');
         Route::controller(\App\Http\Controllers\Secretary\DocumentLibraryController::class)->prefix('library')->name('library.')->group(function () {
             Route::get('/', 'index')->name('index');
-            Route::get('/{preset}/preview', 'preview')->whereNumber('preset')->middleware('throttle:20,1,document-preset-preview')->name('preview');
-            Route::post('/{preset}', 'activate')->whereNumber('preset')->middleware('throttle:30,1,document-preset-activation')->name('activate');
-            Route::delete('/activations/{activation}', 'deactivate')->whereNumber('activation')->middleware('throttle:30,1,document-preset-activation')->name('deactivate');
+            Route::get('/{preset}/preview', 'preview')->whereNumber('preset')->middleware('throttle.operations:20,1')->name('preview');
+            Route::post('/{preset}', 'activate')->whereNumber('preset')->middleware('throttle.operations:30,1')->name('activate');
+            Route::delete('/activations/{activation}', 'deactivate')->whereNumber('activation')->middleware('throttle.operations:30,1')->name('deactivate');
         });
         Route::get('/data', [SecretaryPortalController::class, 'data'])->name('data');
         Route::get('/system-pdfs', [SecretaryPortalController::class, 'systemIndex'])->name('system.index');
         Route::get('/system-pdfs/{key}/edit', [SecretaryPortalController::class, 'editSystemDefault'])->name('system.edit');
-        Route::post('/system-pdfs/{key}/preview', [SecretaryPortalController::class, 'previewSystem'])->middleware('throttle:20,1')->name('system.preview');
-        Route::post('/system-pdfs/{key}', [SecretaryPortalController::class, 'storeSystemDefault'])->middleware('throttle:30,1')->name('system.store');
+        Route::post('/system-pdfs/{key}/preview', [SecretaryPortalController::class, 'previewSystem'])->middleware('throttle.operations:20,1')->name('system.preview');
+        Route::post('/system-pdfs/{key}', [SecretaryPortalController::class, 'storeSystemDefault'])->middleware('throttle.operations:30,1')->name('system.store');
         Route::get('/templates/create', [SecretaryPortalController::class, 'createTemplate'])->name('templates.create');
-        Route::post('/templates', [SecretaryPortalController::class, 'storeTemplate'])->middleware('throttle:30,1')->name('templates.store');
+        Route::post('/templates', [SecretaryPortalController::class, 'storeTemplate'])->middleware('throttle.operations:30,1')->name('templates.store');
         Route::get('/templates/{template}/edit', [SecretaryPortalController::class, 'editTemplate'])->name('templates.edit');
-        Route::put('/templates/{template}', [SecretaryPortalController::class, 'updateTemplate'])->middleware('throttle:30,1')->name('templates.update');
-        Route::delete('/templates/{template}', [SecretaryPortalController::class, 'destroyTemplate'])->middleware('throttle:12,1')->name('templates.destroy');
+        Route::put('/templates/{template}', [SecretaryPortalController::class, 'updateTemplate'])->middleware('throttle.operations:30,1')->name('templates.update');
+        Route::delete('/templates/{template}', [SecretaryPortalController::class, 'destroyTemplate'])->middleware('throttle.operations:12,1')->name('templates.destroy');
         Route::get('/templates/{template}/preview', [SecretaryPortalController::class, 'previewTemplate'])->name('templates.preview');
-        Route::get('/models/{base}/preview', [SecretaryPortalController::class, 'previewModel'])->middleware('throttle:20,1')->name('models.preview');
+        Route::get('/models/{base}/preview', [SecretaryPortalController::class, 'previewModel'])->middleware('throttle.operations:20,1')->name('models.preview');
         Route::get('/layouts/create', [SecretaryPortalController::class, 'createLayout'])->name('layouts.create');
-        Route::post('/layouts/preview', [SecretaryPortalController::class, 'previewLayout'])->middleware('throttle:20,1')->name('layouts.preview');
-        Route::match(['get','post'], '/report-table', [SecretaryPortalController::class, 'reportTable'])->middleware(['any.role:registrador_entregas','throttle:15,1'])->name('report-table');
-        Route::post('/layouts', [SecretaryPortalController::class, 'storeLayout'])->middleware('throttle:30,1')->name('layouts.store');
+        Route::post('/layouts/preview', [SecretaryPortalController::class, 'previewLayout'])->middleware('throttle.operations:20,1')->name('layouts.preview');
+        Route::match(['get','post'], '/report-table', [SecretaryPortalController::class, 'reportTable'])->middleware(['any.role:registrador_entregas','throttle.operations:15,1'])->name('report-table');
+        Route::post('/layouts', [SecretaryPortalController::class, 'storeLayout'])->middleware('throttle.operations:30,1')->name('layouts.store');
         Route::get('/layouts/{layout}/edit', [SecretaryPortalController::class, 'editLayout'])->name('layouts.edit');
         Route::get('/layouts/{layout}/fragment', [SecretaryPortalController::class, 'layoutFragment'])->whereNumber('layout')->name('layouts.fragment');
-        Route::put('/layouts/{layout}', [SecretaryPortalController::class, 'updateLayout'])->middleware('throttle:30,1')->name('layouts.update');
-        Route::delete('/layouts/{layout}', [SecretaryPortalController::class, 'destroyLayout'])->middleware('throttle:12,1')->name('layouts.destroy');
+        Route::put('/layouts/{layout}', [SecretaryPortalController::class, 'updateLayout'])->middleware('throttle.operations:30,1')->name('layouts.update');
+        Route::delete('/layouts/{layout}', [SecretaryPortalController::class, 'destroyLayout'])->middleware('throttle.operations:12,1')->name('layouts.destroy');
         Route::get('/documents/create', [SecretaryPortalController::class, 'createDocument'])->name('documents.create');
-        Route::post('/documents', [SecretaryPortalController::class, 'storeDocument'])->middleware('throttle:30,1')->name('documents.store');
-        Route::post('/documents/letter-preview', [SecretaryPortalController::class, 'previewLetterContents'])->middleware('throttle:20,1')->name('documents.letter-preview');
+        Route::post('/documents', [SecretaryPortalController::class, 'storeDocument'])->middleware('throttle.operations:30,1')->name('documents.store');
+        Route::post('/documents/letter-preview', [SecretaryPortalController::class, 'previewLetterContents'])->middleware('throttle.operations:20,1')->name('documents.letter-preview');
         Route::get('/documents/{document}/edit', [SecretaryPortalController::class, 'editDocument'])->name('documents.edit');
-        Route::put('/documents/{document}', [SecretaryPortalController::class, 'updateDocument'])->middleware('throttle:30,1')->name('documents.update');
-        Route::delete('/documents/{document}', [SecretaryPortalController::class, 'destroyDocument'])->middleware('throttle:12,1,secretary-delete')->name('documents.destroy');
+        Route::put('/documents/{document}', [SecretaryPortalController::class, 'updateDocument'])->middleware('throttle.operations:30,1')->name('documents.update');
+        Route::delete('/documents/{document}', [SecretaryPortalController::class, 'destroyDocument'])->middleware('throttle.operations:12,1')->name('documents.destroy');
         Route::get('/documents/{document}/preview', [SecretaryPortalController::class, 'previewDocument'])->name('documents.preview');
         Route::get('/documents/{document}/revisions/{revision}', [SecretaryPortalController::class, 'previewRevision'])->whereNumber('revision')->name('documents.revisions.preview');
-        Route::post('/documents/{document}/issue', [SecretaryPortalController::class, 'issueDocument'])->middleware('throttle:12,1,secretary-issue')->name('documents.issue');
-        Route::post('/documents/{document}/cancel', [SecretaryPortalController::class, 'cancelDocument'])->middleware('throttle:12,1,secretary-cancel')->name('documents.cancel');
+        Route::post('/documents/{document}/issue', [SecretaryPortalController::class, 'issueDocument'])->middleware('throttle.operations:12,1')->name('documents.issue');
+        Route::post('/documents/{document}/cancel', [SecretaryPortalController::class, 'cancelDocument'])->middleware('throttle.operations:12,1')->name('documents.cancel');
         Route::get('/images', [SecretaryPortalController::class, 'listImages'])->name('images.index');
         Route::get('/images/{image}', [SecretaryPortalController::class, 'showImage'])->whereNumber('image')->name('images.show');
-        Route::post('/images', [SecretaryPortalController::class, 'uploadImage'])->middleware('throttle:20,1')->name('images.store');
-        Route::delete('/images/{image}', [SecretaryPortalController::class, 'removeImage'])->whereNumber('image')->middleware('throttle:15,1')->name('images.destroy');
-        Route::post('/markdown', [SecretaryPortalController::class, 'importMarkdown'])->middleware('throttle:30,1')->name('markdown');
-        Route::post('/snippets', [SecretaryPortalController::class, 'storeSnippet'])->middleware('throttle:20,1')->name('snippets.store');
+        Route::post('/images', [SecretaryPortalController::class, 'uploadImage'])->middleware('throttle.operations:20,1')->name('images.store');
+        Route::delete('/images/{image}', [SecretaryPortalController::class, 'removeImage'])->whereNumber('image')->middleware('throttle.operations:15,1')->name('images.destroy');
+        Route::post('/markdown', [SecretaryPortalController::class, 'importMarkdown'])->middleware('throttle.operations:30,1')->name('markdown');
+        Route::post('/snippets', [SecretaryPortalController::class, 'storeSnippet'])->middleware('throttle.operations:20,1')->name('snippets.store');
     });
 
     // Report Routes (Authenticated — relying on session tenant_id)
@@ -580,105 +584,105 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
     // Explicit prefixes keep automatic requests from consuming the quota of another action.
     Route::prefix('services-management')->name('services.')->group(function () {
         Route::get('/simulations', [ServiceSimulationController::class, 'index'])->name('simulations.index');
-        Route::post('/simulations', [ServiceSimulationController::class, 'store'])->middleware('throttle:30,1,services.simulations.store:')->name('simulations.store');
+        Route::post('/simulations', [ServiceSimulationController::class, 'store'])->middleware('throttle.operations:30,1')->name('simulations.store');
         Route::get('/simulations/{simulation}', [ServiceSimulationController::class, 'show'])->whereNumber('simulation')->name('simulations.show');
-        Route::delete('/simulations/{simulation}', [ServiceSimulationController::class, 'destroy'])->middleware('throttle:30,1,services.simulations.destroy:')->whereNumber('simulation')->name('simulations.destroy');
+        Route::delete('/simulations/{simulation}', [ServiceSimulationController::class, 'destroy'])->middleware('throttle.operations:30,1')->whereNumber('simulation')->name('simulations.destroy');
         Route::get('/', [ServiceManagementController::class, 'index'])->name('management.index');
         Route::get('/orders/create', [ServiceManagementController::class, 'create'])->name('management.create');
-        Route::post('/orders', [ServiceManagementController::class, 'store'])->middleware('throttle:30,1,services.management.store:')->name('management.store');
-        Route::post('/orders/batch', [ServiceManagementController::class, 'batch'])->middleware('throttle:15,1,services.management.batch:')->name('management.batch');
+        Route::post('/orders', [ServiceManagementController::class, 'store'])->middleware('throttle.operations:30,1')->name('management.store');
+        Route::post('/orders/batch', [ServiceManagementController::class, 'batch'])->middleware('throttle.operations:15,1')->name('management.batch');
         Route::get('/orders/{order}/edit', [ServiceManagementController::class, 'edit'])->whereNumber('order')->name('management.edit');
-        Route::patch('/orders/{order}/execution', [ServiceManagementController::class, 'updateExecutionRow'])->whereNumber('order')->middleware('throttle:40,1,services.management.execution.row:')->name('management.execution.row');
-        Route::put('/orders/{order}', [ServiceManagementController::class, 'update'])->whereNumber('order')->middleware('throttle:30,1,services.management.update:')->name('management.update');
-        Route::delete('/orders/{order}', [ServiceManagementController::class, 'remove'])->whereNumber('order')->middleware('throttle:20,1,services.management.remove:')->name('management.remove');
-        Route::post('/orders/{order}/bill', [ServiceManagementController::class, 'bill'])->whereNumber('order')->middleware('throttle:20,1,services.management.bill:')->name('management.bill');
+        Route::patch('/orders/{order}/execution', [ServiceManagementController::class, 'updateExecutionRow'])->whereNumber('order')->middleware('throttle.operations:40,1')->name('management.execution.row');
+        Route::put('/orders/{order}', [ServiceManagementController::class, 'update'])->whereNumber('order')->middleware('throttle.operations:30,1')->name('management.update');
+        Route::delete('/orders/{order}', [ServiceManagementController::class, 'remove'])->whereNumber('order')->middleware('throttle.operations:20,1')->name('management.remove');
+        Route::post('/orders/{order}/bill', [ServiceManagementController::class, 'bill'])->whereNumber('order')->middleware('throttle.operations:20,1')->name('management.bill');
         Route::get('/expenses', [ServiceProviderPortalController::class, 'expenses'])->name('management.expenses');
-        Route::post('/expenses', [ServiceProviderPortalController::class, 'storeExpense'])->middleware('throttle:20,1,services.management.expenses.store:')->name('management.expenses.store');
-        Route::post('/expenses/link', [ServiceProviderPortalController::class, 'linkExpense'])->middleware('throttle:20,1,services.management.expenses.link:')->name('management.expenses.link');
+        Route::post('/expenses', [ServiceProviderPortalController::class, 'storeExpense'])->middleware('throttle.operations:20,1')->name('management.expenses.store');
+        Route::post('/expenses/link', [ServiceProviderPortalController::class, 'linkExpense'])->middleware('throttle.operations:20,1')->name('management.expenses.link');
         Route::get('/expenses/{expense}', [ServiceProviderPortalController::class, 'showExpense'])->whereNumber('expense')->name('management.expenses.show');
-        Route::patch('/expenses/{expense}', [ServiceProviderPortalController::class, 'manageExpense'])->whereNumber('expense')->middleware('throttle:20,1,services.management.expenses.manage:')->name('management.expenses.manage');
+        Route::patch('/expenses/{expense}', [ServiceProviderPortalController::class, 'manageExpense'])->whereNumber('expense')->middleware('throttle.operations:20,1')->name('management.expenses.manage');
         Route::get('/expenses/documents/{document}', [ServiceProviderPortalController::class, 'expenseDocument'])->whereNumber('document')->name('management.expenses.documents.show');
         Route::get('/orders/{order}', [ServiceManagementController::class, 'show'])->whereNumber('order')->name('management.show');
         Route::get('/orders/{order}/execute', [ServiceManagementController::class, 'execute'])->whereNumber('order')->name('management.execute');
-        Route::post('/orders/{order}/execute/preview', [ServiceManagementController::class, 'previewExecution'])->middleware('throttle:60,1,services.management.execute.preview:')->whereNumber('order')->name('management.execute.preview');
-        Route::post('/orders/{order}/execute/start', [ServiceManagementController::class, 'startExecution'])->middleware('throttle:20,1,services.management.execute.start:')->whereNumber('order')->name('management.execute.start');
-        Route::put('/orders/{order}/execute/draft', [ServiceManagementController::class, 'draftExecution'])->middleware('throttle:60,1,services.management.execute.draft:')->whereNumber('order')->name('management.execute.draft');
-        Route::post('/orders/{order}/execute/submit', [ServiceManagementController::class, 'submitExecution'])->middleware('throttle:20,1,services.management.execute.submit:')->whereNumber('order')->name('management.execute.submit');
-        Route::post('/orders/{order}/execute/approve', [ServiceManagementController::class, 'approveExecution'])->middleware('throttle:20,1,services.management.execute.approve:')->whereNumber('order')->name('management.execute.approve');
-        Route::post('/orders/{order}/approve', [ServiceManagementController::class, 'approve'])->middleware('throttle:20,1,services.management.approve:')->whereNumber('order')->name('management.approve');
-        Route::post('/orders/{order}/correction', [ServiceManagementController::class, 'correction'])->middleware('throttle:20,1,services.management.correction:')->whereNumber('order')->name('management.correction');
-        Route::post('/obligations/{obligation}/payments', [ServiceManagementController::class, 'payment'])->middleware('throttle:20,1,services.management.payments.store:')->whereNumber('obligation')->name('management.payments.store');
-        Route::post('/payments/{payment}/reverse', [ServiceManagementController::class, 'reverse'])->middleware('throttle:10,1,services.management.payments.reverse:')->whereNumber('payment')->name('management.payments.reverse');
-        Route::post('/payments/{payment}/correct-account', [ServiceManagementController::class, 'correctReceiptAccount'])->middleware('throttle:10,1,services.management.payments.correct-account:')->whereNumber('payment')->name('management.payments.correct-account');
-        Route::post('/orders/{order}/resources', [ServiceManagementController::class, 'resource'])->middleware('throttle:20,1,services.management.resources.store:')->whereNumber('order')->name('management.resources.store');
-        Route::patch('/orders/{order}/beneficiary', [ServiceManagementController::class, 'updateBeneficiary'])->middleware('throttle:30,1,services.management.beneficiary.update:')->whereNumber('order')->name('management.beneficiary.update');
-        Route::post('/obligations/{obligation}/provider-rate', [ServiceManagementController::class, 'updateProviderRate'])->middleware('throttle:20,1,services.management.provider-rate.update:')->whereNumber('obligation')->name('management.provider-rate.update');
-        Route::post('/obligations/{obligation}/customer-rate', [ServiceManagementController::class, 'updateCustomerRate'])->middleware('throttle:20,1,services.management.customer-rate.update:')->whereNumber('obligation')->name('management.customer-rate.update');
-        Route::post('/obligations/{obligation}/adjustments', [ServiceManagementController::class, 'adjustment'])->middleware('throttle:20,1,services.management.adjustments.store:')->whereNumber('obligation')->name('management.adjustments.store');
+        Route::post('/orders/{order}/execute/preview', [ServiceManagementController::class, 'previewExecution'])->middleware('throttle.operations:60,1')->whereNumber('order')->name('management.execute.preview');
+        Route::post('/orders/{order}/execute/start', [ServiceManagementController::class, 'startExecution'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('management.execute.start');
+        Route::put('/orders/{order}/execute/draft', [ServiceManagementController::class, 'draftExecution'])->middleware('throttle.operations:60,1')->whereNumber('order')->name('management.execute.draft');
+        Route::post('/orders/{order}/execute/submit', [ServiceManagementController::class, 'submitExecution'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('management.execute.submit');
+        Route::post('/orders/{order}/execute/approve', [ServiceManagementController::class, 'approveExecution'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('management.execute.approve');
+        Route::post('/orders/{order}/approve', [ServiceManagementController::class, 'approve'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('management.approve');
+        Route::post('/orders/{order}/correction', [ServiceManagementController::class, 'correction'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('management.correction');
+        Route::post('/obligations/{obligation}/payments', [ServiceManagementController::class, 'payment'])->middleware('throttle.operations:20,1')->whereNumber('obligation')->name('management.payments.store');
+        Route::post('/payments/{payment}/reverse', [ServiceManagementController::class, 'reverse'])->middleware('throttle.operations:10,1')->whereNumber('payment')->name('management.payments.reverse');
+        Route::post('/payments/{payment}/correct-account', [ServiceManagementController::class, 'correctReceiptAccount'])->middleware('throttle.operations:10,1')->whereNumber('payment')->name('management.payments.correct-account');
+        Route::post('/orders/{order}/resources', [ServiceManagementController::class, 'resource'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('management.resources.store');
+        Route::patch('/orders/{order}/beneficiary', [ServiceManagementController::class, 'updateBeneficiary'])->middleware('throttle.operations:30,1')->whereNumber('order')->name('management.beneficiary.update');
+        Route::post('/obligations/{obligation}/provider-rate', [ServiceManagementController::class, 'updateProviderRate'])->middleware('throttle.operations:20,1')->whereNumber('obligation')->name('management.provider-rate.update');
+        Route::post('/obligations/{obligation}/customer-rate', [ServiceManagementController::class, 'updateCustomerRate'])->middleware('throttle.operations:20,1')->whereNumber('obligation')->name('management.customer-rate.update');
+        Route::post('/obligations/{obligation}/adjustments', [ServiceManagementController::class, 'adjustment'])->middleware('throttle.operations:20,1')->whereNumber('obligation')->name('management.adjustments.store');
         Route::get('/reports', [ServiceManagementController::class, 'reports'])->name('management.reports');
-        Route::post('/reports/document', [ServiceManagementController::class, 'generateReport'])->middleware('throttle:10,1,services.management.reports.document:')->name('management.reports.document');
+        Route::post('/reports/document', [ServiceManagementController::class, 'generateReport'])->middleware('throttle.operations:10,1')->name('management.reports.document');
         Route::get('/agreements', [ServiceManagementController::class, 'agreements'])->name('management.agreements');
         Route::get('/agreements/create', [ServiceManagementController::class, 'agreements'])->name('management.agreements.create');
-        Route::post('/agreements', [ServiceManagementController::class, 'negotiate'])->middleware('throttle:10,1,services.management.agreements.store:')->name('management.agreements.store');
+        Route::post('/agreements', [ServiceManagementController::class, 'negotiate'])->middleware('throttle.operations:10,1')->name('management.agreements.store');
         Route::get('/agreements/{agreement}', [ServiceManagementController::class, 'agreements'])->whereNumber('agreement')->name('management.agreements.show');
-        Route::post('/agreements/{agreement}/payments', [ServiceManagementController::class, 'payAgreement'])->middleware('throttle:20,1,services.management.agreements.payments:')->whereNumber('agreement')->name('management.agreements.payments');
-        Route::patch('/agreements/{agreement}/installments/{installment}', [ServiceManagementController::class, 'rescheduleAgreementInstallment'])->middleware('throttle:20,1,services.management.agreements.installments.update:')->whereNumber(['agreement', 'installment'])->name('management.agreements.installments.update');
+        Route::post('/agreements/{agreement}/payments', [ServiceManagementController::class, 'payAgreement'])->middleware('throttle.operations:20,1')->whereNumber('agreement')->name('management.agreements.payments');
+        Route::patch('/agreements/{agreement}/installments/{installment}', [ServiceManagementController::class, 'rescheduleAgreementInstallment'])->middleware('throttle.operations:20,1')->whereNumber(['agreement', 'installment'])->name('management.agreements.installments.update');
         Route::get('/payments/{payment}/receipt', [ServiceManagementController::class, 'paymentReceipt'])->whereNumber('payment')->name('management.payments.receipt');
         Route::get('/payments/{payment}/proof', [ServiceManagementController::class, 'paymentProof'])->whereNumber('payment')->name('management.payments.proof');
-        Route::delete('/agreements/{agreement}', [ServiceManagementController::class, 'cancelAgreement'])->middleware('throttle:10,1,services.management.agreements.cancel:')->whereNumber('agreement')->name('management.agreements.cancel');
-        Route::post('/agreements/{agreement}/document', [ServiceManagementController::class, 'regenerateAgreementDocument'])->middleware('throttle:10,1,services.management.agreements.document:')->whereNumber('agreement')->name('management.agreements.document');
-        Route::post('/agreements/{agreement}/installments/{installment}/payment', [ServiceManagementController::class, 'payAgreementInstallment'])->middleware('throttle:20,1,services.management.agreements.installments.payment:')->whereNumber('agreement')->whereNumber('installment')->name('management.agreements.installments.payment');
-        Route::post('/orders/{order}/documents', [ServiceManagementController::class, 'generateOrderDocument'])->middleware('throttle:10,1,services.management.documents.generate:')->whereNumber('order')->name('management.documents.generate');
-        Route::get('/orders/{order}/documents', [ServiceManagementController::class, 'generateOrderDocument'])->middleware('throttle:30,1,services.management.orders.documents:')->whereNumber('order')->name('management.orders.documents');
+        Route::delete('/agreements/{agreement}', [ServiceManagementController::class, 'cancelAgreement'])->middleware('throttle.operations:10,1')->whereNumber('agreement')->name('management.agreements.cancel');
+        Route::post('/agreements/{agreement}/document', [ServiceManagementController::class, 'regenerateAgreementDocument'])->middleware('throttle.operations:10,1')->whereNumber('agreement')->name('management.agreements.document');
+        Route::post('/agreements/{agreement}/installments/{installment}/payment', [ServiceManagementController::class, 'payAgreementInstallment'])->middleware('throttle.operations:20,1')->whereNumber('agreement')->whereNumber('installment')->name('management.agreements.installments.payment');
+        Route::post('/orders/{order}/documents', [ServiceManagementController::class, 'generateOrderDocument'])->middleware('throttle.operations:10,1')->whereNumber('order')->name('management.documents.generate');
+        Route::get('/orders/{order}/documents', [ServiceManagementController::class, 'generateOrderDocument'])->middleware('throttle.operations:30,1')->whereNumber('order')->name('management.orders.documents');
         Route::get('/documents/{document}', [ServiceManagementController::class, 'document'])->whereNumber('document')->name('management.documents.download');
         Route::get('/evidences/{evidence}', [ServiceManagementController::class, 'evidence'])->whereNumber('evidence')->name('management.evidences.download');
         Route::get('/catalog', [ServiceCatalogController::class, 'index'])->name('catalog.index');
         Route::get('/catalog/create', [ServiceCatalogController::class, 'create'])->name('catalog.create');
-        Route::post('/catalog', [ServiceCatalogController::class, 'store'])->middleware('throttle:20,1,services.catalog.store:')->name('catalog.store');
-        Route::delete('/catalog/{service}', [ServiceCatalogController::class, 'remove'])->middleware('throttle:10,1,services.catalog.remove:')->whereNumber('service')->name('catalog.remove');
+        Route::post('/catalog', [ServiceCatalogController::class, 'store'])->middleware('throttle.operations:20,1')->name('catalog.store');
+        Route::delete('/catalog/{service}', [ServiceCatalogController::class, 'remove'])->middleware('throttle.operations:10,1')->whereNumber('service')->name('catalog.remove');
         Route::get('/catalog/versions/{version}', [ServiceCatalogController::class, 'show'])->whereNumber('version')->name('catalog.show');
-        Route::patch('/catalog/{service}/name', [ServiceCatalogController::class, 'rename'])->middleware('throttle:20,1,services.catalog.rename:')->whereNumber('service')->name('catalog.rename');
-        Route::post('/catalog/versions/{version}/edit', [ServiceCatalogController::class, 'edit'])->middleware('throttle:20,1,services.catalog.edit:')->whereNumber('version')->name('catalog.edit');
-        Route::put('/catalog/versions/{version}', [ServiceCatalogController::class, 'update'])->middleware('throttle:20,1,services.catalog.update:')->whereNumber('version')->name('catalog.update');
-        Route::patch('/catalog/versions/{version}/prices', [ServiceCatalogController::class, 'updatePrices'])->middleware('throttle:20,1,services.catalog.prices.update:')->whereNumber('version')->name('catalog.prices.update');
-        Route::post('/catalog/versions/{version}/fields', [ServiceCatalogController::class, 'field'])->middleware('throttle:30,1,services.catalog.fields.store:')->whereNumber('version')->name('catalog.fields.store');
-        Route::put('/catalog/versions/{version}/fields/{field}', [ServiceCatalogController::class, 'updateField'])->middleware('throttle:30,1,services.catalog.fields.update:')->whereNumber(['version', 'field'])->name('catalog.fields.update');
-        Route::delete('/catalog/versions/{version}/fields/{field}', [ServiceCatalogController::class, 'deleteField'])->middleware('throttle:20,1,services.catalog.fields.delete:')->whereNumber(['version', 'field'])->name('catalog.fields.delete');
-        Route::post('/catalog/versions/{version}/publish', [ServiceCatalogController::class, 'publish'])->middleware('throttle:10,1,services.catalog.publish:')->whereNumber('version')->name('catalog.publish');
-        Route::post('/catalog/versions/{version}/active', [ServiceCatalogController::class, 'active'])->middleware('throttle:10,1,services.catalog.active:')->whereNumber('version')->name('catalog.active');
-        Route::post('/catalog/versions/{version}/clone', [ServiceCatalogController::class, 'clone'])->middleware('throttle:10,1,services.catalog.clone:')->whereNumber('version')->name('catalog.clone');
-        Route::post('/catalog/versions/{version}/rates', [ServiceCatalogController::class, 'rate'])->middleware('throttle:20,1,services.catalog.rates.store:')->whereNumber('version')->name('catalog.rates.store');
+        Route::patch('/catalog/{service}/name', [ServiceCatalogController::class, 'rename'])->middleware('throttle.operations:20,1')->whereNumber('service')->name('catalog.rename');
+        Route::post('/catalog/versions/{version}/edit', [ServiceCatalogController::class, 'edit'])->middleware('throttle.operations:20,1')->whereNumber('version')->name('catalog.edit');
+        Route::put('/catalog/versions/{version}', [ServiceCatalogController::class, 'update'])->middleware('throttle.operations:20,1')->whereNumber('version')->name('catalog.update');
+        Route::patch('/catalog/versions/{version}/prices', [ServiceCatalogController::class, 'updatePrices'])->middleware('throttle.operations:20,1')->whereNumber('version')->name('catalog.prices.update');
+        Route::post('/catalog/versions/{version}/fields', [ServiceCatalogController::class, 'field'])->middleware('throttle.operations:30,1')->whereNumber('version')->name('catalog.fields.store');
+        Route::put('/catalog/versions/{version}/fields/{field}', [ServiceCatalogController::class, 'updateField'])->middleware('throttle.operations:30,1')->whereNumber(['version', 'field'])->name('catalog.fields.update');
+        Route::delete('/catalog/versions/{version}/fields/{field}', [ServiceCatalogController::class, 'deleteField'])->middleware('throttle.operations:20,1')->whereNumber(['version', 'field'])->name('catalog.fields.delete');
+        Route::post('/catalog/versions/{version}/publish', [ServiceCatalogController::class, 'publish'])->middleware('throttle.operations:10,1')->whereNumber('version')->name('catalog.publish');
+        Route::post('/catalog/versions/{version}/active', [ServiceCatalogController::class, 'active'])->middleware('throttle.operations:10,1')->whereNumber('version')->name('catalog.active');
+        Route::post('/catalog/versions/{version}/clone', [ServiceCatalogController::class, 'clone'])->middleware('throttle.operations:10,1')->whereNumber('version')->name('catalog.clone');
+        Route::post('/catalog/versions/{version}/rates', [ServiceCatalogController::class, 'rate'])->middleware('throttle.operations:20,1')->whereNumber('version')->name('catalog.rates.store');
         Route::get('/catalog/versions/{version}/preview', [ServiceCatalogController::class, 'preview'])->whereNumber('version')->name('catalog.preview');
         Route::get('/providers', [ServiceProviderManagementController::class, 'index'])->name('providers.index');
         Route::get('/providers/create', [ServiceProviderManagementController::class, 'create'])->name('providers.create');
-        Route::post('/providers', [ServiceProviderManagementController::class, 'store'])->middleware('throttle:20,1,services.providers.store:')->name('providers.store');
+        Route::post('/providers', [ServiceProviderManagementController::class, 'store'])->middleware('throttle.operations:20,1')->name('providers.store');
         Route::get('/providers/{provider}/edit', [ServiceProviderManagementController::class, 'edit'])->whereNumber('provider')->name('providers.edit');
-        Route::put('/providers/{provider}', [ServiceProviderManagementController::class, 'update'])->middleware('throttle:20,1,services.providers.update:')->whereNumber('provider')->name('providers.update');
+        Route::put('/providers/{provider}', [ServiceProviderManagementController::class, 'update'])->middleware('throttle.operations:20,1')->whereNumber('provider')->name('providers.update');
     });
 
     Route::prefix('provider')->name('provider.')->group(function () {
-        Route::get('/offline/data', [ServiceProviderPortalController::class, 'offlineData'])->middleware('throttle:24,1,provider.offline.data:')->name('offline.data');
-        Route::post('/offline/sync', [ServiceProviderPortalController::class, 'offlineSync'])->middleware('throttle:30,1,provider.offline.sync:')->name('offline.sync');
+        Route::get('/offline/data', [ServiceProviderPortalController::class, 'offlineData'])->middleware('throttle.operations:24,1')->name('offline.data');
+        Route::post('/offline/sync', [ServiceProviderPortalController::class, 'offlineSync'])->middleware('throttle.operations:30,1')->name('offline.sync');
         Route::get('/dashboard', [ServiceProviderPortalController::class, 'index'])->name('dashboard');
         Route::get('/orders', [ServiceProviderPortalController::class, 'orders'])->name('orders');
         Route::get('/orders/create', [ServiceProviderPortalController::class, 'create'])->name('orders.create');
-        Route::post('/orders', [ServiceProviderPortalController::class, 'store'])->middleware('throttle:30,1,provider.orders.store:')->name('orders.store');
+        Route::post('/orders', [ServiceProviderPortalController::class, 'store'])->middleware('throttle.operations:30,1')->name('orders.store');
         Route::get('/orders/{order}', [ServiceProviderPortalController::class, 'show'])->whereNumber('order')->name('orders.show');
-        Route::get('/orders/{order}/beneficiary-copy', [ServiceProviderPortalController::class, 'beneficiaryOrderPdf'])->middleware('throttle:30,1,provider.orders.beneficiary-copy:')->whereNumber('order')->name('orders.beneficiary-copy');
-        Route::post('/orders/{order}/start', [ServiceProviderPortalController::class, 'start'])->middleware('throttle:20,1,provider.orders.start:')->whereNumber('order')->name('orders.start');
-        Route::put('/orders/{order}/draft', [ServiceProviderPortalController::class, 'draft'])->middleware('throttle:60,1,provider.orders.draft:')->whereNumber('order')->name('orders.draft');
-        Route::post('/orders/{order}/submit', [ServiceProviderPortalController::class, 'submit'])->middleware('throttle:20,1,provider.orders.submit:')->whereNumber('order')->name('orders.submit');
-        Route::post('/orders/{order}/preview', [ServiceProviderPortalController::class, 'previewExecution'])->middleware('throttle:60,1,provider.orders.preview:')->whereNumber('order')->name('orders.preview');
-        Route::post('/orders/{order}/approve', [ServiceProviderPortalController::class, 'approve'])->middleware('throttle:20,1,provider.orders.approve:')->whereNumber('order')->name('orders.approve');
-        Route::post('/orders/{order}/evidences', [ServiceProviderPortalController::class, 'upload'])->middleware('throttle:20,1,provider.orders.evidences.store:')->whereNumber('order')->name('orders.evidences.store');
-        Route::post('/orders/{order}/resources', [ServiceProviderPortalController::class, 'resource'])->middleware('throttle:20,1,provider.orders.resources.store:')->whereNumber('order')->name('orders.resources.store');
+        Route::get('/orders/{order}/beneficiary-copy', [ServiceProviderPortalController::class, 'beneficiaryOrderPdf'])->middleware('throttle.operations:30,1')->whereNumber('order')->name('orders.beneficiary-copy');
+        Route::post('/orders/{order}/start', [ServiceProviderPortalController::class, 'start'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('orders.start');
+        Route::put('/orders/{order}/draft', [ServiceProviderPortalController::class, 'draft'])->middleware('throttle.operations:60,1')->whereNumber('order')->name('orders.draft');
+        Route::post('/orders/{order}/submit', [ServiceProviderPortalController::class, 'submit'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('orders.submit');
+        Route::post('/orders/{order}/preview', [ServiceProviderPortalController::class, 'previewExecution'])->middleware('throttle.operations:60,1')->whereNumber('order')->name('orders.preview');
+        Route::post('/orders/{order}/approve', [ServiceProviderPortalController::class, 'approve'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('orders.approve');
+        Route::post('/orders/{order}/evidences', [ServiceProviderPortalController::class, 'upload'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('orders.evidences.store');
+        Route::post('/orders/{order}/resources', [ServiceProviderPortalController::class, 'resource'])->middleware('throttle.operations:20,1')->whereNumber('order')->name('orders.resources.store');
         Route::get('/evidences/{evidence}', [ServiceProviderPortalController::class, 'evidence'])->whereNumber('evidence')->name('evidences.download');
         Route::get('/financial', [ServiceProviderPortalController::class, 'financial'])->name('financial');
-        Route::post('/financial/payout-requests', [ServiceProviderPortalController::class, 'payout'])->middleware('throttle:10,1,provider.financial.payout:')->name('financial.payout');
+        Route::post('/financial/payout-requests', [ServiceProviderPortalController::class, 'payout'])->middleware('throttle.operations:10,1')->name('financial.payout');
         Route::get('/expenses', [ServiceProviderPortalController::class, 'expenses'])->name('expenses');
-        Route::post('/expenses', [ServiceProviderPortalController::class, 'storeExpense'])->middleware('throttle:20,1,provider.expenses.store:')->name('expenses.store');
+        Route::post('/expenses', [ServiceProviderPortalController::class, 'storeExpense'])->middleware('throttle.operations:20,1')->name('expenses.store');
         Route::get('/expenses/{expense}', [ServiceProviderPortalController::class, 'showExpense'])->whereNumber('expense')->name('expenses.show');
-        Route::patch('/expenses/{expense}', [ServiceProviderPortalController::class, 'manageExpense'])->whereNumber('expense')->middleware('throttle:20,1,provider.expenses.manage:')->name('expenses.manage');
+        Route::patch('/expenses/{expense}', [ServiceProviderPortalController::class, 'manageExpense'])->whereNumber('expense')->middleware('throttle.operations:20,1')->name('expenses.manage');
         Route::get('/expenses/documents/{document}', [ServiceProviderPortalController::class, 'expenseDocument'])->whereNumber('document')->name('expenses.documents.show');
     });
 
@@ -711,7 +715,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/customers', [DeliveryRegistrationController::class, 'getCustomers'])->name('customers');
         Route::delete('/deliveries/{delivery}', [DeliveryRegistrationController::class, 'deleteDelivery'])->name('deliveries.delete');
         Route::post('/deliveries/{delivery}/confirmation', [DeliveryRegistrationController::class, 'issueDeliveryDeleteConfirmation'])
-            ->middleware('throttle:10,1')->name('deliveries.confirmation');
+            ->middleware('throttle.operations:10,1')->name('deliveries.confirmation');
         Route::get('/projects/{project}/demands', [DeliveryRegistrationController::class, 'getProjectDemands'])->name('projects.demands');
         Route::get('/projects/{project}/deliveries-json', [DeliveryRegistrationController::class, 'getProjectDeliveries'])->name('projects.deliveries-json');
         Route::get('/projects/{project}/deliveries-data', [DeliveryRegistrationController::class, 'projectDeliveriesData'])->name('projects.deliveries-data');
@@ -732,7 +736,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::put('/deliveries/{delivery}/customers/{customer}/price', [DeliveryRegistrationController::class, 'updateDistributionPrice'])->name('deliveries.customers.price.update');
         Route::delete('/distributions/{distribution}', [DeliveryRegistrationController::class, 'deleteDistribution'])->name('distributions.delete');
         Route::post('/distributions/{distribution}/confirmation', [DeliveryRegistrationController::class, 'issueDistributionDeleteConfirmation'])
-            ->middleware('throttle:10,1')->name('distributions.confirmation');
+            ->middleware('throttle.operations:10,1')->name('distributions.confirmation');
         Route::put('/distributions/{distribution}', [DeliveryRegistrationController::class, 'updateDistribution'])->name('distributions.update');
         Route::put('/deliveries/{delivery}', [DeliveryRegistrationController::class, 'updateDelivery'])->name('deliveries.update');
         Route::post('/projects/{project}/start', [DeliveryRegistrationController::class, 'startProject'])->name('projects.start');
@@ -776,7 +780,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::put('/projects/{project}/receipt-print-preferences', [DeliveryRegistrationController::class, 'updateAssociateReceiptPrintPreferences'])->name('projects.receipt-print-preferences.update');
         Route::post('/projects/{project}/receipts/{receipt}/regenerate', [DeliveryRegistrationController::class, 'regenerateReceipt'])->name('projects.receipt-regenerate');
         Route::post('/projects/{project}/receipts/{receipt}/refresh-document', [DeliveryRegistrationController::class, 'refreshReceiptDocument'])
-            ->middleware('throttle:10,1')
+            ->middleware('throttle.operations:10,1')
             ->name('projects.receipt-document.refresh');
         Route::put('/projects/{project}/receipts/{receipt}/distributions', [DeliveryRegistrationController::class, 'updateReceiptDistributions'])->name('projects.receipt-distributions.update');
         Route::get('/projects/{project}/receipts/{receipt}/reprint', [DeliveryRegistrationController::class, 'reprintReceipt'])->name('projects.receipt-reprint');
@@ -808,10 +812,10 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
             Route::get('/projects/{project}/notes', [DeliveryViewerController::class, 'notesData'])
                 ->name('notes.index');
             Route::post('/projects/{project}/notes', [DeliveryViewerController::class, 'storeNote'])
-                ->middleware('throttle:30,1')
+                ->middleware('throttle.operations:30,1')
                 ->name('notes.store');
             Route::delete('/projects/{project}/notes/{note}', [DeliveryViewerController::class, 'destroyNote'])
-                ->middleware('throttle:30,1')
+                ->middleware('throttle.operations:30,1')
                 ->name('notes.destroy');
         });
 
@@ -827,8 +831,8 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/authorizations', [BuyerBillingAuthorizationController::class, 'index'])->name('authorizations.index');
         Route::get('/authorizations/{billingAuthorization}', [BuyerBillingAuthorizationController::class, 'show'])->whereNumber('billingAuthorization')->name('authorizations.show');
         Route::get('/authorizations/{billingAuthorization}/attachments/{document}', [BuyerBillingAuthorizationController::class, 'downloadAttachment'])->whereNumber(['billingAuthorization', 'document'])->name('authorizations.attachments.download');
-        Route::post('/authorizations/{billingAuthorization}/authorize', [BuyerBillingAuthorizationController::class, 'authorizeBilling'])->middleware('throttle:20,1')->whereNumber('billingAuthorization')->name('authorizations.authorize');
-        Route::post('/authorizations/{billingAuthorization}/request-correction', [BuyerBillingAuthorizationController::class, 'requestCorrection'])->middleware('throttle:20,1')->whereNumber('billingAuthorization')->name('authorizations.request-correction');
+        Route::post('/authorizations/{billingAuthorization}/authorize', [BuyerBillingAuthorizationController::class, 'authorizeBilling'])->middleware('throttle.operations:20,1')->whereNumber('billingAuthorization')->name('authorizations.authorize');
+        Route::post('/authorizations/{billingAuthorization}/request-correction', [BuyerBillingAuthorizationController::class, 'requestCorrection'])->middleware('throttle.operations:20,1')->whereNumber('billingAuthorization')->name('authorizations.request-correction');
     });
 
     // Delivery Sheet (Fichas de Entrega) Routes — accessible to registrador, financeiro and admin

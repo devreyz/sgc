@@ -22,7 +22,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Passkeys\Actions\GenerateVerificationOptions;
 use Laravel\Passkeys\Support\WebAuthn;
 use Laravel\Socialite\Facades\Socialite;
@@ -1592,18 +1594,33 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertRedirect(route('member-card.access', ['identifier' => $credential->identifier]));
         $this->assertSame(43, strlen($compact));
         $this->get(route('login'))->assertOk()->assertSee('Entrar com carteirinha');
+        config([
+            'services.yahoo.client_id' => 'test-client',
+            'services.yahoo.client_secret' => 'test-secret',
+            'services.yahoo.redirect' => 'http://localhost/auth/yahoo/callback',
+        ]);
+        $scanUrl = route('member-card.scan', ['identifier' => $credential->identifier]);
         $this->get(route('member-card.access', ['identifier' => $credential->identifier]))
             ->assertOk()
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
-            ->assertSee('data-mode="optical"', false)
-            ->assertSee(\App\Support\CampoDot::urlHash($credential->identifier))
+            ->assertHeader('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(), microphone=(), geolocation=()')
+            ->assertSee('Passkey')
+            ->assertSee('Continuar com Google')
+            ->assertSee('Entrar com Yahoo')
+            ->assertSee($scanUrl)
+            ->assertDontSee('id="cdScanner"', false)
             ->assertDontSee('000.000.000-00');
+        $this->get($scanUrl)
+            ->assertOk()
+            ->assertHeader('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(self), microphone=(), geolocation=()')
+            ->assertSee('data-mode="optical"', false)
+            ->assertSee(\App\Support\CampoDot::urlHash($credential->identifier));
         $public = $this->get(route('member-card.validate', ['token' => $associate->fresh()->validation_token]))->assertOk();
         $public->assertDontSee($credential->identifier);
         $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
         $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
-            ->assertOk()->assertSee('Fotografia');
+            ->assertOk()->assertSee('Fotografia')->assertSee('PDF indisponível');
         [$second, $newCode] = $access->issue($associate, $admin->id);
         $this->assertTrue(\App\Support\CampoDot::verify($second->identifier, $newCode, $second->code_hash));
         $this->assertNotSame($credential->identifier, $second->identifier);
@@ -1611,6 +1628,53 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolve($request));
         $this->assertNull($access->authenticate(Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.0.0.2']), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier)));
         $this->assertStringNotContainsString(json_encode($code), DB::table('security_events')->get()->toJson());
+    }
+
+    public function test_issued_member_card_pdf_is_reused_until_a_replacement_is_confirmed(): void
+    {
+        [$admin, $tenantId, $associate] = $this->fixture();
+        Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
+        (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
+        $storage = Storage::fake('local');
+        $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
+        $this->actingAs($admin);
+        $params = ['tenant' => 'tenant-a', 'associate' => $associate->id];
+        $index = route('member-card.admin', $params);
+        $issue = route('member-card.issue', $params);
+
+        $this->get($index)->assertOk()->assertSee('Nenhuma carteira emitida');
+        $this->post($issue, ['year' => 2026])->assertRedirect($index);
+        $first = \App\Models\MemberCardCredential::query()->sole();
+        $pdfUrl = route('member-card.issued.pdf', [...$params, 'credential' => $first->id]);
+        $pdf = $this->get($pdfUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $files = $storage->allFiles();
+        $this->assertCount(1, $files);
+        $this->assertStringNotContainsString('%PDF-', $storage->get($files[0]));
+
+        $this->get($index)->assertOk()->assertSee('Abrir ou imprimir')->assertSee($pdfUrl);
+        $reuse = $this->post(route('contributions.card.issue', ['tenant' => 'tenant-a']), [
+            'associate' => $associate->id, 'year' => 2027,
+        ])->assertOk()->getContent();
+        $this->assertSame($pdf, $reuse);
+        $this->assertNull($first->fresh()->revoked_at);
+        $this->assertDatabaseCount('member_card_credentials', 1);
+
+        $otherId = DB::table('associates')->insertGetId([
+            'tenant_id' => $tenantId, 'nickname' => 'Outro associado',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->get(route('member-card.issued.pdf', ['tenant' => 'tenant-a', 'associate' => $otherId, 'credential' => $first->id]))
+            ->assertNotFound();
+
+        $this->post($issue, ['replace_credential_id' => $first->id])->assertRedirect($index);
+        $this->assertNotNull($first->fresh()->revoked_at);
+        $this->assertDatabaseCount('member_card_credentials', 2);
+        $this->postJson($issue, ['replace_credential_id' => $first->id])->assertUnprocessable()
+            ->assertJsonValidationErrors('replace_credential_id');
+        $this->assertDatabaseCount('member_card_credentials', 2);
+        $this->assertSame($pdf, $this->get($pdfUrl)->assertOk()->getContent());
+        $this->get($index)->assertOk()->assertSee('Ver PDF revogado');
     }
 
     public function test_member_card_distributed_failures_block_the_credential(): void
@@ -1646,6 +1710,28 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertOk()->assertSee('Portal de consulta do associado')->assertDontSee('data-admin')->assertDontSee('000.000.000-00');
         $this->post(route('member-card.logout'))->assertRedirect(route('member-card.access'));
         $this->get(route('member-card.portal', ['section' => 'card']))->assertRedirect(route('member-card.access'));
+    }
+
+    public function test_operational_limits_allow_authenticated_work_and_isolate_routes_and_tenants(): void
+    {
+        [$admin] = $this->fixture();
+        Route::get('/test-operations/{tenant}/pdf', fn () => response()->noContent())
+            ->middleware('throttle.operations:2,1')->name('test.operations.pdf');
+        Route::get('/test-operations/{tenant}/report', fn () => response()->noContent())
+            ->middleware('throttle.operations:2,1')->name('test.operations.report');
+
+        $pdfUrl = '/test-operations/tenant-a/pdf';
+        $this->get($pdfUrl)->assertNoContent()->assertHeader('X-RateLimit-Limit', '2');
+        $this->get($pdfUrl)->assertNoContent();
+        $this->get($pdfUrl)->assertTooManyRequests();
+
+        $this->actingAs($admin);
+        for ($attempt = 0; $attempt < 90; $attempt++) {
+            $this->get($pdfUrl)->assertNoContent()->assertHeader('X-RateLimit-Limit', '90');
+        }
+        $this->get($pdfUrl)->assertTooManyRequests();
+        $this->get('/test-operations/tenant-a/report')->assertNoContent();
+        $this->get('/test-operations/tenant-b/pdf')->assertNoContent();
     }
 
     private function fixture(): array

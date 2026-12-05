@@ -33,6 +33,12 @@ de emissão concentra os dois elementos e é entregue com `no-store`. Segunda vi
 nova credencial, revoga as anteriores e encerra suas sessões. O token de validação
 documental também gira.
 
+A ficha do associado mostra as carteiras emitidas e permite abrir ou imprimir o
+PDF original. O PDF é criptografado e fica no disco privado do SGC. Emissões
+anteriores à guarda do PDF aparecem no histórico com o arquivo indisponível.
+O atalho de mensalidades reaproveita o arquivo da carteira ativa. Para substituir
+uma carteira ativa, confirme a segunda via na ficha do associado.
+
 O QR abre os detalhes públicos em `/member-access/{identifier}` via `/c/{compact}`.
 A opção “Entrar com carteirinha” na tela de login começa pela leitura do QR. Depois
 da confirmação de duas leituras consecutivas da frente, o navegador envia um POST

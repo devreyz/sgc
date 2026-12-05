@@ -7,7 +7,6 @@ use App\Models\MemberCardCredential;
 use App\Models\SecurityEvent;
 use App\Models\Tenant;
 use App\Services\MemberCardAccess;
-use App\Services\MemberCardPdf;
 use App\Services\TenantSecurityAuthorization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -25,27 +24,55 @@ final class MemberCardAdminController extends Controller
         return $associate;
     }
 
-    public function show(Request $request)
+    public function show(Request $request, MemberCardAccess $access)
     {
         $associate = $this->associate($request);
-        $credentials = MemberCardCredential::where('tenant_id', $associate->tenant_id)->where('associate_id', $associate->id)
-            ->with('sessions')->latest()->limit(20)->get();
+        $query = MemberCardCredential::where('tenant_id', $associate->tenant_id)->where('associate_id', $associate->id);
+        $activeCredential = (clone $query)->whereNull('revoked_at')->latest('id')->first();
+        $credentials = $query->with('sessions')->latest('id')->paginate(12);
+        $availablePdfs = $credentials->getCollection()
+            ->filter(fn (MemberCardCredential $credential) => $access->hasPdf($credential))->modelKeys();
         $events = SecurityEvent::where('tenant_id', $associate->tenant_id)->where('associate_id', $associate->id)
             ->where('event_type', 'like', 'member_card.%')->latest('created_at')->limit(30)->get();
-        return response()->view('auth.member-card-admin', compact('associate', 'credentials', 'events'))
+
+        return response()->view('auth.member-card-admin', compact('associate', 'credentials', 'activeCredential', 'availablePdfs', 'events'))
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function issue(Request $request, MemberCardAccess $access, MemberCardPdf $pdf)
+    public function issue(Request $request, MemberCardAccess $access)
     {
         $associate = $this->associate($request);
-        $year = $request->validate(['year' => 'sometimes|integer|between:2000,2099'])['year'] ?? null;
-        $bytes = \Illuminate\Support\Facades\DB::transaction(function () use ($associate, $request, $access, $pdf, $year) {
-            [$credential, $code] = $access->issue($associate, $request->user()->id);
-            return $pdf->render($request->route('tenant'), $associate, $associate->user, true, $credential, $code, $year ? (int) $year : null);
-        });
+        $data = $request->validate([
+            'year' => 'nullable|integer|between:2000,2099',
+            'replace_credential_id' => 'nullable|integer|min:1',
+        ]);
+        $bytes = $access->issuePdf($request->route('tenant'), $associate, $request->user()->id,
+            isset($data['year']) ? (int) $data['year'] : null,
+            isset($data['replace_credential_id']) ? (int) $data['replace_credential_id'] : null);
+
+        if (! $request->boolean('preview')) {
+            return redirect()->route('member-card.admin', [
+                'tenant' => $request->route('tenant')->slug, 'associate' => $associate->id,
+            ])->with('status', 'A carteira ativa está disponível para abrir ou imprimir.');
+        }
+
         return response($bytes)->withHeaders(['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private',
             'Content-Disposition' => 'attachment; filename="carteirinha-acesso.pdf"', 'Referrer-Policy' => 'no-referrer']);
+    }
+
+    public function pdf(Request $request, MemberCardAccess $access)
+    {
+        $associate = $this->associate($request);
+        $issued = MemberCardCredential::where('tenant_id', $associate->tenant_id)
+            ->where('associate_id', $associate->id)->findOrFail($request->route('credential'));
+
+        return response($access->issuedPdf($issued))->withHeaders([
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="carteirinha-acesso.pdf"',
+            'Cache-Control' => 'no-store, private',
+            'Referrer-Policy' => 'no-referrer',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function revoke(Request $request, MemberCardAccess $access)

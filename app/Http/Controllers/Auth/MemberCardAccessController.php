@@ -45,13 +45,20 @@ final class MemberCardAccessController extends Controller
             $number = Str::mask($membershipNumber, '•', 0, max(1, mb_strlen($membershipNumber) - 4));
         }
 
-        return response()->view('auth.member-card', [
+        $data = [
             'identifier' => $identifier, 'validCard' => (bool) $valid,
             'organizationName' => $valid ? $credential->tenant->name : null,
             'memberDisplayName' => $name, 'memberCode' => $number,
             'optical' => $valid && CampoDot::isOpticalHash($credential->code_hash),
-            'urlHash' => $valid ? CampoDot::urlHash($identifier) : null,
-        ], $identifier && ! $valid ? 404 : 200)->withHeaders(['Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow, noarchive']);
+        ];
+        $scanner = ! $identifier || $request->routeIs('member-card.scan');
+        $view = $scanner ? 'auth.member-card' : 'auth.login';
+        $viewData = $scanner
+            ? $data + ['urlHash' => $data['optical'] ? CampoDot::urlHash($identifier) : null]
+            : ['cardDetails' => $data];
+
+        return response()->view($view, $viewData, $identifier && ! $valid ? 404 : 200)
+            ->withHeaders(['Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow, noarchive']);
     }
 
     public function login(Request $request, MemberCardAccess $access)
@@ -59,7 +66,9 @@ final class MemberCardAccessController extends Controller
         $identifier = $request->post('identifier');
         $code = $request->post('code');
         $urlHash = $request->post('url_hash');
-        $fail = fn () => redirect()->route('member-card.access', is_string($identifier) && preg_match('/\A[a-f0-9]{64}\z/', $identifier) ? ['identifier' => $identifier] : [])
+        $fail = fn () => (is_string($identifier) && preg_match('/\A[a-f0-9]{64}\z/', $identifier)
+            ? redirect()->route('member-card.scan', ['identifier' => $identifier])
+            : redirect()->route('member-card.access'))
             ->withErrors(['access' => 'Não foi possível acessar. Confira a carteirinha e tente mais tarde.']);
         // No raw credentials in flashed old input; optical login cannot use the legacy hash branch.
         if (! is_string($identifier) || ! preg_match('/\A[a-f0-9]{64}\z/', $identifier) || ! is_string($code)

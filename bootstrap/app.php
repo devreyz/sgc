@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'public.headers' => \App\Http\Middleware\PublicPageSecurityHeaders::class,
             'financial.headers' => \App\Http\Middleware\FinancialDocumentSecurityHeaders::class,
             'auth.failures' => \App\Http\Middleware\AuditAuthenticationFailures::class,
+            'throttle.operations' => \App\Http\Middleware\ThrottleOperations::class,
         ]);
 
         $middleware->prependToPriorityList(

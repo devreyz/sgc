@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.json?v=campo">
 <link rel="icon" href="/assets/favicon.ico?v=campo-light" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png?v=campo-mark">
-<title>Entrar — {{ config('app.name', 'SGC') }}</title>
+<title>{{ isset($cardDetails) ? 'Carteira de associado' : 'Entrar' }} - {{ config('app.name', 'SGC') }}</title>
 <script>
 (function(){try{let value=localStorage.getItem('sgc-theme')||localStorage.getItem('sgc-campo-theme');if(!value&&matchMedia('(prefers-color-scheme:dark)').matches)value='dark';document.documentElement.dataset.theme=value==='dark'?'dark':'light';if(value==='dark')document.querySelector('meta[name="theme-color"]').content='#111418';}catch(e){}})();
 </script>
@@ -107,6 +107,47 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
 @media(max-height:650px){.login-content{padding-top:18px;padding-bottom:18px}.login-brand{margin-bottom:21px}.lead{margin-bottom:18px}.login-footer{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+@if(isset($cardDetails))
+body.member-card-details{overflow:hidden;overscroll-behavior:none}
+.member-card-details .login-page{overflow:hidden;padding:0;justify-content:center}
+.member-card-details .login-shell{display:flex;flex-direction:column;max-height:100%;margin:0}
+.member-card-details .login-accent{flex:none;background:#173c2e}
+.member-card-details .login-content{padding:clamp(12px,3dvh,24px);display:grid;gap:clamp(8px,2dvh,16px)}
+.member-card-details .login-brand{margin:0}
+.member-card-details .brand-mark{width:42px;height:42px}
+.member-card-details .brand-mark img{width:32px;height:32px}
+.member-card-details .brand-copy strong{font-size:20px}
+.member-card-details .heading{font-size:clamp(20px,5vw,27px);margin:0}
+.member-card-details .card-summary{min-width:0;border:1px solid var(--border);background:var(--surface-soft);border-radius:14px;padding:12px}
+.member-card-details .card-summary p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.member-card-details .card-summary dl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:9px 0 0}
+.member-card-details .card-summary dt{color:var(--muted);font-size:11px}
+.member-card-details .card-summary dd{margin:0;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-card-details .auth-options{gap:6px}
+.member-card-details .auth-option{min-height:48px;grid-template-columns:30px minmax(0,1fr) 17px;gap:9px;padding:6px 10px}
+.member-card-details .auth-option-icon{width:30px;height:30px;border-radius:8px}
+.member-card-details .auth-option-icon svg{width:18px;height:18px}
+.member-card-details .auth-option-copy span{display:none}
+.member-card-details .login-status.show,.member-card-details .server-feedback{position:fixed;z-index:2;inset-inline:12px;bottom:max(10px,env(safe-area-inset-bottom));width:min(calc(100% - 24px),420px);margin:0 auto;background:var(--surface)}
+@media(max-width:520px){
+  .member-card-details .login-shell{width:100%;height:100%;border:none;border-radius:0}
+  .member-card-details .login-content{height:100%;grid-template-rows:auto auto auto;align-content:center;padding-block:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-height:460px){
+  .member-card-details .login-content{gap:7px}
+  .member-card-details .card-summary{padding:8px 10px}
+  .member-card-details .brand-mark{width:34px;height:34px}
+  .member-card-details .auth-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .member-card-details .auth-option{grid-template-columns:27px minmax(0,1fr);padding:5px;min-height:44px}
+  .member-card-details .auth-option-end{display:none}
+  .member-card-details .auth-option-copy strong{font-size:12px}
+}
+@media(max-height:460px) and (min-width:521px){
+  .member-card-details .login-shell{width:min(100% - 24px,640px)}
+  .member-card-details .login-content{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+  .member-card-details .login-brand{grid-column:1/-1}
+}
+@endif
 </style>
 </head>
 @php
@@ -128,7 +169,7 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
         ? route('auth.passkey.verify')
         : url('/auth/passkey/verify');
 @endphp
-<body>
+<body @class(['member-card-details' => isset($cardDetails)])>
 <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h12"/></symbol>
@@ -157,8 +198,23 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
           <button class="icon-button theme-button" id="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar tema"><svg class="icon moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
         </span>
       </header>
-      <h1 class="heading" id="login-title">Entrar no SGC</h1>
-      <p class="lead">Escolha uma forma de acesso.</p>
+      @if(isset($cardDetails))
+        <section class="card-summary" aria-labelledby="login-title">
+          <h1 class="heading" id="login-title">{{ $cardDetails['validCard'] ? 'Carteirinha válida' : 'Carteirinha não validada' }}</h1>
+          @if($cardDetails['validCard'])
+            <p>{{ $cardDetails['organizationName'] }}</p>
+            <dl>
+              <div><dt>Associado</dt><dd>{{ $cardDetails['memberDisplayName'] }}</dd></div>
+              <div><dt>Matrícula</dt><dd>{{ $cardDetails['memberCode'] }}</dd></div>
+            </dl>
+          @else
+            <p>Consulte a organização emissora.</p>
+          @endif
+        </section>
+      @else
+        <h1 class="heading" id="login-title">Entrar no SGC</h1>
+        <p class="lead">Escolha uma forma de acesso.</p>
+      @endif
       @if(session('status') || session('error') || $errors->any())
       <div class="server-feedback" role="region" aria-label="Retorno do acesso">
         @if(session('status'))
@@ -173,14 +229,14 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
       </div>
       @endif
       <div class="auth-options" role="group" aria-label="Formas de acesso">
-        <a class="auth-option" href="{{ route('member-card.access') }}">
+        <a class="auth-option" href="{{ isset($cardDetails) && $cardDetails['validCard'] ? route('member-card.scan', ['identifier' => $cardDetails['identifier']]) : route('member-card.access') }}">
           <span class="auth-option-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><rect x="5" y="8" width="5" height="7" rx="1"/><path d="M13 9h6m-6 4h6"/></svg></span>
           <span class="auth-option-copy"><strong>Entrar com carteirinha</strong><span>Consulta do associado pela câmera</span></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
         <button type="button" class="auth-option is-primary" id="passkey-login">
           <span class="auth-option-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"/></svg></span>
-          <span class="auth-option-copy"><strong>Entrar com biometria ou PIN</strong><span>Chave de acesso do dispositivo</span></span>
+          <span class="auth-option-copy"><strong>{{ isset($cardDetails) ? 'Passkey · Biometria ou PIN' : 'Entrar com biometria ou PIN' }}</strong><span>Chave de acesso do dispositivo</span></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </button>
         <a class="auth-option" id="google-login" href="{{ $googleLoginUrl }}">
@@ -204,6 +260,7 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
         <span class="feedback-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint" id="login-status-icon"/></svg></span>
         <span class="feedback-copy"><strong id="login-status-title">Confirme no seu aparelho</strong><span id="login-status-text">Aguardando sua confirmação...</span></span>
       </div>
+      @unless(isset($cardDetails))
       <details class="passkey-help">
         <summary><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Como funciona a biometria?<svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
         <div class="help-copy"><p>Confirme com sua digital, rosto ou PIN. Seus dados biométricos não são enviados ao SGC.</p></div>
@@ -219,12 +276,14 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
         <a href="{{ url('/legal/privacidade.html') }}">Privacidade</a>
         <a href="{{ url('/legal/termos.html') }}">Termos de uso</a>
       </nav>
+      @endunless
     </div>
   </section>
 </main>
 <div class="auth-success-layer" id="auth-success-layer" aria-hidden="true"><div class="auth-success-card"><span class="success-icon"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg></span><strong>Acesso confirmado</strong><span>Abrindo sua organização...</span></div></div>
 <script>
 
+        @unless(isset($cardDetails))
         window.addEventListener(
             'pageshow',
             async function () {
@@ -248,6 +307,7 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
                 }
             }
         );
+        @endunless
         // Implementação web local: substitui a dependência de resources/js/app.js.
         // O fluxo nativo Android/Capacitor abaixo permanece como no projeto original.
         if (!window.SgcPasskeys) {
@@ -649,11 +709,15 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
             const passkeySupported = nativePasskeySupported || webPasskeySupported;
             if (!passkeySupported) {
                 passkeyButton.disabled = true;
+                @if(isset($cardDetails))
+                passkeyButton.title = 'Passkey indisponível neste navegador.';
+                @else
                 setStatus({
                     title: 'Biometria indisponível',
                     message: 'Use o Google ou abra em um navegador compatível.',
                     type: 'error'
                 });
+                @endif
                 return;
             }
             passkeyButton.addEventListener('click', loginWithPasskey);

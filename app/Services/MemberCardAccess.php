@@ -5,17 +5,24 @@ namespace App\Services;
 use App\Models\Associate;
 use App\Models\MemberCardCredential;
 use App\Models\MemberCardSession;
+use App\Models\Tenant;
 use App\Support\CampoDot;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 final class MemberCardAccess
 {
     public function issue(Associate $associate, int $actor): array
     {
         return DB::transaction(function () use ($associate, $actor) {
-            Associate::withoutGlobalScope('tenant')->whereKey($associate->id)->where('tenant_id', $associate->tenant_id)->lockForUpdate()->firstOrFail();
+            $this->lockAssociate($associate);
             $previous = MemberCardCredential::where('associate_id', $associate->id)->where('tenant_id', $associate->tenant_id)->whereNull('revoked_at')->get();
             foreach ($previous as $credential) {
                 $this->revoke($credential);
@@ -33,6 +40,75 @@ final class MemberCardAccess
 
             return [$credential, $code];
         });
+    }
+
+    public function issuePdf(Tenant $tenant, Associate $associate, int $actor, ?int $year = null, ?int $replaceId = null): string
+    {
+        abort_unless((int) $associate->tenant_id === (int) $tenant->id, 403);
+
+        $path = null;
+
+        try {
+            return DB::transaction(function () use ($tenant, $associate, $actor, $year, $replaceId, &$path) {
+                $this->lockAssociate($associate);
+                $current = MemberCardCredential::where('tenant_id', $tenant->id)
+                    ->where('associate_id', $associate->id)->whereNull('revoked_at')->latest('id')->first();
+
+                if ($current && $replaceId === null && $this->hasPdf($current)) {
+                    return $this->issuedPdf($current);
+                }
+
+                if ($current?->id !== $replaceId) {
+                    throw ValidationException::withMessages([
+                        'replace_credential_id' => 'Confira a carteira ativa na ficha do associado antes de emitir uma segunda via.',
+                    ]);
+                }
+
+                [$credential, $code] = $this->issue($associate, $actor);
+                $bytes = app(MemberCardPdf::class)->render($tenant, $associate, $associate->user, true, $credential, $code, $year);
+                $path = $this->pdfPath($credential);
+
+                if (! Storage::disk('local')->put($path, Crypt::encryptString($bytes))) {
+                    throw new RuntimeException('Não foi possível guardar o PDF da carteirinha.');
+                }
+
+                return $bytes;
+            });
+        } catch (Throwable $exception) {
+            if ($path !== null) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $exception;
+        }
+    }
+
+    public function hasPdf(MemberCardCredential $credential): bool
+    {
+        return Storage::disk('local')->exists($this->pdfPath($credential));
+    }
+
+    public function issuedPdf(MemberCardCredential $credential): string
+    {
+        $encrypted = Storage::disk('local')->get($this->pdfPath($credential));
+        abort_if($encrypted === null, 404, 'PDF da carteirinha indisponível.');
+
+        try {
+            return Crypt::decryptString($encrypted);
+        } catch (DecryptException) {
+            abort(422, 'Não foi possível abrir o PDF salvo da carteirinha.');
+        }
+    }
+
+    private function pdfPath(MemberCardCredential $credential): string
+    {
+        return 'member-cards/'.$credential->tenant_id.'/'.$credential->associate_id
+            .'/'.$credential->id.'-'.hash('sha256', $credential->identifier).'.enc';
+    }
+
+    private function lockAssociate(Associate $associate): void
+    {
+        Associate::withoutGlobalScope('tenant')->whereKey($associate->id)
+            ->where('tenant_id', $associate->tenant_id)->lockForUpdate()->firstOrFail();
     }
 
     public function revoke(MemberCardCredential $credential): void

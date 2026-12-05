@@ -6,7 +6,8 @@
 @endpush
 @section('heading')
     @if($validCard)
-        <x-campo-verification :valid="true" title="Carteirinha válida" :message="$organizationName" />
+        <h1>Entrar com carteirinha</h1>
+        <p>{{ $organizationName }}</p>
     @elseif($identifier)
         <x-campo-verification :valid="false" title="Carteirinha não validada" message="Consulte a organização emissora." />
     @else
@@ -15,12 +16,6 @@
 @endsection
 @section('content')
     @if($errors->any())<p class="status show error" role="alert">Não foi possível acessar. Confira a carteirinha e tente mais tarde.</p>@endif
-    @if($validCard)
-        <dl class="campo-verification-details mb-4">
-            <div><dt>Nome na carteirinha</dt><dd>{{ $memberDisplayName }}</dd></div>
-            <div><dt>Matrícula</dt><dd>{{ $memberCode }}</dd></div>
-        </dl>
-    @endif
     @if(!$identifier || ($validCard && $optical))
         @include('auth.campodot-scanner')
         @push('scripts')
@@ -41,7 +36,10 @@
     @endif
     <p class="mt-4 text-xs leading-relaxed">A carteirinha permite apenas consultas pessoais. Guarde-a com cuidado. Em caso de perda ou compartilhamento, solicite a revogação à organização.</p>
     <div class="mt-4 grid gap-2">
-        @if($identifier)<a href="{{ route('member-card.access') }}">Usar outra carteirinha</a>@endif
-        <a href="{{ route('login') }}">Entrar com Google, Yahoo ou Passkey</a>
+        @if($identifier)
+            <a href="{{ route('member-card.access', ['identifier' => $identifier]) }}">Voltar aos detalhes</a>
+        @else
+            <a href="{{ route('login') }}">Voltar ao login</a>
+        @endif
     </div>
 @endsection

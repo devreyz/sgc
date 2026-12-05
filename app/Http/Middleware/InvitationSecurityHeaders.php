@@ -38,7 +38,9 @@ class InvitationSecurityHeaders
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Frame-Options', 'DENY');
         // Only this GET screen needs camera/worker. Other security routes stay closed.
-        $isCardScanner = $request->isMethod('GET') && $request->routeIs('member-card.access');
+        $isCardScanner = $request->isMethod('GET') && $response->isSuccessful()
+            && ($request->routeIs('member-card.scan')
+                || ($request->routeIs('member-card.access') && ! $request->route('identifier')));
         $scannerSources = $isCardScanner ? "; worker-src 'self'; media-src 'self' blob:" : '';
         $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src {$scriptSources}; style-src {$styleSources}; img-src 'self' data:; connect-src {$connectSources}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'{$scannerSources}");
         $response->headers->set('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera='.($isCardScanner ? '(self)' : '()').', microphone=(), geolocation=()');
