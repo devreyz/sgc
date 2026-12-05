@@ -4,494 +4,86 @@
 <meta charset="utf-8">
 <title>Carteira de associado</title>
 <style>
-@page { size:A4; margin:12mm; }
-
-* { box-sizing:border-box; }
-
-body {
-    margin:0;
-    font:8pt DejaVu Sans, sans-serif;
-    color:#20372b;
-    background:#fff;
-}
-
-h1 {
-    font-size:13pt;
-    margin:0 0 2mm;
-    color:#173b2e;
-}
-
-.hint {
-    margin:0 0 7mm;
-    color:#647468;
-}
-
-.face {
-    display:inline-block;
-    vertical-align:top;
-    width:85.6mm;
-    margin-right:0;
-}
-
-.face:last-child { margin:0; }
-
-.face:last-child .card {
-    border-left:0;
-    border-top-left-radius:0;
-    border-bottom-left-radius:0;
-}
-
-.face:first-of-type .card {
-    border-top-right-radius:0;
-    border-bottom-right-radius:0;
-}
-
-.card.cut {
-    border-top-style:dashed;
-    border-bottom-style:dashed;
-}
-
-.front.cut { border-left-style:dashed; }
-.back.cut { border-right-style:dashed; }
-
-.caption {
-    font-weight:bold;
-    margin-bottom:2mm;
-    color:#1e3b2f;
-}
-
-.card {
-    position:relative;
-    width:85.6mm;
-    height:53.98mm;
-    overflow:hidden;
-    border:.25mm solid {{ $palette['primary'] }};
-    border-radius:3mm;
-    background:#fffdf8;
-}
-
-.front .card,
-.back .card {
-    border-radius:0;
-}
-
-.fold {
-    position:absolute;
-    top:0;
-    bottom:0;
-    left:0;
-    border-left:.3mm dotted #76907a;
-}
-
-.light-circle {
-    position:absolute;
-    border-radius:50%;
-    border:.35mm solid rgba(50,95,74,.12);
-}
-
-.ring-1 { width:26mm; height:26mm; right:-8mm; top:-8mm; }
-.ring-2 { width:38mm; height:38mm; right:-17mm; top:2mm; }
-.ring-3 { width:28mm; height:28mm; left:-11mm; bottom:-10mm; }
-.ring-4 { width:42mm; height:42mm; left:-18mm; bottom:-18mm; }
-
-.top {
-    position:relative;
-    height:12.5mm;
-    padding:2.2mm 3mm 2mm;
-    background:{{ $palette['primary'] }};
-    color:{{ $palette['onPrimary'] }};
-    overflow:hidden;
-}
-
-.top .ring-top-a,
-.top .ring-top-b {
-    position:absolute;
-    border-radius:50%;
-    border:.35mm solid rgba(255,255,255,.14);
-}
-
-.top .ring-top-a {
-    width:30mm;
-    height:30mm;
-    right:-10mm;
-    top:-12mm;
-}
-
-.top .ring-top-b {
-    width:42mm;
-    height:42mm;
-    right:-15mm;
-    top:-16mm;
-}
-
-.logo {
-    float:left;
-    width:8mm;
-    height:8mm;
-    margin-right:2mm;
-    background:#fff;
-    border-radius:1.2mm;
-    padding:.4mm;
-    object-fit:contain;
-}
-
-.label {
-    font-size:5.4pt;
-    text-transform:uppercase;
-    letter-spacing:.45pt;
-    color:#667a6a;
-}
-
-.top .label {
-    color:rgba(255,255,255,.85);
-}
-
-.issuer {
-    font-size:8pt;
-    line-height:1.15;
-    font-weight:bold;
-    max-height:8.5mm;
-    overflow:hidden;
-    position:relative;
-    z-index:2;
-}
-
-.main-front {
-    position:relative;
-    margin:2.8mm 3mm 0;
-    height:26.5mm;
-}
-
-.photo {
-    position:absolute;
-    left:0;
-    top:0;
-    width:18mm;
-    height:24mm;
-    background:#edf4e6;
-    border:.25mm solid #cddbc7;
-    border-radius:1.5mm;
-    overflow:hidden;
-    text-align:center;
-    line-height:24mm;
-    font-weight:bold;
-    color:#446452;
-}
-
-.photo img {
-    display:block;
-    width:18mm;
-    height:24mm;
-    object-fit:cover;
-}
-
-.front-aside {
-    margin-left:20.5mm;
-    height:24mm;
-    position:relative;
-}
-
-.member-badge {
-    display:inline-block;
-    padding:.7mm 2mm;
-    border-radius:3mm;
-    background:#eef4dc;
-    color:#375844;
-    font-size:5.8pt;
-    font-weight:bold;
-    margin-bottom:1.1mm;
-}
-
-.member-name {
-    display:block;
-    font-size:10pt;
-    line-height:1.12;
-    font-weight:bold;
-    color:#17392d;
-    max-height:10.5mm;
-    overflow:hidden;
-    margin:0 0 1.2mm;
-}
-
-.member-address {
-    font-size:6pt;
-    line-height:1.2;
-    color:#55685a;
-    max-height:8.8mm;
-    overflow:hidden;
-    margin-bottom:1.5mm;
-}
-
-.sign-box {
-    position:absolute;
-    left:0;
-    right:0;
-    bottom:0;
-    border:.23mm solid #d5e0d0;
-    background:#fff;
-    border-radius:1.6mm;
-    padding:1.1mm 1.6mm;
-    min-height:7mm;
-}
-
-.sign-box .label {
-    display:block;
-    margin-bottom:.4mm;
-}
-
-.sign-line {
-    height:4mm;
-    border-bottom:.25mm solid #6b816f;
-}
-
-.details {
-    margin:1.7mm 3mm 0;
-    border-top:.2mm solid #dbe4d7;
-    padding-top:1.5mm;
-    font-size:0;
-}
-
-.detail {
-    display:inline-block;
-    vertical-align:top;
-    width:24.2%;
-    margin-right:1%;
-    background:#f8fbf5;
-    border:.2mm solid #dce6d8;
-    border-radius:1.6mm;
-    padding:1.1mm 1.3mm;
-    font-size:6.1pt;
-    min-height:9.2mm;
-}
-
-.detail:last-child { margin-right:0; }
-
-.detail strong {
-    display:block;
-    margin-top:.5mm;
-    font-size:6.6pt;
-    line-height:1.15;
-    color:#1e3b2f;
-}
-
-.back .top {
-    height:10mm;
-    padding-top:2.3mm;
-}
-
-.back-title {
-    font-size:8.3pt;
-    font-weight:bold;
-    color:#fff;
-    position:relative;
-    z-index:2;
-}
-
-.back-subtitle {
-    font-size:5.7pt;
-    color:rgba(255,255,255,.82);
-    margin-top:.4mm;
-    position:relative;
-    z-index:2;
-}
-
-.back-body {
-    position:relative;
-    margin:2.5mm 3mm 0;
-    height:36.8mm;
-}
-
-.back-left {
-    width:50mm;
-}
-
-.info-card {
-    border:.22mm solid #dbe4d7;
-    background:#fbfdf9;
-    border-radius:1.8mm;
-    padding:1.4mm 1.8mm;
-    margin-bottom:1.6mm;
-}
-
-.field {
-    margin-bottom:1.1mm;
-}
-
-.field:last-child {
-    margin-bottom:0;
-}
-
-.field strong {
-    display:block;
-    font-size:7pt;
-    line-height:1.2;
-    color:#18392d;
-    overflow-wrap:break-word;
-}
-
-.code {
-    font-size:10pt !important;
-    letter-spacing:1pt;
-}
-
-.identifier {
-    font:4.4pt DejaVu Sans Mono, monospace;
-    color:#4d6253;
-    overflow-wrap:anywhere;
-}
-
-.mini-grid {
-    font-size:0;
-}
-
-.mini-col {
-    display:inline-block;
-    vertical-align:top;
-    width:48.7%;
-    margin-right:2.6%;
-}
-
-.mini-col:last-child { margin-right:0; }
-
-.qr-box {
-    position:absolute;
-    right:0;
-    top:0;
-    width:27mm;
-    text-align:center;
-    border:.22mm solid #dbe4d7;
-    background:#fff;
-    border-radius:2mm;
-    padding:1.6mm 1.1mm 1.2mm;
-}
-
-.qr-box img {
-    display:block;
-    width:23mm;
-    height:23mm;
-    margin:0 auto 1mm;
-    background:#fff;
-    padding:.3mm;
-}
-
-.qr-box strong {
-    display:block;
-    font-size:6.1pt;
-    color:#18392d;
-    margin-bottom:.4mm;
-}
-
-.qr-box small {
-    display:block;
-    font-size:5.1pt;
-    line-height:1.2;
-    color:#5f7263;
-}
-
-.back-footer {
-    position:absolute;
-    left:3mm;
-    right:3mm;
-    bottom:1.8mm;
-    height:9.4mm;
-}
-
-.sign-president {
-    position:absolute;
-    left:0;
-    width:39mm;
-    bottom:0;
-    text-align:center;
-    font-size:5.4pt;
-    color:#375043;
-}
-
-.sign-president .line {
-    display:block;
-    height:4mm;
-    border-bottom:.25mm solid #6f8472;
-    margin-bottom:.6mm;
-}
-
-.finger {
-    position:absolute;
-    right:0;
-    bottom:0;
-    width:17.5mm;
-    height:12mm;
-    border:.3mm solid #aab9a8;
-    border-radius:4mm 4mm 2mm 2mm;
-    text-align:center;
-    background:#fcfdfa;
-}
-
-.finger span {
-    position:absolute;
-    bottom:.7mm;
-    left:0;
-    right:0;
-    font-size:4.9pt;
-    color:#607264;
-}
-
-.booklet {
-    margin-top:12mm;
-    page-break-inside:avoid;
-}
-
-.strip {
-    width:85.6mm;
-    padding:3.2mm 4mm;
-    border:.25mm solid #89a08a;
-    border-radius:2.4mm;
-    background:#fffdf8;
-    position:relative;
-    overflow:hidden;
-}
-
-.strip .light-circle {
-    border-color:rgba(56,96,74,.10);
-}
-
-.strip h2 {
-    font-size:9pt;
-    margin:0 0 1mm;
-    color:#173b2e;
-}
-
-.strip p {
-    margin:0 0 2mm;
-    font-size:6.5pt;
-    color:#5c6d5f;
-}
-
-.strip table {
-    width:100%;
-    border-collapse:collapse;
-    table-layout:fixed;
-}
-
-.strip td {
-    width:50%;
-    padding:1.3mm 0;
-    white-space:nowrap;
-    font-size:7pt;
-    color:#1f392e;
-}
-
-.line {
-    display:inline-block;
-    width:24mm;
-    height:3mm;
-    vertical-align:bottom;
-    border-bottom:.2mm solid #8fa18f;
-}
-
-.strip .note {
-    border-top:.2mm solid #dce6d8;
-    padding-top:1.5mm;
-    margin:2mm 0 0;
-}
+@page { size: A4; margin: 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: DejaVu Sans, sans-serif; font-size: 2.7mm; line-height: 3.6mm; color: #20372b; }
+h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
+.hint { margin: 0 0 5mm; font-size: 2.6mm; color: #596a5b; }
+.sheet { width: 171.2mm; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.sheet td { width: 85.6mm; padding: 0; vertical-align: top; }
+.caption { margin: 0 0 1.5mm; font-size: 2.7mm; line-height: 3.5mm; font-weight: bold; }
+/* Content box + two 0.25 mm borders = exactly 85.60 x 53.98 mm. */
+.card { position: relative; box-sizing: content-box; width: 85.1mm; height: 53.48mm; padding: 0; border: .25mm solid {{ $palette['primary'] }}; overflow: hidden; background: #fffefa; page-break-inside: avoid; }
+.front { border-right-style: dotted; }
+.back { border-left-style: dotted; }
+.cut { border-top-style: dashed; border-bottom-style: dashed; }
+.front.cut { border-left-style: dashed; }
+.back.cut { border-right-style: dashed; }
+/* All positions and typography use physical units. No auto-growing card sections. */
+.ring { position: absolute; border: .24mm solid #dce6db; border-radius: 50%; }
+.ring-a { width: 31mm; height: 31mm; right: -17mm; bottom: -17mm; }
+.ring-b { width: 43mm; height: 43mm; right: -22mm; bottom: -23mm; }
+.header { position: absolute; top: 0; left: 0; width: 85.1mm; height: 12mm; overflow: hidden; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; }
+.header .ring { border-color: {{ $palette['accent'] }}; opacity: .23; }
+.header .ring-a { width: 31mm; height: 31mm; right: -9mm; top: -19mm; }
+.header .ring-b { width: 43mm; height: 43mm; right: -15mm; top: -25mm; }
+.logo { position: absolute; left: 3mm; top: 2mm; width: 8mm; height: 8mm; background: #fff; border-radius: 1mm; text-align: center; overflow: hidden; }
+.logo img { width: 8mm; height: 8mm; object-fit: contain; display: block; }
+.issuer-block { position: absolute; top: 1.4mm; left: 3mm; right: 3mm; height: 9.2mm; }
+.issuer-block.with-logo { left: 13mm; }
+.header-label { font-size: 1.85mm; line-height: 2.4mm; text-transform: uppercase; letter-spacing: .12mm; }
+.issuer { font-size: 2.85mm; line-height: 3.2mm; font-weight: bold; overflow-wrap: break-word; }
+.label { display: block; font-size: 1.8mm; line-height: 2.2mm; text-transform: uppercase; letter-spacing: .08mm; color: #526958; font-weight: normal; }
+.value { display: block; font-size: 2.45mm; line-height: 2.9mm; font-weight: bold; overflow-wrap: break-word; }
+.photo { position: absolute; left: 3mm; top: 14.5mm; width: 18mm; height: 24mm; overflow: hidden; border-radius: 1.2mm; background: #e9eee5; color: #315844; text-align: center; }
+.photo img { position: absolute; display: block; width: 18mm; height: 24mm; object-fit: cover; }
+.initials { font-size: 5mm; font-weight: bold; line-height: 24mm; }
+.member { position: absolute; left: 23.5mm; top: 14.5mm; width: 58.6mm; height: 8.8mm; }
+.member-name { display: block; font-size: 3.4mm; line-height: 3.5mm; font-weight: bold; overflow-wrap: break-word; }
+.member-address { position: absolute; left: 23.5mm; top: 24mm; width: 58.6mm; height: 8.8mm; }
+.address-value { display: block; font-size: 2.15mm; line-height: 2.2mm; overflow-wrap: break-word; }
+/* Signature ends at the same height as the photograph. */
+.member-signature { position: absolute; left: 23.5mm; top: 33mm; width: 58.6mm; height: 5.5mm; text-align: center; }
+.member-signature .sign-line { height: 3.2mm; border-bottom: .2mm solid #587461; }
+.sign-caption { font-size: 1.85mm; line-height: 2.3mm; color: #526958; text-align: center; }
+.personal-data { position: absolute; left: 3mm; top: 41mm; width: 79.1mm; height: 10mm; border-top: .2mm solid #d7e0d5; }
+.personal-field { position: absolute; top: 1.8mm; height: 7.5mm; }
+.personal-field .value { font-size: 2.35mm; line-height: 3mm; }
+.registration { left: 0; width: 15mm; }
+.admission { left: 16mm; width: 17mm; }
+.birth { left: 34mm; width: 18mm; }
+.document { left: 53mm; width: 26.1mm; }
+/* Reverse: a single institutional section, a reserved QR column, and signature area. */
+.back .header { height: 7mm; }
+.back-heading { position: absolute; top: 1.7mm; left: 3mm; right: 3mm; font-size: 2.9mm; line-height: 3.6mm; font-weight: bold; }
+.organization-address { position: absolute; left: 3mm; top: 9mm; width: 49.1mm; height: 9.2mm; }
+.organization-address .address-value { font-size: 2.2mm; line-height: 2.25mm; }
+.foundation { position: absolute; left: 3mm; top: 19mm; width: 17mm; height: 6mm; }
+.organization-document { position: absolute; left: 21mm; top: 19mm; width: 31.1mm; height: 6mm; }
+.organization-document .value { font-size: 2.4mm; }
+.access { position: absolute; left: 3mm; top: 26.5mm; width: 49.1mm; height: 18mm; border-top: .2mm solid #d7e0d5; padding-top: 1.4mm; }
+.access-code { font-size: 3.6mm; line-height: 4.2mm; letter-spacing: .35mm; font-weight: bold; color: {{ $palette['primary'] }}; }
+.identifier-label { margin-top: 1mm; }
+.identifier { display: block; font-family: DejaVu Sans Mono, monospace; font-size: 1.65mm; line-height: 1.9mm; overflow-wrap: break-word; word-wrap: break-word; }
+.qr { position: absolute; left: 55.1mm; top: 9mm; width: 27mm; height: 30mm; text-align: center; background: #fffefa; }
+.qr img { display: block; width: 27mm; height: 27mm; margin: 0; background: #fff; }
+.qr-caption { display: block; font-size: 1.75mm; line-height: 2.3mm; color: #526958; margin-top: .5mm; }
+.president-signature { position: absolute; left: 3mm; top: 45mm; width: 49.1mm; height: 6.5mm; }
+.president-signature .sign-line { height: 3mm; border-bottom: .2mm solid #587461; }
+.president-signature .sign-caption { font-size: 1.7mm; line-height: 1.9mm; }
+.finger { position: absolute; left: 60.1mm; top: 40mm; width: 17mm; height: 11mm; border: .2mm solid #9fb09d; border-radius: 2.6mm; background: #fffefa; text-align: center; }
+.finger span { position: absolute; bottom: .5mm; left: 0; right: 0; font-size: 1.7mm; line-height: 2mm; color: #526958; }
+/* Annual insert uses exactly the same external card size. */
+.booklet { margin-top: 8mm; page-break-inside: avoid; }
+.booklet + .booklet { margin-top: 4mm; }
+.strip { position: relative; box-sizing: content-box; width: 85.1mm; height: 53.48mm; border: .25mm solid #819b83; background: #fffefa; overflow: hidden; }
+.strip-header { position: absolute; left: 3mm; right: 3mm; top: 2mm; }
+.strip h2 { margin: 0; font-size: 3.2mm; line-height: 4mm; color: {{ $palette['primary'] }}; }
+.strip p { margin: .5mm 0 0; font-size: 2.1mm; line-height: 2.5mm; }
+.strip table { position: absolute; left: 3mm; top: 12mm; width: 79.1mm; border-collapse: collapse; table-layout: fixed; }
+.strip td { width: 39.55mm; height: 5.25mm; padding: 0; font-size: 2.5mm; line-height: 3mm; white-space: nowrap; vertical-align: middle; }
+.rubric-line { display: inline-block; width: 25mm; height: 3mm; vertical-align: bottom; border-bottom: .2mm solid #889987; }
+.strip .note { position: absolute; left: 3mm; right: 3mm; top: 45.5mm; margin: 0; padding-top: 1mm; border-top: .2mm solid #d5dfd0; font-size: 2mm; line-height: 2.5mm; }
 </style>
 </head>
 <body>
@@ -499,205 +91,88 @@ h1 {
     $monthlyDates = $monthlyDates ?? collect();
     $bookletYear = $bookletYear ?? (int) now('America/Sao_Paulo')->year;
     $document = \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj);
+    $documentLabel = strlen(preg_replace('/\D/', '', (string) $document)) === 14 ? 'CNPJ' : 'CPF';
     $city = trim(($associate->city ?? '').($associate->state ? '/'.$associate->state : ''));
-    $memberAddress = trim(implode(', ', array_filter([
-        $associate->address,
-        $associate->district,
-        $city,
-        $associate->zip_code
-    ])));
-
+    $memberAddress = trim(implode(', ', array_filter([$associate->address, $associate->district, $city, $associate->zip_code])));
     $organizationAddress = trim(implode(', ', array_filter([
         trim(implode(' ', array_filter([$tenant->address, $tenant->address_number]))),
-        $tenant->neighborhood,
-        trim(($tenant->city ?? '').($tenant->state ? '/'.$tenant->state : '')),
-        $tenant->zip_code,
+        $tenant->neighborhood, trim(($tenant->city ?? '').($tenant->state ? '/'.$tenant->state : '')), $tenant->zip_code,
     ])));
-
-    $documentLabel = strlen(preg_replace('/\D/', '', $document)) === 14 ? 'CNPJ' : 'CPF';
+    $presidentName = $tenant->legal_representative_name && str_contains(mb_strtolower((string) $tenant->legal_representative_role), 'presid') ? $tenant->legal_representative_name : null;
+    // Explicit cover geometry for embedded images, including PDF engines without object-fit.
+    $photoStyle = 'left:0mm;top:0mm;';
+    if (!empty($photo) && is_string($photo) && preg_match('~^data:image/[^;,]+;base64,(.+)$~s', $photo, $matches)) {
+        $imageBytes = base64_decode($matches[1], true);
+        $imageSize = $imageBytes !== false ? @getimagesizefromstring($imageBytes) : false;
+        if ($imageSize && $imageSize[0] > 0 && $imageSize[1] > 0) {
+            $scale = max(18 / $imageSize[0], 24 / $imageSize[1]);
+            $width = $imageSize[0] * $scale;
+            $height = $imageSize[1] * $scale;
+            $photoStyle = sprintf('width:%.4Fmm;height:%.4Fmm;left:%.4Fmm;top:%.4Fmm;', $width, $height, (18 - $width) / 2, (24 - $height) / 2);
+        }
+    }
+    $issuerSize = mb_strlen($tenant->name) > 90 ? '2.15mm' : (mb_strlen($tenant->name) > 54 ? '2.45mm' : '2.85mm');
+    $memberSize = mb_strlen($name) > 64 ? '2.5mm' : (mb_strlen($name) > 42 ? '2.9mm' : '3.4mm');
+    $memberAddressSize = mb_strlen($memberAddress) > 120 ? '1.85mm' : '2.15mm';
+    $organizationAddressSize = mb_strlen($organizationAddress) > 100 ? '1.85mm' : '2.2mm';
 @endphp
-
 <h1>Carteira de associado</h1>
-<p class="hint">Dobre na linha central. Cada lado mede 85,60 × 53,98 mm · imprima em tamanho real (100%).</p>
-
-<div class="face">
-    <div class="caption">Frente</div>
-    <div @class(['card', 'front', 'cut' => $cutMarks])>
-        <span class="light-circle ring-1"></span>
-        <span class="light-circle ring-2"></span>
-        <span class="light-circle ring-3"></span>
-
-        <div class="top">
-            <span class="ring-top-a"></span>
-            <span class="ring-top-b"></span>
-
-            @if($logo)
-                <img class="logo" src="{{ $logo }}" alt="">
+<p class="hint">Dobre na linha central. Cada face mede 85,60 × 53,98 mm. Imprima em tamanho real (100%).</p>
+<table class="sheet"><tr>
+<td><div class="caption">Frente</div><div @class(['card', 'front', 'cut' => $cutMarks ?? false])>
+    <span class="ring ring-a"></span><span class="ring ring-b"></span>
+    <div class="header">
+        <span class="ring ring-a"></span><span class="ring ring-b"></span>
+        @if(!empty($logo))<div class="logo"><img src="{{ $logo }}" alt=""></div>@endif
+        <div @class(['issuer-block', 'with-logo' => !empty($logo)])>
+            <div class="header-label">Carteira de associado</div>
+            <div class="issuer" style="font-size:{{ $issuerSize }};{{ mb_strlen($tenant->name)>90 ? 'line-height:2.35mm;' : '' }}">{{ $tenant->name }}</div>
+        </div>
+    </div>
+    <div class="photo">
+        @if(!empty($photo))<img src="{{ $photo }}" style="{{ $photoStyle }}" alt="">@else<span class="initials">{{ mb_strtoupper(mb_substr($name, 0, 2)) }}</span>@endif
+    </div>
+    <div class="member"><span class="label">Nome do membro</span><strong class="member-name" style="font-size:{{ $memberSize }};{{ mb_strlen($name)>64 ? 'line-height:2.65mm;' : 'line-height:3.1mm;' }}">{{ $name }}</strong></div>
+    <div class="member-address"><span class="label">Endereço</span><span class="address-value" style="font-size:{{ $memberAddressSize }}">{{ $memberAddress ?: 'Não informado' }}</span></div>
+    <div class="member-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura do membro</div></div>
+    <div class="personal-data">
+        <div class="personal-field registration"><span class="label">Matrícula</span><strong class="value">{{ $number }}</strong></div>
+        <div class="personal-field admission"><span class="label">Admissão</span><strong class="value">{{ $admission ?: '—' }}</strong></div>
+        <div class="personal-field birth"><span class="label">Nascimento</span><strong class="value">{{ $birthDate ?? $associate->birth_date?->format('d/m/Y') ?? '—' }}</strong></div>
+        <div class="personal-field document"><span class="label">{{ $documentLabel }}</span><strong class="value">{{ $document ?: '—' }}</strong></div>
+    </div>
+</div></td>
+<td><div class="caption">Verso</div><div @class(['card', 'back', 'cut' => $cutMarks ?? false])>
+    <span class="ring ring-a"></span><span class="ring ring-b"></span>
+    <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div class="back-heading">Dados da organização</div></div>
+    <div class="organization-address"><span class="label">Endereço da sede</span><span class="address-value" style="font-size:{{ $organizationAddressSize }}">{{ $organizationAddress ?: 'Não informado' }}</span></div>
+    <div class="foundation"><span class="label">Fundação</span><strong class="value">{{ $tenant->foundation_date?->format('d/m/Y') ?? '—' }}</strong></div>
+    <div class="organization-document"><span class="label">CNPJ</span><strong class="value">{{ $tenant->cnpj ?: '—' }}</strong></div>
+    <div class="access">
+        @if(!empty($accessCode))
+            <span class="label">Código de acesso</span><div class="access-code">{{ $accessCode }}</div>
+            @if(!empty($accessIdentifier))
+                <span class="label identifier-label">Identificador para entrada manual</span>
+                <span class="identifier">@foreach(mb_str_split((string) $accessIdentifier, 42) as $part){{ $part }}@if(!$loop->last)<br>@endif @endforeach</span>
             @endif
-
-            <div class="label">Carteira de membro</div>
-            <div class="issuer" @if(mb_strlen($tenant->name) > 54) style="font-size:6.5pt" @endif>
-                {{ $tenant->name }}
-            </div>
-        </div>
-
-        <div class="main-front">
-            <div class="photo">
-                @if($photo)
-                    <img src="{{ $photo }}" alt="">
-                @else
-                    {{ mb_strtoupper(mb_substr($name, 0, 2)) }}
-                @endif
-            </div>
-
-            <div class="front-aside">
-                <span class="member-badge">Membro associado</span>
-                <strong class="member-name" @if(mb_strlen($name) > 42) style="font-size:8.2pt" @endif>
-                    {{ $name }}
-                </strong>
-
-                <div class="member-address">
-                    <span class="label">Endereço</span><br>
-                    {{ $memberAddress ?: 'Não informado' }}
-                </div>
-
-                <div class="sign-box">
-                    <span class="label">Assinatura do membro</span>
-                    <div class="sign-line"></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="details">
-            <div class="detail">
-                <span class="label">Matrícula</span>
-                <strong>{{ $number }}</strong>
-            </div>
-            <div class="detail">
-                <span class="label">Admissão</span>
-                <strong>{{ $admission ?: '—' }}</strong>
-            </div>
-            <div class="detail">
-                <span class="label">Nascimento</span>
-                <strong>{{ $birthDate ?? $associate->birth_date?->format('d/m/Y') ?? '—' }}</strong>
-            </div>
-            <div class="detail">
-                <span class="label">{{ $documentLabel }}</span>
-                <strong>{{ $document ?: '—' }}</strong>
-            </div>
-        </div>
+        @else
+            <span class="label">Validação da carteira</span><span class="address-value">Leia o QR Code para verificar a emissão.</span>
+        @endif
     </div>
-</div><div class="face">
-    <div class="caption">Verso</div>
-    <div @class(['card', 'back', 'cut' => $cutMarks])>
-        <span class="light-circle ring-1"></span>
-        <span class="light-circle ring-4"></span>
-
-        <div class="top">
-            <span class="ring-top-a"></span>
-            <span class="ring-top-b"></span>
-
-            <div class="back-title">Portal do membro</div>
-            <div class="back-subtitle">Acesso, validação e dados institucionais</div>
-        </div>
-
-        <div class="back-body">
-            <div class="back-left">
-                @if($accessCode || $accessIdentifier)
-                    <div class="info-card">
-                        @if($accessCode)
-                            <div class="field">
-                                <span class="label">Código de acesso</span>
-                                <strong class="code">{{ $accessCode }}</strong>
-                            </div>
-                        @endif
-
-                        @if($accessIdentifier)
-                            <div class="field">
-                                <span class="label">Entrada manual · identificador</span>
-                                <strong class="identifier">{{ $accessIdentifier }}</strong>
-                            </div>
-                        @endif
-                    </div>
-                @endif
-
-                <div class="info-card">
-                    <div class="mini-grid">
-                        <div class="mini-col">
-                            <div class="field">
-                                <span class="label">Fundação</span>
-                                <strong>{{ $tenant->foundation_date ? $tenant->foundation_date->format('d/m/Y') : 'Não informado' }}</strong>
-                            </div>
-                        </div>
-                        <div class="mini-col">
-                            <div class="field">
-                                <span class="label">CNPJ</span>
-                                <strong>{{ $tenant->cnpj ?: 'Não informado' }}</strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="field">
-                        <span class="label">Sede · endereço</span>
-                        <strong>{{ $organizationAddress ?: 'Não informado' }}</strong>
-                    </div>
-                </div>
-            </div>
-
-            <div class="qr-box">
-                <img src="{{ $qr }}" alt="">
-                <strong>Acesso do membro</strong>
-                <small>
-                    @if($accessCode)
-                        Acesse o portal e informe o código.
-                    @else
-                        Utilize este QR para validação.
-                    @endif
-                </small>
-            </div>
-        </div>
-
-        <div class="back-footer">
-            <div class="sign-president">
-                <span class="line"></span>
-                Assinatura da presidência
-                @if($tenant->legal_representative_name && str_contains(mb_strtolower((string) $tenant->legal_representative_role), 'presid'))
-                    · {{ $tenant->legal_representative_name }}
-                @endif
-            </div>
-
-            <div class="finger">
-                <span>Digital · polegar</span>
-            </div>
-        </div>
-
-        <span class="fold"></span>
-    </div>
-</div>
-
+    <div class="qr">@if(!empty($qr))<img src="{{ $qr }}" alt="QR Code"><span class="qr-caption">{{ !empty($accessCode) ? 'Portal do membro' : 'Verificar emissão' }}</span>@endif</div>
+    <div class="president-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura da presidência@if($presidentName)<br>{{ $presidentName }}@endif</div></div>
+    <div class="finger"><span>Digital · polegar</span></div>
+</div></td>
+</tr></table>
 @if($monthlyDates->isNotEmpty())
-<section class="booklet">
-    <div class="caption">Encarte anual para recortar e grampear à carteirinha</div>
-    <div class="strip">
-        <span class="light-circle ring-1"></span>
-        <span class="light-circle ring-3"></span>
-
-        <h2>Mensalidades · {{ $bookletYear }}</h2>
-        <p>{{ $name }} · Matrícula {{ $number }}</p>
-
-        <table>
-            @foreach($monthlyDates->chunk(2) as $row)
-                <tr>
-                    @foreach($row as $due)
-                        <td>{{ $due->format('m/y') }} <span class="line"></span></td>
-                    @endforeach
-                </tr>
-            @endforeach
-        </table>
-
-        <p class="note">Rubrica manual após confirmar pagamento. Consulte o portal para o estado atualizado.</p>
-    </div>
-</section>
+    @foreach($monthlyDates->groupBy(fn ($due) => $due->format('Y')) as $year => $yearDates)
+    <section class="booklet"><div class="caption">Encarte anual · recorte e grampeie à carteira</div><div class="strip">
+        <span class="ring ring-a"></span><span class="ring ring-b"></span>
+        <div class="strip-header"><h2>Mensalidades · {{ $year ?: $bookletYear }}</h2><p style="font-size:{{ mb_strlen($name)>55 ? '1.8mm' : '2.1mm' }}">{{ $name }} · Matrícula {{ $number }}</p></div>
+        <table>@foreach($yearDates->chunk(2) as $row)<tr>@foreach($row as $due)<td>{{ $due->format('m/y') }} <span class="rubric-line"></span></td>@endforeach @if($row->count() === 1)<td></td>@endif</tr>@endforeach</table>
+        <p class="note">Rubrica manual após confirmação do pagamento. Consulte o portal para a situação atualizada.</p>
+    </div></section>
+    @endforeach
 @endif
 </body>
 </html>
