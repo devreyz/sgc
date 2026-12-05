@@ -749,6 +749,7 @@ installLivewirePdfDownloadBridge();
 document.addEventListener('submit', async (event) => {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('[data-sgc-pdf-form]')) return;
+    if (form.hasAttribute('data-sgc-pdf-browser') && !isNativeAndroid() && !isInstalledPwa() && !isMobileBrowser()) return;
     const action = new URL(form.action, window.location.href);
     if (action.origin !== window.location.origin) return;
     event.preventDefault();
@@ -762,7 +763,13 @@ document.addEventListener('submit', async (event) => {
     // The shared fetch wrapper supplies the current CSRF header and retries a 419.
     body.delete('_token');
     const button = event.submitter;
-    const feedback = form.querySelector('[data-sgc-pdf-error]');
+    let feedback = form.querySelector('[data-sgc-pdf-error]');
+    if (!feedback) {
+        feedback = document.createElement('p');
+        feedback.dataset.sgcPdfError = '';
+        feedback.setAttribute('role', 'alert');
+        form.appendChild(feedback);
+    }
     const wasDisabled = button?.disabled;
     let released = false;
     const releaseForm = () => {
@@ -829,6 +836,7 @@ document.addEventListener('click', async (event) => {
         || /\/(?:pdf|print|preview|reprint|billing-sheet)(?:[/?]|$)/i.test(href.pathname)
         || (/\/download(?:[/?]|$)/i.test(href.pathname) && /pdf|comprovante|recibo|imprimir|visualizar/i.test(hint));
     if (href.origin !== window.location.origin || !looksLikePdf) return;
+    if (link.hasAttribute('data-sgc-pdf-browser') && !isNativeAndroid() && !isInstalledPwa() && !isMobileBrowser()) return;
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (!link.matches('[data-sgc-pdf]') && !isNativeAndroid() && !isInstalledPwa() && !isMobileBrowser()) return;
 

@@ -600,7 +600,7 @@ class AccessInvitationSecurityTest extends TestCase
         DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id, 'cpf_cnpj' => '52998224725']);
         $tenant = ['tenant' => 'tenant-a'];
         $this->actingAs($user)->get(route('wallet.show', $tenant))->assertOk()->assertSee('529.982.247-25')->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSee('Abrir PDF frente e verso')->assertSee('data-sgc-pdf');
+            ->assertSee('Prévia frente e verso sem código de acesso')->assertSee('data-sgc-pdf-browser', false);
         $response = $this->get(route('wallet.print-card', $tenant))->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'inline; filename="carteirinha-sgc.pdf"')

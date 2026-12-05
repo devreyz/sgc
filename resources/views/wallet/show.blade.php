@@ -102,12 +102,12 @@
                     </dl>
                 </article>
                 <div class="wallet-card-actions">
-                    <a class="wallet-export" data-sgc-pdf href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'preview' => 1]) }}" title="Carteirinha digital">
+                    <a class="wallet-export" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'preview' => 1]) }}" title="Carteirinha digital">
                         <i class="ph ph-identification-card" aria-hidden="true"></i> Prévia frente e verso sem código de acesso
                     </a>
                     <details class="wallet-export-options">
                         <summary>Opções de impressão</summary>
-                        <a data-sgc-pdf href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'cut_marks' => 0, 'preview' => 1]) }}">Abrir PDF sem marcas de recorte</a>
+                        <a data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'cut_marks' => 0, 'preview' => 1]) }}">Abrir PDF sem marcas de recorte</a>
                     </details>
                 </div>
             </section>
