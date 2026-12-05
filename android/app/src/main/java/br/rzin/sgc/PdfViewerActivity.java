@@ -58,6 +58,9 @@ public class PdfViewerActivity extends Activity {
     private String pdfPath;
     private PdfScrollView viewport;
     private final AtomicInteger qualityGeneration = new AtomicInteger();
+    private final android.os.Handler renderHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private float currentZoom = 1f;
+    private final Runnable renderNearby = () -> renderVisibleQuality(currentZoom);
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -94,6 +97,10 @@ public class PdfViewerActivity extends Activity {
         viewport = new PdfScrollView(this);
         pages = new LinearLayout(this); pages.setOrientation(LinearLayout.VERTICAL); pages.setGravity(Gravity.CENTER_HORIZONTAL); pages.setPadding(0, dp(12), 0, dp(32));
         viewport.addView(pages, new PdfScrollView.LayoutParams(baseContentWidth, ViewGroup.LayoutParams.WRAP_CONTENT));
+        viewport.setOnScrollChangeListener((view, x, y, oldX, oldY) -> {
+            renderHandler.removeCallbacks(renderNearby);
+            renderHandler.postDelayed(renderNearby, 80);
+        });
         viewport.setZoomListener(new PdfScrollView.ZoomListener() {
             @Override public void onZoomChanged(float zoom) { applyDocumentZoom(zoom); }
             @Override public void onGestureSettled(float zoom) { renderVisibleQuality(zoom); }
@@ -124,6 +131,7 @@ public class PdfViewerActivity extends Activity {
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
     private void applyDocumentZoom(float zoom) {
+        currentZoom = zoom;
         int pageWidth = Math.round(basePageWidth * zoom);
         for (int index = 0; index < pages.getChildCount(); index++) {
             android.view.View child = pages.getChildAt(index);
@@ -138,19 +146,25 @@ public class PdfViewerActivity extends Activity {
     }
 
     private void renderVisibleQuality(float zoom) {
-        if (zoom <= 1.05f || pdfPath == null || pages.getChildCount() == 0) return;
+        if (isDestroyed() || isFinishing() || pdfPath == null || pages.getChildCount() == 0) return;
         int targetWidth = Math.min(2800, Math.max(basePageWidth, Math.round(basePageWidth * zoom * 1.1f)));
         int top = viewport.getScrollY() - viewport.getHeight() / 2;
         int bottom = viewport.getScrollY() + viewport.getHeight() + viewport.getHeight() / 2;
+        int generation = qualityGeneration.incrementAndGet();
         List<PageTarget> targets = new ArrayList<>();
         for (int index = 0; index < pages.getChildCount(); index++) {
             android.view.View child = pages.getChildAt(index);
             if (!(child instanceof AppCompatImageView view) || !(child.getTag() instanceof PageSize size)) continue;
+            if (view.getBottom() < top - viewport.getHeight() || view.getTop() > bottom + viewport.getHeight()) {
+                view.setImageDrawable(null);
+                size.bitmap = null;
+                size.qualityWidth = 0;
+                continue;
+            }
             if (view.getBottom() < top || view.getTop() > bottom || size.qualityWidth >= targetWidth * 0.9f) continue;
             targets.add(new PageTarget(view, size, targetWidth));
         }
         if (targets.isEmpty()) return;
-        int generation = qualityGeneration.incrementAndGet();
         executor.execute(() -> rerenderTargets(targets, generation));
     }
 
@@ -158,14 +172,18 @@ public class PdfViewerActivity extends Activity {
         try (ParcelFileDescriptor descriptor = ParcelFileDescriptor.open(new File(pdfPath), ParcelFileDescriptor.MODE_READ_ONLY); PdfRenderer renderer = new PdfRenderer(descriptor)) {
             for (PageTarget target : targets) {
                 if (generation != qualityGeneration.get() || target.size.pageIndex >= renderer.getPageCount()) return;
-                PdfRenderer.Page page = renderer.openPage(target.size.pageIndex);
-                int height = Math.round((float) page.getHeight() * target.width / page.getWidth());
-                Bitmap bitmap = Bitmap.createBitmap(target.width, height, Bitmap.Config.ARGB_8888);
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                page.close();
+                Bitmap bitmap;
+                try (PdfRenderer.Page page = renderer.openPage(target.size.pageIndex)) {
+                    float ratio = (float) page.getHeight() / page.getWidth();
+                    int width = Math.max(1, Math.min(target.width, (int) Math.sqrt(4_000_000 / ratio)));
+                    int height = Math.max(1, Math.round(ratio * width));
+                    bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                }
                 runOnUiThread(() -> {
                     if (generation != qualityGeneration.get() || isFinishing() || isDestroyed()) { bitmap.recycle(); return; }
                     target.view.setImageBitmap(bitmap);
+                    target.size.bitmap = bitmap;
                     target.size.qualityWidth = target.width;
                 });
             }
@@ -177,31 +195,34 @@ public class PdfViewerActivity extends Activity {
     private void render(String path) {
         executor.execute(() -> {
             try (ParcelFileDescriptor descriptor = ParcelFileDescriptor.open(new File(path), ParcelFileDescriptor.MODE_READ_ONLY); PdfRenderer renderer = new PdfRenderer(descriptor)) {
-                int width = Math.max(basePageWidth, 720);
+                List<PageSize> sizes = new ArrayList<>();
                 for (int index = 0; index < renderer.getPageCount(); index++) {
-                    PdfRenderer.Page page = renderer.openPage(index);
-                    int height = Math.round((float) page.getHeight() * width / page.getWidth());
-                    Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); page.close();
-                    final Bitmap image = bitmap; final int pageNumber = index + 1;
-                    final int qualityWidth = width;
-                    runOnUiThread(() -> addPage(image, pageNumber, qualityWidth));
+                    if (Thread.currentThread().isInterrupted()) return;
+                    try (PdfRenderer.Page page = renderer.openPage(index)) {
+                        sizes.add(new PageSize(index, Math.round((float) page.getHeight() * basePageWidth / page.getWidth()), 0));
+                    }
                 }
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    for (PageSize size : sizes) addPage(size);
+                    pages.post(renderNearby);
+                });
             } catch (Exception exception) {
                 runOnUiThread(() -> { TextView error = new TextView(this); error.setText("Não foi possível abrir este PDF."); error.setTextColor(Color.rgb(185, 28, 28)); error.setPadding(24, 36, 24, 24); pages.addView(error); });
             } finally { runOnUiThread(() -> progress.setVisibility(android.view.View.GONE)); }
         });
     }
 
-    private void addPage(Bitmap bitmap, int number, int qualityWidth) {
+    private void addPage(PageSize size) {
+        int number = size.pageIndex + 1;
         TextView label = new TextView(this); label.setText("Página " + number); label.setTextSize(12); label.setTypeface(null, Typeface.BOLD); label.setPadding(dp(6), dp(14), dp(6), dp(7)); label.setTextColor(colorSecondary); pages.addView(label);
-        int baseHeight = Math.round((float) bitmap.getHeight() * basePageWidth / bitmap.getWidth());
-        AppCompatImageView view = new AppCompatImageView(this); view.setImageBitmap(bitmap); view.setScaleType(android.widget.ImageView.ScaleType.FIT_XY); view.setBackgroundColor(Color.WHITE); view.setElevation(dp(1)); view.setTag(new PageSize(number - 1, baseHeight, qualityWidth)); pages.addView(view, new LinearLayout.LayoutParams(basePageWidth, baseHeight));
+        AppCompatImageView view = new AppCompatImageView(this); view.setContentDescription("Página " + number); view.setScaleType(android.widget.ImageView.ScaleType.FIT_XY); view.setBackgroundColor(Color.WHITE); view.setElevation(dp(1)); view.setTag(size); pages.addView(view, new LinearLayout.LayoutParams(basePageWidth, size.height));
     }
     private static final class PageSize {
         final int pageIndex;
         final int height;
         int qualityWidth;
+        Bitmap bitmap;
         PageSize(int pageIndex, int height, int qualityWidth) { this.pageIndex = pageIndex; this.height = height; this.qualityWidth = qualityWidth; }
     }
     private record PageTarget(AppCompatImageView view, PageSize size, int width) {}
@@ -244,5 +265,16 @@ public class PdfViewerActivity extends Activity {
             android.widget.Toast.makeText(this, "PDF salvo na pasta SGC organizada por documento", android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception error) { android.widget.Toast.makeText(this, "Não foi possível salvar o PDF.", android.widget.Toast.LENGTH_LONG).show(); }
     }
-    @Override protected void onDestroy() { executor.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        qualityGeneration.incrementAndGet();
+        renderHandler.removeCallbacksAndMessages(null);
+        executor.shutdownNow();
+        for (int i = 0; pages != null && i < pages.getChildCount(); i++) {
+            if (pages.getChildAt(i) instanceof AppCompatImageView image) {
+                image.setImageDrawable(null);
+                if (image.getTag() instanceof PageSize size) size.bitmap = null;
+            }
+        }
+        super.onDestroy();
+    }
 }

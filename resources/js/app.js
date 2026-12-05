@@ -755,6 +755,10 @@ document.addEventListener('submit', async (event) => {
     if (form.dataset.sgcPdfHandled === 'true') return;
 
     const body = new FormData(form);
+    const method = form.method.toUpperCase();
+    if (method === 'GET') {
+        for (const [key, value] of body.entries()) if (typeof value === 'string' && key !== '_token') action.searchParams.set(key, value);
+    }
     // The shared fetch wrapper supplies the current CSRF header and retries a 419.
     body.delete('_token');
     const button = event.submitter;
@@ -773,7 +777,7 @@ document.addEventListener('submit', async (event) => {
     showNavigationLoading('Abrindo documento', 'Preparando o PDF');
     try {
         const pdf = await window.SgcDocuments.fetchPdf(action.href, form.dataset.sgcPdfForm, {
-            method: 'POST', body, headers: { Accept: 'application/json, application/pdf' },
+            method, ...(method === 'GET' ? {} : {body}), headers: { Accept: 'application/json, application/pdf' },
         });
         if (!pdf) throw new Error('A emissão não retornou um PDF. Confira se sua sessão está ativa.');
         releaseForm();

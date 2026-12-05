@@ -1577,7 +1577,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertStringContainsString('width:18mm; height:24mm', $view);
         $this->assertStringContainsString('85.6mm', $view);
         $this->assertStringContainsString('Assinatura do membro', $view);
-        $this->assertStringContainsString('Presidência', $view);
+        $this->assertStringContainsString('Assinatura da presidência', $view);
         $this->assertStringContainsString('Digital · polegar', $view);
         $this->assertStringContainsString('width:85.6mm; margin-right:0', $view);
         $this->assertStringContainsString($code, $view);

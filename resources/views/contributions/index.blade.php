@@ -84,7 +84,8 @@
     </section>
     <section class="member-panel">
         <h2>Carteirinhas dos membros</h2>
-        <form method="get" action="{{ route('contributions.card', $params) }}" target="_blank" class="grid gap-3 sm:grid-cols-3">
+        <form method="get" data-sgc-pdf-form="Carteirinha do membro" action="{{ route('contributions.card', $params) }}" target="_blank" class="grid gap-3 sm:grid-cols-3">
+            <input type="hidden" name="preview" value="1">
             <label>Membro<select name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
             <label>Ano do encarte<input type="number" name="year" min="2000" max="2099" value="{{ today('America/Sao_Paulo')->year }}"></label>
             <button class="member-button self-end">Visualizar / imprimir</button>

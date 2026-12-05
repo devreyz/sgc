@@ -6,6 +6,7 @@ import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.OverScroller;
 
 /** A true two-axis PDF viewport with focal-point pinch zoom. */
 public class PdfScrollView extends ViewGroup {
@@ -23,13 +24,16 @@ public class PdfScrollView extends ViewGroup {
     private float anchorViewX;
     private float anchorViewY;
     private boolean scaling;
+    private final OverScroller scroller;
 
     public PdfScrollView(Context context) {
         super(context);
         setClickable(true);
+        scroller = new OverScroller(context);
         scaleDetector = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScaleBegin(ScaleGestureDetector detector) {
                 scaling = true;
+                scroller.forceFinished(true);
                 captureAnchor(detector.getFocusX(), detector.getFocusY());
                 return true;
             }
@@ -47,7 +51,17 @@ public class PdfScrollView extends ViewGroup {
             }
         });
         gestureDetector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent event) { return true; }
+            @Override public boolean onDown(MotionEvent event) { scroller.forceFinished(true); return true; }
+
+            @Override public boolean onFling(MotionEvent first, MotionEvent current, float velocityX, float velocityY) {
+                if (scaling || getChildCount() == 0) return false;
+                View child = getChildAt(0);
+                scroller.fling(getScrollX(), getScrollY(), Math.round(-velocityX), Math.round(-velocityY),
+                    0, Math.max(0, child.getMeasuredWidth() - getWidth()),
+                    0, Math.max(0, child.getMeasuredHeight() - getHeight()));
+                postInvalidateOnAnimation();
+                return true;
+            }
 
             @Override public boolean onScroll(MotionEvent first, MotionEvent current, float distanceX, float distanceY) {
                 if (scaling) return true;
@@ -65,6 +79,13 @@ public class PdfScrollView extends ViewGroup {
 
     public void setZoomListener(ZoomListener zoomListener) {
         this.zoomListener = zoomListener;
+    }
+
+    @Override public void computeScroll() {
+        if (scroller.computeScrollOffset()) {
+            scrollTo(scroller.getCurrX(), scroller.getCurrY());
+            postInvalidateOnAnimation();
+        }
     }
 
     private void captureAnchor(float viewX, float viewY) {
