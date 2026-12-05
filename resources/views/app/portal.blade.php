@@ -31,7 +31,6 @@
             </div>
             <div class="entry-actions">
                 <a class="entry-login" href="{{ route('login') }}">Entrar no SGC <span aria-hidden="true">→</span></a>
-                <a class="entry-code" href="{{ route('access.invitation.verify') }}">Tenho um código de acesso</a>
                 <nav class="entry-links" aria-label="Acesso e demonstração">
                     <a href="mailto:{{ config('legal.contact_email') }}?subject=Solicitar%20acesso%20ao%20SGC">Solicitar acesso</a>
                     <a href="{{ route('home', ['apresentacao' => 1]) }}#contato">Solicitar demonstração</a>
