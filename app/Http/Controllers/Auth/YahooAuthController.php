@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Exceptions\AccountProofRequiredException;
 use App\Http\Controllers\Controller;
 use App\Services\AuthenticationRedirector;
+use App\Services\IdentityConfirmation;
 use App\Services\SecurityAuditService;
 use App\Services\YahooAccountService;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,15 @@ final class YahooAuthController extends Controller
     public function redirect(Request $request): RedirectResponse
     {
         $request->session()->forget('yahoo_link_user');
+        $request->session()->forget('yahoo_confirm_user');
         return $this->start($request, 'login');
+    }
+
+    public function confirm(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->status && $request->user()->oauthAccounts()->where('provider', 'yahoo')->exists(), 403);
+        $request->session()->forget('yahoo_link_user');
+        return $this->start($request, 'identity.confirm');
     }
 
     public function link(Request $request): RedirectResponse
@@ -44,10 +53,14 @@ final class YahooAuthController extends Controller
             if ($returnRoute === 'security.index') {
                 $request->session()->put('yahoo_link_user', $request->user()->getKey());
             }
+            if ($returnRoute === 'identity.confirm') {
+                $request->session()->put('yahoo_confirm_user', $request->user()->getKey());
+            }
 
             return $response;
         } catch (Throwable) {
             $request->session()->forget('yahoo_link_user');
+            $request->session()->forget('yahoo_confirm_user');
 
             return redirect()->route($returnRoute)->with('error', 'Não foi possível iniciar a autenticação com Yahoo.');
         }
@@ -62,6 +75,25 @@ final class YahooAuthController extends Controller
         $this->requireHttps($request);
         $linkUser = $request->session()->pull('yahoo_link_user');
         $actor = $request->user();
+        $confirmUser = $request->session()->pull('yahoo_confirm_user');
+        if ($confirmUser !== null) {
+            abort_unless($actor?->status && $actor->id === $confirmUser && self::configured(), 403);
+            try {
+                $subject = (string) Socialite::driver('yahoo')->user()->getId();
+                $linked = $actor->oauthAccounts()->where('provider', 'yahoo')->value('provider_subject');
+                if (! is_string($linked) || ! hash_equals($linked, $subject)) {
+                    throw new AccountProofRequiredException('Yahoo subject mismatch.');
+                }
+                $actor->forceFill(['last_authenticated_at' => now()])->saveQuietly();
+                $request->session()->regenerate();
+                IdentityConfirmation::confirm($request, $actor);
+                $audit->record('security_reauthenticated', 'success', ['target_user_id' => $actor->id, 'context' => ['method' => 'yahoo']], $request);
+
+                return redirect()->to(IdentityConfirmation::destination($request));
+            } catch (Throwable) {
+                return redirect()->route('identity.confirm')->with('error', 'Não foi possível confirmar a conta Yahoo vinculada.');
+            }
+        }
         if ($linkUser !== null) {
             if (! $actor?->status || $actor->getKey() !== $linkUser || ! $actor->recentlyAuthenticated() || ! self::configured()) {
                 return redirect()->route($actor ? 'security.index' : 'login')->with('error', 'A vinculação expirou. Confirme sua identidade e tente novamente.');
@@ -103,7 +135,7 @@ final class YahooAuthController extends Controller
         }
 
         $audit->record('yahoo_login', 'success', ['target_user_id' => $user->id], $request);
-        Auth::login($user, true);
+        Auth::login($user, ! \App\Services\IdentityConfirmation::isAdministrator($user));
         $request->session()->regenerate();
         $request->session()->regenerateToken();
 

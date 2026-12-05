@@ -22,9 +22,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class AssociatePortalDataController extends Controller
 {
     public function __construct(private readonly AssociateFinancialSummaryService $financial)
-    {
-        $this->middleware(['auth', 'role:associado']);
-    }
+    {}
 
     public function dashboard(Request $request): JsonResponse
     {
@@ -357,7 +355,7 @@ class AssociatePortalDataController extends Controller
     {
         $tenantId = (int) session('tenant_id');
         abort_unless($tenantId > 0, 403);
-        $associate = Associate::query()
+        $associate = $request->attributes->get('member_associate') ?? Associate::query()
             ->where('tenant_id', $tenantId)
             ->where('user_id', $request->user()->id)
             ->firstOrFail();

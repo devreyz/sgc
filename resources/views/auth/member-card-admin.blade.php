@@ -48,7 +48,7 @@
                         <a class="member-button" data-sgc-pdf target="_blank" rel="noopener" href="{{ route('member-card.issued.pdf', [...$params, 'credential' => $activeCredential->id]) }}"><i class="ph ph-file-pdf" aria-hidden="true"></i> Abrir ou imprimir</a>
                     </div>
                 @else
-                    <p>PDF indisponível · esta emissão não tem um arquivo salvo.</p>
+                    <p>PDF indisponível para esta emissão antiga.</p>
                 @endif
             @else
                 <p>{{ $credentials->total() ? 'Nenhuma carteira ativa.' : 'Nenhuma carteira emitida para este associado.' }}</p>
@@ -75,7 +75,7 @@
                 <h2>Dados impressos</h2>
                 <a class="member-button member-button--quiet" data-sgc-pdf target="_blank" rel="noopener" href="{{ route('member-card.preview', $params) }}"><i class="ph ph-eye" aria-hidden="true"></i> Abrir prévia</a>
             </div>
-            <p>As alterações entram na próxima emissão. O PDF das vias já emitidas permanece disponível em Versões.</p>
+            <p>As alterações entram na próxima impressão. As versões anteriores ficam no histórico.</p>
             <form method="post" action="{{ route('member-card.update', $params) }}" class="grid gap-3">
                 @csrf @method('PATCH')
                 <div class="card-fields">

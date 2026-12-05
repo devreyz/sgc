@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Services\IdentityConfirmation;
+use Illuminate\Http\Request;
+
+final class IdentityConfirmationController extends Controller
+{
+    public function show(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user?->status, 403);
+        $hasPasskey = $user->passkeys()->whereNull('revoked_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))->exists();
+        $providers = $user->oauthAccounts()->pluck('provider');
+        $hasGoogle = filled(config('services.google.client_id')) && ($providers->contains('google') || filled($user->google_id));
+        $hasYahoo = YahooAuthController::configured() && $providers->contains('yahoo');
+
+        return response()->view('auth.confirm-identity', compact('hasPasskey', 'hasGoogle', 'hasYahoo'))
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function lock(Request $request)
+    {
+        $user = $request->user();
+        if (! $user?->status || ! IdentityConfirmation::isAdministrator($user)) {
+            return response()->noContent();
+        }
+
+        $request->session()->put('identity.app', true);
+        $request->session()->forget('identity.confirmation');
+
+        return response()->json(['confirmation_required' => true]);
+    }
+}

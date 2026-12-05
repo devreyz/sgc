@@ -102,6 +102,9 @@
                     </dl>
                 </article>
                 <div class="wallet-card-actions">
+                    <a class="wallet-export" href="{{ route('wallet.credential', ['tenant' => $tenant->slug]) }}">
+                        <i class="ph ph-identification-card" aria-hidden="true"></i> Carteirinha com acesso
+                    </a>
                     <a class="wallet-export" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'preview' => 1]) }}" title="Carteirinha digital">
                         <i class="ph ph-identification-card" aria-hidden="true"></i> Prévia frente e verso sem código de acesso
                     </a>

@@ -202,8 +202,9 @@ final class ContributionController extends Controller
     public function member(Request $request, AssociativeContributions $service)
     {
         $tenant = $request->route('tenant');
-        abort_unless($tenant instanceof Tenant && $tenant->active && $request->user()?->status, 403);
-        $associate = Associate::forTenant($tenant->id)->where('user_id', $request->user()->id)->firstOrFail();
+        abort_unless($tenant instanceof Tenant && $tenant->active, 403);
+        $associate = $request->attributes->get('member_associate')
+            ?? Associate::forTenant($tenant->id)->where('user_id', $request->user()->id)->firstOrFail();
         return response()->view('associate.contributions', ['charges' => $service->memberCharges($tenant->id, $associate->id)->paginate(15),
             'portalRoute' => ['tenant' => $tenant->slug], 'bentoNavigation' => \App\Support\PortalNavigation::make('associate', 'ledger', $tenant)])
             ->header('Cache-Control', 'no-store, private');

@@ -79,7 +79,7 @@ class NativeGoogleAuthController extends Controller
             }
             $user->forceFill($attributes)->saveQuietly();
 
-            Auth::login($user, true);
+            Auth::login($user, ! \App\Services\IdentityConfirmation::isAdministrator($user));
             $request->session()->regenerate();
             $request->session()->regenerateToken();
 

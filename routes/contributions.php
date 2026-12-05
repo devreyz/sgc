@@ -11,5 +11,7 @@ Route::prefix('{tenant:slug}/contributions')->middleware(['auth:web', 'tenant.sl
     foreach (['settings', 'plan', 'revise', 'close', 'enroll', 'generate', 'stop', 'waive', 'receive', 'reverse'] as $action) {
         Route::post('/'.$action, [ContributionController::class, $action])->middleware('throttle.operations:30,1')->name($action);
     }
-    Route::get('/mine', [ContributionController::class, 'member'])->name('member');
 });
+
+Route::get('{tenant:slug}/contributions/mine', [ContributionController::class, 'member'])
+    ->middleware('associate.portal:membership')->name('contributions.member');

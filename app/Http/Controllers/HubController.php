@@ -17,6 +17,9 @@ class HubController extends Controller
     public function index(Request $request)
     {
         if (! Auth::check()) {
+            if ($identity = app(\App\Services\MemberCardIdentity::class)->resolve($request)) {
+                return redirect()->route('associate.dashboard', ['tenant' => $identity->credential->tenant->slug]);
+            }
             if ($request->query('apresentacao') !== '1' && str_contains((string) $request->userAgent(), 'SGCAndroid/')) {
                 return response()->view('app.portal')->withHeaders([
                     'Cache-Control' => 'no-store, no-cache, must-revalidate, private',

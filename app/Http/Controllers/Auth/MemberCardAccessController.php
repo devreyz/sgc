@@ -4,12 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\MemberCardCredential;
-use App\Models\MemberCardSession;
-use App\Models\ProductionDelivery;
-use App\Policies\MemberCardReadPolicy;
-use App\Services\AssociateFinancialSummaryService;
-use App\Services\AssociateServiceHistory;
-use App\Services\AssociativeContributions;
 use App\Services\MemberCardAccess;
 use App\Services\MemberCardIdentity;
 use App\Services\MemberCardPdf;
@@ -22,12 +16,14 @@ use Illuminate\Support\Str;
 
 final class MemberCardAccessController extends Controller
 {
-    public function compact(string $compact)
+    public function compact(Request $request, string $compact)
     {
         $bytes = base64_decode(strtr($compact, '-_', '+/').'=', true);
         abort_unless($bytes !== false && strlen($bytes) === 32 && CampoDot::compact(bin2hex($bytes)) === $compact, 404);
 
-        return redirect()->route('member-card.access', ['identifier' => bin2hex($bytes)])
+        $scan = $request->boolean('scan');
+        return redirect()->route($scan ? 'member-card.scan' : 'member-card.access',
+            ['identifier' => bin2hex($bytes)] + ($scan ? ['start' => 1] : []))
             ->withHeaders(['Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow, noarchive']);
     }
 
@@ -80,7 +76,10 @@ final class MemberCardAccessController extends Controller
             return $fail();
         }
         // Retire any earlier card session on this browser, without authenticating a User.
-        $old = app(MemberCardIdentity::class)->resolve($request);
+        $sessions = app(MemberCardIdentity::class);
+        $identity = $sessions->resolveToken($token);
+        abort_unless($identity, 403);
+        $old = $sessions->resolve($request);
         if ($old) {
             $old->update(['revoked_at' => now()]);
         }
@@ -88,35 +87,25 @@ final class MemberCardAccessController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('member-card.portal')->withCookie(Cookie::make(MemberCardIdentity::COOKIE, $token, 480, '/', null,
+        return redirect()->route('associate.dashboard', ['tenant' => $identity->credential->tenant->slug])->withCookie(Cookie::make(MemberCardIdentity::COOKIE, $token, 480, '/', null,
             $request->isSecure() || app()->isProduction(), true, false, 'lax'));
     }
 
-    public function portal(Request $request, AssociateFinancialSummaryService $financial, AssociateServiceHistory $history, MemberCardReadPolicy $policy)
+    public function portal(Request $request)
     {
-        $identity = $request->attributes->get('member_identity');
-        $section = $request->query('section', 'overview');
-        abort_unless($identity instanceof MemberCardSession && is_string($section) && $policy->allows($identity, $section), 403);
-        $associate = $identity->credential->associate;
-        $tenant = $identity->credential->tenant;
-        $contributions = app(AssociativeContributions::class);
-        $items = match ($section) {
-            'deliveries' => ProductionDelivery::forTenant($tenant->id)->where('associate_id', $associate->id)->whereNull('parent_delivery_id')->with('product')->orderByDesc('delivery_date')->simplePaginate(15),
-            'services' => $history->paginate($associate),
-            'payments' => $financial->payments($tenant->id, $associate->id, null, 50),
-            'receipts' => $financial->receipts($tenant->id, $associate->id, null, 50),
-            'contributions' => $contributions->memberCharges($tenant->id, $associate->id)->paginate(15),
-            'history' => $associate->ledgerEntries()->where('tenant_id', $tenant->id)->latest('transaction_date')->simplePaginate(15),
-            default => collect(),
-        };
-        $showContributions = $policy->allows($identity, 'contributions');
+        return redirect()->route('associate.dashboard', [
+            'tenant' => $request->attributes->get('member_identity')->credential->tenant->slug,
+        ]);
+    }
 
-        return response()->view('associate.card-access', [
-            'member' => $policy->card($identity), 'organizationName' => $tenant->name, 'section' => $section, 'items' => $items,
-            'showContributions' => $showContributions,
-            'contributionDue' => $section === 'overview' && $showContributions ? $contributions->upcomingForMember($tenant->id, $associate->id) : collect(),
-            'summary' => $section === 'overview' ? $financial->summary($tenant->id, $associate->id) : [],
-        ])->header('Cache-Control', 'no-store, private');
+    public function confirmOwnCard(Request $request)
+    {
+        $credential = $request->attributes->get('member_identity')->credential;
+        $account = $credential->associate->user;
+        abort_unless($account?->status && $account->belongsToTenant($credential->tenant_id), 403);
+        $request->session()->put('identity.card_target', ['user' => $account->id, 'tenant' => $credential->tenant->slug]);
+
+        return redirect()->route('login');
     }
 
     public function logout(Request $request)

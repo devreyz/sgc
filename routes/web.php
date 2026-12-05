@@ -27,6 +27,7 @@ Route::middleware([\App\Http\Middleware\InvitationSecurityHeaders::class])->grou
     });
     Route::middleware(\App\Http\Middleware\MemberCardContext::class)->group(function () {
         Route::get('/member-portal', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'portal'])->name('member-card.portal');
+        Route::get('/member-portal/own-card', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'confirmOwnCard'])->name('member-card.confirm-own');
         Route::post('/member-portal/logout', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'logout'])->name('member-card.logout');
     });
 });
@@ -148,8 +149,18 @@ Route::get('/hub/agenda/{tenant}', [HubController::class, 'agenda'])->whereNumbe
 Route::get('/hub/finances/{tenant}', [HubController::class, 'finances'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-finances'])->name('hub.finances');
 Route::get('/app', function () {
-    if (auth()->check()) {
+    session(['identity.app' => true]);
+    if ($user = auth()->user()) {
+        if (\App\Services\IdentityConfirmation::isAdministrator($user)) {
+            if (! \App\Services\IdentityConfirmation::fresh(request(), 60)) {
+                session()->forget('identity.confirmation');
+            }
+        }
         return redirect()->route('home');
+    }
+
+    if ($identity = app(\App\Services\MemberCardIdentity::class)->resolve(request())) {
+        return redirect()->route('associate.dashboard', ['tenant' => $identity->credential->tenant->slug]);
     }
 
     return response()->view('app.portal')->withHeaders([
@@ -261,6 +272,11 @@ Route::get('/session/csrf-token', CsrfTokenController::class)
 
 // Tenant Selection Routes (authenticated users)
 Route::middleware('auth')->group(function () {
+    Route::get('/identity/confirm', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'show'])->name('identity.confirm');
+    Route::post('/identity/lock', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'lock'])
+        ->middleware('throttle:10,1,identity-lock:')->name('identity.lock');
+    Route::get('/identity/yahoo', [YahooAuthController::class, 'confirm'])
+        ->middleware('throttle:10,1,identity-yahoo:')->name('identity.yahoo');
     Route::get('/financial-receipts/{financialReceipt}/print', [FinancialReceiptController::class, 'print'])
         ->name('financial-receipts.print');
     Route::get('/tenant/select', [TenantController::class, 'select'])->name('tenant.select');
@@ -311,6 +327,25 @@ Route::get('/validate-card/{token}', [MemberCardValidationController::class, 've
 // ===========================================================================================
 // ROTAS COM PREFIXO DE TENANT (SLUG) - Portais Legados (Associate, Provider, Delivery)
 // ===========================================================================================
+
+Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associate.portal')->group(function () {
+    Route::get('/', [AssociateDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [AssociateDashboardController::class, 'index']);
+    Route::get('/data/dashboard', [AssociatePortalDataController::class, 'dashboard'])->name('data.dashboard');
+    Route::get('/data/projects', [AssociatePortalDataController::class, 'projects'])->name('data.projects');
+    Route::get('/data/deliveries', [AssociatePortalDataController::class, 'deliveries'])->name('data.deliveries');
+    Route::get('/data/ledger/{section}', [AssociatePortalDataController::class, 'ledger'])
+        ->whereIn('section', ['summary', 'receipts', 'payments', 'transactions'])
+        ->name('data.ledger');
+    Route::get('/projects', [AssociateDashboardController::class, 'projects'])->name('projects');
+    Route::get('/projects/{project}', [AssociateProjectPortalController::class, 'show'])->name('projects.show');
+    Route::get('/projects/{project}/simulate', [AssociateProjectPortalController::class, 'simulatorPage'])->name('projects.simulator');
+    Route::get('/projects/{project}/data/{section}', [AssociateProjectPortalController::class, 'data'])->name('projects.data');
+    Route::get('/projects/{project}/receipts/{receipt}/download', [AssociateProjectPortalController::class, 'downloadReceipt'])->name('projects.receipts.download');
+    Route::get('/deliveries', [AssociateDashboardController::class, 'deliveries'])->name('deliveries');
+    Route::get('/services', [AssociateDashboardController::class, 'services'])->name('services');
+    Route::get('/ledger', [AssociateDashboardController::class, 'ledger'])->name('ledger');
+});
 
 Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(function () {
 
@@ -586,6 +621,8 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
     // Wallet / Digital Card Routes (Available for all authenticated users)
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet.show');
     Route::get('/wallet/print-card', [WalletController::class, 'printCard'])->name('wallet.print-card');
+    Route::get('/wallet/credential', [WalletController::class, 'credential'])->middleware('identity.recent:recent')->name('wallet.credential');
+    Route::get('/wallet/credential/pdf', [WalletController::class, 'credentialPdf'])->middleware('identity.recent:recent')->name('wallet.credential.pdf');
 
     // Explicit prefixes keep automatic requests from consuming the quota of another action.
     Route::prefix('services-management')->name('services.')->group(function () {
@@ -690,26 +727,6 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/expenses/{expense}', [ServiceProviderPortalController::class, 'showExpense'])->whereNumber('expense')->name('expenses.show');
         Route::patch('/expenses/{expense}', [ServiceProviderPortalController::class, 'manageExpense'])->whereNumber('expense')->middleware('throttle.operations:20,1')->name('expenses.manage');
         Route::get('/expenses/documents/{document}', [ServiceProviderPortalController::class, 'expenseDocument'])->whereNumber('document')->name('expenses.documents.show');
-    });
-
-    // Associate Portal Routes
-    Route::prefix('associate')->name('associate.')->middleware(['role:associado'])->group(function () {
-        Route::get('/', [AssociateDashboardController::class, 'index'])->name('dashboard');
-        Route::get('/dashboard', [AssociateDashboardController::class, 'index']);
-        Route::get('/data/dashboard', [AssociatePortalDataController::class, 'dashboard'])->name('data.dashboard');
-        Route::get('/data/projects', [AssociatePortalDataController::class, 'projects'])->name('data.projects');
-        Route::get('/data/deliveries', [AssociatePortalDataController::class, 'deliveries'])->name('data.deliveries');
-        Route::get('/data/ledger/{section}', [AssociatePortalDataController::class, 'ledger'])
-            ->whereIn('section', ['summary', 'receipts', 'payments', 'transactions'])
-            ->name('data.ledger');
-        Route::get('/projects', [AssociateDashboardController::class, 'projects'])->name('projects');
-        Route::get('/projects/{project}', [AssociateProjectPortalController::class, 'show'])->name('projects.show');
-        Route::get('/projects/{project}/simulate', [AssociateProjectPortalController::class, 'simulatorPage'])->name('projects.simulator');
-        Route::get('/projects/{project}/data/{section}', [AssociateProjectPortalController::class, 'data'])->name('projects.data');
-        Route::get('/projects/{project}/receipts/{receipt}/download', [AssociateProjectPortalController::class, 'downloadReceipt'])->name('projects.receipts.download');
-        Route::get('/deliveries', [AssociateDashboardController::class, 'deliveries'])->name('deliveries');
-        Route::get('/services', [AssociateDashboardController::class, 'services'])->name('services');
-        Route::get('/ledger', [AssociateDashboardController::class, 'ledger'])->name('ledger');
     });
 
     // Delivery Registration Routes (Mobile-friendly for delivery recorders)

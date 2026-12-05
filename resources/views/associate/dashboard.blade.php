@@ -12,7 +12,7 @@
         <section class="member-hero" aria-labelledby="member-greeting">
             <div class="member-hero-profile">
                 <span class="member-icon"><i class="ph-duotone ph-user-circle" aria-hidden="true"></i></span>
-                <h1 id="member-greeting">Olá, {{ \Illuminate\Support\Str::of($associate->display_name ?: auth()->user()->name)->trim()->before(' ') }}</h1>
+                <h1 id="member-greeting">Olá, {{ \Illuminate\Support\Str::of($associate->display_name ?: 'Associado')->trim()->before(' ') }}</h1>
             </div>
             <div class="member-hero-balance">
                 <span>A receber</span>
@@ -33,6 +33,19 @@
                 <a class="member-metric member-panel" href="{{ route('associate.ledger', $portalRoute + ['section' => 'payments']) }}"><span><i class="ph ph-hand-coins" aria-hidden="true"></i> Pago neste mês</span><strong data-member-summary="paid_this_month">—</strong></a>
             </div>
         </div>
+    </div>
+    <div class="member-actions">
+        @if($cardLogin)
+            @if($account?->status)
+                <a class="member-button member-button--quiet" href="{{ route('member-card.confirm-own') }}">Minha carteirinha com acesso</a>
+                @if($hasFullAccess)
+                    <a class="member-button member-button--quiet" href="{{ route('login') }}">Acessar sistema completo</a>
+                @endif
+            @endif
+            <form method="post" action="{{ route('member-card.logout') }}">@csrf<button type="submit" class="member-button member-button--quiet">Sair</button></form>
+        @else
+            <a class="member-button member-button--quiet" href="{{ route('wallet.credential', $portalRoute) }}">Minha carteirinha com acesso</a>
+        @endif
     </div>
     <x-contributions.upcoming :charges="$contributionDue" :url="route('contributions.member', $portalRoute)" />
     <div data-member-dashboard-error hidden></div>

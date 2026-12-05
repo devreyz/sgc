@@ -2,17 +2,21 @@
 
 ## Arquitetura encontrada
 
-O SGC usa o guard `web` com `User`, autorização Spatie, middleware por organização,
-Policies e Filament. O portal associado resolve a associação por `user_id` e o layout
-Campo depende de métodos de `User`. Google, Yahoo e Passkeys continuam nas rotas
-existentes. Sanctum e Livewire continuam sujeitos à identidade operacional existente.
+O SGC usa o guard `web` com `User`, autorização Spatie e middleware por organização.
+Google, Yahoo e Passkeys autentificam a conta usada pelo sistema completo.
 
 O acesso físico usa um guard de request `member` cujo principal é `MemberCardSession`.
 Ele nunca autentica um `User`, mesmo se o associado possui `user_id`. O login físico
-encerra o guard web e regenera a sessão Laravel. O adaptador de consulta em
-`associate/card-access` reutiliza `AssociateFinancialSummaryService` e
-`AssociateServiceHistory`, sem executar controladores operacionais ou comandos Livewire.
-O contexto vem exclusivamente da credencial e ignora identificadores fornecidos na query.
+encerra o guard web e regenera a sessão Laravel. As rotas do portal Campo resolvem
+o próprio sócio pela credencial ou pela conta web. O identificador da organização
+na rota é conferido com a organização da carteirinha. A sessão da carteirinha dá
+acesso às próprias consultas e documentos. A via com o código de acesso exige
+confirmação recente na conta web do próprio associado.
+
+No app, administradores confirmam a identidade na abertura e ao voltar depois de
+dois minutos em segundo plano. O servidor também pede confirmação após 15 minutos
+sem atividade de navegação ou operação e no máximo a cada 12 horas. A confirmação
+mantém a conta em uso e prioriza a passkey. Google e Yahoo vinculados são alternativas.
 
 ## Migração
 
@@ -35,11 +39,10 @@ de emissão concentra os dois elementos e é entregue com `no-store`. Segunda vi
 nova credencial, revoga as anteriores e encerra suas sessões. O token de validação
 documental também gira.
 
-A ficha do associado mostra as carteiras emitidas e permite abrir ou imprimir o
-PDF original. O PDF é criptografado e fica no disco privado do SGC. Emissões
-anteriores à guarda do PDF aparecem no histórico com o arquivo indisponível.
-O atalho de mensalidades reaproveita o arquivo da carteira ativa. Para substituir
-uma carteira ativa, confirme a segunda via na ficha do associado.
+A ficha do associado lista as emissões. A carteira ativa é renderizada sob demanda
+com os dados atuais e o mesmo marcador, derivado no servidor da credencial e da chave da aplicação.
+O SGC não grava novos PDFs de carteirinhas no disco. Arquivos arquivados de versões anteriores
+ainda podem ser lidos quando disponíveis. A segunda via continua exigindo confirmação.
 
 O encarte anual pode ser impresso separadamente pelo portal de contribuições ou
 pela carteira do sócio, com as mensalidades previstas ou com os 12 meses em branco.

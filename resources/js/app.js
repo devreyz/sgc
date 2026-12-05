@@ -73,9 +73,16 @@ function csrfRequestOptions(input, init, token) {
     return { ...init, credentials: init.credentials || 'same-origin', headers };
 }
 
+function lockStaleApp(response) {
+    if (response.status === 423 && response.headers.get('X-SGC-Identity-Required') === 'app') {
+        location.reload();
+    }
+    return response;
+}
+
 window.fetch = async function csrfAwareFetch(input, init = {}) {
     if (!isUnsafeSameOriginRequest(input, init)) {
-        return nativeFetch(input, init);
+        return lockStaleApp(await nativeFetch(input, init));
     }
 
     const requestInput = input instanceof Request ? input.clone() : input;
@@ -85,7 +92,7 @@ window.fetch = async function csrfAwareFetch(input, init = {}) {
         csrfRequestOptions(requestInput, init, currentCsrfToken()),
     );
 
-    if (response.status !== 419) return response;
+    if (response.status !== 419) return lockStaleApp(response);
 
     const token = await refreshCsrfToken({ force: true });
     response = await nativeFetch(
@@ -93,7 +100,7 @@ window.fetch = async function csrfAwareFetch(input, init = {}) {
         csrfRequestOptions(retryInput, init, token),
     );
 
-    return response;
+    return lockStaleApp(response);
 };
 
 window.SgcCsrf = Object.freeze({

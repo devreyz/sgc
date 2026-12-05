@@ -11,7 +11,11 @@ final class MemberCardIdentity
 
     public function resolve(Request $request): ?MemberCardSession
     {
-        $token = $request->cookie(self::COOKIE);
+        return $this->resolveToken($request->cookie(self::COOKIE));
+    }
+
+    public function resolveToken(mixed $token): ?MemberCardSession
+    {
         if (! is_string($token) || ! preg_match('/\A[a-f0-9]{64}\z/', $token)) {
             return null;
         }

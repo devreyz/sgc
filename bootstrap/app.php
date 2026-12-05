@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(\App\Http\Middleware\EncodeDocumentHeaders::class);
         $middleware->append(\App\Http\Middleware\InjectGlobalLoadingOverlay::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\ConfirmAppIdentity::class);
 
         $middleware->validateCsrfTokens(except: [
             'contato',
@@ -41,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'financial.headers' => \App\Http\Middleware\FinancialDocumentSecurityHeaders::class,
             'auth.failures' => \App\Http\Middleware\AuditAuthenticationFailures::class,
             'throttle.operations' => \App\Http\Middleware\ThrottleOperations::class,
+            'associate.portal' => \App\Http\Middleware\AssociatePortalAccess::class,
+            'identity.recent' => \App\Http\Middleware\ConfirmAppIdentity::class,
         ]);
 
         $middleware->prependToPriorityList(

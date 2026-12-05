@@ -20,11 +20,6 @@ use Illuminate\Support\Facades\Auth;
 
 class AssociateDashboardController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth');
-    }
-
     private function financial(): AssociateFinancialSummaryService
     {
         return app(AssociateFinancialSummaryService::class);
@@ -122,7 +117,12 @@ class AssociateDashboardController extends Controller
         }
 
         $contributionDue = app(\App\Services\AssociativeContributions::class)->upcomingForMember($associate->tenant_id, $associate->id);
-        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate', 'contributionDue'));
+        $cardLogin = request()->attributes->has('member_identity');
+        $account = $cardLogin ? $associate->user : null;
+        $hasFullAccess = $account?->status && ($account->isSuperAdmin()
+            || array_diff($account->getRolesForTenant($associate->tenant_id), ['associado']) !== []);
+
+        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate', 'contributionDue', 'cardLogin', 'account', 'hasFullAccess'));
     }
 
     /**
@@ -298,7 +298,7 @@ class AssociateDashboardController extends Controller
     public function services(Request $request, AssociateServiceHistory $history)
     {
         $tenant = $request->route('tenant');
-        abort_unless($tenant instanceof Tenant && $tenant->active && $request->user()?->status, 403);
+        abort_unless($tenant instanceof Tenant && $tenant->active, 403);
 
         $associate = $this->currentAssociate();
         abort_unless($associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
@@ -310,6 +310,10 @@ class AssociateDashboardController extends Controller
 
     private function currentAssociate(): ?Associate
     {
+        if ($associate = request()->attributes->get('member_associate')) {
+            return $associate;
+        }
+
         $tenantId = (int) session('tenant_id');
         if ($tenantId <= 0) {
             return null;

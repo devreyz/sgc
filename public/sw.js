@@ -131,7 +131,7 @@ self.addEventListener('fetch', event => {
         return;
     }
     if (url.origin !== self.location.origin) return;
-    if (/^\/(?:member-access|member-portal|c)(?:\/|$)/.test(url.pathname) || /\/member-cards(?:\/|$)/.test(url.pathname)) {
+    if (/^\/(?:member-access|member-portal|identity|c)(?:\/|$)/.test(url.pathname) || /\/member-cards(?:\/|$)|\/wallet\/credential(?:\/|$)/.test(url.pathname)) {
         event.respondWith(fetch(event.request, { cache: 'no-store' }));
         return;
     }

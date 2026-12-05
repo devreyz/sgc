@@ -54,8 +54,10 @@ class SuperAdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\ConfirmAppIdentity::class,
                 \App\Http\Middleware\EnsureSuperAdmin::class,
             ])
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('auth._app-identity'))
             ->authGuard('web')
             ->plugins([
                 \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),

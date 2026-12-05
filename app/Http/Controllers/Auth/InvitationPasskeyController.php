@@ -232,7 +232,7 @@ class InvitationPasskeyController extends Controller
             $request->session()->forget([
                 'access_enrollment', 'access_provisional_handle', 'sgc.passkeys.registration',
             ]);
-            Auth::login($user, true);
+            Auth::login($user, ! \App\Services\IdentityConfirmation::isAdministrator($user));
             $request->session()->regenerate();
             $request->session()->regenerateToken();
             $user->forceFill(['last_authenticated_at' => now()])->saveQuietly();

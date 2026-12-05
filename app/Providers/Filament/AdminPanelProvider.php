@@ -82,9 +82,11 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\ConfirmAppIdentity::class,
                 TenantMiddleware::class,
                 PreventSuperAdminAccess::class,
             ])
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('auth._app-identity'))
             ->plugins([
                 FilamentShieldPlugin::make()
                     ->gridColumns([

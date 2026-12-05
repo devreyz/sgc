@@ -28,9 +28,7 @@ class AssociateProjectPortalController extends Controller
         private readonly AssociateProjectLimitService $limits,
         private readonly AssociateFinancialSummaryService $financial,
         private readonly ProjectDemandService $demands,
-    ) {
-        $this->middleware(['auth', 'role:associado']);
-    }
+    ) {}
 
     public function show(Request $request)
     {
@@ -44,7 +42,7 @@ class AssociateProjectPortalController extends Controller
         [$project, $associate] = $this->context($request);
         $historyScope = substr(hash_hmac(
             'sha256',
-            implode(':', [$project->tenant_id, $project->id, $request->user()->id]),
+            implode(':', [$project->tenant_id, $project->id, $associate->id]),
             (string) config('app.key'),
         ), 0, 32);
 
@@ -160,7 +158,7 @@ class AssociateProjectPortalController extends Controller
         $tenantId = (int) session('tenant_id');
         abort_unless($tenantId > 0, 403);
 
-        $associate = Associate::query()
+        $associate = $request->attributes->get('member_associate') ?? Associate::query()
             ->where('tenant_id', $tenantId)
             ->where('user_id', $request->user()->id)
             ->firstOrFail();

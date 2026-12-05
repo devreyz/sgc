@@ -7,6 +7,7 @@ use App\Exceptions\AccountProofRequiredException;
 use App\Http\Controllers\Controller;
 use App\Services\AuthenticationRedirector;
 use App\Services\GoogleAccountService;
+use App\Services\IdentityConfirmation;
 use App\Services\PushDeviceService;
 use App\Services\SecurityAuditService;
 use Illuminate\Http\RedirectResponse;
@@ -81,7 +82,7 @@ class GoogleAuthController extends Controller
             }
             $user->forceFill($attributes)->saveQuietly();
 
-            Auth::login($user, true);
+            Auth::login($user, ! \App\Services\IdentityConfirmation::isAdministrator($user));
             $request->session()->regenerate();
             $request->session()->regenerateToken();
             $audit->record($intent === 'link' ? 'google_linked' : 'google_login', 'success', [
@@ -90,6 +91,10 @@ class GoogleAuthController extends Controller
             ], $request);
 
             if (in_array($intent, ['link', 'reauth'], true)) {
+                IdentityConfirmation::confirm($request, $user);
+                if ($request->session()->has('identity.return')) {
+                    return redirect()->to(IdentityConfirmation::destination($request));
+                }
                 return redirect()->route('security.index')->with('success', 'Identidade confirmada.');
             }
 

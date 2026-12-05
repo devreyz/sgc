@@ -3509,7 +3509,7 @@
                         <i class="ph ph-sidebar-simple" aria-hidden="true"></i>
                     </button>
                 @endif
-                <a href="{{ route('home') }}" class="app-home-button" aria-label="Ir para o início" title="Início">
+                <a href="{{ request()->attributes->has('member_identity') ? route('associate.dashboard', ['tenant' => $currentTenantSlug]) : route('home') }}" class="app-home-button" aria-label="Ir para o início" title="Início">
                     @include('components.sgc-brand')
                     <span class="app-home-cue" aria-hidden="true"><i class="ph ph-arrow-left"></i></span>
                 </a>
@@ -4085,6 +4085,7 @@
         }());
     </script>
     @auth
+        @include('auth._app-identity')
         <script>
             try {
                 const user = @json((string) auth()->id());

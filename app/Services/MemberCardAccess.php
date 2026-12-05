@@ -14,8 +14,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
-use Throwable;
 
 final class MemberCardAccess
 {
@@ -29,10 +27,10 @@ final class MemberCardAccess
             }
             $associate->forceFill(['validation_token' => bin2hex(random_bytes(32))])->save();
             $identifier = bin2hex(random_bytes(32));
-            $code = CampoDot::generate();
+            $code = CampoDot::reprintCode($identifier);
             $credential = MemberCardCredential::create([
                 'tenant_id' => $associate->tenant_id, 'associate_id' => $associate->id,
-                'identifier' => $identifier, 'code_hash' => CampoDot::hash($identifier, $code), 'issued_by' => $actor,
+                'identifier' => $identifier, 'code_hash' => CampoDot::hash($identifier, $code, reprintable: true), 'issued_by' => $actor,
             ]);
             app(SecurityAuditService::class)->record('member_card.issued', 'success', [
                 'tenant_id' => $associate->tenant_id, 'associate_id' => $associate->id, 'actor_user_id' => $actor,
@@ -46,49 +44,45 @@ final class MemberCardAccess
     {
         abort_unless((int) $associate->tenant_id === (int) $tenant->id, 403);
 
-        $path = null;
+        return DB::transaction(function () use ($tenant, $associate, $actor, $year, $replaceId) {
+            $this->lockAssociate($associate);
+            $current = MemberCardCredential::where('tenant_id', $tenant->id)
+                ->where('associate_id', $associate->id)->whereNull('revoked_at')->latest('id')->first();
 
-        try {
-            return DB::transaction(function () use ($tenant, $associate, $actor, $year, $replaceId, &$path) {
-                $this->lockAssociate($associate);
-                $current = MemberCardCredential::where('tenant_id', $tenant->id)
-                    ->where('associate_id', $associate->id)->whereNull('revoked_at')->latest('id')->first();
-
-                if ($current && $replaceId === null && $this->hasPdf($current)) {
-                    return $this->issuedPdf($current);
-                }
-
-                if ($current?->id !== $replaceId) {
-                    throw ValidationException::withMessages([
-                        'replace_credential_id' => 'Confira a carteira ativa na ficha do associado antes de emitir uma segunda via.',
-                    ]);
-                }
-
-                [$credential, $code] = $this->issue($associate, $actor);
-                $bytes = app(MemberCardPdf::class)->render($tenant, $associate, $associate->user, true, $credential, $code, $year);
-                $path = $this->pdfPath($credential);
-
-                if (! Storage::disk('local')->put($path, Crypt::encryptString($bytes))) {
-                    throw new RuntimeException('Não foi possível guardar o PDF da carteirinha.');
-                }
-
-                return $bytes;
-            });
-        } catch (Throwable $exception) {
-            if ($path !== null) {
-                Storage::disk('local')->delete($path);
+            if ($current && $replaceId === null && $this->hasPdf($current)) {
+                return $this->issuedPdf($current, $year);
             }
-            throw $exception;
-        }
+
+            if ($current?->id !== $replaceId) {
+                throw ValidationException::withMessages([
+                    'replace_credential_id' => 'Confira a carteira ativa na ficha do associado antes de emitir uma segunda via.',
+                ]);
+            }
+
+            [$credential, $code] = $this->issue($associate, $actor);
+
+            return app(MemberCardPdf::class)->render($tenant, $associate, $associate->user, true, $credential, $code, $year);
+        });
     }
 
     public function hasPdf(MemberCardCredential $credential): bool
     {
-        return Storage::disk('local')->exists($this->pdfPath($credential));
+        return str_starts_with($credential->code_hash, CampoDot::REPRINTABLE_PREFIX)
+            ? ! $credential->revoked_at
+            : Storage::disk('local')->exists($this->pdfPath($credential));
     }
 
-    public function issuedPdf(MemberCardCredential $credential): string
+    public function issuedPdf(MemberCardCredential $credential, ?int $year = null): string
     {
+        if (str_starts_with($credential->code_hash, CampoDot::REPRINTABLE_PREFIX)) {
+            $associate = $credential->associate;
+            $tenant = $credential->tenant;
+            abort_unless($associate && $tenant?->active && ! $credential->revoked_at, 404);
+
+            return app(MemberCardPdf::class)->render($tenant, $associate, $associate->user, true, $credential,
+                CampoDot::reprintCode($credential->identifier), $year);
+        }
+
         $encrypted = Storage::disk('local')->get($this->pdfPath($credential));
         abort_if($encrypted === null, 404, 'PDF da carteirinha indisponível.');
 

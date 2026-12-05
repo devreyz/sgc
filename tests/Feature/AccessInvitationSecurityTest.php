@@ -1596,6 +1596,8 @@ class AccessInvitationSecurityTest extends TestCase
         $compact = rtrim(strtr(base64_encode(hex2bin($credential->identifier)), '+/', '-_'), '=');
         $this->get(route('member-card.compact', ['compact' => $compact]))
             ->assertRedirect(route('member-card.access', ['identifier' => $credential->identifier]));
+        $this->get(route('member-card.compact', ['compact' => $compact, 'scan' => 1]))
+            ->assertRedirect(route('member-card.scan', ['identifier' => $credential->identifier, 'start' => 1]));
         $this->assertSame(43, strlen($compact));
         $this->get(route('login'))->assertOk()->assertSee('Entrar com carteirinha');
         config([
@@ -1624,7 +1626,7 @@ class AccessInvitationSecurityTest extends TestCase
         $public->assertDontSee($credential->identifier);
         $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
         $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
-            ->assertOk()->assertSee('Editar')->assertSee('PDF indisponível');
+            ->assertOk()->assertSee('Editar')->assertSee('Abrir ou imprimir');
         [$second, $newCode] = $access->issue($associate, $admin->id);
         $this->assertTrue(\App\Support\CampoDot::verify($second->identifier, $newCode, $second->code_hash));
         $this->assertNotSame($credential->identifier, $second->identifier);
@@ -1670,14 +1672,13 @@ class AccessInvitationSecurityTest extends TestCase
         $pdf = $this->get($pdfUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
         $this->assertStringStartsWith('%PDF-', $pdf);
         $files = $storage->allFiles('member-cards');
-        $this->assertCount(1, $files);
-        $this->assertStringNotContainsString('%PDF-', $storage->get($files[0]));
+        $this->assertSame([], $files);
 
         $this->get($index)->assertOk()->assertSee('Abrir ou imprimir')->assertSee($pdfUrl);
         $reuse = $this->post($contributionIssue, [
             'associate' => $associate->id, 'year' => 2027,
         ])->assertOk()->getContent();
-        $this->assertSame($pdf, $reuse);
+        $this->assertStringStartsWith('%PDF-', $reuse);
         $this->assertNull($first->fresh()->revoked_at);
         $this->assertDatabaseCount('member_card_credentials', 1);
         $this->postJson(route('member-card.revoke', $params), ['credential_id' => $first->id])->assertStatus(423);
@@ -1695,8 +1696,9 @@ class AccessInvitationSecurityTest extends TestCase
         $this->postJson($issue, ['replace_credential_id' => $first->id])->assertUnprocessable()
             ->assertJsonValidationErrors('replace_credential_id');
         $this->assertDatabaseCount('member_card_credentials', 2);
-        $this->assertSame($pdf, $this->get($pdfUrl)->assertOk()->getContent());
-        $this->get($index.'?tab=versions')->assertOk()->assertSee('Ver PDF revogado');
+        $this->get($pdfUrl)->assertNotFound();
+        $this->get($index.'?tab=versions')->assertOk()->assertSee('Revogada');
+        $this->assertSame([], $storage->allFiles('member-cards'));
         $this->get($directory.'?q=SGC-452&status=active')->assertOk()->assertSee('Pessoa Protegida')->assertSee('Carteira ativa');
 
         $memberId = DB::table('users')->insertGetId(['name' => 'Membro', 'status' => true]);
@@ -1708,6 +1710,13 @@ class AccessInvitationSecurityTest extends TestCase
         $this->post($issue)->assertForbidden();
         $this->post($contributionIssue, ['associate' => $associate->id])->assertForbidden();
         $this->assertDatabaseCount('member_card_credentials', 2);
+
+        $associate->forceFill(['user_id' => $memberId])->saveQuietly();
+        $ownCard = route('wallet.credential.pdf', ['tenant' => 'tenant-a']);
+        $this->get($ownCard)->assertRedirect(route('identity.confirm'));
+        $now = now()->timestamp;
+        $this->withSession(['identity.confirmation' => ['user' => $memberId, 'at' => $now, 'activity' => $now]])
+            ->get($ownCard)->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_member_card_distributed_failures_block_the_credential(): void
@@ -1732,15 +1741,21 @@ class AccessInvitationSecurityTest extends TestCase
         Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
         (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
         $associate->forceFill(['user_id' => $admin->id])->saveQuietly();
+        $dashboard = route('associate.dashboard', ['tenant' => 'tenant-a']);
         [$credential, $code] = app(\App\Services\MemberCardAccess::class)->issue($associate, $admin->id);
         $this->actingAs($admin)->post(route('member-card.login'), ['identifier' => $credential->identifier, 'code' => $code, 'url_hash' => \App\Support\CampoDot::urlHash($credential->identifier)])
-            ->assertRedirect(route('member-card.portal'))->assertCookie(\App\Services\MemberCardIdentity::COOKIE);
+            ->assertRedirect($dashboard)->assertCookie(\App\Services\MemberCardIdentity::COOKIE);
         $this->assertGuest('web');
         $this->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))->assertRedirect(route('login'));
         $token = app(\App\Services\MemberCardAccess::class)->authenticate(Request::create('/'), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier));
         $this->withCookie(\App\Services\MemberCardIdentity::COOKIE, $token)
-            ->get(route('member-card.portal', ['section' => 'card', 'associate' => 999, 'tenant' => 999]))
-            ->assertOk()->assertSee('Portal de consulta do associado')->assertDontSee('data-admin')->assertDontSee('000.000.000-00');
+            ->get($dashboard.'?associate=999&tenant=999')
+            ->assertOk()->assertSee('Portal do associado')->assertSee('Acessar sistema completo');
+        $this->get(route('associate.dashboard', ['tenant' => 'tenant-b']))->assertForbidden();
+        $this->get(route('wallet.credential.pdf', ['tenant' => 'tenant-a']))->assertRedirect(route('login'));
+        $this->get(route('member-card.confirm-own'))->assertRedirect(route('login'))
+            ->assertSessionHas('identity.card_target.user', $admin->id);
+        $this->get(route('member-card.portal'))->assertRedirect($dashboard);
         $this->post(route('member-card.logout'))->assertRedirect(route('member-card.access'));
         $this->get(route('member-card.portal', ['section' => 'card']))->assertRedirect(route('member-card.access'));
     }
@@ -1765,6 +1780,23 @@ class AccessInvitationSecurityTest extends TestCase
         $this->get($pdfUrl)->assertTooManyRequests();
         $this->get('/test-operations/tenant-a/report')->assertNoContent();
         $this->get('/test-operations/tenant-b/pdf')->assertNoContent();
+    }
+
+    public function test_admin_app_confirmation_is_bound_to_the_session_and_locks_without_signing_out(): void
+    {
+        [$admin] = $this->fixture();
+        Route::middleware('web')->get('/test-admin-entry', fn () => response()->noContent());
+        $this->actingAs($admin)->withSession(['identity.app' => true]);
+        $this->get('/test-admin-entry')->assertRedirect(route('identity.confirm'));
+        $this->get(route('identity.confirm'))->assertOk()->assertSee('Confirme sua identidade');
+        $this->assertAuthenticatedAs($admin);
+
+        $now = now()->timestamp;
+        $this->withSession(['identity.confirmation' => ['user' => $admin->id, 'at' => $now, 'activity' => $now]])
+            ->get('/test-admin-entry')->assertNoContent();
+        $this->postJson(route('identity.lock'))->assertOk()->assertJson(['confirmation_required' => true]);
+        $this->getJson('/test-admin-entry')->assertStatus(423)->assertHeader('X-SGC-Identity-Required', 'app');
+        $this->assertAuthenticatedAs($admin);
     }
 
     private function fixture(): array

@@ -12,7 +12,11 @@ final class MemberCardContext
     {
         Auth::guard('member')->forgetUser();
         $identity = Auth::guard('member')->user();
-        if (! $identity) return redirect()->route('member-card.access');
+        if (! $identity) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'A sessão da carteirinha expirou.'], 401)
+                : redirect()->route('member-card.access');
+        }
         $credential = $identity->credential;
         // The web guard remains untouched. This principal is never a User.
         $request->attributes->set('member_identity', $identity);

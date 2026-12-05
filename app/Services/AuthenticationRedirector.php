@@ -31,12 +31,18 @@ class AuthenticationRedirector
 
     public function pathAfterLogin(User $user): string
     {
+        IdentityConfirmation::confirm(request(), $user);
+        $cardTarget = session()->pull('identity.card_target');
         if (request()->hasCookie(MemberCardIdentity::COOKIE)) {
             app(MemberCardIdentity::class)->resolve(request())?->update(['revoked_at' => now()]);
             \Illuminate\Support\Facades\Cookie::queue(\Illuminate\Support\Facades\Cookie::forget(MemberCardIdentity::COOKIE));
         }
         $notificationTarget = $this->safeNotificationTarget($user);
         $this->clearTenantSelection();
+
+        if (($cardTarget['user'] ?? null) === $user->id && is_string($cardTarget['tenant'] ?? null)) {
+            return route('wallet.credential', ['tenant' => $cardTarget['tenant']]);
+        }
 
         if ($notificationTarget !== null) {
             return $notificationTarget;

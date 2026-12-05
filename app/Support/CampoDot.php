@@ -10,6 +10,7 @@ final class CampoDot
     public const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
     public const PREFIX = 'cd1:';
+    public const REPRINTABLE_PREFIX = 'cd2:';
 
     public static function generate(): string
     {
@@ -28,10 +29,10 @@ final class CampoDot
 
     public static function isOpticalHash(string $hash): bool
     {
-        return str_starts_with($hash, self::PREFIX);
+        return str_starts_with($hash, self::PREFIX) || str_starts_with($hash, self::REPRINTABLE_PREFIX);
     }
 
-    private static function secret(string $identifier, string $code): string
+    private static function key(): string
     {
         // Keep the pepper outside the database. Do not rotate APP_KEY without reissuing optical cards.
         $key = (string) config('app.key');
@@ -42,16 +43,28 @@ final class CampoDot
             throw new \RuntimeException('CampoDot requires a strong application key.');
         }
 
-        return hash_hmac('sha256', "sgc:campodot:v1\0".$identifier."\0".$code, $key);
+        return $key;
     }
 
-    public static function hash(string $identifier, string $code): string
+    public static function reprintCode(string $identifier): string
+    {
+        $bytes = hash_hmac('sha256', "sgc:campodot:print:v2\0".$identifier, self::key(), true);
+
+        return implode('', array_map(fn (string $byte) => self::ALPHABET[ord($byte) & 31], str_split(substr($bytes, 0, 4))));
+    }
+
+    private static function secret(string $identifier, string $code): string
+    {
+        return hash_hmac('sha256', "sgc:campodot:v1\0".$identifier."\0".$code, self::key());
+    }
+
+    public static function hash(string $identifier, string $code, bool $reprintable = false): string
     {
         if (! self::valid($code)) {
             throw new \InvalidArgumentException('Invalid CampoDot code.');
         }
 
-        return self::PREFIX.Hash::make(self::secret($identifier, $code));
+        return ($reprintable ? self::REPRINTABLE_PREFIX : self::PREFIX).Hash::make(self::secret($identifier, $code));
     }
 
     public static function verify(string $identifier, string $code, string $storedHash): bool

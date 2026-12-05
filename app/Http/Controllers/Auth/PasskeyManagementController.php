@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SecurePasskeyRegistrationRequest;
 use App\Http\Requests\SecurePasskeyVerificationRequest;
 use App\Models\Passkey;
+use App\Services\IdentityConfirmation;
 use App\Services\SecurityAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,7 @@ class PasskeyManagementController extends Controller
             $request->user()->forceFill(['last_authenticated_at' => now()])->saveQuietly();
             $request->session()->regenerate();
             $request->session()->regenerateToken();
+            IdentityConfirmation::confirm($request, $request->user());
             $audit->record('security_reauthenticated', 'success', [
                 'actor_user_id' => $request->user()->id,
                 'target_user_id' => $request->user()->id,
@@ -58,6 +60,7 @@ class PasskeyManagementController extends Controller
             return response()->json([
                 'message' => 'Identidade confirmada.',
                 'csrf_token' => $request->session()->token(),
+                'redirect' => IdentityConfirmation::destination($request),
             ]);
         } catch (Throwable $exception) {
             report($exception);
