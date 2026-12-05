@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\Decimal;
+use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -249,9 +250,13 @@ class FinancialIntegrityAuditService
                 && $linked->every(fn ($row) => $row->quantity !== null && $row->unit_price !== null);
             $gross = $comparable ? Decimal::sum($linked->map(fn ($row) => Decimal::of((string) $row->quantity)
                 ->multipliedBy(Decimal::of((string) $row->unit_price)))) : null;
-            if ($gross !== null && ! $gross->toScale(2, RoundingMode::HalfUp)->isEqualTo(
-                Decimal::of((string) $receipt->total_gross)->toScale(2, RoundingMode::HalfUp),
-            )) {
+            $exactSnapshotGross = $this->exactSnapshotGross($receipt->fee_snapshot ?? null);
+            $grossDiffers = $gross !== null && ($exactSnapshotGross !== null
+                ? ! $gross->isEqualTo($exactSnapshotGross)
+                : ! $gross->toScale(2, RoundingMode::HalfUp)->isEqualTo(
+                    Decimal::of((string) $receipt->total_gross)->toScale(2, RoundingMode::HalfUp),
+                ));
+            if ($grossDiffers) {
                 $issues->push($this->issue($base, 'warning', 'frozen_gross_mismatch', 'Total bruto congelado diverge das distribuicoes atualmente vinculadas.', [
                     'linked_gross' => (string) $gross,
                     'frozen_gross' => (string) $receipt->total_gross,
@@ -270,6 +275,25 @@ class FinancialIntegrityAuditService
                 $issues->push($this->issue($base, 'critical', 'paid_without_sufficient_payments', 'Documento marcado como pago sem parcelas suficientes.'));
             }
         }
+    }
+
+    private function exactSnapshotGross(?string $json): ?BigDecimal
+    {
+        $snapshot = $json === null ? [] : json_decode($json, true);
+        try {
+            if (isset($snapshot['exact_totals']['gross'])) {
+                return Decimal::of($snapshot['exact_totals']['gross']);
+            }
+
+            $lines = collect($snapshot['document_lines'] ?? []);
+            if ($lines->isNotEmpty() && $lines->every(fn ($line) => isset($line['raw_amount']))) {
+                return Decimal::sum($lines->pluck('raw_amount'));
+            }
+        } catch (\InvalidArgumentException) {
+            // Legacy JSON may contain values outside the decimal contract.
+        }
+
+        return null;
     }
 
     private function auditDuplicateReferences(

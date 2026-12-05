@@ -21,12 +21,12 @@
         .eyebrow { margin-bottom: .6mm; font-size: 5.8pt; font-weight: bold; letter-spacing: .55pt; }
         .issuer { font-size: 8.4pt; line-height: 1.13; overflow-wrap: break-word; }
         .member { position: absolute; top: 14mm; left: 3.6mm; right: 3.6mm; }
-        .photo { position: absolute; top: 0; left: 0; width: 14mm; height: 14mm; text-align: center; background: {{ $palette['accent'] }}; color: {{ $palette['onAccent'] }}; line-height: 14mm; font-size: 11pt; font-weight: bold; border-radius: 3mm; overflow: hidden; }
-        .photo img { vertical-align: middle; max-width: 14mm; max-height: 14mm; }
+        .photo { position: absolute; top: 0; left: 0; width: 12mm; height: 16mm; text-align: center; background: {{ $palette['accent'] }}; color: {{ $palette['onAccent'] }}; line-height: 16mm; font-size: 11pt; font-weight: bold; border-radius: 1.5mm; overflow: hidden; }
+        .photo img { vertical-align: middle; max-width: 12mm; max-height: 16mm; }
         .name { margin-left: 17mm; padding-top: 1mm; line-height: 1.15; overflow-wrap: break-word; }
         .name strong { font-size: 10pt; }
         .data-panel { position: absolute; left: 3.6mm; right: 3.6mm; padding: 1.2mm 2.4mm; background: #f7f8f0; color: #20372b; border-radius: 2.6mm; }
-        .front .data-panel { top: 30mm; bottom: 4mm; }
+        .front .data-panel { top: 32mm; bottom: 4mm; }
         .data-panel table { width: 100%; table-layout: fixed; border-collapse: collapse; }
         .data-panel td { width: 50%; padding: .7mm 1mm .65mm 0; vertical-align: top; line-height: 1.07; overflow-wrap: break-word; }
         .label { display: block; margin-bottom: .38mm; font-size: 5.9pt; color: #4b5e51; }
@@ -38,6 +38,8 @@
         .verify { position: absolute; top: 1.6mm; right: 2mm; width: 27mm; text-align: center; }
         .verify img { display: block; width: 27mm; height: 27mm; background: #fff; }
         .verify span { display: block; margin-top: 1mm; font-size: 5.9pt; line-height: 1.12; }
+        .access-code { font-size: 10pt; letter-spacing: 1pt; }
+        .access-identifier { font-size: 4.7pt; line-height: 1.25; word-wrap: break-word; }
     </style>
 </head>
 <body>
@@ -94,14 +96,20 @@
                 </div>
                 <div class="data-panel">
                     <div class="registration">
+                        @if($accessCode ?? null)
+                            <div><span class="label">Código de acesso ao portal</span><strong class="access-code">{{ $accessCode }}</strong></div>
+                            <div><span class="label">Identificador para entrada manual</span><span class="access-identifier">{{ substr($accessIdentifier, 0, 32) }}<br>{{ substr($accessIdentifier, 32) }}</span></div>
+                        @endif
                         @if($city)<div><span class="label">Município</span><strong class="value">{{ $city }}</strong></div>@endif
-                        @if($associate->dap_caf)<div><span class="label">CAF / DAP</span><strong class="value">{{ $associate->dap_caf }}</strong></div>@endif
-                        @if($associate->property_name)<div><span class="label">Propriedade</span><strong class="value">{{ $associate->property_name }}</strong></div>@endif
-                        @if($tenant->cnpj)<div><span class="label">CNPJ da organização</span><strong class="value">{{ $tenant->cnpj }}</strong></div>@endif
+                        @if($associate->district)<div><span class="label">Comunidade</span><strong class="value">{{ $associate->district }}</strong></div>@endif
+                        @unless($accessCode ?? null)
+                            @if($associate->dap_caf)<div><span class="label">CAF / DAP</span><strong class="value">{{ $associate->dap_caf }}</strong></div>@endif
+                            @if($tenant->cnpj)<div><span class="label">CNPJ da organização</span><strong class="value">{{ $tenant->cnpj }}</strong></div>@endif
+                        @endunless
                     </div>
                     <div class="verify">
                         <img src="{{ $qr }}" alt="QR Code para validar a carteirinha">
-                        <span>Escaneie para validar<br>Uso pessoal e intransferível</span>
+                        <span>{{ ($accessCode ?? null) ? 'Escaneie para acessar o portal' : 'Escaneie para validar' }}<br>Uso pessoal e intransferível</span>
                     </div>
                 </div>
                 <div class="accent-line"></div>

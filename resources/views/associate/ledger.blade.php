@@ -8,6 +8,7 @@
 
 @section('content')
 <main class="member-page ui-page" data-associate-page="ledger">
+    @if($hasContributions ?? false)<a class="member-button member-button--quiet" href="{{ route('contributions.member', $portalRoute) }}"><i class="ph ph-hand-coins" aria-hidden="true"></i> Mensalidades e contribuições</a>@endif
     @include('associate._heading', ['headingTitle' => 'Meu extrato', 'headingIcon' => 'ph-wallet', 'headingDescription' => 'Acompanhe seu saldo, comprovantes e pagamentos.'])
     <section class="member-panel ledger-panel member-metrics member-metrics--wide" aria-label="Resumo financeiro">
         @foreach(['Total líquido', 'A receber', 'Pago', 'Taxas'] as $label)

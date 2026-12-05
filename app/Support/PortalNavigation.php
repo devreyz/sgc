@@ -124,6 +124,8 @@ class PortalNavigation
                 ['key' => 'history', 'label' => 'Historico', 'route' => 'pdv.history', 'icon' => 'clock-counter-clockwise'],
             ],
             'finance' => [
+                ...((auth()->user()?->checkPermissionTo('manage_associative_contributions') ?? false)
+                    ? [['key' => 'contributions', 'label' => 'Contribuições', 'route' => 'contributions.index', 'icon' => 'hand-coins', 'mobile' => false]] : []),
                 ['key' => 'dashboard', 'label' => 'Visão geral', 'route' => 'finance.index', 'icon' => 'chart-pie-slice'],
                 ...((auth()->user()?->checkPermissionTo('manage_service_agreements') ?? false) ? [['key' => 'service-agreements', 'label' => 'Acordos de serviços', 'route' => 'services.management.agreements', 'icon' => 'handshake', 'mobile' => false]] : []),
                 ['key' => 'document-verification', 'label' => 'Verificar documento', 'route' => 'finance.documents.verify', 'icon' => 'qr-code'],

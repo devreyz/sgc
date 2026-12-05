@@ -465,6 +465,39 @@ class AccountingPortalSecurityTest extends TestCase
             ->assertJsonPath('process.integrity.critical_count', 0);
     }
 
+    public function test_approved_dossier_and_export_preserve_frozen_amounts_and_open_balance(): void
+    {
+        $quantity = (string) DB::table('production_deliveries')->where('id', 301)->value('quantity');
+        $line = [
+            'distribution_ids' => [301], 'project_id' => 10, 'project' => 'Projeto A',
+            'product' => 'Produto congelado', 'unit' => 'kg', 'quantity' => $quantity, 'unit_price' => '4.0000',
+            'document_gross' => '14944.26', 'document_fees' => '0.00', 'document_amount' => '14944.26', 'fees' => [],
+        ];
+        DB::table('customer_billing_receipts')->where('id', 10)->update([
+            'status' => 'partially_paid', 'total_gross' => '14944.27', 'total_fees' => '0.00',
+            'total_net' => '14944.27', 'amount_paid' => '14944.26', 'fee_snapshot' => json_encode(['document_lines' => [$line]]),
+        ]);
+        DB::table('production_deliveries')->where('id', 301)->update(['unit_price' => '100.00']);
+        $receipt = \App\Models\CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
+
+        $report = app(\App\Services\Accounting\BillingDossierReportService::class)->capture($receipt);
+        $this->assertSame('14944.26', $report['customers'][0]['totals']['net']);
+        $this->assertSame('14944.2700', $report['approved_billing_totals']['net']);
+        $this->assertSame('0.01', $report['approved_billing_totals']['outstanding']);
+
+        $export = new \App\Exports\CustomerBillingReceiptExport($receipt, ['product', 'gross', 'net']);
+        $this->assertSame(['Produto congelado', '14944.26', '14944.26'], $export->array()[4]);
+        $this->assertSame(['TOTAL', '14944.2700', '14944.2700'], $export->array()[5]);
+        $saved = $receipt->fresh()->documentLines()[0];
+        ksort($line);
+        ksort($saved);
+        $this->assertSame($line, $saved);
+
+        $receipt->fee_snapshot = ['document_lines' => [$line, array_replace($line, ['unit' => 'un'])]];
+        $mixedExport = new \App\Exports\CustomerBillingReceiptExport($receipt, ['product', 'quantity', 'net']);
+        $this->assertSame(['TOTAL', null, '14944.2700'], $mixedExport->array()[6]);
+    }
+
     private function createReportFeeSchema(): void
     {
         Schema::dropIfExists('customer_project_fees');
@@ -1993,8 +2026,8 @@ class AccountingPortalSecurityTest extends TestCase
             $table->string('cancellation_reason', 1000)->nullable();
             $table->timestamps();
             $table->unique(['tenant_id', 'operation_key']);
-            $table->unique(['tenant_id', 'customer_billing_receipt_id', 'organization_id', 'sequence']);
-            $table->unique(['tenant_id', 'customer_billing_receipt_id', 'organization_id', 'active_marker']);
+            $table->unique(['tenant_id', 'customer_billing_receipt_id', 'organization_id', 'sequence'], 'billing_auth_sequence_uq');
+            $table->unique(['tenant_id', 'customer_billing_receipt_id', 'organization_id', 'active_marker'], 'billing_auth_active_uq');
         });
         Schema::create('fiscal_profiles', function (Blueprint $table): void {
             $table->id();

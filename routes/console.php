@@ -9,6 +9,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('contributions:generate')->dailyAt('01:10')->timezone('America/Sao_Paulo')->withoutOverlapping();
+
 $notificationWorker = Schedule::command('queue:work', [
     'database',
     '--stop-when-empty',

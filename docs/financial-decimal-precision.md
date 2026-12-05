@@ -1,5 +1,108 @@
 # Precisão decimal e conciliação financeira no SGC
 
+## Finalização do catálogo e da ativação
+
+| Perfil | Método | Uso |
+|---|---|---|
+| SGC_STANDARD | Decimal exato com arredondamento na fronteira de cada documento | Padrão do SGC |
+| CONAB_H06 | Multiplicação e acumulação binary64 na ordem estável dos registros, com conversão do bruto para decimal em centavos | Comparação ou adoção homologada |
+| CONAB_H07 | Acumulação binary64 de quantidades compatíveis por produto e preço antes da multiplicação, com conversão para decimal em centavos | Comparação ou adoção homologada |
+
+O console e a ação **Comparar cálculos** na tabela de Tipos de Projeto usam os mesmos adaptadores. A ação exige permissão para editar o tipo e consultar o financeiro, aplica a visibilidade de projetos do Portal Contábil e disponibiliza o resultado em JSON. Mesmo quando o total geral coincide, cada produto e fornecedor tem sua diferença calculada. O formato de auditoria mantém a soma das linhas exibidas como diagnóstico de apresentação.
+
+Para habilitar uma comparação, inclua o identificador estável do tipo personalizado no mapa `conab_comparison_types` do tenant em `config/financial_precision.php`. Antes da homologação, o comparativo apresenta H06, H07 e a referência decimal. Para uma homologação comprovada, registre **um** perfil em `conab_approvals[tenant][slug]` com `profile`, `effective_from` no formato AAAA-MM-DD e `approval_reference` identificando a evidência. A data é avaliada no fuso da aplicação. A partir dela, somente a estratégia homologada é exibida ao lado do padrão no comparativo desse tipo. O PAA genérico e os demais tipos nativos seguem SGC_STANDARD. A configuração entregue mantém os mapas vazios.
+
+A fronteira do faturamento existente foi preservada. Quantidades compatíveis são consolidadas na linha documental e a soma de linhas monetárias forma a obrigação. Com SGC_STANDARD, calcula-se a taxa sobre o bruto exato. Com um perfil CONAB vigente, o bruto compatível em centavos entra no cálculo decimal das taxas e do líquido. O snapshot registra a política adotada, a referência de homologação e o bruto matemático original por linha. Comprovantes de associados mantêm as regras de taxa por distribuição, aplicam o bruto compatível na consolidação do documento e derivam o líquido a partir das parcelas monetárias armazenadas. As distribuições continuam fornecendo as quantidades e os preços originais, e as auditorias comparam a base exata congelada para distinguir mudanças reais de diferenças de método.
+
+Os relatórios analíticos preservam a soma exata para projetos padrão. Projetos CONAB calculam o bruto compatível por linha analítica de projeto, fornecedor, destinatário e produto a partir dos fatores originais. O líquido analítico usa esse bruto e as taxas registradas. O total aprovado de uma cobrança ou comprovante continua vindo do snapshot, inclusive no PDF, no exportador e na liquidação. Os documentos de programa preservam seus agrupamentos e aplicam o perfil vigente aos acumulados no escopo do documento.
+
+As duas vias em PDF do comprovante do associado usam os totais da prévia financeira ou do registro emitido. Quando o detalhamento das distribuições difere desses totais, o PDF identifica a origem de cada valor. O cálculo percentual efetivo aplica a escala existente apenas depois de multiplicar por 100.
+
+Ambos os adaptadores reproduziram as 83 observações do demonstrativo analisado. Em um caso sintético de três parcelas de 0,024 × 0,625, o resultado exato é 0,045, H06 produz 0,04 e H07 produz 0,05. A reprodução da amostra comprova a aderência documental nesse conjunto. A escolha financeira exige evidência independente sobre cobrança, taxa, repasse e recebimento.
+
+### Microbenchmark dos perfis
+
+Medianas de cinco execuções após aquecimento em PHP 8.3.1. Cada fator representa 0,0049 × 1,0000. O teste mede processamento em memória com operandos previamente carregados.
+
+| Fatores | SGC_STANDARD | CONAB_H06 | CONAB_H07 | Resultado monetário |
+|---:|---:|---:|---:|---:|
+| 1.000 | 1,53 ms | 0,59 ms | 0,78 ms | 4,90 |
+| 10.000 | 15,17 ms | 5,94 ms | 8,36 ms | 49,00 |
+| 100.000 | 171,45 ms | 86,09 ms | 76,51 ms | 490,00 |
+
+O deploy desta etapa utiliza o schema existente. Para suspender uma adoção futura, retire a associação homologada e recarregue o cache de configuração. A reversão vale para novos cálculos, e documentos já aprovados seguem as versões gravadas.
+
+### Verificação final
+
+| Verificação | Resultado |
+|---|---|
+| Regressão financeira selecionada em SQLite | 97 aprovados, 1.565 asserções |
+| Integração e concorrência em MySQL 8.0.31 descartável | 21 aprovados, 95 asserções |
+| Fixture CONAB | 81/83 em SGC_STANDARD e 83/83 em cada adaptador |
+| Histórico, isolamento e pagamentos | Verificados na seleção, inclusive saldo real de um centavo e conferência contra a base matemática congelada |
+| Formatação da data no PDF | A asserção anterior esperava um separador que o cabeçalho deixou de usar. O teste agora verifica a data exibida na via direta e sua supressão na via de sistema |
+| Suíte inteira da aplicação | Fora desta seleção |
+
+Arquivos centrais desta finalização incluem `ConabAmount.php`, `FinancialPrecisionPolicy.php`, `ProjectFinancialPolicyResolver.php`, `financial_precision.php`, `ConabPrecisionSimulation.php`, `SalesProjectTypeResource.php`, `CustomerBillingLineConsolidator.php`, `CustomerBillingReceiptService.php`, `AssociateReceiptService.php`, `ProjectFinancialCalculator.php`, `AnalyticalDeliveryReport.php`, `ProgramDeliveryReport.php`, `ProgramDocumentsController.php`, `AssociateReceiptPresentation.php`, `TemplatedPdfService.php`, `DeliveryRegistrationController.php`, os templates de comprovante e os serviços de auditoria. Os logs de regressão por caso ficam em `storage/app/private/precision-finalization-sqlite.xml` e `storage/app/private/precision-finalization-mysql.xml`.
+
+## Integração por tipo de projeto na etapa anterior
+
+O tipo estável é o valor de `sales_projects.type`. Os tipos nativos usam `ProjectType` e os cadastrados por organização usam o `slug` de `SalesProjectType`. A configuração de precisão reaproveita esses identificadores. O resolvedor verifica o tenant, fixa a versão por contexto e permite usar os agrupamentos que já fazem parte da metodologia do SGC.
+
+| Contexto | Serviço e fonte de verdade | Política efetiva |
+|---|---|---|
+| Nova cobrança | `CustomerBillingLineConsolidator` e `CustomerBillingReceiptService`, com o conjunto de distribuições oficiais selecionadas e as taxas do cliente | SGC_STANDARD v1, HALF_UP por linha consolidada. O JSON `fee_snapshot` registra a política de cada projeto |
+| Novo comprovante do associado | `AssociateReceiptService`, com as distribuições elegíveis e as taxas do projeto do associado | SGC_STANDARD v1, consolidação exata antes do arredondamento de armazenamento |
+| Documento de cobrança | Prévia de rascunho usa o cálculo vigente. Vias aprovadas usam os totais e as linhas congeladas quando disponíveis | A versão que consta no snapshot |
+| Dossiê da folha | `BillingDossierReportService`, com as linhas congeladas e os totais aprovados no escopo da folha. O rateio existente usa vínculos compatíveis e serve à apresentação | A versão congelada. Documentos legados sem linhas preservam os totais, com detalhe operacional sinalizado |
+| Exportação de cobrança | `CustomerBillingReceiptExport`, com linhas e totais congelados. O rodapé soma quantidades apenas quando compartilham unidade | A versão congelada. Valores financeiros de linha ausentes em cobrança histórica permanecem em branco |
+| Recebimentos e indicadores | Saldos de clientes usam o total aprovado e o valor recebido. O portal do associado prioriza o valor aprovado do comprovante, inclusive se os vínculos atuais estiverem incompletos | Valores monetários em centavos. Distribuições sem obrigação aprovada continuam na apuração operacional |
+| Relatórios analíticos e de programa | Quantidades e preços das distribuições aprovadas no escopo. O analítico identifica a política de cada projeto e consolida o valor preciso quando compartilham a mesma metodologia | Fronteiras analíticas do SGC_STANDARD v1. Os relatórios por período representam os fatos operacionais |
+
+O dossiê aplicava taxas atuais para recompor valores de cobranças aprovadas. O portal do associado inferia o valor devido a partir das distribuições vinculadas mesmo quando o comprovante já tinha valor congelado. O exportador somava quantidades incompatíveis no rodapé. A integração corrige esses caminhos, mantém a referência operacional disponível e preserva os registros previamente gravados. Dois faturamentos independentes com referência exata de 10,004 aprovam 10,00 cada. Uma consolidação analítica única pode apresentar 20,01. O saldo financeiro segue 20,00 nesse exemplo.
+
+### Comparação sob demanda
+
+Por padrão, todos os projetos têm o perfil oficial SGC_STANDARD. `config/financial_precision.php` pode associar identificadores de tipos personalizados a um tenant para diagnóstico CONAB. Cadastre a associação somente para um identificador já utilizado pela organização, por exemplo `123 => ['paa_conab']` no mapa `conab_comparison_types`. Tipos genéricos do enum, como `paa`, permanecem fora da lista elegível.
+
+```text
+php artisan precision:simulate --tenant=123 --project=456 --from=2026-10-01 --to=2026-10-31
+```
+
+O comando também aceita `--customer` e mantém o modo de fixture local. O comparativo usa as distribuições oficiais aprovadas no escopo informado e seus preços históricos. A estratégia H07 fica isolada na simulação. O resultado discrimina totais, produtos, fornecedores e o resíduo entre o total independente e a soma dos produtos. A ferramenta é administrativa via console. O cadastro de projetos e o personalizador dos PDFs continuam com seus fluxos existentes.
+
+### Banco, histórico e liberação
+
+A implementação usa apenas os campos existentes e o JSON dos snapshots de novas emissões. Foram preservados quantidades, preços, pagamentos, cobranças e comprovantes históricos. A análise de referências exige a seleção e o período corretos. Uma leitura do projeto inteiro pode produzir um resultado diferente do valor de uma folha parcial, e valores ausentes em snapshots legados limitam a reconstrução de detalhes por linha.
+
+A liberação do código mantém a metodologia financeira nativa como padrão. O diagnóstico é opcional por tenant e identificador estável. Uma eventual ativação financeira externa depende de demonstrativos independentes e da confirmação das regras de cobrança, recebimento, taxa e repasse. A reversão desta etapa consiste em restaurar a revisão anterior do código e atualizar o cache de configuração no fluxo habitual de publicação. As obrigações já emitidas permanecem nos snapshots gravados.
+
+### Validação e desempenho desta integração
+
+A fixture privada foi executada no motor do SGC. H06 e H07 reproduziram 25/25 linhas, 8/8 fornecedores, 12/12 produtos, 37/37 acumulados e 1/1 total. Na comparação do projeto sintético, o valor padrão foi 4350,08 e o candidato foi 4350,07 com a mesma quantidade e o mesmo preço. Os testes verificam o bloqueio para PAA genérico e a separação entre tenants. Um recebimento de 14944,26 sobre 14944,27 deixa saldo de 0,01. Após receber o centavo restante, o saldo chega a zero com a linha de apresentação ainda em 14944,26.
+
+Microbenchmark local em PHP 8.3.1 com sete medições após aquecimento. Compara o agregador anterior e a mesma agregação acrescida da verificação de escopo e da resolução de política. Os tempos incluem apenas processamento em memória.
+
+| Registros | Anterior | Com resolução e validação | Soma monetária |
+|---:|---:|---:|---:|
+| 1.000 | 12,34 ms | 11,23 ms | 4,90 |
+| 10.000 | 79,73 ms | 80,03 ms | 49,00 |
+| 100.000 | 555,46 ms | 573,39 ms | 490,00 |
+
+Os resultados cobrem os serviços integrados, o PDF de dossiê, a exportação de cobrança e os indicadores citados. Os componentes legados que exibem detalhes operacionais ainda podem transportar números no contrato existente. O benchmark de SQL com volume real e a homologação financeira CONAB dependem de ambiente e registros independentes.
+
+| Verificação desta etapa | Estado | Resultado |
+|---|---|---|
+| Suíte financeira selecionada em SQLite | FAILED | 81 de 82 casos aprovados, com 1.486 asserções. A única falha, na formatação do carimbo de data do PDF, já estava presente na linha de base |
+| Integração selecionada e concorrência em MySQL 8.0.31 | PASSED | 18 casos e 66 asserções. Instância em diretório descartável e acesso local |
+| Fixture CONAB completa e cenários de meio centavo | PASSED | Repetição pelo comando do SGC e cobertura automatizada das duas estratégias candidatas e dos sete exemplos adicionais |
+| Suíte completa da aplicação nesta revisão | NOT_EXECUTED | O recorte inclui os módulos financeiros afetados |
+| Ativação financeira de CONAB | BLOCKED | A evidência disponível cobre compatibilidade documental |
+
+Os resultados por caso estão em `storage/app/private/project-precision-tests.xml` e `storage/app/private/project-precision-mysql.xml`. A matriz detalhada da fixture permanece em `storage/app/private/project-precision-conab-results.json`.
+
+Arquivos desta integração incluem `config/financial_precision.php`, `ProjectFinancialPolicyResolver.php`, `FinancialPrecisionPolicy.php`, `CustomerBillingLineConsolidator.php`, `CustomerBillingReceiptService.php`, `AssociateReceiptService.php`, `AssociateFinancialSummaryService.php`, `CustomerBillingReceipt.php`, `FinancialDocumentPaymentService.php`, `HubActivity.php`, `BillingDossierReportService.php`, `billing-dossier-report-body.blade.php`, `CustomerBillingReceiptExport.php`, `AnalyticalDeliveryReport.php`, `ProgramDeliveryReport.php`, `ConabPrecisionSimulation.php` e `SimulateConabPrecision.php`. Os testes de referência e de integração foram incorporados aos arquivos de teste existentes.
+
 ## Resumo executivo
 
 A distribuição oficial aprovada é a fonte para quantidade e preço no fornecimento de produtos. O bruto de referência é o produto desses dois valores. A taxa de um projeto segue sua configuração e a taxa do cliente segue seu próprio cadastro. A liquidação usa o valor congelado do documento e as parcelas, alocações ou eventos efetivamente registrados. Cada origem tem seu próprio estágio de arredondamento.

@@ -9,12 +9,20 @@ use Brick\Math\RoundingMode;
 
 final readonly class FinancialPrecisionPolicy
 {
+    public const STANDARD = 'SGC_STANDARD';
+    public const CONAB_H06 = 'CONAB_H06';
+    public const CONAB_H07 = 'CONAB_H07';
+    public const CONAB_PROFILES = [self::CONAB_H06, self::CONAB_H07];
+
     public function __construct(
         public string $id,
         public int $version,
         public RoundingMode $rounding,
         public int $scale = 2,
         public string $aggregation = 'DOCUMENT',
+        public ?string $profile = null,
+        public ?string $projectType = null,
+        public ?string $approvalReference = null,
     ) {}
 
     public static function customerBilling(): self
@@ -42,14 +50,37 @@ final readonly class FinancialPrecisionPolicy
         return $value->toScale($this->scale, $this->rounding);
     }
 
+    public function usesConab(): bool
+    {
+        return in_array($this->profile, self::CONAB_PROFILES, true);
+    }
+
+    public function gross(BigDecimal $exact, iterable $factors): BigDecimal
+    {
+        return $this->usesConab() ? ConabAmount::calculate($this->profile, $factors) : $exact;
+    }
+
     public function metadata(): array
     {
-        return [
+        $metadata = [
             'id' => $this->id,
             'version' => $this->version,
             'rounding_mode' => strtoupper(preg_replace('/(?<!^)[A-Z]/', '_$0', $this->rounding->name)),
             'scale' => $this->scale,
             'aggregation_level' => $this->aggregation,
+        ];
+
+        if ($this->approvalReference !== null) {
+            $metadata += [
+                'approval_reference' => $this->approvalReference,
+                'compatibility_boundary_scale' => 2,
+                'compatibility_formatter' => 'BINARY64_PRINTF',
+            ];
+        }
+
+        return $this->profile === null ? $metadata : $metadata + [
+            'profile' => $this->profile,
+            'project_type' => $this->projectType,
         ];
     }
 

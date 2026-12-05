@@ -1,5 +1,24 @@
 <?php
 
+require __DIR__.'/contributions.php';
+
+Route::middleware([\App\Http\Middleware\InvitationSecurityHeaders::class])->group(function () {
+    Route::get('/member-access/{identifier?}', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'show'])
+        ->where('identifier', '[a-f0-9]{64}')->name('member-card.access');
+    Route::post('/member-access', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'login'])
+        ->middleware('throttle:20,15')->name('member-card.login');
+    Route::prefix('/{tenant:slug}/member-cards/{associate}')->middleware(['auth:web', 'tenant.slug', 'auth.recent'])->group(function () {
+        Route::get('/', [\App\Http\Controllers\MemberCardAdminController::class, 'show'])->name('member-card.admin');
+        Route::post('/issue', [\App\Http\Controllers\MemberCardAdminController::class, 'issue'])->middleware('throttle:10,1')->name('member-card.issue');
+        Route::post('/revoke', [\App\Http\Controllers\MemberCardAdminController::class, 'revoke'])->name('member-card.revoke');
+        Route::post('/photo', [\App\Http\Controllers\MemberCardAdminController::class, 'photo'])->middleware('throttle:10,1')->name('member-card.photo');
+    });
+    Route::middleware(\App\Http\Middleware\MemberCardContext::class)->group(function () {
+        Route::get('/member-portal', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'portal'])->name('member-card.portal');
+        Route::post('/member-portal/logout', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'logout'])->name('member-card.logout');
+    });
+});
+
 use App\Http\Controllers\Accounting\AccountingAccessController;
 use App\Http\Controllers\Accounting\AccountingBillingController;
 use App\Http\Controllers\Accounting\AccountingFiscalController;

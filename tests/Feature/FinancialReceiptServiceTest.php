@@ -406,6 +406,94 @@ class FinancialReceiptServiceTest extends TestCase
         $this->assertDatabaseHas('bank_accounts', ['id' => $accountId, 'tenant_id' => $tenant->id]);
     }
 
+    public function test_contribution_generation_is_idempotent_and_stops_after_fixed_period(): void
+    {
+        [$tenant, $user, , $associate] = $this->contributionContext();
+        $service = app(\App\Services\AssociativeContributions::class);
+        $plan = $service->createPlan($tenant->id, ['name' => 'Contrapartida', 'amount' => '30.15', 'interval_months' => 1, 'installments' => 3], $user);
+        $enrollment = $service->enroll($plan, $associate->id, '2026-01-31', null, $user);
+        $this->assertSame(3, $service->generate($enrollment, \Carbon\CarbonImmutable::parse('2026-12-31')));
+        $this->assertSame(0, $service->generate($enrollment, \Carbon\CarbonImmutable::parse('2027-12-31')));
+        $charges = \App\Models\ContributionCharge::orderBy('sequence')->get();
+        $this->assertSame(['2026-01-31', '2026-02-28', '2026-03-31'], $charges->map(fn ($item) => $item->due_on->toDateString())->all());
+        $this->assertSame([3015, 3015, 3015], $charges->pluck('amount_cents')->all());
+        $this->assertSame(0, $service->memberCharges($tenant->id, $associate->id + 1)->count());
+
+        $recurring = $service->createPlan($tenant->id, ['name' => 'Mensalidade', 'amount' => '20.00', 'interval_months' => 1], $user);
+        $limited = $service->enroll($recurring, $associate->id, '2026-01-31', '2026-02-28', $user);
+        $this->assertSame(2, $service->generate($limited, \Carbon\CarbonImmutable::parse('2026-12-31')));
+        $service->stop($enrollment, 'Desligamento solicitado pelo membro', $user);
+        $this->assertSame(0, $service->generate($enrollment, \Carbon\CarbonImmutable::parse('2028-12-31')));
+        $this->assertSame(5, \App\Models\ContributionCharge::count());
+    }
+
+    public function test_contribution_payment_retries_partial_settlement_and_reversal_use_the_same_cash_receipt(): void
+    {
+        [$tenant, $user, $account, $associate] = $this->contributionContext();
+        $service = app(\App\Services\AssociativeContributions::class);
+        $plan = $service->createPlan($tenant->id, ['name' => 'Mensalidade', 'amount' => '30.15', 'interval_months' => 1, 'installments' => 1], $user);
+        $enrollment = $service->enroll($plan, $associate->id, '2026-01-31', null, $user);
+        $service->generate($enrollment, \Carbon\CarbonImmutable::parse('2026-01-31'));
+        $charge = \App\Models\ContributionCharge::firstOrFail();
+        $data = ['amount' => '10.15', 'bank_account_id' => $account->id, 'payment_method' => 'pix',
+            'received_on' => '2026-01-31', 'operation_key' => (string) \Illuminate\Support\Str::uuid()];
+        $payment = $service->receive($charge, $data, $user);
+        $this->assertSame($payment->id, $service->receive($charge, $data, $user)->id);
+        $this->assertSame(1, FinancialReceipt::count());
+        $this->assertSame(2000, $charge->fresh()->balanceCents());
+        $this->assertSame('110.15', $account->fresh()->current_balance);
+        $this->assertSame('Parcialmente paga', $charge->fresh()->status_label);
+        try {
+            $service->receive($charge, array_replace($data, ['amount' => '30.15', 'operation_key' => (string) \Illuminate\Support\Str::uuid()]), $user);
+            $this->fail('Um pagamento acima do saldo precisa ser rejeitado.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('contribution', $exception->errors());
+        }
+        $this->assertSame(1, FinancialReceipt::count());
+        $this->assertSame('110.15', $account->fresh()->current_balance);
+        app(FinancialReceiptService::class)->cancel($payment->receipt, $user, 'Recebimento registrado por engano');
+        $this->assertSame(3015, $charge->fresh()->balanceCents());
+        $this->assertSame('100.00', $account->fresh()->current_balance);
+        $service->waive($charge, 'Isenção autorizada pela diretoria', $user);
+        $this->assertSame('Dispensada', $charge->fresh()->status_label);
+        $this->assertSame(0, $charge->fresh()->balanceCents());
+    }
+
+    public function test_contribution_management_and_member_reads_are_tenant_scoped(): void
+    {
+        [$tenant, $user, , $associate] = $this->contributionContext();
+        $permission = Permission::firstOrCreate(['name' => 'manage_associative_contributions', 'guard_name' => 'web']);
+        Role::where('name', 'tesoureiro')->firstOrFail()->givePermissionTo($permission);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $url = route('contributions.index', ['tenant' => $tenant->slug]);
+        $this->get($url)->assertOk()->assertSee('Contribuições associativas');
+        $other = Tenant::create(['name' => 'Outra', 'slug' => 'outra', 'active' => true]);
+        $this->get(route('contributions.index', ['tenant' => $other->slug]))->assertForbidden();
+        $this->get(route('contributions.member', ['tenant' => $tenant->slug]))->assertNotFound();
+        $associate->forceFill(['user_id' => $user->id])->saveQuietly();
+        $this->get(route('contributions.member', ['tenant' => $tenant->slug]))->assertOk()->assertSee('Nenhuma contribuição registrada.');
+        $this->post(route('contributions.settings', ['tenant' => $tenant->slug]), ['enabled' => 0])->assertRedirect();
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        app(\App\Services\AssociativeContributions::class)->createPlan($tenant->id, ['name' => 'Teste', 'amount' => '10', 'interval_months' => 1], $user);
+    }
+
+    private function contributionContext(): array
+    {
+        [$tenant, $user, $account] = $this->context();
+        $this->grantFinancialPortalRole($user, $tenant);
+        $this->mock(\App\Services\SecurityAuditService::class)->shouldReceive('record')->andReturn(new \App\Models\SecurityEvent);
+        Schema::create('associates', function (Blueprint $t) {
+            $t->id(); $t->unsignedBigInteger('tenant_id'); $t->unsignedBigInteger('user_id')->nullable();
+            $t->string('nickname'); $t->string('cpf_cnpj')->nullable(); $t->timestamps(); $t->softDeletes();
+        });
+        (require database_path('migrations/2026_12_05_000002_create_associative_contributions.php'))->up();
+        $associate = new \App\Models\Associate(['nickname' => 'Membro sem conta']);
+        $associate->tenant_id = $tenant->id;
+        $associate->saveQuietly();
+        \App\Models\ContributionSetting::create(['tenant_id' => $tenant->id, 'enabled' => true]);
+        return [$tenant, $user, $account, $associate];
+    }
+
     private function context(): array
     {
         $tenant = Tenant::create(['name' => 'Cooperativa Teste', 'slug' => 'cooperativa-teste-'.uniqid(), 'active' => true]);

@@ -12,6 +12,10 @@
     $sectionOrder = collect(array_merge($system_pdf_template?->section_order ?? [], array_keys($definition['sections'])))
         ->unique()->filter(fn ($section) => $showSection($section) && isset($definition['sections'][$section]));
     $fmtQuantity = fn ($quantity) => \App\Support\PdfQuantityFormatter::format($quantity);
+    $approvedBilling = $report['approved_billing_totals'] ?? null;
+    $money = fn (?string $value) => $value === null ? '—' : 'R$ '.\App\Support\Decimal::format(
+        \App\Support\Decimal::of($value), 2, \Brick\Math\RoundingMode::HalfUp,
+    );
     $renderContent = fn ($slot) => app(\App\Services\Accounting\BillingReportContentRenderer::class)->render($slot, $report, $system_pdf_template ?? null);
 @endphp
 <div class="billing-dossier-report">
@@ -28,6 +32,13 @@
                 <strong>Projeto(s):</strong> {{ $report['billing']['projects'] }}<br><strong>Período:</strong> {{ $report['period'] }}</div>
             @endif
             <div class="br-custom">{{ $renderContent('intro') }}</div>
+            @if($approvedBilling)
+                <div class="br-context">
+                    <strong>Valor aprovado</strong> {{ $money($approvedBilling['net']) }}
+                    · <strong>Recebido</strong> {{ $money($approvedBilling['paid']) }}
+                    · <strong>Saldo</strong> {{ $money($approvedBilling['outstanding']) }}
+                </div>
+            @endif
         @elseif($section === 'summary')
             <h2>Resumo da captura</h2><p>{{ $report['distribution_count'] }} distribuição(ões) · {{ $report['member_count'] }} associado(s) · {{ count($report['documents']) }} documento(s) relacionado(s).</p>
         @elseif($section === 'declaration')
@@ -49,6 +60,14 @@
                         @endif
                     </div>@endif
                 @endforeach
+                @if(empty($report['customers']) && $approvedBilling)
+                    @foreach($report['members'] as $member)
+                        @include('pdf.partials.billing-member-product-table', [
+                            'reportProducts' => $member['products'],
+                            'showCol' => fn ($column) => in_array($column, ['quantity', 'count', 'dates'], true) && $showCol($column),
+                        ])
+                    @endforeach
+                @endif
             @elseif($report['report_type'] === 'acceptance')
                 <h2>Relação de produtos entregues</h2>
                 @include('pdf.partials.billing-report-product-table', ['reportProducts' => $report['commercial_products']])

@@ -80,13 +80,13 @@ class ProjectFinancialCalculator
      */
     public function getEffectivePercentage(SalesProject $project, string $gross): string
     {
-        if (bccomp($gross, '0', self::SCALE) === 0) {
+        if (Decimal::of($gross)->isZero()) {
             return '0';
         }
 
         $totalFee = $this->getTotalFee($project, $gross);
 
-        return bcmul(bcdiv($totalFee, $gross, self::SCALE), '100', self::SCALE);
+        return (string) Decimal::of($totalFee)->multipliedBy(100)->dividedBy($gross, self::SCALE, RoundingMode::Down);
     }
 
     /**
@@ -214,8 +214,8 @@ class ProjectFinancialCalculator
         $net = Decimal::of($gross)->minus($totalFee);
 
         // Percentual efetivo para retrocompatibilidade
-        $effPct = bccomp($gross, '0', self::SCALE) !== 0
-            ? bcmul(bcdiv((string) $totalFee, $gross, self::SCALE), '100', self::SCALE)
+        $effPct = ! Decimal::of($gross)->isZero()
+            ? (string) $totalFee->multipliedBy(100)->dividedBy($gross, self::SCALE, RoundingMode::Down)
             : '0';
 
         return [

@@ -4,6 +4,8 @@ namespace App\Exports;
 
 use App\Models\CustomerBillingReceipt;
 use App\Models\ProductionDelivery;
+use App\Support\Decimal;
+use Brick\Math\RoundingMode;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -91,7 +93,7 @@ class CustomerBillingReceiptExport implements FromArray, ShouldAutoSize, WithEve
             ?? '—';
         $projectName = $receipt->project_summary;
         $issuedAt = $receipt->issued_at?->format('d/m/Y') ?? '—';
-        $totalNet = 'R$ '.number_format((float) ($receipt->total_net ?? 0), 2, ',', '.');
+        $totalNet = $receipt->total_net === null ? '—' : 'R$ '.Decimal::format(Decimal::of($receipt->total_net), 2, RoundingMode::HalfUp);
 
         // ── Linha de título (será mesclada) ──────────────────────────────────
         $pad = array_fill(0, max(0, $colCount - 1), null);
@@ -116,7 +118,6 @@ class CustomerBillingReceiptExport implements FromArray, ShouldAutoSize, WithEve
         // ── Linhas de dados ──────────────────────────────────────────────────
         $documentLines = collect($receipt->documentLines());
         $deliveryIds = $receipt->delivery_ids ?? [];
-        $distributions = collect();
 
         // Compatibilidade de leitura para comprovantes legados. Novos
         // faturamentos sempre usam exclusivamente as linhas congeladas.
@@ -127,28 +128,31 @@ class CustomerBillingReceiptExport implements FromArray, ShouldAutoSize, WithEve
                 ->with(['salesProject:id,title', 'product', 'customer', 'associate.user'])
                 ->orderBy('delivery_date')
                 ->get();
-            $documentLines = $distributions->map(fn ($distribution): array => [
-                'project' => $distribution->salesProject?->title ?? '—',
-                'product' => $distribution->product?->name ?? '—',
-                'unit' => $distribution->product?->unit ?? 'un',
-                'quantity' => (string) $distribution->quantity,
-                'unit_price' => (string) $distribution->unit_price,
-                'document_gross' => (string) ($distribution->gross_value
-                    ?: bcmul((string) $distribution->quantity, (string) $distribution->unit_price, 8)),
-                'document_fees' => '0.00',
-                'document_amount' => (string) ($distribution->gross_value
-                    ?: bcmul((string) $distribution->quantity, (string) $distribution->unit_price, 8)),
-                'delivery_date' => $distribution->delivery_date?->format('d/m/Y') ?? '—',
-                'customer' => $distribution->customer?->report_name ?? $customerName,
-                'associate' => $distribution->associate?->display_name ?? '—',
-                'billing_status' => $distribution->billing_status?->getLabel() ?? '—',
-            ]);
+            $documentLines = $distributions->map(function (ProductionDelivery $distribution) use ($receipt, $customerName): array {
+                $gross = $receipt->isEditable() && $distribution->quantity !== null && $distribution->unit_price !== null
+                    ? $distribution->exactGrossValue() : null;
+
+                return [
+                    'project' => $distribution->salesProject?->title ?? '—',
+                    'product' => $distribution->product?->name ?? '—',
+                    'unit' => $distribution->product?->unit ?? 'un',
+                    'quantity' => $distribution->quantity,
+                    'unit_price' => $distribution->unit_price,
+                    'document_gross' => $gross,
+                    'document_fees' => $gross === null ? null : '0.00',
+                    'document_amount' => $gross,
+                    'delivery_date' => $distribution->delivery_date?->format('d/m/Y') ?? '—',
+                    'customer' => $distribution->customer?->report_name ?? $customerName,
+                    'associate' => $distribution->associate?->display_name ?? '—',
+                    'billing_status' => $distribution->billing_status?->getLabel() ?? '—',
+                ];
+            });
         }
 
         foreach ($documentLines as $line) {
-            $gross = (string) ($line['document_gross'] ?? '0.00');
-            $fees = (string) ($line['document_fees'] ?? '0.00');
-            $net = (string) ($line['document_amount'] ?? '0.00');
+            $gross = $line['document_gross'] ?? null;
+            $fees = $line['document_fees'] ?? null;
+            $net = $line['document_amount'] ?? null;
 
             $row = [];
             foreach ($cols as $col) {
@@ -160,9 +164,9 @@ class CustomerBillingReceiptExport implements FromArray, ShouldAutoSize, WithEve
                     'product' => $line['product'] ?? '—',
                     'customer' => $line['customer'] ?? $receipt->customer?->report_name ?? $customerName,
                     'associate' => $line['associate'] ?? 'Consolidado',
-                    'quantity' => (string) ($line['quantity'] ?? '0'),
+                    'quantity' => $line['quantity'] ?? null,
                     'unit' => $line['unit'] ?? 'un',
-                    'unit_price' => (string) ($line['unit_price'] ?? '0'),
+                    'unit_price' => $line['unit_price'] ?? null,
                     'gross' => $gross,
                     'fees' => $fees,
                     'net' => $net,
@@ -180,13 +184,13 @@ class CustomerBillingReceiptExport implements FromArray, ShouldAutoSize, WithEve
         // ── Linha de totais (rodapé) ─────────────────────────────────────────
         $footer = [];
         $labelSet = false;
-        $qtyTotal = $documentLines->reduce(
-            fn (string $total, array $line): string => bcadd($total, (string) ($line['quantity'] ?? 0), 8),
-            '0',
-        );
-        $totalGross = (string) ($receipt->total_gross ?? '0.00');
-        $totalFees = (string) ($receipt->total_fees ?? '0.00');
-        $netFromReceipt = (string) ($receipt->total_net ?? '0.00');
+        $units = $documentLines->groupBy(fn (array $line) => mb_strtolower(trim($line['unit'] ?? '')));
+        $qtyTotal = $units->count() === 1 && $units->keys()->first() !== ''
+            && $documentLines->every(fn (array $line) => filled($line['quantity'] ?? null))
+            ? (string) Decimal::sum($documentLines->pluck('quantity')) : null;
+        $totalGross = $receipt->total_gross;
+        $totalFees = $receipt->total_fees;
+        $netFromReceipt = $receipt->total_net;
 
         foreach ($cols as $col) {
             if (! $labelSet && ! in_array($col, self::NUMERIC_COLS)) {
@@ -198,7 +202,7 @@ class CustomerBillingReceiptExport implements FromArray, ShouldAutoSize, WithEve
             } elseif ($col === 'gross') {
                 $footer[] = $totalGross;
             } elseif ($col === 'fees') {
-                $footer[] = bccomp($totalFees, '0', 2) !== 0 ? $totalFees : null;
+                $footer[] = $totalFees !== null && bccomp($totalFees, '0', 2) !== 0 ? $totalFees : null;
             } elseif ($col === 'net') {
                 $footer[] = $netFromReceipt;
             } else {

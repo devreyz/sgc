@@ -44,6 +44,7 @@ class FinancialIntegrityAuditServiceTest extends TestCase
                 $table->unsignedBigInteger('tenant_id');
                 $table->unsignedBigInteger('sales_project_id');
                 $table->json('delivery_ids')->nullable();
+                $table->json('fee_snapshot')->nullable();
                 $table->string('status');
                 $table->decimal('total_gross', 14, 4)->default(0);
                 $table->decimal('total_net', 14, 4)->default(0);
@@ -103,5 +104,25 @@ class FinancialIntegrityAuditServiceTest extends TestCase
         $this->assertSame([20], $aggregate['projects']);
         $this->assertSame('B/E/F', $aggregate['classification']);
         $this->assertSame($before, DB::table('production_deliveries')->orderBy('id')->get()->toJson());
+    }
+
+    public function test_audit_uses_frozen_exact_gross_to_distinguish_changes_from_compatibility(): void
+    {
+        DB::table('customer_billing_receipts')->insert([
+            'id' => 10, 'tenant_id' => 1, 'sales_project_id' => 20, 'delivery_ids' => json_encode([1]),
+            'status' => 'pending_payment', 'total_gross' => '4350.07', 'total_net' => '4350.07',
+            'fee_snapshot' => json_encode(['precision_policy' => ['profile' => 'CONAB_H07'],
+                'document_lines' => [['raw_amount' => '4350.07500000']]]),
+        ]);
+        DB::table('production_deliveries')->insert([
+            'id' => 1, 'tenant_id' => 1, 'sales_project_id' => 20, 'associate_id' => 30,
+            'parent_delivery_id' => 100, 'customer_id' => 200, 'product_id' => 40,
+            'quantity' => '116.2500', 'unit_price' => '37.4200', 'billing_receipt_id' => 10,
+        ]);
+        $audit = app(FinancialIntegrityAuditService::class);
+        $this->assertNotContains('frozen_gross_mismatch', array_column($audit->audit(1, 20)['issues'], 'code'));
+        DB::table('production_deliveries')->where('id', 1)->update(['unit_price' => '37.4201']);
+        $this->assertContains('frozen_gross_mismatch', array_column($audit->audit(1, 20)['issues'], 'code'));
+        $this->assertEquals(4350.07, DB::table('customer_billing_receipts')->where('id', 10)->value('total_gross'));
     }
 }

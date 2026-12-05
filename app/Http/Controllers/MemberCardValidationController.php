@@ -39,7 +39,10 @@ class MemberCardValidationController extends Controller
 
         $user = $associate->user;
 
-        if (! $user?->status || ! $user->belongsToTenant($tenant->id)) {
+        $cards = \Illuminate\Support\Facades\Schema::hasTable('member_card_credentials')
+            ? \App\Models\MemberCardCredential::where('tenant_id', $tenant->id)->where('associate_id', $associate->id)->get() : collect();
+        if ($cards->isNotEmpty() ? ! $cards->contains(fn ($card) => $card->revoked_at === null)
+            : (! $user?->status || ! $user->belongsToTenant($tenant->id))) {
             return $this->invalid();
         }
 

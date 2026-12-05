@@ -4,6 +4,9 @@ namespace App\Services\Accounting;
 
 use App\Enums\DeliveryStatus;
 use App\Models\ProductionDelivery;
+use App\Models\SalesProject;
+use App\Services\ProjectFinancialPolicyResolver;
+use Illuminate\Support\Facades\DB;
 use App\Support\Decimal;
 use App\Support\FinancialPrecisionPolicy;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,12 +56,44 @@ final class AnalyticalDeliveryReport
 
     public function build(int $tenantId, Collection $projects, array $filters): array
     {
+        $policies = app(ProjectFinancialPolicyResolver::class);
+        $projectPolicies = $projects->filter(fn (SalesProject $project) => (int) $project->tenant_id === $tenantId)
+            ->keyBy('id')->map(fn (SalesProject $project) => $policies->resolve($project, $tenantId, 'analytical_delivery'));
+        if ($projectPolicies->contains(fn (FinancialPrecisionPolicy $policy) => $policy->usesConab())) {
+            return DB::transaction(fn () => $this->buildReport($tenantId, $projectPolicies, $filters));
+        }
+
+        return $this->buildReport($tenantId, $projectPolicies, $filters);
+    }
+
+    private function buildReport(int $tenantId, Collection $projectPolicies, array $filters): array
+    {
         $lines = [];
-        $query = $this->distributions($tenantId, $projects->pluck('id')->all())
+        $scope = $this->distributions($tenantId, $projectPolicies->keys()->all())
             ->whereBetween('distribution.delivery_date', [$filters['date_from'], $filters['date_to']])
             ->when($filters['associate_id'] ?? null, fn ($query, $id) => $query->where('distribution.associate_id', $id))
             ->when($filters['customer_id'] ?? null, fn ($query, $id) => $query->where('distribution.customer_id', $id))
-            ->when($filters['organization_id'] ?? null, fn ($query, $id) => $query->where('organization.id', $id))
+            ->when($filters['organization_id'] ?? null, fn ($query, $id) => $query->where('organization.id', $id));
+        $compatibleProjects = $projectPolicies->filter(fn (FinancialPrecisionPolicy $policy) => $policy->usesConab())->keys()->all();
+        $factors = [];
+        if ($compatibleProjects !== []) {
+            $source = (clone $scope)->whereIntegerInRaw('distribution.sales_project_id', $compatibleProjects)
+                ->orderBy('distribution.id')->limit(10001)->get([
+                    'distribution.sales_project_id', 'distribution.associate_id', 'distribution.customer_id',
+                    'distribution.product_id', 'distribution.quantity', 'distribution.unit_price',
+                ]);
+            if ($source->count() > 10000) {
+                throw ValidationException::withMessages(['report' => 'Reduza o período para até 10.000 distribuições no cálculo CONAB.']);
+            }
+            foreach ($source as $row) {
+                if ($row->unit_price === null || ! Decimal::of($row->unit_price)->isPositive()) {
+                    throw ValidationException::withMessages(['report' => 'Há distribuições sem preço válido para o cálculo CONAB.']);
+                }
+                $key = implode(':', [$row->associate_id, $row->customer_id, $row->product_id]);
+                $factors[$row->sales_project_id][$key][] = [$row->quantity, $row->unit_price];
+            }
+        }
+        $query = $scope
             ->groupBy('distribution.associate_id', 'distribution.customer_id', 'distribution.product_id', 'distribution.sales_project_id')
             ->select('distribution.associate_id', 'distribution.customer_id', 'distribution.product_id', 'distribution.sales_project_id')
             ->selectRaw('
@@ -98,17 +133,23 @@ final class AnalyticalDeliveryReport
                     'product_id' => (int) $distribution->product_id,
                     'product' => $distribution->product_name,
                     'unit' => trim((string) $distribution->unit) ?: 'un',
-                    'quantity' => '0', 'gross' => '0', 'fees' => '0', 'net' => '0', 'count' => 0,
+                    'quantity' => '0', 'gross' => '0', 'mathematical_gross' => '0', 'fees' => '0', 'net' => '0', 'count' => 0,
                     'projects' => [], 'date_from' => $distribution->date_from, 'date_to' => $distribution->date_to,
                     'unit_price' => $distribution->unit_price,
                 ];
             }
 
             $line = &$lines[$key];
+            $policy = $projectPolicies[$distribution->sales_project_id];
+            $usesConab = $policy->usesConab();
+            $gross = $usesConab
+                ? (string) $policy->gross(Decimal::of($distribution->gross_total), $factors[$distribution->sales_project_id][$key] ?? [])
+                : $distribution->gross_total;
             $line['quantity'] = bcadd($line['quantity'], $distribution->quantity, 4);
-            $line['gross'] = bcadd($line['gross'], $distribution->gross_total, 8);
+            $line['mathematical_gross'] = bcadd($line['mathematical_gross'], $distribution->gross_total, 8);
+            $line['gross'] = bcadd($line['gross'], $gross, 8);
             $line['fees'] = bcadd($line['fees'], $distribution->fee_total, 4);
-            $line['net'] = bcadd($line['net'], $distribution->net_total, 8);
+            $line['net'] = bcadd($line['net'], $usesConab ? bcsub($gross, $distribution->fee_total, 8) : $distribution->net_total, 8);
             $line['count'] += (int) $distribution->distribution_count;
             $line['projects'][$distribution->sales_project_id] = $distribution->project_title;
             $includedProjects[$distribution->sales_project_id] = $distribution->project_title;
@@ -124,7 +165,8 @@ final class AnalyticalDeliveryReport
             throw ValidationException::withMessages(['report' => 'Nenhuma distribuição aprovada corresponde aos filtros selecionados.']);
         }
 
-        $policy = FinancialPrecisionPolicy::analyticalDelivery();
+        $projectPolicies = $projectPolicies->only(array_keys($includedProjects));
+        $policy = $projectPolicies->first();
         $rows = collect($lines)->map(function (array $line) use ($policy): array {
             foreach (['gross', 'fees', 'net'] as $column) {
                 $line['exact'][$column] = $line[$column];
@@ -138,6 +180,8 @@ final class AnalyticalDeliveryReport
         $context = [
             'Período das distribuições' => self::dateLabel($filters['date_from']).' a '.self::dateLabel($filters['date_to']),
             'Projetos com distribuições' => implode(' · ', $includedProjects),
+            'Método de cálculo' => $projectPolicies->pluck('profile')->unique()
+                ->map(fn (string $profile) => str_replace('_', ' ', $profile))->implode(' · '),
         ];
         foreach (['associate_id' => ['Produtor', 'associate'], 'customer_id' => ['Cliente', 'customer'], 'organization_id' => ['Organização compradora', 'organization']] as $filter => [$label, $field]) {
             if (! empty($filters[$filter])) {
@@ -145,11 +189,24 @@ final class AnalyticalDeliveryReport
             }
         }
 
-        return self::presentation($rows, $filters['grouping']) + ['context' => $context];
+        $report = self::presentation($rows, $filters['grouping'], $policy);
+        if ($projectPolicies->count() > 1) {
+            unset($report['precision_policy']['project_type'], $report['precision_policy']['approval_reference']);
+            if ($projectPolicies->pluck('profile')->unique()->count() > 1) {
+                unset($report['precision_policy']['profile'], $report['precision_policy']['compatibility_boundary_scale'],
+                    $report['precision_policy']['compatibility_formatter']);
+            }
+        }
+
+        return $report + [
+            'context' => $context,
+            'project_precision_policies' => $projectPolicies->map(fn (FinancialPrecisionPolicy $projectPolicy) => $projectPolicy->metadata())->all(),
+        ];
     }
 
-    public static function presentation(Collection $rows, string $grouping): array
+    public static function presentation(Collection $rows, string $grouping, ?FinancialPrecisionPolicy $policy = null): array
     {
+        $policy ??= FinancialPrecisionPolicy::analyticalDelivery();
         $group = $grouping === 'customer' ? 'customer' : 'associate';
         $section = $grouping === 'customer' ? 'associate' : 'product';
         $rowLabel = $grouping === 'customer' ? 'product' : 'customer';
@@ -161,17 +218,17 @@ final class AnalyticalDeliveryReport
                 'sections' => self::namedGroups($items, $section)->map(fn (Collection $sectionRows) => [
                     'name' => $sectionRows->first()[$section],
                     'rows' => $sectionRows->sortBy($rowLabel, SORT_NATURAL | SORT_FLAG_CASE)->values(),
-                    'totals' => self::totals($sectionRows),
+                    'totals' => self::totals($sectionRows, $policy),
                 ]),
-                'totals' => self::totals($items),
+                'totals' => self::totals($items, $policy),
             ]),
             'products' => self::namedGroups($rows, 'product')->map(fn (Collection $items) => [
                 'name' => $items->first()['product'],
-                'totals' => self::totals($items),
+                'totals' => self::totals($items, $policy),
             ]),
-            'totals' => self::totals($rows),
+            'totals' => self::totals($rows, $policy),
             'row_label' => $rowLabel,
-            'precision_policy' => FinancialPrecisionPolicy::analyticalDelivery()->metadata(),
+            'precision_policy' => $policy->metadata(),
         ];
     }
 
@@ -187,7 +244,7 @@ final class AnalyticalDeliveryReport
             ->values();
     }
 
-    private static function totals(Collection $rows): array
+    private static function totals(Collection $rows, FinancialPrecisionPolicy $policy): array
     {
         $totals = ['quantity' => [], 'count' => 0];
         foreach ($rows as $row) {
@@ -198,11 +255,15 @@ final class AnalyticalDeliveryReport
         }
         ksort($totals['quantity']);
 
-        $policy = FinancialPrecisionPolicy::analyticalDelivery();
         foreach (['gross', 'fees', 'net'] as $column) {
             $comparison = $policy->compareAggregation($rows->map(fn (array $row) => $row['exact'][$column] ?? $row[$column]));
             $totals[$column] = $comparison['rounded_total'];
             $totals['precision'][$column] = $comparison;
+            if ($column === 'gross') {
+                $totals['precision'][$column]['mathematical_gross'] = (string) Decimal::sum(
+                    $rows->map(fn (array $row) => $row['mathematical_gross'] ?? $row['exact'][$column] ?? $row[$column]),
+                );
+            }
         }
 
         return $totals;

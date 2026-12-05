@@ -4156,7 +4156,8 @@ class DeliveryRegistrationController extends Controller
             return $receipt->refresh();
         });
 
-        $feeSnapshot = $preview ? $receiptService->computeSnapshot($distributions, $project)['fee_snapshot'] : $receipt->fee_snapshot;
+        $previewFinancialTotals = $preview ? $receiptService->computeSnapshot($distributions, $project) : null;
+        $feeSnapshot = $preview ? $previewFinancialTotals['fee_snapshot'] : $receipt->fee_snapshot;
         $receiptData = ReceiptDataBuilder::fromDeliveries($distributions, null, $project, $feeSnapshot);
         $visibleColumns = $this->associateReceiptColumns(null, $project, $feeSnapshot);
         $tableScale = $this->receiptTableScale(null, $project);
@@ -4168,6 +4169,7 @@ class DeliveryRegistrationController extends Controller
             'associate' => $associate,
             'receipt' => $receipt,
             'is_preview' => $preview,
+            'previewFinancialTotals' => $previewFinancialTotals,
             'summary' => $receiptData['summary'],
             'productsSummary' => $receiptData['productsSummary'],
             'productsByDate' => $receiptData['productsByDate'],

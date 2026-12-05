@@ -11,6 +11,9 @@ use App\Models\AssociateReceipt;
 use App\Models\AssociateReceiptPayment;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
+use App\Support\Decimal;
+use App\Support\FinancialAmount;
+use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -60,10 +63,12 @@ class AssociateFinancialSummaryService
             ->filter(fn (ProductionDelivery $distribution) => $distribution->associateReceipt
                 && in_array($distribution->associateReceipt->status?->value, $activeReceiptStatuses, true))
             ->groupBy('associate_receipt_id');
+        $issuedReceipts = $this->receiptQuery($tenantId, $associateId, $projectId)
+            ->whereIn('status', $activeReceiptStatuses)->get(['id', 'status', 'total_net', 'amount_paid', 'issued_at']);
 
         $paymentTotals = AssociateReceiptPayment::query()
             ->where('tenant_id', $tenantId)
-            ->whereIn('associate_receipt_id', $receiptGroups->keys())
+            ->whereIntegerInRaw('associate_receipt_id', $issuedReceipts->modelKeys())
             ->selectRaw('associate_receipt_id, COALESCE(SUM(amount), 0) as paid_total')
             ->groupBy('associate_receipt_id')
             ->pluck('paid_total', 'associate_receipt_id');
@@ -71,23 +76,23 @@ class AssociateFinancialSummaryService
         $unbilled = 0.0;
         $legacyBilled = 0.0;
         $legacyPaid = 0.0;
-        $receiptIssued = 0.0;
-        $receiptPaid = 0.0;
-        $receiptIssuedThisMonth = 0.0;
+        $receiptIssued = $receiptPaid = $receiptIssuedThisMonth = Decimal::of('0.00');
         $currentMonth = now()->format('Y-m');
 
-        foreach ($receiptGroups as $receiptId => $items) {
-            $receipt = $items->first()->associateReceipt;
-            $receiptNet = (float) $items->sum(fn (ProductionDelivery $distribution) => $resolved['items'][$distribution->id]['net'] ?? 0);
-            $paidAmount = (float) ($paymentTotals[$receiptId] ?? $receipt->amount_paid ?? 0);
-            if ($receipt->status === ReceiptStatus::PAID && $paidAmount <= 0) {
+        foreach ($issuedReceipts as $receipt) {
+            $items = $receiptGroups->get($receipt->id, collect());
+            $receiptNet = $this->approvedPayable($receipt) ?? Decimal::of(FinancialAmount::cents(
+                $items->sum(fn (ProductionDelivery $distribution) => $resolved['items'][$distribution->id]['net'] ?? 0),
+            ));
+            $paidAmount = Decimal::of(FinancialAmount::cents($paymentTotals[$receipt->id] ?? $receipt->amount_paid));
+            if ($receipt->status === ReceiptStatus::PAID && ! $paidAmount->isPositive()) {
                 $paidAmount = $receiptNet;
             }
 
-            $receiptIssued += $receiptNet;
-            $receiptPaid += min($receiptNet, $paidAmount);
+            $receiptIssued = $receiptIssued->plus($receiptNet);
+            $receiptPaid = $receiptPaid->plus(BigDecimal::min($receiptNet, $paidAmount));
             if ($receipt->issued_at?->format('Y-m') === $currentMonth) {
-                $receiptIssuedThisMonth += $receiptNet;
+                $receiptIssuedThisMonth = $receiptIssuedThisMonth->plus($receiptNet);
             }
         }
 
@@ -107,8 +112,8 @@ class AssociateFinancialSummaryService
             }
         }
 
-        $receivable = max(0.0, ($receiptIssued - $receiptPaid) + $legacyBilled);
-        $paid = $receiptPaid + $legacyPaid;
+        $receivable = BigDecimal::max(0, $receiptIssued->minus($receiptPaid)->plus((string) $legacyBilled));
+        $paid = $receiptPaid->plus((string) $legacyPaid);
 
         $paymentsThisMonth = (float) AssociateReceiptPayment::query()
             ->where('tenant_id', $tenantId)
@@ -127,20 +132,20 @@ class AssociateFinancialSummaryService
             'fee_breakdown' => $resolved['fee_breakdown'],
             'total_net' => $net,
             'unbilled' => $unbilled,
-            'billed' => $receivable,
-            'paid' => $paid,
-            'receipt_issued' => $receiptIssued,
-            'receipt_paid' => $receiptPaid,
-            'receivable' => $receivable,
+            'billed' => (float) (string) $receivable,
+            'paid' => (float) (string) $paid,
+            'receipt_issued' => (float) (string) $receiptIssued,
+            'receipt_paid' => (float) (string) $receiptPaid,
+            'receivable' => (float) (string) $receivable,
             // Saldo econômico do membro: toda distribuição aprovada ainda não
             // paga, mesmo antes de ser incluída em um comprovante.
-            'outstanding' => max(0.0, $net - $paid),
-            'issued_this_month' => $receiptIssuedThisMonth,
+            'outstanding' => (float) (string) $receivable->plus((string) $unbilled),
+            'issued_this_month' => (float) (string) $receiptIssuedThisMonth,
             'paid_this_month' => $paymentsThisMonth,
             'legacy_billed' => $legacyBilled,
             'legacy_paid' => $legacyPaid,
-            'balance' => $receivable,
-            'total' => $unbilled + $receivable + $paid,
+            'balance' => (float) (string) $receivable,
+            'total' => (float) (string) $receivable->plus($paid)->plus((string) $unbilled),
         ];
     }
 
@@ -233,15 +238,14 @@ class AssociateFinancialSummaryService
     }
 
     /**
-     * Resolve the financial snapshot displayed in the member portal from the
-     * distributions currently linked to the receipt.
+     * Show the approved receipt amounts. Legacy receipts without a valid
+     * total can still show a reference from their current distributions.
      *
      * @return array{gross: float, fees: float, net: float, paid: float, remaining: float, distribution_count: int}
      */
     public function receiptTotals(AssociateReceipt $receipt): array
     {
         $receipt->loadMissing([
-            'project.fees',
             'distributions' => fn ($query) => $query
                 ->whereNotNull('parent_delivery_id')
                 ->where('status', DeliveryStatus::APPROVED->value),
@@ -249,24 +253,36 @@ class AssociateFinancialSummaryService
         ]);
 
         $distributions = $receipt->distributions;
-        $resolved = $this->resolveDistributions($distributions, $receipt->project, $receipt);
-        $gross = $resolved['gross'];
-        $fees = $resolved['fees'];
-        $net = $resolved['net'];
-        $paymentSum = (float) $receipt->payments->sum('amount');
-        $paid = $paymentSum > 0 ? $paymentSum : (float) ($receipt->amount_paid ?? 0);
-        if ($receipt->status === ReceiptStatus::PAID && $paid <= 0) {
+        $approved = $this->approvedPayable($receipt);
+        $resolved = $approved === null || $receipt->total_gross === null || $receipt->total_fees === null
+            ? $this->resolveDistributions($distributions, $receipt->project, $receipt) : null;
+        $gross = $approved !== null && $receipt->total_gross !== null ? (float) $receipt->total_gross : $resolved['gross'];
+        $fees = $approved !== null && $receipt->total_fees !== null ? (float) $receipt->total_fees : $resolved['fees'];
+        $net = $approved ?? Decimal::of(FinancialAmount::cents($resolved['net']));
+        $paymentSum = Decimal::sum($receipt->payments->pluck('amount'));
+        $paid = $paymentSum->isPositive() ? $paymentSum : Decimal::of(FinancialAmount::cents($receipt->amount_paid));
+        if ($receipt->status === ReceiptStatus::PAID && ! $paid->isPositive()) {
             $paid = $net;
         }
 
         return [
             'gross' => $gross,
             'fees' => $fees,
-            'net' => $net,
-            'paid' => min($net, $paid),
-            'remaining' => max(0.0, $net - $paid),
+            'net' => (float) (string) $net,
+            'paid' => (float) (string) BigDecimal::min($net, $paid),
+            'remaining' => (float) (string) BigDecimal::max(0, $net->minus($paid)),
             'distribution_count' => $distributions->count(),
         ];
+    }
+
+    private function approvedPayable(AssociateReceipt $receipt): ?BigDecimal
+    {
+        if (! in_array($receipt->status, [ReceiptStatus::PENDING_PAYMENT, ReceiptStatus::PARTIALLY_PAID, ReceiptStatus::PAID], true)
+            || $receipt->total_net === null || ! Decimal::of($receipt->total_net)->isPositive()) {
+            return null;
+        }
+
+        return Decimal::of(FinancialAmount::cents($receipt->total_net));
     }
 
     public function payments(int $tenantId, int $associateId, ?int $projectId = null, int $limit = 10): Collection

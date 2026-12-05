@@ -71,6 +71,26 @@ class ProgramDeliveryReportTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf);
     }
 
+    public function test_program_document_uses_the_homologated_profile_for_its_scope(): void
+    {
+        $this->buildDeliveryReportSchema();
+        Schema::table('associates', fn (Blueprint $table) => $table->string('nickname')->nullable());
+        DB::table('associates')->where('id', 30)->update(['cpf_cnpj' => '529.982.247-25']);
+        DB::table('sales_projects')->where('id', 10)->update(['type' => 'paa_conab']);
+        DB::table('production_deliveries')->where('id', 91)->update(['quantity' => '116.2500', 'unit_price' => '37.4200']);
+        DB::table('production_deliveries')->where('id', 92)->update(['delivery_date' => '2026-08-02']);
+        config(['financial_precision.conab_approvals' => [1 => ['paa_conab' => [
+            'profile' => 'CONAB_H07', 'effective_from' => '2000-01-01', 'approval_reference' => 'Teste de integração',
+        ]]]]);
+        $project = SalesProject::withoutGlobalScopes()->findOrFail(10);
+        $report = app(ProgramDeliveryReport::class)->build($project, ['date_from' => '2026-08-01', 'date_to' => '2026-08-01']);
+
+        $this->assertTrue(ProgramDeliveryReport::isPaa($project));
+        $this->assertSame('CONAB_H07', $report['precision_policy']['profile']);
+        $this->assertSame('4350.07', $report['total']);
+        $this->assertSame('4350.07500000', $report['members'][0]['rows'][0]['exact_amount']);
+    }
+
     public function test_cpr_import_rejects_an_unrecognized_document(): void
     {
         $this->expectException(ValidationException::class);

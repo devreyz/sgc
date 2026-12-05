@@ -477,7 +477,11 @@ HTML;
         }
 
         $project = $viewData['project'] ?? null;
-        $presentation = in_array($view, ['pdf.project-associate-receipt', 'pdf.associate-portal-receipt'], true)
+        $associateReceiptView = in_array($view, ['pdf.project-associate-receipt', 'pdf.associate-portal-receipt'], true);
+        if ($associateReceiptView) {
+            $viewData = AssociateReceiptPresentation::applyFinancialTotals($viewData);
+        }
+        $presentation = $associateReceiptView
             && $project instanceof \App\Models\SalesProject
             ? AssociateReceiptPresentation::settings($project)
             : [];

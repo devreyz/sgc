@@ -193,6 +193,9 @@ body {
         </td>
     </tr>
 </table>
+@if(!empty($showsDocumentAmountDifference))
+    <p>O total do comprovante segue o método financeiro do documento. Os itens mostram o detalhamento das distribuições.</p>
+@endif
 @endif
 
 @if($showSection('distributions'))

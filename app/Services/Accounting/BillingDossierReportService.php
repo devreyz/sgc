@@ -9,6 +9,8 @@ use App\Models\CloudDocument;
 use App\Models\CustomerBillingReceipt;
 use App\Models\Document;
 use App\Models\ProductionDelivery;
+use App\Services\CustomerBillingLineConsolidator;
+use App\Support\FinancialAmount;
 use App\Services\TenantIdentityService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -46,9 +48,13 @@ final class BillingDossierReportService
             $projectIds = $projectId ? [$projectId] : $projectIds;
             $projects = $receipt->includedProjects()->whereIn('id', $projectIds);
             $selectedIds = collect($receipt->delivery_ids ?? [])->map(fn ($id) => (int) $id)->filter()->unique();
+            $approvedBilling = $scope === 'billing' && $receipt->status?->isLocked();
+            $frozenLines = $approvedBilling ? collect($receipt->documentLines()) : null;
+            $frozenIds = $frozenLines?->pluck('distribution_ids')->flatten()->map(fn ($id) => (int) $id)->filter()->unique();
             $selected = ProductionDelivery::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')
-                ->when($receipt->status === CustomerReceiptStatus::DRAFT,
-                    fn ($query) => $query->whereIn('id', $selectedIds),
+                ->whereIn('sales_project_id', $receipt->projectIds())
+                ->when($receipt->status === CustomerReceiptStatus::DRAFT || $frozenIds?->isNotEmpty(),
+                    fn ($query) => $query->whereIn('id', $frozenIds?->isNotEmpty() ? $frozenIds : $selectedIds),
                     fn ($query) => $query->where('billing_receipt_id', $receipt->id))->get();
             $from = $receipt->from_date?->toDateString() ?: $selected->min('delivery_date')?->toDateString();
             $to = $receipt->to_date?->toDateString() ?: $selected->max('delivery_date')?->toDateString();
@@ -92,6 +98,16 @@ final class BillingDossierReportService
                 ];
             })->sortBy(fn ($member) => mb_strtolower(\Illuminate\Support\Str::ascii($member['name'])), SORT_NATURAL)->values()->all();
             $products = $this->groupProducts($rows);
+            if ($approvedBilling && $frozenLines->isEmpty()) {
+                $warnings[] = 'A cobrança histórica possui apenas totais aprovados. O detalhamento financeiro por destinatário está indisponível.';
+            } elseif ($approvedBilling) {
+                $warnings[] = 'Os valores por destinatário são um rateio de apresentação das linhas congeladas, com os vínculos atuais disponíveis.';
+            }
+            $reportLines = $projectId === null ? $frozenLines : $frozenLines?->filter(fn (array $line) => (int) ($line['project_id'] ?? $projectId) === $projectId);
+            [$customers, $omittedLines] = $this->customerGroups($rows, $members, $reportLines);
+            if ($omittedLines) {
+                $warnings[] = 'O detalhamento monetário omitiu linhas com vínculos incompletos ou sem base segura para o rateio.';
+            }
             $capturedAt = now('America/Sao_Paulo');
             $documents = $this->documents($receipt, $selected, $names);
             return [
@@ -102,14 +118,22 @@ final class BillingDossierReportService
                     'recipient_document' => $receipt->customer?->cnpj ?: $receipt->organization?->cnpj,
                     'projects' => $projects->pluck('title')->implode(' · '),
                 ],
-                'scope' => $scope, 'scope_label' => $scope === 'billing' ? 'Distribuições atuais desta folha' : 'Projeto(s), destinatário e período da folha',
+                'scope' => $scope, 'scope_label' => $frozenIds?->isNotEmpty() ? 'Distribuições registradas no faturamento'
+                    : ($scope === 'billing' ? 'Distribuições atuais desta folha' : 'Projeto(s), destinatário e período da folha'),
                 'period' => ($from ? date('d/m/Y', strtotime($from)) : 'Não definido').' a '.($to ? date('d/m/Y', strtotime($to)) : 'Não definido'),
                 'captured_at' => $capturedAt->format('d/m/Y H:i:s'),
-                'members' => $members, 'customers' => $this->customerGroups($rows, $members),
+                'members' => $members, 'customers' => $customers,
                 'products' => $products, 'commercial_products' => $this->groupProducts($rows, true), 'units' => $this->units($rows),
                 'distribution_count' => $rows->count(), 'member_count' => count($members),
                 'gross' => $rows->reduce(fn ($sum, $row) => bcadd($sum, bcmul((string) $row->quantity, (string) $row->unit_price, 8), 8), '0'),
                 'documents' => $documents, 'document_totals' => self::summarizeDocuments($documents), 'warnings' => $warnings,
+                'approved_billing_totals' => $approvedBilling && $projectId === null ? [
+                    'gross' => $receipt->total_gross,
+                    'fees' => $receipt->total_fees,
+                    'net' => $receipt->total_net,
+                    'paid' => $receipt->amount_paid,
+                    'outstanding' => $receipt->total_net === null ? null : $receipt->remainingAmountDecimal(),
+                ] : null,
                 'report_context' => ['sales_project_id' => $projectId ?: (count($projectIds) === 1 ? $projectIds[0] : null),
                     'customer_id' => $receipt->customer_id, 'organization_id' => $receipt->organization_id],
             ];
@@ -117,45 +141,61 @@ final class BillingDossierReportService
     }
 
     /** Allocate consolidated client charges, including fixed fees, without charging them again per member. */
-    private function customerGroups(Collection $rows, array $members): array
+    private function customerGroups(Collection $rows, array $members, ?Collection $frozenLines): array
     {
+        $lines = $frozenLines ?? $rows->groupBy('sales_project_id')->flatMap(fn (Collection $projectRows) =>
+            app(CustomerBillingLineConsolidator::class)->consolidate($projectRows, $projectRows->first()->salesProject)['lines']);
+        $rowsById = $rows->keyBy('id');
         $allocated = [];
-        foreach ($rows->groupBy('sales_project_id') as $projectRows) {
-            $financial = app(\App\Services\CustomerBillingLineConsolidator::class)
-                ->consolidate($projectRows, $projectRows->first()->salesProject);
-            foreach ($financial['lines'] as $line) {
-                $groups = $projectRows->whereIn('id', $line['distribution_ids'])
-                    ->groupBy(fn ($row) => $row->customer_id.'|'.$row->associate_id)->values();
-                $remainingGross = $line['document_gross'];
-                $remainingFees = array_column($line['fees'], 'amount');
-                foreach ($groups as $index => $group) {
-                    $first = $group->first();
-                    $quantity = $group->reduce(fn ($sum, $row) => bcadd($sum, (string) $row->quantity, 8), '0');
-                    $share = fn ($amount) => bccomp($line['quantity'], '0', 8) !== 0
-                        ? bcdiv(bcmul($amount, $quantity, 12), $line['quantity'], 2) : '0.00';
-                    $last = $index === $groups->count() - 1;
-                    $gross = $last ? $remainingGross : $share($line['document_gross']);
-                    $remainingGross = bcsub($remainingGross, $gross, 2);
-                    $fees = [];
-                    $discounts = $accruals = '0.00';
-                    foreach ($line['fees'] as $feeIndex => $fee) {
-                        $amount = $last ? $remainingFees[$feeIndex] : $share($fee['amount']);
-                        $remainingFees[$feeIndex] = bcsub($remainingFees[$feeIndex], $amount, 2);
-                        $fees[] = array_merge($fee, ['amount' => $amount]);
-                        if (($fee['nature'] ?? 'discount') === 'accrual') $accruals = bcadd($accruals, $amount, 2);
-                        else $discounts = bcadd($discounts, $amount, 2);
-                    }
-                    $allocated[$first->customer_id][$first->associate_id][] = [
-                        'name' => $line['product'], 'project' => $line['project'], 'unit' => $line['unit'],
-                        'quantity' => $quantity, 'unit_price' => $line['unit_price'], 'gross' => $gross,
-                        'fees' => $fees, 'discounts' => $discounts, 'accruals' => $accruals,
-                        'net' => bcsub(bcadd($gross, $accruals, 2), $discounts, 2), 'count' => $group->count(),
-                        'from' => $group->min('delivery_date')?->format('d/m/Y'), 'to' => $group->max('delivery_date')?->format('d/m/Y'),
-                    ];
+        $omitted = false;
+        foreach ($lines as $line) {
+            $ids = $line['distribution_ids'] ?? [];
+            $lineRows = $rowsById->only($ids);
+            if ($ids === [] || $lineRows->count() !== count($ids) || ! isset($line['quantity'], $line['document_gross'], $line['document_amount'])
+                || bccomp($lineRows->reduce(fn ($sum, $row) => bcadd($sum, (string) $row->quantity, 8), '0'), $line['quantity'], 8) !== 0) {
+                $omitted = true;
+                continue;
+            }
+            $groups = $lineRows->groupBy(fn ($row) => $row->customer_id.'|'.$row->associate_id)->values();
+            $lineFees = $line['fees'] ?? [];
+            $remainingGross = $line['document_gross'];
+            $remainingFees = array_column($lineFees, 'amount');
+            if ($groups->count() > 1) {
+                $net = collect($lineFees)->reduce(fn (string $net, array $fee) => ($fee['nature'] ?? 'discount') === 'accrual'
+                    ? bcadd($net, $fee['amount'], 2) : bcsub($net, $fee['amount'], 2), $remainingGross);
+                if (bccomp($net, $line['document_amount'], 2) !== 0) {
+                    $omitted = true;
+                    continue;
                 }
             }
+            foreach ($groups as $index => $group) {
+                $first = $group->first();
+                $quantity = $group->reduce(fn ($sum, $row) => bcadd($sum, (string) $row->quantity, 8), '0');
+                $share = fn ($amount) => bccomp($line['quantity'], '0', 8) !== 0
+                    ? bcdiv(bcmul($amount, $quantity, 12), $line['quantity'], 2) : '0.00';
+                $last = $index === $groups->count() - 1;
+                $gross = $last ? $remainingGross : $share($line['document_gross']);
+                $remainingGross = bcsub($remainingGross, $gross, 2);
+                $fees = [];
+                $discounts = $accruals = '0.00';
+                foreach ($lineFees as $feeIndex => $fee) {
+                    $amount = $last ? $remainingFees[$feeIndex] : $share($fee['amount']);
+                    $remainingFees[$feeIndex] = bcsub($remainingFees[$feeIndex], $amount, 2);
+                    $fees[] = array_merge($fee, ['amount' => $amount]);
+                    if (($fee['nature'] ?? 'discount') === 'accrual') $accruals = bcadd($accruals, $amount, 2);
+                    else $discounts = bcadd($discounts, $amount, 2);
+                }
+                $allocated[$first->customer_id][$first->associate_id][] = [
+                    'name' => $line['product'], 'project' => $line['project'], 'unit' => $line['unit'],
+                    'quantity' => $quantity, 'unit_price' => $line['unit_price'], 'gross' => $gross,
+                    'fees' => $fees, 'discounts' => $discounts, 'accruals' => $accruals,
+                    'net' => $groups->count() === 1 ? $line['document_amount'] : bcsub(bcadd($gross, $accruals, 2), $discounts, 2),
+                    'count' => $group->count(),
+                    'from' => $group->min('delivery_date')?->format('d/m/Y'), 'to' => $group->max('delivery_date')?->format('d/m/Y'),
+                ];
+            }
         }
-        return $rows->groupBy('customer_id')->map(function ($group, $id) use ($members, $allocated): array {
+        $customers = $rows->whereIn('customer_id', array_keys($allocated))->groupBy('customer_id')->map(function ($group, $id) use ($members, $allocated): array {
             $customer = $group->first()->customer;
             $clientMembers = collect($members)->whereIn('id', $group->pluck('associate_id')->all())
                 ->map(function ($member) use ($allocated, $id, $group): array {
@@ -173,6 +213,8 @@ final class BillingDossierReportService
                 'document' => $customer?->cnpj, 'projects' => $group->pluck('salesProject.title')->unique()->implode(' · '),
                 'members' => $clientMembers, 'units' => $this->units($group), 'totals' => $totals];
         })->sortBy(fn ($customer) => mb_strtolower(\Illuminate\Support\Str::ascii($customer['name'])), SORT_NATURAL)->values()->all();
+
+        return [$customers, $omitted];
     }
 
     private function groupProducts(Collection $rows, bool $separatePrices = false): array

@@ -18,7 +18,7 @@ final class MemberCardPdf
         return (string) ($associate->member_code ?: $associate->registration_number ?: str_pad($associate->id, 6, '0', STR_PAD_LEFT));
     }
 
-    public function render(Tenant $tenant, Associate $associate, User $user, bool $cutMarks): string
+    public function render(Tenant $tenant, Associate $associate, ?User $user, bool $cutMarks, ?\App\Models\MemberCardCredential $credential = null, ?string $accessCode = null): string
     {
         if (blank($associate->validation_token)) {
             Associate::query()->whereKey($associate->id)->where('tenant_id', $tenant->id)
@@ -27,7 +27,8 @@ final class MemberCardPdf
             $associate->refresh();
         }
 
-        $validationUrl = route('member-card.validate', ['token' => $associate->validation_token]);
+        $validationUrl = $credential ? route('member-card.access', ['identifier' => $credential->identifier])
+            : route('member-card.validate', ['token' => $associate->validation_token]);
         $qr = (new Generator)->format('svg')->size(220)->margin(4)->errorCorrection('M')->generate($validationUrl);
 
         return Pdf::loadView('wallet.card-pdf', [
@@ -37,7 +38,9 @@ final class MemberCardPdf
             'number' => self::membershipNumber($associate),
             'admission' => ($associate->admission_date ?? $associate->created_at)?->format('d/m/Y'),
             'logo' => $this->localImage($tenant->logo),
-            'photo' => $this->localImage($user->avatar),
+            'photo' => $this->photo($associate, $user),
+            'accessCode' => $accessCode,
+            'accessIdentifier' => $credential?->identifier,
             'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) $qr),
             'cutMarks' => $cutMarks,
             'palette' => MemberCardPalette::for($tenant),
@@ -66,5 +69,15 @@ final class MemberCardPdf
         }
 
         return 'data:'.$size['mime'].';base64,'.base64_encode($bytes);
+    }
+
+    public function photo(Associate $associate, ?User $user = null): ?string
+    {
+        $path = $associate->card_photo_path;
+        if ($path && preg_match('~\Amember-photos/'.(int) $associate->tenant_id.'/[a-f0-9]{40}\.jpg\z~', $path)
+            && Storage::disk('local')->exists($path)) {
+            return 'data:image/jpeg;base64,'.base64_encode(Storage::disk('local')->get($path));
+        }
+        return $this->localImage($user?->avatar);
     }
 }

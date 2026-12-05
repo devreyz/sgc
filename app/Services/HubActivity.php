@@ -14,7 +14,6 @@ use App\Models\ServiceProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Accounting\AccountingAccessService;
-use App\Support\FinancialAmount;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -64,12 +63,9 @@ final class HubActivity
                 ->whereIn('status', [CustomerReceiptStatus::PENDING_PAYMENT->value, CustomerReceiptStatus::PARTIALLY_PAID->value, CustomerReceiptStatus::PAID->value])
                 ->select(['id', 'status', 'amount_paid', 'total_net'])->cursor()
                 ->reduce(function (array $totals, CustomerBillingReceipt $receipt): array {
-                    $remaining = $receipt->status === CustomerReceiptStatus::PAID ? '0.00'
-                        : FinancialAmount::remaining($receipt->total_net, $receipt->amount_paid);
-
                     return [
                         bcadd($totals[0], $receipt->amount_paid ?? '0.00', 2),
-                        bcadd($totals[1], $remaining, 2),
+                        bcadd($totals[1], $receipt->remainingAmountDecimal(), 2),
                     ];
                 }, ['0.00', '0.00']);
             $groups['Faturamentos da organização'] = ['Recebido' => $paid, 'A receber' => $receivable];

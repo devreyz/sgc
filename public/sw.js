@@ -131,6 +131,10 @@ self.addEventListener('fetch', event => {
         return;
     }
     if (url.origin !== self.location.origin) return;
+    if (/^\/(?:member-access|member-portal)(?:\/|$)/.test(url.pathname) || /\/member-cards\//.test(url.pathname)) {
+        event.respondWith(fetch(event.request, { cache: 'no-store' }));
+        return;
+    }
 
     if (PROVIDER_ASSETS.includes(url.pathname)) {
         if (url.pathname === PROVIDER_PAGE) event.waitUntil(staticCache().catch(() => {}));

@@ -83,7 +83,8 @@ class FinancialDocumentPaymentService
         $document = $identity->documentable;
 
         return match ($document?->getMorphClass()) {
-            AssociateReceipt::class, CustomerBillingReceipt::class => FinancialAmount::remaining($document->total_net, $document->amount_paid),
+            AssociateReceipt::class => FinancialAmount::remaining($document->total_net, $document->amount_paid),
+            CustomerBillingReceipt::class => $document->remainingAmountDecimal(),
             ServiceObligation::class => ServiceMoney::decimal($document->balanceCents()),
             ServicePaymentPlanInstallment::class => $document->status === 'scheduled' && $document->plan?->status === 'active' ? ServiceMoney::decimal($document->balanceCents()) : '0.00',
             default => '0.00',

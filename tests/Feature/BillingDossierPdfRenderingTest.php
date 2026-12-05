@@ -168,7 +168,7 @@ class BillingDossierPdfRenderingTest extends TestCase
     {
         $data = $this->data('members');
         $data['generated_at'] = '22/10/2026 06:21:04';
-        self::assertStringContainsString('Gerado em: 22/10/2026 06:21:04', view('pdf.billing-member-deliveries', $data)->render());
+        self::assertStringContainsString('Gerado em 22/10/2026 06:21:04', view('pdf.billing-member-deliveries', $data)->render());
         $renderData = [];
         \Illuminate\Support\Facades\View::composer('pdf.billing-member-deliveries', function ($view) use (&$renderData): void {
             $renderData = $view->getData();
@@ -176,7 +176,7 @@ class BillingDossierPdfRenderingTest extends TestCase
         $pdf = app(TemplatedPdfService::class)->generateSystemPdf('pdf.billing-member-deliveries', $data);
         self::assertTrue($renderData['suppress_generation_timestamp']);
         $text = view('pdf.billing-member-deliveries', $renderData)->render();
-        self::assertStringNotContainsString('Gerado em:', $text);
+        self::assertStringNotContainsString('Gerado em', $text);
         self::assertStringNotContainsString('Criado em', $text);
         self::assertStringContainsString('01/10/2026 a 21/10/2026', $text);
     }

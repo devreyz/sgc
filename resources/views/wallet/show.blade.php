@@ -6,6 +6,7 @@
 @php
     $money = static fn ($value): string => 'R$ '.number_format((float) $value, 2, ',', '.');
     $avatarUrl = $user->avatar ? (\Illuminate\Support\Str::startsWith($user->avatar, ['http://', 'https://']) ? $user->avatar : Storage::url($user->avatar)) : null;
+    if ($associate?->card_photo_path) $avatarUrl = app(\App\Services\MemberCardPdf::class)->photo($associate, $user);
     $logoUrl = $tenant->logo ? (\Illuminate\Support\Str::startsWith($tenant->logo, ['http://', 'https://']) ? $tenant->logo : Storage::url($tenant->logo)) : null;
     $metrics = [
         'total_earned' => ['Recebido', 'ph-check-circle'],
@@ -33,7 +34,7 @@
     .wallet-logo { width: 2.4rem; height: 2.4rem; padding: .24rem; object-fit: contain; background: #fff; border-radius: .5rem; }
     .wallet-logo-fallback { display: grid; place-items: center; background: var(--card-accent); color: var(--card-on-accent); font-size: 1.35rem; }
     .wallet-member { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .85rem; align-items: center; padding: 1rem; }
-    .wallet-photo { width: clamp(3.6rem,14vw,5rem); aspect-ratio: 1; display: grid; place-items: center; object-fit: cover; border-radius: 50%; border: 2px solid var(--card-accent); background: var(--card-accent); color: var(--card-on-accent); font-weight: 750; }
+    .wallet-photo { width: clamp(3.6rem,14vw,5rem); aspect-ratio: 3 / 4; display: grid; place-items: center; object-fit: contain; border-radius: .6rem; border: 2px solid var(--card-accent); background: var(--card-accent); color: var(--card-on-accent); font-weight: 750; }
     .wallet-member h3 { margin: .18rem 0 0; font-size: clamp(.95rem, 4.5vw, 1.45rem); font-weight: 780; line-height: 1.15; overflow-wrap: anywhere; }
     .wallet-member small { font-size: .7rem; }
     .wallet-card dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr)); gap: .65rem 1rem; margin: 0 .55rem .55rem; padding: .85rem .95rem; border-radius: 19px; background: var(--ui-color-surface); color: var(--ui-color-text); }

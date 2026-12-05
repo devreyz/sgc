@@ -107,6 +107,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Auth::viaRequest('member-card', fn ($request) => app(\App\Services\MemberCardIdentity::class)->resolve($request));
         Event::listen(function (SocialiteWasCalled $event): void {
             $event->extendSocialite('yahoo', YahooProvider::class);
         });

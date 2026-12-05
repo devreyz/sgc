@@ -4,8 +4,8 @@ namespace App\Services\Documents;
 
 use App\Models\SalesProject;
 use App\Services\Accounting\AnalyticalDeliveryReport;
+use App\Services\ProjectFinancialPolicyResolver;
 use App\Support\Decimal;
-use App\Support\FinancialPrecisionPolicy;
 use Brick\Math\RoundingMode;
 use Illuminate\Validation\ValidationException;
 
@@ -16,16 +16,20 @@ final class ProgramDeliveryReport
     public const PNAE_KEY = 'pnae_supplier_delivery_report';
     public const PNAE_VIEW = 'pdf.pnae-supplier-delivery-report';
 
-    public function __construct(private readonly AnalyticalDeliveryReport $deliveries) {}
+    public function __construct(
+        private readonly AnalyticalDeliveryReport $deliveries,
+        private readonly ProjectFinancialPolicyResolver $policies,
+    ) {}
 
     public static function isPaa(SalesProject $project): bool
     {
-        return strtolower((string) $project->type) === 'paa';
+        return strtolower((string) $project->type) === 'paa'
+            || app(ProjectFinancialPolicyResolver::class)->typeStatus((int) $project->tenant_id, (string) $project->type)['profiles'] !== [];
     }
 
     public function build(SalesProject $project, array $filters): array
     {
-        $policy = FinancialPrecisionPolicy::programDelivery();
+        $policy = $this->policies->resolve($project, (int) $project->tenant_id, 'program_delivery');
         $source = $this->deliveries->distributions($project->tenant_id, [$project->id])
             ->whereBetween('distribution.delivery_date', [$filters['date_from'], $filters['date_to']])
             ->orderBy('distribution.id')->limit(10001)->select([
@@ -42,6 +46,7 @@ final class ProgramDeliveryReport
 
         $groups = [];
         $members = [];
+        $usesConab = $policy->usesConab();
         foreach ($source as $row) {
             $unit = trim((string) $row->unit);
             $cpf = preg_replace('/\D/', '', (string) $row->cpf);
@@ -63,6 +68,9 @@ final class ProgramDeliveryReport
             $line['quantity'] = (string) $quantity->plus($line['quantity']);
             $line['gross'] = (string) $quantity->multipliedBy($price)->plus($line['gross']);
             $line['distribution_ids'][] = $row->id;
+            if ($usesConab) {
+                $line['factors'][$row->id] = [$quantity, $price];
+            }
             $groups[$group]['prices'][$price] = $line;
         }
 
@@ -75,11 +83,17 @@ final class ProgramDeliveryReport
             $member = &$members[$group['member']];
             $accumulated = Decimal::of('0');
             $rounded = '0.00';
+            $factors = [];
             foreach ($group['prices'] as $line) {
                 $line['exact_amount'] = $line['gross'];
                 $accumulated = $accumulated->plus($line['exact_amount']);
                 // The existing program document presents each price line as the increment of its rounded subtotal.
-                $cents = (string) $policy->round($accumulated);
+                if ($usesConab) {
+                    $factors += $line['factors'];
+                    ksort($factors, SORT_NUMERIC);
+                    unset($line['factors']);
+                }
+                $cents = (string) $policy->round($policy->gross($accumulated, $factors));
                 $line['gross'] = bcsub($cents, $rounded, 2);
                 $rounded = $cents;
                 $member['rows'][] = $line;

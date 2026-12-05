@@ -109,6 +109,72 @@ class CustomerBillingMultiProjectSnapshotTest extends TestCase
         $this->assertSame('HALF_UP_PER_CONSOLIDATED_LINE', $snapshot['fee_snapshot']['rounding']);
     }
 
+    public function test_partial_billings_keep_independent_approved_totals_and_capture_their_policy(): void
+    {
+        config(['financial_precision.conab_comparison_types' => [1 => ['paa_conab']]]);
+        $project = $this->project(10, 'Teste');
+        $project->type = 'paa_conab';
+        $first = $this->pricedDistribution(1, '1', '10.004', 10);
+        $second = $this->pricedDistribution(2, '1', '10.004', 10);
+        $service = app(CustomerBillingReceiptService::class);
+        $a = $service->computeSnapshot(collect([$first]), $project);
+        $b = $service->computeSnapshot(collect([$second]), $project);
+
+        self::assertSame('SGC_STANDARD', $a['fee_snapshot']['precision_policy']['profile']);
+        self::assertSame('paa_conab', $a['fee_snapshot']['precision_policy']['project_type']);
+        self::assertSame('20.00', bcadd($a['total_net'], $b['total_net'], 2));
+        self::assertSame('20.01', $service->computeSnapshot(collect([$first, $second]), $project)['total_net']);
+        config(['financial_precision.conab_comparison_types' => []]);
+        self::assertSame($a, $service->computeSnapshot(collect([$first]), $project));
+    }
+
+    public function test_only_effective_tenant_approval_changes_new_document_amounts(): void
+    {
+        $project = $this->project(10, 'Teste');
+        $project->type = 'paa_conab';
+        $distribution = $this->pricedDistribution(1, '116.250', '37.4200', 10);
+        DB::table('customer_project_fees')->insert($this->fee(1, 10, 'Taxa de teste', 10.0));
+        $service = app(CustomerBillingReceiptService::class);
+        $approval = ['profile' => 'CONAB_H07', 'effective_from' => '2099-01-01', 'approval_reference' => 'Homologação fictícia'];
+        config(['financial_precision.conab_approvals' => [1 => ['paa_conab' => $approval]]]);
+        $historical = $service->computeSnapshot(collect([$distribution]), $project);
+        self::assertSame('4350.08', $historical['total_gross']);
+        self::assertSame('3915.07', $historical['total_net']);
+
+        $approval['effective_from'] = '2000-01-01';
+        config(['financial_precision.conab_approvals' => [1 => ['paa_conab' => $approval]]]);
+        $new = $service->computeSnapshot(collect([$distribution]), $project);
+        self::assertSame('4350.07', $new['total_gross']);
+        self::assertSame('435.01', $new['total_fees']);
+        self::assertSame('3915.06', $new['total_net']);
+        self::assertSame('CONAB_H07', $new['fee_snapshot']['precision_policy']['profile']);
+        self::assertSame('Homologação fictícia', $new['fee_snapshot']['precision_policy']['approval_reference']);
+        self::assertSame('3915.07', $historical['fee_snapshot']['document_lines'][0]['document_amount']);
+        self::assertSame('116.2500', $distribution->quantity);
+        self::assertSame('37.4200', $distribution->unit_price);
+
+        $project->setRelation('fees', collect());
+        $payable = app(\App\Services\AssociateReceiptService::class)->computeSnapshot(collect([$distribution]), $project);
+        self::assertSame('4350.0700', $payable['total_net']);
+        self::assertSame('4350.07500000', $payable['fee_snapshot']['exact_totals']['gross']);
+        self::assertSame('CONAB_H07', $payable['fee_snapshot']['precision_policy']['profile']);
+        $summary = ['gross_value' => '4350.08', 'admin_fee' => '0.00', 'net_value' => '4350.08'];
+        $preview = \App\Services\AssociateReceiptPresentation::applyFinancialTotals([
+            'summary' => $summary, 'previewFinancialTotals' => $payable,
+        ]);
+        $approved = new \App\Models\AssociateReceipt;
+        $approved->forceFill(['status' => 'pending_payment', 'total_gross' => $payable['total_gross'],
+            'total_fees' => $payable['total_fees'], 'total_net' => $payable['total_net']]);
+        $pdf = \App\Services\AssociateReceiptPresentation::applyFinancialTotals(['summary' => $summary, 'receipt' => $approved]);
+        self::assertSame('4350.07', $preview['summary']['net_value']);
+        self::assertSame($preview['summary'], $pdf['summary']);
+        self::assertTrue($pdf['hasRoundingDivergence']);
+
+        $project->type = 'paa';
+        config(['financial_precision.conab_approvals' => [1 => ['paa' => $approval]]]);
+        self::assertSame('4350.08', $service->computeSnapshot(collect([$distribution]), $project)['total_gross']);
+    }
+
     public function test_it_keeps_different_prices_in_different_document_lines(): void
     {
         $project = $this->project(10, 'Projeto de teste');

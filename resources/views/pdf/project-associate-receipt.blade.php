@@ -515,10 +515,10 @@ table.tbl .money-col { width: 1%; white-space: nowrap; }
 </div>
 @endif
 
-@if(!empty($hasRoundingDivergence))
-<!-- <p style="text-align: right; font-size: 8px; color: #999; margin: 4px 0 0 0; font-style: italic;">
-    * A soma visual dos itens pode divergir do total devido a arredondamentos de exibição. Os valores totais são calculados com precisão interna.
-</p> -->
+@if(!empty($showsDocumentAmountDifference))
+<p style="text-align: right; font-size: 8pt; margin: 4px 0 0 0;">
+    O total do comprovante segue o método financeiro do documento. Os itens mostram o detalhamento das distribuições.
+</p>
 @endif
 
 @if($showSection('signature'))

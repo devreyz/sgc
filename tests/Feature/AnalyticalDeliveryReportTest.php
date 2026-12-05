@@ -6,9 +6,11 @@ use App\Models\DocumentTemplate;
 use App\Models\SalesProject;
 use App\Models\Tenant;
 use App\Services\Accounting\AnalyticalDeliveryReport;
+use App\Services\Accounting\ConabPrecisionSimulation;
 use App\Services\SecretarySystemPdfSample;
 use App\Services\TemplatedPdfService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\BuildsDeliveryReportSchema;
 use Tests\TestCase;
 
@@ -19,7 +21,7 @@ class AnalyticalDeliveryReportTest extends TestCase
     public function test_period_report_consolidates_projects_and_preserves_customer_and_product_boundaries(): void
     {
         $this->buildDeliveryReportSchema();
-        $this->duplicate('sales_projects', 10, ['id' => 11, 'title' => 'PNAE 2026']);
+        $this->duplicate('sales_projects', 10, ['id' => 11, 'title' => 'PNAE 2026', 'type' => 'pnae']);
         $this->duplicate('products', 50, ['id' => 51, 'name' => 'Alface', 'unit' => 'un']);
         $this->duplicate('associates', 30, ['id' => 31, 'user_id' => 101]);
         DB::table('tenant_user')->insert(['tenant_id' => 1, 'user_id' => 101, 'tenant_name' => 'João Local']);
@@ -71,6 +73,10 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->assertSame('396.00', $report['totals']['gross']);
         $this->assertSame('18.00', $report['totals']['fees']);
         $this->assertSame('378.00', $report['totals']['net']);
+        $this->assertSame('SGC_STANDARD', $report['precision_policy']['profile']);
+        $this->assertArrayNotHasKey('project_type', $report['precision_policy']);
+        $this->assertSame('paa', $report['project_precision_policies'][10]['project_type']);
+        $this->assertSame('pnae', $report['project_precision_policies'][11]['project_type']);
         $this->assertSame(5, $report['totals']['count']);
         $this->assertSame('70.0001', $report['products']->firstWhere('name', 'Banana')['totals']['quantity']['kg']['value']);
 
@@ -152,6 +158,48 @@ class AnalyticalDeliveryReportTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $preview->output());
         $canvas = $preview->getDomPDF()->getCanvas();
         $this->assertGreaterThan($canvas->get_width(), $canvas->get_height());
+    }
+
+    public function test_comparison_uses_only_the_scoped_official_distributions_and_keeps_sgc_effective(): void
+    {
+        $this->buildDeliveryReportSchema();
+        config(['financial_precision.conab_comparison_types' => [1 => ['paa_conab', 'paa']]]);
+        $simulation = app(ConabPrecisionSimulation::class);
+
+        try {
+            $simulation->compareProject(1, 10, '2026-08-01', '2026-08-31', 80);
+            $this->fail('O PAA genérico não pode herdar a comparação CONAB.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('project', $exception->errors());
+        }
+
+        DB::table('sales_projects')->whereIn('id', [10, 20])->update(['type' => 'paa_conab']);
+        DB::table('production_deliveries')->where('id', 91)->update(['quantity' => '116.2500', 'unit_price' => '37.4200']);
+        DB::table('production_deliveries')->where('id', 90)->update(['quantity' => '200.0000']);
+        $result = $simulation->compareProject(1, 10, '2026-08-01', '2026-08-31', 80);
+
+        $this->assertSame(1, $result['scope']['distribution_count']);
+        $this->assertSame('SGC_STANDARD', $result['standard_policy']['profile']);
+        $this->assertSame('EXPERIMENTAL', $result['comparison_profile']['status']);
+        $this->assertSame('4350.08', $result['total']['standard']);
+        $this->assertSame('4350.07', $result['total']['candidates']['CONAB_H06']['amount']);
+        $this->assertSame('4350.07', $result['total']['candidates']['CONAB_H07']['amount']);
+        $this->assertSame('-0.01', $result['products'][50]['candidates']['CONAB_H07']['difference']);
+        config(['financial_precision.conab_approvals' => [1 => ['paa_conab' => [
+            'profile' => 'CONAB_H06', 'effective_from' => '2000-01-01', 'approval_reference' => 'Teste de integração',
+        ]]]]);
+        $project = SalesProject::withoutGlobalScopes()->findOrFail(10);
+        $report = app(AnalyticalDeliveryReport::class)->build(1, collect([$project]), [
+            'date_from' => '2026-08-01', 'date_to' => '2026-08-31', 'customer_id' => 80, 'grouping' => 'customer',
+        ]);
+        $this->assertSame('CONAB_H06', $report['precision_policy']['profile']);
+        $this->assertSame('4350.07', $report['totals']['gross']);
+        $this->assertSame('4350.07500000', $report['totals']['precision']['gross']['mathematical_gross']);
+        $result = $simulation->compareProject(1, 10, '2026-08-01', '2026-08-31', 80);
+        $this->assertSame(['CONAB_H06'], array_keys($result['total']['candidates']));
+        $this->assertDatabaseHas('production_deliveries', ['id' => 91, 'unit_price' => '37.4200', 'quantity' => '116.2500']);
+        $this->expectException(ValidationException::class);
+        $simulation->compareProject(2, 20, '2026-08-01', '2026-08-31');
     }
 
     private function duplicate(string $table, int $id, array $changes): void

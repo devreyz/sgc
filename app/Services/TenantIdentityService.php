@@ -67,7 +67,8 @@ class TenantIdentityService
             return 'Associado nao identificado';
         }
 
-        return $this->displayName((int) $associate->tenant_id, (int) $associate->user_id);
+        return $associate->user_id ? $this->displayName((int) $associate->tenant_id, (int) $associate->user_id)
+            : ($associate->nickname ?: 'Associado');
     }
 
     public function namesForAssociates(Collection $associates): array

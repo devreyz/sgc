@@ -12,6 +12,7 @@ use App\Services\Accounting\AccountingAccessService;
 use App\Services\Documents\CprDeliveryImport;
 use App\Services\Documents\InvoiceXmlImport;
 use App\Services\Documents\ProgramDeliveryReport;
+use App\Services\ProjectFinancialPolicyResolver;
 use App\Services\SystemPdfConfigurationResolver;
 use App\Services\TemplatedPdfService;
 use Illuminate\Database\Eloquent\Builder;
@@ -306,8 +307,10 @@ final class ProgramDocumentsController extends Controller
         abort_unless($tenant->active && (int) $tenant->id === (int) $request->session()->get('tenant_id')
             && $request->user()?->can('view_accounting_processes'), 403);
 
+        $types = [ProjectType::PAA->value, ProjectType::PNAE->value, ...app(ProjectFinancialPolicyResolver::class)->conabTypes($tenant->id)];
+
         return $this->access->scopeProjects(SalesProject::query()->where('tenant_id', $tenant->id)
-            ->whereRaw('LOWER(type) IN (?, ?)', [ProjectType::PAA->value, ProjectType::PNAE->value]), $request->user(), $tenant->id);
+            ->whereIn(DB::raw('LOWER(type)'), $types), $request->user(), $tenant->id);
     }
 
     private function context(Request $request, Tenant $tenant): array

@@ -1546,6 +1546,86 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertSame(2, preg_match_all('/>\s*R\$ 60,00\s*</', $response->getContent()));
     }
 
+    public function test_member_card_without_user_has_isolated_revocable_sessions_and_reissue(): void
+    {
+        [$admin, $tenantId, $associate] = $this->fixture();
+        Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
+        (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
+        $access = app(\App\Services\MemberCardAccess::class);
+        [$credential, $code] = $access->issue($associate, $admin->id);
+        $this->assertNull($associate->user_id);
+        $this->assertMatchesRegularExpression('/^[0-9]{8}$/', $code);
+        $this->assertTrue(Hash::check($code, $credential->code_hash));
+        $this->assertStringNotContainsString($code, route('member-card.access', $credential->identifier));
+        $request = Request::create('/member-access', 'POST');
+        $this->assertNull($access->authenticate($request, $credential->identifier, 'invalid'));
+        $token = $access->authenticate($request, $credential->identifier, $code);
+        $this->assertNotNull($token);
+        $request->cookies->set(\App\Services\MemberCardIdentity::COOKIE, $token);
+        $identity = app(\App\Services\MemberCardIdentity::class)->resolve($request);
+        $this->assertSame($associate->id, $identity->credential->associate_id);
+        $this->assertSame('member_read_only', $identity::LEVEL);
+        $this->assertFalse($identity instanceof User);
+        $pdf = app(\App\Services\MemberCardPdf::class)->render(\App\Models\Tenant::findOrFail($tenantId), $associate, null, true, $credential, $code);
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $view = view('wallet.card-pdf', [
+            'associate' => $associate, 'tenant' => \App\Models\Tenant::findOrFail($tenantId),
+            'name' => 'Associado sem conta', 'number' => '123', 'admission' => null, 'logo' => null,
+            'photo' => null, 'qr' => '', 'cutMarks' => true, 'accessCode' => $code, 'accessIdentifier' => $credential->identifier,
+            'palette' => \App\Support\MemberCardPalette::for(\App\Models\Tenant::findOrFail($tenantId)),
+        ])->render();
+        $this->assertStringContainsString('width: 12mm; height: 16mm', $view);
+        $this->assertStringContainsString('85.6mm', $view);
+        $this->assertStringContainsString($code, $view);
+        $public = $this->get(route('member-card.validate', ['token' => $associate->fresh()->validation_token]))->assertOk();
+        $public->assertDontSee($code)->assertDontSee($credential->identifier);
+        $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
+        $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
+            ->assertOk()->assertSee('Fotografia')->assertDontSee($code);
+        [$second, $newCode] = $access->issue($associate, $admin->id);
+        $this->assertTrue(Hash::check($newCode, $second->code_hash));
+        $this->assertNotSame($credential->identifier, $second->identifier);
+        $this->assertNotNull($identity->fresh()->revoked_at);
+        $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolve($request));
+        $this->assertNull($access->authenticate(Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.0.0.2']), $credential->identifier, $code));
+        $this->assertStringNotContainsString($code, DB::table('security_events')->get()->toJson());
+    }
+
+    public function test_member_card_distributed_failures_block_the_credential(): void
+    {
+        [$admin, , $associate] = $this->fixture();
+        Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
+        (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
+        $access = app(\App\Services\MemberCardAccess::class);
+        [$credential, $code] = $access->issue($associate, $admin->id);
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $request = Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.1.0.'.$attempt]);
+            $this->assertNull($access->authenticate($request, $credential->identifier, 'incorrect'));
+        }
+        $this->assertTrue($credential->fresh()->blocked_until->isFuture());
+        $request = Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.1.0.50']);
+        $this->assertNull($access->authenticate($request, $credential->identifier, $code));
+    }
+
+    public function test_card_login_drops_linked_admin_web_access_and_scopes_the_digital_card(): void
+    {
+        [$admin, , $associate] = $this->fixture();
+        Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
+        (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
+        $associate->forceFill(['user_id' => $admin->id])->saveQuietly();
+        [$credential, $code] = app(\App\Services\MemberCardAccess::class)->issue($associate, $admin->id);
+        $this->actingAs($admin)->post(route('member-card.login'), ['identifier' => $credential->identifier, 'code' => $code])
+            ->assertRedirect(route('member-card.portal'))->assertCookie(\App\Services\MemberCardIdentity::COOKIE);
+        $this->assertGuest('web');
+        $this->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))->assertRedirect(route('login'));
+        $token = app(\App\Services\MemberCardAccess::class)->authenticate(Request::create('/'), $credential->identifier, $code);
+        $this->withCookie(\App\Services\MemberCardIdentity::COOKIE, $token)
+            ->get(route('member-card.portal', ['section' => 'card', 'associate' => 999, 'tenant' => 999]))
+            ->assertOk()->assertSee('Portal de consulta do associado')->assertDontSee('data-admin');
+        $this->post(route('member-card.logout'))->assertRedirect(route('member-card.access'));
+        $this->get(route('member-card.portal', ['section' => 'card']))->assertRedirect(route('member-card.access'));
+    }
+
     private function fixture(): array
     {
         $userId = DB::table('users')->insertGetId([

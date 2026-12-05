@@ -189,7 +189,12 @@ class CustomerBillingReceipt extends Model
      */
     public function getRemainingAmountAttribute(): float
     {
-        return (float) FinancialAmount::remaining($this->total_net, $this->amount_paid);
+        return (float) $this->remainingAmountDecimal();
+    }
+
+    public function remainingAmountDecimal(): string
+    {
+        return FinancialAmount::remaining($this->total_net, $this->amount_paid);
     }
 
     /** @return list<int> */

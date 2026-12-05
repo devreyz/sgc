@@ -23,6 +23,7 @@ final class FinancialPrecisionTest extends TestCase
         self::assertSame('0.3', (string) Decimal::sum(['0.1', '0.2']));
         self::assertSame('0.1', (string) Decimal::of('0.3')->minus('0.2'));
         self::assertSame('0.8', (string) Decimal::sum(['0.7', '0.1']));
+        self::assertSame('0.000', (string) Decimal::sum(['100.005', '-100.005']));
         self::assertSame('0.000000', (string) Decimal::of('0.300000')->minus(Decimal::sum(['0.1', '0.2'])));
         self::assertTrue(Decimal::of('1.000001')->isGreaterThan('1.000000'));
         $quantity = Decimal::sum(['0.333333', '0.333333', '0.333334']);
@@ -168,14 +169,56 @@ final class FinancialPrecisionTest extends TestCase
         self::assertSame('0.13', $result['absolute_supplier_reported_differences']);
         self::assertSame(11, $result['external_vs_internal_reported_rows']['status_counts']['UNEXPLAINED_EXTERNAL_DIFFERENCE']);
         self::assertSame(4, $result['external_vs_internal_reported_suppliers']['status_counts']['UNEXPLAINED_EXTERNAL_DIFFERENCE']);
-        foreach (['H01_DECIMAL_HALF_UP' => 36, 'H02_DECIMAL_HALF_EVEN' => 37] as $strategy => $accumulated) {
+        self::assertSame(['SGC_STANDARD', 'CONAB_H06', 'CONAB_H07'], array_keys($result['strategies']));
+        $standard = $result['strategies']['SGC_STANDARD'];
+        self::assertSame(['matched' => 25, 'total' => 25], $standard['levels']['supplier_product']);
+        self::assertSame(['matched' => 8, 'total' => 8], $standard['levels']['supplier']);
+        self::assertSame(['matched' => 11, 'total' => 12], $standard['levels']['product']);
+        self::assertSame(['matched' => 36, 'total' => 37], $standard['levels']['accumulated']);
+        self::assertSame(['P04'], array_keys($standard['unexplained_differences']['product']));
+        self::assertSame('-0.01', $standard['unexplained_differences']['product']['P04']['difference']);
+        foreach (['CONAB_H06', 'CONAB_H07'] as $strategy) {
             $candidate = $result['strategies'][$strategy];
-            self::assertSame(['matched' => 25, 'total' => 25], $candidate['levels']['supplier_product']);
-            self::assertSame(['matched' => 8, 'total' => 8], $candidate['levels']['supplier']);
-            self::assertSame(['matched' => 11, 'total' => 12], $candidate['levels']['product']);
-            self::assertSame(['matched' => $accumulated, 'total' => 37], $candidate['levels']['accumulated']);
-            self::assertSame(['P04'], array_keys($candidate['unexplained_differences']['product']));
-            self::assertSame('-0.01', $candidate['unexplained_differences']['product']['P04']['difference']);
+            foreach (['supplier_product' => 25, 'supplier' => 8, 'product' => 12, 'accumulated' => 37, 'grand_total' => 1] as $level => $count) {
+                self::assertSame(['matched' => $count, 'total' => $count], $candidate['levels'][$level]);
+            }
         }
+    }
+
+    public function test_conab_candidate_compares_the_half_cent_cases_on_the_running_php(): void
+    {
+        $cases = [
+            ['1', '1.075', '1.08', '1.08', '1.07'],
+            ['0.75', '0.10', '0.08', '0.08', '0.08'],
+            ['1', '1.125', '1.13', '1.12', '1.12'],
+            ['1', '1.375', '1.38', '1.38', '1.38'],
+            ['1', '1.625', '1.63', '1.62', '1.62'],
+            ['1', '1.875', '1.88', '1.88', '1.88'],
+            ['1', '2.675', '2.68', '2.68', '2.67'],
+        ];
+        $reference = ['rows' => [], 'supplier_totals' => [], 'product_totals' => [],
+            'supplier_accumulated' => [], 'consumer_accumulated' => [], 'grand_total' => '9.82'];
+        foreach ($cases as $i => [$quantity, $unitPrice, $halfUp, $halfEven, $binary]) {
+            $exact = Decimal::of($quantity)->multipliedBy($unitPrice);
+            self::assertSame($halfUp, (string) $exact->toScale(2, RoundingMode::HalfUp));
+            self::assertSame($halfEven, (string) $exact->toScale(2, RoundingMode::HalfEven));
+            $supplier = 'F'.$i;
+            $product = 'P'.$i;
+            $reference['rows'][] = ['supplier' => $supplier, 'product' => $product, 'quantity' => $quantity,
+                'unit_price' => $unitPrice, 'sgc_reported' => $halfUp, 'conab_reported' => $binary];
+            $reference['supplier_totals'][$supplier] = ['sgc_reported' => $halfUp, 'conab_reported' => $binary];
+            $reference['product_totals'][$product] = $binary;
+        }
+
+        $result = (new ConabPrecisionSimulation(new ExternalFinancialReconciliation()))->run($reference);
+        self::assertSame(['matched' => 7, 'total' => 7],
+            $result['strategies']['CONAB_H06']['levels']['supplier_product']);
+    }
+
+    public function test_binary_adapters_can_disagree_for_the_same_exact_group(): void
+    {
+        $factors = array_fill(0, 3, ['0.024', '0.625', 'P01']);
+        self::assertSame('0.04', (string) \App\Support\ConabAmount::calculate('CONAB_H06', $factors));
+        self::assertSame('0.05', (string) \App\Support\ConabAmount::calculate('CONAB_H07', $factors));
     }
 }

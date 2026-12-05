@@ -8,6 +8,7 @@ use App\Models\AssociateReceipt;
 use App\Models\CustomerBillingReceipt;
 use App\Models\ProductionDelivery;
 use App\Services\TenantIdentityService;
+use App\Support\Decimal;
 use App\Support\FinancialAmount;
 use Illuminate\Support\Collection;
 
@@ -113,8 +114,11 @@ final class BillingDocumentReconciliationService
             $hasGross = $hasGross && $gross !== null;
             $memberStoredGross = bcadd($memberStoredGross, (string) ($gross ?? 0), 8);
             $memberStoredNet = bcadd($memberStoredNet, (string) ($member->total_net ?? 0), 8);
+            $exactGross = data_get($member->fee_snapshot, 'exact_totals.gross');
             if ($gross !== null && $ids->diff($memberRows->keys())->isEmpty()
-                && $this->differentMoney($gross, $this->sumGross($memberRows))) {
+                && ($exactGross === null
+                    ? $this->differentMoney($gross, $this->sumGross($memberRows))
+                    : ! Decimal::of($exactGross)->isEqualTo($this->sumGross($memberRows)))) {
                 $add('member_gross_changed', "O bruto salvo do comprovante {$number} difere do bruto das suas distribuições atuais.", 'Confira quantidades e preços alterados. Atualize o comprovante somente pelo fluxo autorizado, preservando o histórico financeiro.', $ids->all());
             }
             $memberReport[] = [

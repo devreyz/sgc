@@ -36,6 +36,7 @@ return [
     */
 
     'guards' => [
+        'member' => ['driver' => 'member-card'],
         'web' => [
             'driver' => 'session',
             'provider' => 'users',

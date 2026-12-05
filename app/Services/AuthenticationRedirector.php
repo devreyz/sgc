@@ -31,6 +31,10 @@ class AuthenticationRedirector
 
     public function pathAfterLogin(User $user): string
     {
+        if (request()->hasCookie(MemberCardIdentity::COOKIE)) {
+            app(MemberCardIdentity::class)->resolve(request())?->update(['revoked_at' => now()]);
+            \Illuminate\Support\Facades\Cookie::queue(\Illuminate\Support\Facades\Cookie::forget(MemberCardIdentity::COOKIE));
+        }
         $notificationTarget = $this->safeNotificationTarget($user);
         $this->clearTenantSelection();
 

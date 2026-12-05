@@ -6,7 +6,6 @@ use App\Models\CustomerProjectFee;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
 use App\Support\Decimal;
-use App\Support\FinancialPrecisionPolicy;
 use Illuminate\Support\Collection;
 
 /**
@@ -18,15 +17,24 @@ use Illuminate\Support\Collection;
  */
 final class CustomerBillingLineConsolidator
 {
-    public function __construct(private readonly ProjectFinancialCalculator $calculator) {}
+    public function __construct(
+        private readonly ProjectFinancialCalculator $calculator,
+        private readonly ProjectFinancialPolicyResolver $policies,
+    ) {}
 
     /**
      * @param  Collection<int, ProductionDelivery>  $distributions
-     * @return array{lines: list<array<string, mixed>>, fees: list<array<string, mixed>>, total_gross: string, total_fees: string, total_net: string, total_discounts: string, total_accruals: string}
+     * @return array{lines: list<array<string, mixed>>, fees: list<array<string, mixed>>, total_gross: string, total_fees: string, total_net: string, total_discounts: string, total_accruals: string, precision_policy: array}
      */
     public function consolidate(Collection $distributions, SalesProject $project): array
     {
-        $policy = FinancialPrecisionPolicy::customerBilling();
+        $tenantId = (int) $project->tenant_id;
+        $policy = $this->policies->resolve($project, $tenantId, 'customer_billing');
+        $this->policies->assertDistributions($distributions, $tenantId, [(int) $project->id]);
+        $usesConab = $policy->usesConab();
+        if ($usesConab) {
+            $distributions = $distributions->sortBy('id');
+        }
         $customerFees = CustomerProjectFee::query()
             ->where('tenant_id', $project->tenant_id)
             ->where('sales_project_id', $project->id)
@@ -36,6 +44,7 @@ final class CustomerBillingLineConsolidator
             ->get();
 
         $groups = [];
+        $factors = [];
         foreach ($distributions as $distribution) {
             $unit = $this->unit($distribution);
             $price = Decimal::of($distribution->unit_price);
@@ -65,6 +74,9 @@ final class CustomerBillingLineConsolidator
 
             $groups[$key]['quantity'] = (string) $quantity->plus($groups[$key]['quantity']);
             $groups[$key]['distribution_ids'][] = (int) $distribution->id;
+            if ($usesConab) {
+                $factors[$key][] = [$quantity, $price];
+            }
         }
 
         $lines = [];
@@ -74,11 +86,11 @@ final class CustomerBillingLineConsolidator
         $totalAccruals = '0.00';
         $totalNet = '0.00';
 
-        foreach ($groups as $group) {
+        foreach ($groups as $key => $group) {
             $exactGross = Decimal::of($group['quantity'])->multipliedBy($group['unit_price']);
             $rawGross = (string) $exactGross->toScale(max(8, $exactGross->getScale()));
-            $documentGross = (string) $policy->round($exactGross);
-            $calculation = $this->calculator->calculateWithFees($project, $rawGross, $customerFees);
+            $documentGross = (string) $policy->round($policy->gross($exactGross, $factors[$key] ?? []));
+            $calculation = $this->calculator->calculateWithFees($project, $usesConab ? $documentGross : $rawGross, $customerFees);
             $lineDiscounts = '0.00';
             $lineAccruals = '0.00';
             $lineFees = [];
@@ -127,6 +139,7 @@ final class CustomerBillingLineConsolidator
 
         return [
             'lines' => array_values($lines),
+            'precision_policy' => $policy->metadata(),
             'fees' => array_values($feeTotals),
             'total_gross' => $totalGross,
             'total_discounts' => $totalDiscounts,

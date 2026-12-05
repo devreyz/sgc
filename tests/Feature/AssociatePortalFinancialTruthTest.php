@@ -161,6 +161,27 @@ class AssociatePortalFinancialTruthTest extends TestCase
         $this->assertSame(0.0, $summary['unbilled']);
     }
 
+    public function test_approved_receipt_balance_comes_from_the_snapshot_even_without_current_links(): void
+    {
+        DB::table('associate_receipts')->insert([
+            'id' => 10, 'tenant_id' => 1, 'sales_project_id' => 20, 'associate_id' => 30,
+            'status' => ReceiptStatus::PARTIALLY_PAID->value, 'total_gross' => '120.0000',
+            'total_fees' => '19.9950', 'total_net' => '100.0050', 'amount_paid' => '40.00',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $service = app(AssociateFinancialSummaryService::class);
+        $receipt = AssociateReceipt::query()->findOrFail(10);
+        $totals = $service->receiptTotals($receipt);
+        $summary = $service->summary(1, 30, 20);
+
+        $this->assertSame(100.01, $totals['net']);
+        $this->assertSame(60.01, $totals['remaining']);
+        $this->assertSame(0, $totals['distribution_count']);
+        $this->assertSame(100.01, $summary['receipt_issued']);
+        $this->assertSame(60.01, $summary['receivable']);
+        $this->assertSame('100.0050', $receipt->fresh()->total_net);
+    }
+
     public function test_portal_uses_all_project_fees_through_the_receipt_calculator(): void
     {
         DB::table('sales_projects')->where('id', 20)->update(['admin_fee_percentage' => 1.85]);

@@ -2,10 +2,41 @@
 
 namespace App\Services;
 
+use App\Enums\ReceiptStatus;
+use App\Models\AssociateReceipt;
 use App\Models\SalesProject;
+use App\Support\FinancialAmount;
 
 class AssociateReceiptPresentation
 {
+    public static function applyFinancialTotals(array $viewData): array
+    {
+        $receipt = $viewData['receipt'] ?? null;
+        $totals = $viewData['previewFinancialTotals'] ?? null;
+        if ($receipt instanceof AssociateReceipt
+            && in_array($receipt->status, [ReceiptStatus::PENDING_PAYMENT, ReceiptStatus::PARTIALLY_PAID, ReceiptStatus::PAID, ReceiptStatus::CANCELLED], true)
+            && $receipt->total_net !== null && $receipt->total_gross !== null && bccomp($receipt->total_gross, '0', 4) > 0) {
+            $totals = ['total_gross' => $receipt->total_gross, 'total_fees' => $receipt->total_fees, 'total_net' => $receipt->total_net];
+        }
+        if ($totals === null || ! isset($viewData['summary'])) {
+            return $viewData;
+        }
+
+        foreach (['gross_value' => 'total_gross', 'admin_fee' => 'total_fees', 'net_value' => 'total_net'] as $summaryKey => $totalKey) {
+            if (! isset($totals[$totalKey])) {
+                continue;
+            }
+            $amount = FinancialAmount::cents($totals[$totalKey]);
+            if ($amount !== FinancialAmount::cents($viewData['summary'][$summaryKey] ?? null)) {
+                $viewData['hasRoundingDivergence'] = true;
+                $viewData['showsDocumentAmountDifference'] = true;
+            }
+            $viewData['summary'][$summaryKey] = $amount;
+        }
+
+        return $viewData;
+    }
+
     public const TABLE_MODES = [
         'detailed' => 'Entregas detalhadas',
         'grouped' => 'Entregas do período agrupadas por produto',

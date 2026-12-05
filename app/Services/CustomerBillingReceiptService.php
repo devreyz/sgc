@@ -143,8 +143,9 @@ class CustomerBillingReceiptService
             'distribution_count' => $distributions->count(),
             'fee_source' => $consolidated['fees'] !== [] ? 'customer_project_fees' : 'no_fees',
             'document_lines' => $consolidated['lines'],
-            'rounding' => 'HALF_UP_PER_CONSOLIDATED_LINE',
-            'precision_policy' => FinancialPrecisionPolicy::customerBilling()->metadata(),
+            'rounding' => isset($consolidated['precision_policy']['compatibility_boundary_scale'])
+                ? 'CONAB_PER_CONSOLIDATED_LINE' : 'HALF_UP_PER_CONSOLIDATED_LINE',
+            'precision_policy' => $consolidated['precision_policy'],
             'snapshot_version' => 2,
         ];
 
@@ -165,6 +166,17 @@ class CustomerBillingReceiptService
      */
     public function computeSnapshotForProjects(Collection $distributions, Collection $projects): array
     {
+        if ($projects->isNotEmpty()) {
+            $tenant = (int) $projects->first()->tenant_id;
+            if ($projects->contains(fn (SalesProject $project) => (int) $project->tenant_id !== $tenant)
+                || $projects->pluck('id')->duplicates()->isNotEmpty()) {
+                throw new \DomainException('Os projetos da cobrança devem ser distintos e pertencer à mesma organização.');
+            }
+            app(ProjectFinancialPolicyResolver::class)->assertDistributions($distributions, $tenant, $projects->pluck('id')->all());
+        } elseif ($distributions->isNotEmpty()) {
+            throw new \DomainException('A cobrança precisa identificar os projetos das distribuições.');
+        }
+
         if ($projects->count() === 1) {
             $snapshot = $this->computeSnapshot($distributions, $projects->first());
             $snapshot['fee_snapshot']['project_ids'] = [(int) $projects->first()->id];
@@ -200,6 +212,7 @@ class CustomerBillingReceiptService
                 'total_discounts' => $feeSnapshot['total_discounts'],
                 'total_accruals' => $feeSnapshot['total_accruals'],
                 'distribution_count' => $projectDistributions->count(),
+                'precision_policy' => $feeSnapshot['precision_policy'],
             ];
 
             foreach ($feeSnapshot['fees'] as $fee) {
@@ -223,6 +236,11 @@ class CustomerBillingReceiptService
             $totalAccruals = bcadd($totalAccruals, $feeSnapshot['total_accruals'], 8);
         }
 
+        $profiles = collect($projectSnapshots)->pluck('precision_policy.profile')->unique();
+        $commonPolicy = $profiles->count() === 1
+            ? array_diff_key(reset($projectSnapshots)['precision_policy'], ['project_type' => true, 'approval_reference' => true])
+            : null;
+
         return [
             'total_gross' => $totalGross,
             'total_fees' => $totalFees,
@@ -237,8 +255,12 @@ class CustomerBillingReceiptService
                 'project_ids' => $projects->pluck('id')->map(fn ($id): int => (int) $id)->values()->all(),
                 'project_snapshots' => $projectSnapshots,
                 'document_lines' => $documentLines,
-                'rounding' => 'HALF_UP_PER_CONSOLIDATED_LINE',
-                'precision_policy' => FinancialPrecisionPolicy::customerBilling()->metadata(),
+                'rounding' => match ($commonPolicy['profile'] ?? null) {
+                    FinancialPrecisionPolicy::STANDARD => 'HALF_UP_PER_CONSOLIDATED_LINE',
+                    FinancialPrecisionPolicy::CONAB_H06, FinancialPrecisionPolicy::CONAB_H07 => 'CONAB_PER_CONSOLIDATED_LINE',
+                    default => 'PER_PROJECT',
+                },
+                'precision_policy' => $commonPolicy,
                 'snapshot_version' => 2,
             ],
         ];

@@ -1,0 +1,128 @@
+@extends('layouts.campo')
+@section('title', 'Contribuições associativas')
+@section('page-title', 'Contribuições associativas')
+@include('associate._campo')
+@push('styles')
+<style>
+    .contributions-page label { display:grid; gap:.3rem; font-size:.85rem; }
+    .contributions-page :is(input,select) { width:100%; min-width:0; }
+    .contributions-page dialog { width:min(95vw,540px); max-height:85dvh; overflow-y:auto; padding:1.2rem; border:1px solid var(--ui-color-border); border-radius:18px; background:var(--ui-color-surface); color:var(--ui-color-text); }
+    .contributions-page dialog::backdrop { background:rgb(0 0 0 / .45); }
+    .contributions-page dialog > form { display:grid; gap:.8rem; }
+    .contributions-page .contribution-row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.75rem; padding-block:.8rem; border-bottom:1px solid var(--ui-color-border); }
+</style>
+@endpush
+@section('content')
+@php($params = ['tenant' => $tenant->slug])
+<main class="member-page contributions-page">
+    @include('associate._heading', ['headingTitle' => 'Contribuições associativas', 'headingIcon' => 'ph-hand-coins', 'headingDescription' => 'Mensalidades recorrentes e contribuições com número definido de parcelas.'])
+    @if(session('status'))<p role="status" class="member-panel">{{ session('status') }}</p>@endif
+    @if($errors->any())<div role="alert" class="member-panel">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+    <section class="member-panel flex flex-wrap items-center justify-between gap-3">
+        <p>{{ $enabled ? 'Contribuições ativadas nesta organização.' : 'Esta organização está com as contribuições desativadas.' }}</p>
+        <form method="post" action="{{ route('contributions.settings', $params) }}">@csrf<input type="hidden" name="enabled" value="{{ $enabled ? 0 : 1 }}"><button class="member-button">{{ $enabled ? 'Desativar novas cobranças' : 'Ativar contribuições' }}</button></form>
+    </section>
+    @if($enabled)
+        <nav class="member-actions" aria-label="Gestão de contribuições">
+            @foreach(['plan' => 'Criar plano', 'enroll' => 'Vincular membro', 'generate' => 'Gerar cobranças'] as $id => $label)
+                <button type="button" class="member-button" data-contribution-dialog="contribution-{{ $id }}">{{ $label }}</button>
+            @endforeach
+        </nav>
+        <dialog id="contribution-plan" aria-labelledby="plan-title">
+            <form method="post" action="{{ route('contributions.plan', $params) }}">@csrf
+                <h2 id="plan-title">Novo plano</h2>
+                <label>Nome<input name="name" required maxlength="120" placeholder="Mensalidade da associação"></label>
+                <label>Valor por parcela (R$)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
+                <label>Periodicidade<select name="interval_months"><option value="1">Mensal</option><option value="3">Trimestral</option><option value="6">Semestral</option><option value="12">Anual</option></select></label>
+                <label>Quantidade de parcelas<input name="installments" type="number" min="1" max="600" placeholder="Em branco para cobrança contínua"></label>
+                <p class="text-sm">Para uma contribuição temporária de 12 meses, use periodicidade mensal e 12 parcelas. Para alterar valores futuramente, crie outro plano.</p>
+                <div class="member-actions"><button class="member-button">Salvar plano</button><button type="button" class="member-button member-button--quiet" data-contribution-close>Cancelar</button></div>
+            </form>
+        </dialog>
+        <dialog id="contribution-enroll" aria-labelledby="enroll-title">
+            <form method="post" action="{{ route('contributions.enroll', $params) }}">@csrf
+                <h2 id="enroll-title">Vincular membro</h2>
+                <label>Plano<select name="plan_id" required>@foreach($plans->where('active', true) as $plan)<option value="{{ $plan->id }}">{{ $plan->name }} · R$ {{ number_format($plan->amount_cents/100,2,',','.') }}</option>@endforeach</select></label>
+                <label>Membro<select name="associate_id" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
+                <label>Primeiro vencimento<input name="first_due_on" type="date" required></label>
+                <label>Último dia de cobrança, se houver<input name="end_on" type="date"></label>
+                <p class="text-sm">As datas partem do primeiro vencimento. Em meses curtos, o vencimento usa o último dia do mês.</p>
+                <div class="member-actions"><button class="member-button">Registrar adesão</button><button type="button" class="member-button member-button--quiet" data-contribution-close>Cancelar</button></div>
+            </form>
+        </dialog>
+        <dialog id="contribution-generate" aria-labelledby="generate-title">
+            <form method="post" action="{{ route('contributions.generate', $params) }}">@csrf
+                <h2 id="generate-title">Gerar cobranças</h2>
+                <label>Gerar vencimentos até<input type="date" name="through" value="{{ now('America/Sao_Paulo')->endOfMonth()->toDateString() }}" required></label>
+                <p class="text-sm">O sistema respeita o prazo de cada adesão e preserva as parcelas já geradas.</p>
+                <div class="member-actions"><button class="member-button">Gerar</button><button type="button" class="member-button member-button--quiet" data-contribution-close>Cancelar</button></div>
+            </form>
+        </dialog>
+    @endif
+    <section class="member-panel">
+        <h2>Planos cadastrados</h2>
+        @forelse($plans as $plan)
+            <div class="contribution-row"><div><strong>{{ $plan->name }}</strong><p>R$ {{ number_format($plan->amount_cents/100,2,',','.') }} a cada {{ $plan->interval_months }} mês(es) · {{ $plan->installments ? $plan->installments.' parcelas' : 'Contínuo' }}</p></div>
+                @if($plan->active)<button type="button" class="member-button member-button--quiet" data-contribution-dialog="plan-close-{{ $plan->id }}">Encerrar plano</button>@else<span>Encerrado</span>@endif
+            </div>
+            <dialog id="plan-close-{{ $plan->id }}" aria-label="Encerrar plano"><form method="post" action="{{ route('contributions.close', $params) }}">@csrf<input type="hidden" name="plan_id" value="{{ $plan->id }}"><h2>Encerrar {{ $plan->name }}</h2><p>Interrompe novas adesões e parcelas para todos os membros deste plano. As cobranças já emitidas continuam no histórico.</p><div class="member-actions"><button class="member-button">Confirmar encerramento</button><button type="button" class="member-button member-button--quiet" data-contribution-close>Cancelar</button></div></form></dialog>
+        @empty<p>Nenhum plano cadastrado.</p>@endforelse
+    </section>
+    <section class="member-panel">
+        <h2>Adesões</h2>
+        @foreach($enrollments as $enrollment)
+            <div class="contribution-row"><div><strong>{{ $enrollment->associate?->display_name }}</strong><p>{{ $enrollment->plan->name }} · Primeiro vencimento {{ $enrollment->first_due_on->format('d/m/Y') }}{{ $enrollment->end_on ? ' · Até '.$enrollment->end_on->format('d/m/Y') : '' }}</p></div>
+                @if($enrollment->stopped_at)<span>Encerrada</span>@else<button class="member-button member-button--quiet" type="button" data-contribution-dialog="stop-{{ $enrollment->id }}">Encerrar adesão</button>@endif
+            </div>
+            <dialog id="stop-{{ $enrollment->id }}" aria-label="Encerrar adesão"><form method="post" action="{{ route('contributions.stop', $params) }}">@csrf<input type="hidden" name="enrollment_id" value="{{ $enrollment->id }}"><h2>Encerrar adesão</h2><p>Impede novas parcelas. As cobranças já emitidas continuam no histórico.</p><label>Motivo<input name="reason" minlength="5" maxlength="500" required></label><div class="member-actions"><button class="member-button">Confirmar encerramento</button><button type="button" class="member-button member-button--quiet" data-contribution-close>Cancelar</button></div></form></dialog>
+        @endforeach
+        {{ $enrollments->withQueryString()->links() }}
+    </section>
+    <section class="member-panel">
+        <h2>Cobranças</h2>
+        <form method="get" class="my-3 grid gap-2 sm:grid-cols-3">
+            <label>Membro<select name="associate"><option value="">Todos</option>@foreach($associates as $associate)<option value="{{ $associate->id }}" @selected(request('associate') == $associate->id)>{{ $associate->display_name }}</option>@endforeach</select></label>
+            <label>Plano<select name="plan"><option value="">Todos</option>@foreach($plans as $plan)<option value="{{ $plan->id }}" @selected(request('plan') == $plan->id)>{{ $plan->name }}</option>@endforeach</select></label>
+            <button class="member-button self-end">Filtrar</button>
+        </form>
+        @foreach($charges as $charge)
+            <article class="contribution-row">
+                <div><h3 class="font-bold">{{ $charge->enrollment->associate?->display_name }} · {{ $charge->description }}</h3><p>{{ $charge->due_on->format('d/m/Y') }} · {{ $charge->status_label }}</p><p>Valor R$ {{ number_format($charge->amount_cents/100,2,',','.') }} · Pago R$ {{ number_format($charge->paidCents()/100,2,',','.') }} · Em aberto R$ {{ number_format($charge->balanceCents()/100,2,',','.') }}</p></div>
+                <button type="button" class="member-button member-button--quiet" data-contribution-dialog="charge-{{ $charge->id }}">Ver cobrança</button>
+            </article>
+            <dialog id="charge-{{ $charge->id }}" aria-label="Cobrança {{ $charge->description }}">
+                <header class="member-panel-heading"><h2>{{ $charge->description }}</h2><button class="member-button member-button--quiet" type="button" data-contribution-close>Fechar</button></header>
+                @if($charge->balanceCents() > 0 && $accounts->isNotEmpty())
+                    <form method="post" action="{{ route('contributions.receive', $params) }}">@csrf<input type="hidden" name="charge_id" value="{{ $charge->id }}"><input type="hidden" name="operation_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                        <h3 class="font-bold">Registrar recebimento</h3>
+                        <label>Valor recebido (R$)<input type="number" name="amount" min="0.01" step="0.01" max="{{ \App\Services\Services\ServiceMoney::decimal($charge->balanceCents()) }}" value="{{ \App\Services\Services\ServiceMoney::decimal($charge->balanceCents()) }}" required></label>
+                        <label>Data<input type="date" name="received_on" value="{{ today('America/Sao_Paulo')->toDateString() }}" required></label>
+                        <label>Conta<select name="bank_account_id">@foreach($accounts as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
+                        <label>Forma<select name="payment_method">@foreach(\App\Enums\PaymentMethod::cases() as $method)<option value="{{ $method->value }}">{{ $method->getLabel() }}</option>@endforeach</select></label>
+                        <button class="member-button">Receber e emitir recibo</button>
+                    </form>
+                @elseif($charge->balanceCents() > 0)<p>Cadastre uma conta financeira ativa para receber.</p>@endif
+                @foreach($charge->payments as $payment)
+                    <div class="my-4 grid gap-2 border-t border-[var(--ui-color-border)] pt-3"><p>{{ $payment->receipt->formatted_number }} · R$ {{ number_format((float)$payment->receipt->total_amount,2,',','.') }} · {{ $payment->receipt->isIssued() ? 'Confirmado' : 'Estornado' }}</p>
+                        <a class="member-text-link" href="{{ route('financial-receipts.print', $payment->receipt->id) }}" data-sgc-pdf>Abrir recibo</a>
+                        @if($payment->receipt->isIssued())<form method="post" action="{{ route('contributions.reverse', $params) }}">@csrf<input type="hidden" name="payment_id" value="{{ $payment->id }}"><label>Motivo do estorno<input name="reason" minlength="10" maxlength="500" required></label><button class="member-button member-button--quiet">Estornar recebimento</button></form>@endif
+                    </div>
+                @endforeach
+                @if(!$charge->waived_at && $charge->paidCents() === 0)
+                    <form class="mt-4" method="post" action="{{ route('contributions.waive', $params) }}">@csrf<input type="hidden" name="charge_id" value="{{ $charge->id }}"><label>Motivo da dispensa<input name="reason" minlength="5" maxlength="500" required></label><button class="member-button member-button--quiet">Dispensar cobrança</button></form>
+                @endif
+            </dialog>
+        @endforeach
+        {{ $charges->links() }}
+    </section>
+</main>
+@endsection
+@push('scripts')
+<script>
+document.querySelector('.contributions-page')?.addEventListener('click', event => {
+    const open = event.target.closest('[data-contribution-dialog]');
+    if (open) document.getElementById(open.dataset.contributionDialog).showModal();
+    if (event.target.closest('[data-contribution-close]')) event.target.closest('dialog').close();
+});
+</script>
+@endpush

@@ -4,16 +4,83 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting;
 
+use App\Models\SalesProject;
+use App\Services\ProjectFinancialPolicyResolver;
+use App\Support\ConabAmount;
 use App\Support\Decimal;
 use App\Support\FinancialPrecisionPolicy;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /** Read-only comparison of candidate strategies against a pseudonymized demonstrative. */
 final class ConabPrecisionSimulation
 {
     public function __construct(private readonly ExternalFinancialReconciliation $reconciliation) {}
+
+    public function compareProject(int $tenantId, int $projectId, string $from, string $to, ?int $customerId = null): array
+    {
+        $project = SalesProject::query()->withoutGlobalScopes()->where('tenant_id', $tenantId)
+            ->whereNull('deleted_at')->find($projectId);
+        $policies = app(ProjectFinancialPolicyResolver::class);
+        $profile = $project ? $policies->comparisonProfile($project, $tenantId) : null;
+        if ($profile === null) {
+            throw ValidationException::withMessages(['project' => 'Projeto indisponível para comparação CONAB nesta organização.']);
+        }
+
+        $policy = FinancialPrecisionPolicy::analyticalDelivery();
+        $rows = app(AnalyticalDeliveryReport::class)->distributions($tenantId, [$projectId])
+            ->whereBetween('distribution.delivery_date', [$from, $to])
+            ->when($customerId !== null, fn ($query) => $query->where('distribution.customer_id', $customerId))
+            ->orderBy('distribution.id')->limit(10001)
+            ->get(['distribution.id', 'distribution.associate_id', 'distribution.product_id', 'distribution.quantity', 'distribution.unit_price']);
+        if ($rows->isEmpty() || $rows->count() > 10000) {
+            throw ValidationException::withMessages(['date_from' => 'Selecione um período com 1 a 10.000 distribuições elegíveis.']);
+        }
+        $factors = $products = $suppliers = [];
+        foreach ($rows as $row) {
+            $key = $row->id.'/'.$row->product_id;
+            $quantity = Decimal::of($row->quantity);
+            if ($row->unit_price === null || ! ($price = Decimal::of($row->unit_price))->isPositive()) {
+                throw ValidationException::withMessages(['project' => 'Há distribuições sem preço válido no período selecionado.']);
+            }
+            $factors[$key] = $products[$row->product_id][$key] = $suppliers[$row->associate_id][$key] = [$quantity, $price, (string) $row->product_id];
+        }
+        $compare = function (array $pairs) use ($policy, $profile): array {
+            $exact = $this->exact($pairs);
+            $standard = $policy->round($exact);
+            $candidates = [];
+            foreach ($profile['profiles'] as $strategy) {
+                $candidate = ConabAmount::calculate($strategy, $pairs);
+                $candidates[$strategy] = ['amount' => (string) $candidate, 'difference' => (string) $candidate->minus($standard)];
+            }
+
+            return [
+                'exact' => (string) $exact,
+                'standard' => (string) $standard,
+                'candidates' => $candidates,
+            ];
+        };
+        $byProduct = array_map($compare, $products);
+        $total = $compare($factors);
+
+        $residue = ['standard' => (string) Decimal::of($total['standard'])->minus(Decimal::sum(array_column($byProduct, 'standard')))];
+        foreach ($profile['profiles'] as $strategy) {
+            $presented = Decimal::sum(array_map(fn (array $product) => $product['candidates'][$strategy]['amount'], $byProduct));
+            $residue[$strategy] = (string) Decimal::of($total['candidates'][$strategy]['amount'])->minus($presented);
+        }
+
+        return [
+            'scope' => ['tenant_id' => $tenantId, 'project_id' => $projectId, 'from' => $from, 'to' => $to, 'customer_id' => $customerId, 'distribution_count' => $rows->count()],
+            'standard_policy' => $policy->metadata() + ['profile' => FinancialPrecisionPolicy::STANDARD],
+            'comparison_profile' => $profile,
+            'total' => $total,
+            'products' => $byProduct,
+            'suppliers' => array_map($compare, $suppliers),
+            'product_presentation_residue' => $residue,
+        ];
+    }
 
     public function run(array $reference): array
     {
@@ -33,7 +100,7 @@ final class ConabPrecisionSimulation
             if (! $quantity->isPositive() || ! $price->isPositive()) {
                 throw new InvalidArgumentException('Quantidade e preço devem ser positivos na referência.');
             }
-            $inputs[$key] = [$quantity, $price];
+            $inputs[$key] = [$quantity, $price, (string) $product];
             $supplierGroups[$supplier][$key] = $quantity->multipliedBy($price);
             $productGroups[$product][$key] = $supplierGroups[$supplier][$key];
             $comparisons['supplier_product'][$key] = [[$key => $inputs[$key]], Decimal::of($row['conab_reported']), Decimal::of($row['sgc_reported'])];
@@ -65,28 +132,17 @@ final class ConabPrecisionSimulation
         }
         $comparisons['grand_total']['total'] = [$inputs, Decimal::of($reference['grand_total']), null];
 
-        $strategies = [
-            'H01_DECIMAL_HALF_UP' => RoundingMode::HalfUp,
-            'H02_DECIMAL_HALF_EVEN' => RoundingMode::HalfEven,
-            'H03_DECIMAL_HALF_DOWN' => RoundingMode::HalfDown,
-            'H04_DECIMAL_TRUNCATION' => RoundingMode::Down,
-            'H05_BINARY64_MULTIPLICATION' => RoundingMode::HalfEven,
-            'H06_H10_BINARY64_ACCUMULATION_AND_PRINTF' => RoundingMode::HalfEven,
-            'H07_BINARY64_GROUP_QUANTITY_FIRST' => RoundingMode::HalfEven,
-            'H08_SUM_OF_ROUNDED_ROWS' => RoundingMode::HalfEven,
-            'H11_BINARY64_ACCUMULATION_REVERSED' => RoundingMode::HalfEven,
-            'H14_NORMALIZE_QUANTITY_TO_THREE_PLACES' => RoundingMode::HalfEven,
-        ];
+        $strategies = [FinancialPrecisionPolicy::STANDARD, ...FinancialPrecisionPolicy::CONAB_PROFILES];
 
         $results = [];
-        foreach ($strategies as $strategy => $mode) {
+        foreach ($strategies as $strategy) {
             $all = $levels = $unexplained = [];
             foreach ($comparisons as $level => $rows) {
-                $policy = new FinancialPrecisionPolicy($strategy, 1, $mode, 2, strtoupper($level));
+                $policy = new FinancialPrecisionPolicy($strategy, 1, RoundingMode::HalfUp, 2, strtoupper($level), $strategy);
                 $matches = 0;
                 foreach ($rows as $key => [$factors, $reported, $internalReported]) {
                     $exact = $this->exact($factors);
-                    $calculated = $this->candidate($strategy, $factors, $policy, $exact);
+                    $calculated = $policy->gross($exact, $factors);
                     $comparison = $this->reconciliation->compare($calculated, $policy, $reported, $internalReported);
                     $comparison['exact_amount'] = (string) $exact;
                     if ($comparison['status'] === 'MATCHED') {
@@ -102,7 +158,7 @@ final class ConabPrecisionSimulation
                 'levels' => $levels,
                 'summary' => $this->reconciliation->summarize($all),
                 'unexplained_differences' => $unexplained,
-                'confidence' => 'EXPERIMENTAL_SINGLE_REFERENCE',
+                'confidence' => $strategy === FinancialPrecisionPolicy::STANDARD ? 'STANDARD_REFERENCE' : 'EXPERIMENTAL_SINGLE_REFERENCE',
             ];
         }
 
@@ -115,7 +171,7 @@ final class ConabPrecisionSimulation
 
         return [
             'exact_grand_total' => (string) $exactGrandTotal->strippedOfTrailingZeros(),
-            'rounded_grand_total' => (string) $exactGrandTotal->toScale(2, RoundingMode::HalfEven),
+            'rounded_grand_total' => (string) $exactGrandTotal->toScale(2, RoundingMode::HalfUp),
             'external_reported_sums' => $reportedSums,
             'internal_reported_row_sum' => (string) Decimal::sum(array_column($comparisons['supplier_product'], 2)),
             'external_vs_internal_reported_rows' => $this->reportedDifferences($comparisons['supplier_product']),
@@ -146,56 +202,4 @@ final class ConabPrecisionSimulation
         return Decimal::sum(array_map(fn (array $pair) => $pair[0]->multipliedBy($pair[1]), $factors));
     }
 
-    private function candidate(string $strategy, array $factors, FinancialPrecisionPolicy $policy, BigDecimal $exact): BigDecimal
-    {
-        return match ($strategy) {
-            'H05_BINARY64_MULTIPLICATION' => Decimal::sum(array_map(
-                fn (array $pair) => Decimal::of(sprintf('%.30F', $this->binaryProduct($pair))),
-                $factors,
-            )),
-            'H06_H10_BINARY64_ACCUMULATION_AND_PRINTF' => $this->binaryAccumulation($factors),
-            'H07_BINARY64_GROUP_QUANTITY_FIRST' => $this->binaryGroupQuantityFirst($factors),
-            'H08_SUM_OF_ROUNDED_ROWS' => Decimal::sum(array_map(
-                fn (array $pair) => $policy->round($pair[0]->multipliedBy($pair[1])),
-                $factors,
-            )),
-            'H11_BINARY64_ACCUMULATION_REVERSED' => $this->binaryAccumulation(array_reverse($factors)),
-            'H14_NORMALIZE_QUANTITY_TO_THREE_PLACES' => Decimal::sum(array_map(
-                fn (array $pair) => $pair[0]->toScale(3, RoundingMode::HalfUp)->multipliedBy($pair[1]),
-                $factors,
-            )),
-            default => $exact,
-        };
-    }
-
-    // Binary64 is used exclusively for experimental comparisons with external output.
-    private function binaryProduct(array $pair): float
-    {
-        return (float) (string) $pair[0] * (float) (string) $pair[1];
-    }
-
-    private function binaryAccumulation(array $factors): BigDecimal
-    {
-        $total = 0.0;
-        foreach ($factors as $pair) {
-            $total += $this->binaryProduct($pair);
-        }
-
-        return Decimal::of(sprintf('%.2F', $total));
-    }
-
-    private function binaryGroupQuantityFirst(array $factors): BigDecimal
-    {
-        $quantities = [];
-        foreach ($factors as $id => [$quantity, $price]) {
-            $key = explode('/', $id, 2)[1].'/'.$price->strippedOfTrailingZeros();
-            $quantities[$key] = ($quantities[$key] ?? 0.0) + (float) (string) $quantity;
-        }
-        $total = 0.0;
-        foreach ($quantities as $key => $quantity) {
-            $total += $quantity * (float) explode('/', $key, 2)[1];
-        }
-
-        return Decimal::of(sprintf('%.2F', $total));
-    }
 }

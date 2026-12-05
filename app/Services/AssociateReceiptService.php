@@ -16,7 +16,6 @@ use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
 use App\Support\Decimal;
 use App\Support\FinancialAmount;
-use App\Support\FinancialPrecisionPolicy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -81,9 +80,17 @@ class AssociateReceiptService
      */
     public function computeSnapshot(Collection $distributions, SalesProject $project): array
     {
-        $policy = FinancialPrecisionPolicy::associateReceipt();
+        $policies = app(ProjectFinancialPolicyResolver::class);
+        $tenantId = (int) $project->tenant_id;
+        $policy = $policies->resolve($project, $tenantId, 'associate_receipt');
+        $policies->assertDistributions($distributions, $tenantId, [(int) $project->id]);
+        $usesConab = $policy->usesConab();
+        if ($usesConab) {
+            $distributions = $distributions->sortBy('id');
+        }
         $totalGross = $totalDiscounts = $totalAccruals = Decimal::of('0');
         $feeDetails = null;
+        $factors = [];
 
         foreach ($distributions as $dist) {
             $gross = $dist->exactGrossValue();
@@ -93,10 +100,16 @@ class AssociateReceiptService
             $totalDiscounts = $totalDiscounts->plus($result['total_discounts'] ?? ($netFee->isNegative() ? '0' : $netFee));
             $totalAccruals = $totalAccruals->plus($result['total_accruals'] ?? ($netFee->isNegative() ? $netFee->abs() : '0'));
             $feeDetails ??= $result['fees'];
+            if ($usesConab) {
+                $factors[] = [$dist->quantity, $dist->unit_price, (string) $dist->product_id];
+            }
         }
 
         $totalFees = $totalDiscounts->minus($totalAccruals);
         $totalNet = $totalGross->minus($totalFees);
+        $documentGross = $policy->round($policy->gross($totalGross, $factors));
+        $documentFees = $policy->round($totalFees);
+        $documentNet = $usesConab ? $documentGross->minus($documentFees) : $policy->round($totalNet);
         $feeSnapshot = [
             'fees' => $feeDetails ?? [],
             'total_discounts' => (string) $totalDiscounts,
@@ -108,9 +121,9 @@ class AssociateReceiptService
         ];
 
         return [
-            'total_gross' => (string) $policy->round($totalGross),
-            'total_fees' => (string) $policy->round($totalFees),
-            'total_net' => (string) $policy->round($totalNet),
+            'total_gross' => (string) $documentGross,
+            'total_fees' => (string) $documentFees,
+            'total_net' => (string) $documentNet,
             'fee_snapshot' => $feeSnapshot,
         ];
     }

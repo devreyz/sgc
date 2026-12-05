@@ -47,6 +47,7 @@ class FinancialPaymentIntegrityTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('tenant_id');
             $table->string('title');
+            $table->date('start_date')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
@@ -92,6 +93,7 @@ class FinancialPaymentIntegrityTest extends TestCase
             $table->unsignedBigInteger('organization_id')->nullable();
             $table->string('receipt_label')->nullable();
             $table->json('delivery_ids')->nullable();
+            $table->json('fee_snapshot')->nullable();
             $table->string('status');
             $table->decimal('total_net', 14, 4);
             $table->decimal('amount_paid', 14, 2)->default(0);
@@ -326,6 +328,23 @@ class FinancialPaymentIntegrityTest extends TestCase
         );
         $this->assertSame('100.01', $customerReceipt->fresh()->amount_paid);
         $this->assertSame('paid', $customerReceipt->fresh()->status->value);
+    }
+
+    public function test_display_residue_does_not_create_a_balance_but_an_underpayment_does(): void
+    {
+        $receipt = $this->customerReceipt();
+        $receipt->update([
+            'total_net' => '14944.27',
+            'fee_snapshot' => ['document_lines' => [['document_amount' => '14944.26']]],
+        ]);
+        $service = app(CustomerBillingReceiptService::class);
+        $service->addPayment($receipt->fresh(), $this->payment(14944.26, 'PARCIAL'));
+        $this->assertSame(0.01, $receipt->fresh()->remaining_amount);
+        $this->assertSame('partially_paid', $receipt->fresh()->status->value);
+        $service->addPayment($receipt->fresh(), $this->payment(0.01, 'SALDO', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'));
+        $this->assertSame(0.0, $receipt->fresh()->remaining_amount);
+        $this->assertSame('paid', $receipt->fresh()->status->value);
+        $this->assertSame('14944.26', $receipt->fresh()->documentLines()[0]['document_amount']);
     }
 
     public function test_invalid_account_rolls_back_customer_receipt(): void

@@ -289,7 +289,9 @@ class AssociateDashboardController extends Controller
         if (! $associate) {
             abort(403);
         }
-        return view('associate.ledger', $this->portalViewData('ledger'));
+        return view('associate.ledger', $this->portalViewData('ledger') + [
+            'hasContributions' => app(\App\Services\AssociativeContributions::class)->visibleToMember($associate->tenant_id, $associate->id),
+        ]);
     }
 
     public function services(Request $request, AssociateServiceHistory $history)

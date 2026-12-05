@@ -15,6 +15,15 @@ class ViewAssociate extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('contributions')
+                ->label('Contribuições')
+                ->icon('heroicon-o-banknotes')
+                ->visible(fn () => auth()->user()?->can('manage_associative_contributions'))
+                ->url(fn () => route('contributions.index', ['tenant' => $this->record->tenant->slug, 'associate' => $this->record->id])),
+            Actions\Action::make('memberCard')
+                ->label('Carteirinha e acesso de consulta')
+                ->icon('heroicon-o-identification')
+                ->url(fn () => route('member-card.admin', ['tenant' => $this->record->tenant->slug, 'associate' => $this->record->id])),
             Actions\Action::make('manageAccess')
                 ->label('Segurança e acesso')
                 ->icon('heroicon-o-key')
