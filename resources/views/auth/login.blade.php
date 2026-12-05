@@ -173,6 +173,11 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
       </div>
       @endif
       <div class="auth-options" role="group" aria-label="Formas de acesso">
+        <a class="auth-option" href="{{ route('member-card.access') }}">
+          <span class="auth-option-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><rect x="5" y="8" width="5" height="7" rx="1"/><path d="M13 9h6m-6 4h6"/></svg></span>
+          <span class="auth-option-copy"><strong>Entrar com carteirinha</strong><span>Consulta do associado pela câmera</span></span>
+          <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </a>
         <button type="button" class="auth-option is-primary" id="passkey-login">
           <span class="auth-option-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"/></svg></span>
           <span class="auth-option-copy"><strong>Entrar com biometria ou PIN</strong><span>Chave de acesso do dispositivo</span></span>

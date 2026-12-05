@@ -1554,18 +1554,23 @@ class AccessInvitationSecurityTest extends TestCase
         $access = app(\App\Services\MemberCardAccess::class);
         [$credential, $code] = $access->issue($associate, $admin->id);
         $this->assertNull($associate->user_id);
-        $this->assertMatchesRegularExpression('/^[0-9]{8}$/', $code);
-        $this->assertTrue(Hash::check($code, $credential->code_hash));
-        $this->assertStringNotContainsString($code, route('member-card.access', $credential->identifier));
+        $this->assertMatchesRegularExpression('/^[0-9A-HJKMNP-TV-Z]{4}$/', $code);
+        $this->assertTrue(\App\Support\CampoDot::verify($credential->identifier, $code, $credential->code_hash));
+
         $request = Request::create('/member-access', 'POST');
         $this->assertNull($access->authenticate($request, $credential->identifier, 'invalid'));
-        $token = $access->authenticate($request, $credential->identifier, $code);
+        $this->assertNull($access->authenticate($request, $credential->identifier, $code));
+        $this->assertNull($access->authenticate($request, $credential->identifier, $code, str_repeat('0', 64)));
+        $token = $access->authenticate($request, $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier));
         $this->assertNotNull($token);
         $request->cookies->set(\App\Services\MemberCardIdentity::COOKIE, $token);
         $identity = app(\App\Services\MemberCardIdentity::class)->resolve($request);
         $this->assertSame($associate->id, $identity->credential->associate_id);
         $this->assertSame('member_read_only', $identity::LEVEL);
         $this->assertFalse($identity instanceof User);
+        $this->travelTo($identity->expires_at, function () use ($request) {
+            $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolve($request));
+        });
         $pdf = app(\App\Services\MemberCardPdf::class)->render(\App\Models\Tenant::findOrFail($tenantId), $associate, null, true, $credential, $code);
         $this->assertStringStartsWith('%PDF-', $pdf);
         $view = view('wallet.card-pdf', [
@@ -1580,23 +1585,32 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertStringContainsString('Assinatura da presidência', $view);
         $this->assertStringContainsString('Digital · polegar', $view);
         $this->assertStringContainsString('width: 171.2mm', $view);
-        $this->assertStringContainsString($code, $view);
+        $this->assertStringContainsString(\App\Support\CampoDot::image($code), $view);
+        $this->assertStringNotContainsString('>'.$code.'<', $view);
         $compact = rtrim(strtr(base64_encode(hex2bin($credential->identifier)), '+/', '-_'), '=');
         $this->get(route('member-card.compact', ['compact' => $compact]))
             ->assertRedirect(route('member-card.access', ['identifier' => $credential->identifier]));
         $this->assertSame(43, strlen($compact));
+        $this->get(route('login'))->assertOk()->assertSee('Entrar com carteirinha');
+        $this->get(route('member-card.access', ['identifier' => $credential->identifier]))
+            ->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee('data-mode="optical"', false)
+            ->assertSee(\App\Support\CampoDot::urlHash($credential->identifier))
+            ->assertDontSee('000.000.000-00');
         $public = $this->get(route('member-card.validate', ['token' => $associate->fresh()->validation_token]))->assertOk();
-        $public->assertDontSee($code)->assertDontSee($credential->identifier);
+        $public->assertDontSee($credential->identifier);
         $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
         $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
-            ->assertOk()->assertSee('Fotografia')->assertDontSee($code);
+            ->assertOk()->assertSee('Fotografia');
         [$second, $newCode] = $access->issue($associate, $admin->id);
-        $this->assertTrue(Hash::check($newCode, $second->code_hash));
+        $this->assertTrue(\App\Support\CampoDot::verify($second->identifier, $newCode, $second->code_hash));
         $this->assertNotSame($credential->identifier, $second->identifier);
         $this->assertNotNull($identity->fresh()->revoked_at);
         $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolve($request));
-        $this->assertNull($access->authenticate(Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.0.0.2']), $credential->identifier, $code));
-        $this->assertStringNotContainsString($code, DB::table('security_events')->get()->toJson());
+        $this->assertNull($access->authenticate(Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.0.0.2']), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier)));
+        $this->assertStringNotContainsString(json_encode($code), DB::table('security_events')->get()->toJson());
     }
 
     public function test_member_card_distributed_failures_block_the_credential(): void
@@ -1608,11 +1622,11 @@ class AccessInvitationSecurityTest extends TestCase
         [$credential, $code] = $access->issue($associate, $admin->id);
         for ($attempt = 1; $attempt <= 5; $attempt++) {
             $request = Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.1.0.'.$attempt]);
-            $this->assertNull($access->authenticate($request, $credential->identifier, 'incorrect'));
+            $this->assertNull($access->authenticate($request, $credential->identifier, $code === '0000' ? '0001' : '0000', \App\Support\CampoDot::urlHash($credential->identifier)));
         }
         $this->assertTrue($credential->fresh()->blocked_until->isFuture());
         $request = Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.1.0.50']);
-        $this->assertNull($access->authenticate($request, $credential->identifier, $code));
+        $this->assertNull($access->authenticate($request, $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier)));
     }
 
     public function test_card_login_drops_linked_admin_web_access_and_scopes_the_digital_card(): void
@@ -1622,14 +1636,14 @@ class AccessInvitationSecurityTest extends TestCase
         (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
         $associate->forceFill(['user_id' => $admin->id])->saveQuietly();
         [$credential, $code] = app(\App\Services\MemberCardAccess::class)->issue($associate, $admin->id);
-        $this->actingAs($admin)->post(route('member-card.login'), ['identifier' => $credential->identifier, 'code' => $code])
+        $this->actingAs($admin)->post(route('member-card.login'), ['identifier' => $credential->identifier, 'code' => $code, 'url_hash' => \App\Support\CampoDot::urlHash($credential->identifier)])
             ->assertRedirect(route('member-card.portal'))->assertCookie(\App\Services\MemberCardIdentity::COOKIE);
         $this->assertGuest('web');
         $this->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))->assertRedirect(route('login'));
-        $token = app(\App\Services\MemberCardAccess::class)->authenticate(Request::create('/'), $credential->identifier, $code);
+        $token = app(\App\Services\MemberCardAccess::class)->authenticate(Request::create('/'), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier));
         $this->withCookie(\App\Services\MemberCardIdentity::COOKIE, $token)
             ->get(route('member-card.portal', ['section' => 'card', 'associate' => 999, 'tenant' => 999]))
-            ->assertOk()->assertSee('Portal de consulta do associado')->assertDontSee('data-admin');
+            ->assertOk()->assertSee('Portal de consulta do associado')->assertDontSee('data-admin')->assertDontSee('000.000.000-00');
         $this->post(route('member-card.logout'))->assertRedirect(route('member-card.access'));
         $this->get(route('member-card.portal', ['section' => 'card']))->assertRedirect(route('member-card.access'));
     }

@@ -10,7 +10,7 @@ class SecurityAuditService
 {
     private const SENSITIVE_KEYS = [
         'token', 'code', 'challenge', 'credential', 'cookie', 'session',
-        'access_token', 'refresh_token', 'id_token', 'password', 'secret',
+        'access_token', 'refresh_token', 'id_token', 'password', 'secret', 'identifier', 'url_hash',
     ];
 
     public function record(

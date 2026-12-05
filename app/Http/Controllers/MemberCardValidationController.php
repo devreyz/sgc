@@ -73,9 +73,7 @@ class MemberCardValidationController extends Controller
 
     private function maskCode(string $code): string
     {
-        $suffix = mb_substr($code, -4);
-
-        return '••••'.$suffix;
+        return Str::mask($code, '•', 0, max(1, mb_strlen($code) - 4));
     }
 
     private function privateHeaders(): array

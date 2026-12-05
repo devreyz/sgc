@@ -26,10 +26,21 @@ Na ficha Filament do associado, usar “Carteirinha e acesso de consulta”. A s
 usuário web, organização válida, autenticação recente e a autorização existente
 `access-links.create`. Revogar exige também `access-links.revoke`.
 
-Cada emissão gera identificador de 256 bits e código de oito dígitos. O código é
-retornado somente no PDF de emissão, sem ser armazenado reversivelmente. Segunda via
-gera nova credencial, revoga as anteriores e encerra suas sessões. O token de validação
-documental também gira. O PDF é entregue com `no-store` e não é arquivado pelo servidor.
+Cada emissão gera um identificador aleatório de 256 bits para o QR do verso e quatro
+caracteres Crockford Base32 para o marcador CampoDot da frente. O marcador usa 28
+pontos para os dados e a verificação CRC, mais quatro referências geométricas. O PDF
+de emissão concentra os dois elementos e é entregue com `no-store`. Segunda via gera
+nova credencial, revoga as anteriores e encerra suas sessões. O token de validação
+documental também gira.
+
+O QR abre os detalhes públicos em `/member-access/{identifier}` via `/c/{compact}`.
+A opção “Entrar com carteirinha” na tela de login começa pela leitura do QR. Depois
+da confirmação de duas leituras consecutivas da frente, o navegador envia um POST
+com CSRF, identificador, SHA-256 da URL do QR e código lido. O leitor processa a
+imagem no dispositivo.
+
+Carteirinhas antigas continuam com validação pública. `CAMPODOT_LEGACY_LOGIN=true`
+libera temporariamente o login com o código numérico das carteirinhas anteriores.
 
 O recorte fotográfico produz JPEG 600 × 800 com escala uniforme. A foto fica em disco
 privado e é incorporada ao PDF e ao HTML autorizado por data URL. A foto do usuário
@@ -39,40 +50,34 @@ continua como fallback quando não existe fotografia associativa.
 
 Cookie próprio criptografado pelo middleware Laravel, HttpOnly, SameSite Lax e Secure
 em produção ou HTTPS. O banco guarda apenas SHA-256 do token de sessão aleatório.
-As sessões possuem validade absoluta de 30 dias. A resolução consulta revogação,
+Novas sessões têm validade absoluta de oito horas. A resolução consulta revogação,
 expiração, associado existente e organização ativa em cada request.
 
 Os cinco erros por IP e origem expiram em 15 minutos. Erros da credencial são contados
 sob lock de banco entre IPs diferentes. A partir do quinto erro há bloqueio progressivo
-de 15 minutos até 24 horas. O cache compartilhado em instalações com múltiplos nós
+de 15 minutos até 16 horas. O cache compartilhado em instalações com múltiplos nós
 mantém os limites por IP consistentes. O bloqueio por credencial independe desse cache.
 
 A credencial física pode ser transferida, fotografada ou perdida. O código não aparece
 no QR. Conhecer somente o QR não abre dados privados. O usuário recebe orientação de
 revogação por perda na tela de entrada. Erros são genéricos, formulários usam CSRF e
-os campos `identifier` e `code` não são incluídos no flash de erros. A auditoria utiliza
+os campos `identifier`, `url_hash` e `code` não são incluídos no flash de erros. A auditoria utiliza
 o serviço existente, que remove campos secretos. O Service Worker força rede sem cache
 nas rotas de acesso e consulta. Logout revoga a sessão e solicita limpeza de cache e
 storage por `Clear-Site-Data`.
 
-## Limites da entrega atual
+## Dados de consulta
 
-O adaptador oferece resumo, entregas, serviços utilizados, recebimentos, listagem de
-comprovantes, histórico do ledger e identificação digital. A identificação digital não
-reexibe o código secreto da emissão. A verificação pública documental permanece separada.
+O portal oferece resumo, contribuições visíveis, entregas, serviços utilizados,
+recebimentos, listagem de comprovantes, histórico sem descrições livres e identificação.
+A identificação mostra o CPF ou CNPJ mascarado. Downloads com dados completos e
+funções de gestão exigem a autenticação operacional existente.
 
-Ainda precisam de integração antes de considerar todo o objetivo concluído:
-
-- Passkey própria para associado sem `User`, com cerimônia e armazenamento independentes.
-- Publicação de documentos/comunicados para associados sem usuário.
-  As contribuições passaram a integrar o adaptador por `AssociativeContributions`.
-- Download dos comprovantes usando o mesmo pipeline de apresentação do portal existente.
-- Migração visual completa dos widgets do portal atual para o adaptador restrito.
-- Cobertura integral da matriz solicitada, especialmente Livewire, Sanctum, elevação
-  forte, enquadramento visual e navegação em aparelhos reais.
-
-Os links de login forte apontam para a autenticação existente. Não há elevação concedida
-por credencial física ou por parâmetro de rota.
+O hash da URL vincula o POST ao QR lido. A proteção do código em banco usa um HMAC
+vinculado ao identificador e à `APP_KEY`, seguido do hash de senha do Laravel.
+Planeje a reemissão das carteirinhas CampoDot antes de trocar a `APP_KEY`. Uma foto
+pode reproduzir tanto o QR quanto o marcador. Mantenha os limites de tentativa,
+a revogação e a autorização somente para consulta.
 
 ## Arquivos principais
 
@@ -89,12 +94,8 @@ por credencial física ou por parâmetro de rota.
 - `AssociateResource/Pages/ViewAssociate`: entrada na administração pela ficha do membro.
 - `auth/member-card`, `auth/member-card-admin`, `associate/card-access`: telas Campo.
 
-## Verificações executadas
+## Homologação
 
-Seis testes direcionados, 83 assertions, passaram em SQLite isolado. Cobriram associado
-sem usuário, hash, sessão isolada, segunda via, bloqueio distribuído, administrador
-vinculado sem herdar o guard web, manipulação de query, logout, PDF emitido sem usuário,
-proporção da caixa fotográfica, verificação pública mínima, tela administrativa e
-regressões selecionadas da carteira e das telas existentes de autenticação/segurança.
-PHP e JavaScript passaram nas verificações sintáticas. Os demais cenários da matriz
-solicitada continuam pendentes conforme a seção de limites.
+Verifique a leitura da frente impressa e do QR em aparelhos reais, a câmera e o
+worker em HTTPS atrás do proxy, e o enquadramento de fotos e nomes longos no PDF.
+Exclua URLs de credenciais e dados do POST dos logs e da análise de tráfego.

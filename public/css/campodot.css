@@ -1,0 +1,63 @@
+.cd-scanner{--green:#17392c;--lime:#d6f477;--ink:#20382c;--muted:var(--security-text-muted,#68796c);--paper:var(--security-surface,#fafbf6);--line:var(--security-border,#dce4d8);display:grid;gap:10px;min-width:0}
+.cd-scanner [hidden]{display:none!important}
+.cd-scanner svg{display:block}
+.cd-scanner .cd-intro{padding:2px 0 4px}
+.cd-scanner .cd-intro h2{font-size:1.05rem;margin:0}
+.cd-scanner .cd-intro p{font-size:.78rem;color:var(--muted);margin:4px 0 0;line-height:1.4}
+.cd-scanner .scanner{background:#101f18;color:#fff;position:relative;isolation:isolate;overflow:hidden;min-height:280px;aspect-ratio: 1.06;max-height:52dvh;margin:0 14px;border-radius:22px}
+.cd-scanner .scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;background:#13271c}
+.cd-scanner .standby{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:radial-gradient(ellipse at 85% 90%,#254c36,#12251b 70%)}
+.cd-scanner .standby p{font-size:12px;color:#b3c6b5;max-width:215px}
+.cd-scanner .standby svg{color:#a5c696}
+.cd-scanner .frame{position:absolute;width:86%;aspect-ratio:85.6/53.98;max-height:79%;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #c5e0bc55;border-radius:12px;box-shadow:0 0 0 1000px #0006;pointer-events:none}
+.cd-scanner .corner{position:absolute;width:25px;height:25px;border:3px solid var(--lime);border-radius:5px}
+.cd-scanner .tl{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.cd-scanner .tr{top:-2px;right:-2px;border-left:0;border-bottom:0}
+.cd-scanner .bl{bottom:-2px;left:-2px;border-right:0;border-top:0}
+.cd-scanner .br{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.cd-scanner .photo-guide{position:absolute;left:9%;top:20%;width:18%;aspect-ratio:3/4;border:2px dashed #d6f477bb;border-radius:10px;background:#d6f47710;box-shadow:0 0 0 1px #00000022 inset}
+.cd-scanner .photo-guide .head{position:absolute;left:50%;top:25%;width:28%;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:#d6f47799}
+.cd-scanner .photo-guide .body{position:absolute;left:50%;bottom:13%;width:58%;height:28%;transform:translateX(-50%);background:#d6f47780;border-radius:55% 55% 18% 18%}
+.cd-scanner .marker-guide{position:absolute;right:0;bottom:0;width:33%;aspect-ratio:1;border-top:1px dashed #d6f47788;border-left:1px dashed #d6f47788;border-radius:100% 0 8px 0;background:#d6f4770b}
+.cd-scanner .marker-guide svg{width:100%;height:100%;opacity:.55}
+.cd-scanner .scanline{position:absolute;left:3%;right:3%;top:10%;height:1px;background:#d6f477;box-shadow:0 0 9px #d6f477;animation:sweep 2.4s ease-in-out infinite;opacity:.6}
+.cd-scanner .scanner:not(.active) .scanline{display:none}
+@keyframes sweep{0%,100%{top:10%}50%{top:90%}}
+@media (prefers-reduced-motion:reduce){.cd-scanner .scanline{animation:none;top:50%}}
+.cd-scanner .top-tools{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cd-scanner .camera-tag{border-radius:30px;padding:7px 11px;background:#0e211cbb;font-size:11px;display:flex;align-items:center;gap:6px}
+.cd-scanner .live-dot{width:7px;height:7px;border-radius:50%;background:var(--lime)}
+.cd-scanner .icon-btn{width:42px;height:42px;border:1px solid #ffffff38;border-radius:13px;background:#132b20bb;color:#fff;display:grid;place-items:center}
+.cd-scanner .icon-btn[aria-pressed=true]{background:var(--lime);color:var(--green)}
+.cd-scanner .bottom-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#e5efe3;font-size:11px;text-shadow:0 1px 4px #000}
+.cd-scanner .status-area{padding:16px 20px 10px}
+.cd-scanner .status-row{display:flex;gap:12px;align-items:center}
+.cd-scanner .status-icon{height:40px;width:40px;border-radius:12px;background:#e8eee1;display:grid;place-items:center;flex:none;color:var(--green)}
+.cd-scanner .status-row strong{font-size:15px;display:block}
+.cd-scanner .status-row p{font-size:12px;color:var(--muted);line-height:1.4;margin-top:3px}
+.cd-scanner .progress{display:flex;gap:4px;margin:13px 0 4px}
+.cd-scanner .progress i{height:4px;flex:1;border-radius:4px;background:#e0e6dc}
+.cd-scanner .progress i.on{background:#83a33c}
+.cd-scanner .actions{padding:8px 20px 16px;display:grid;gap:9px}
+.cd-scanner .primary,.cd-scanner .secondary,.cd-scanner .plain{display:flex;align-items:center;justify-content:center;gap:9px;min-height:49px;border-radius:13px;font-weight:650;border:1px solid transparent}
+.cd-scanner .primary{background:var(--lime);color:var(--green)}
+.cd-scanner .secondary{background:#f0f3ec;border-color:var(--line)}
+.cd-scanner .plain{background:transparent;color:var(--green)}
+.cd-scanner .settings{margin:0 20px 15px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#f4f6f0}
+.cd-scanner .settings summary{cursor:pointer;font-size:13px;font-weight:650}
+.cd-scanner .settings label{display:block;font-size:12px;font-weight:650;margin:14px 0 5px}
+.cd-scanner select{width:100%;min-height:46px;border:1px solid #c9d4c6;background:#fff;border-radius:10px;color:var(--ink);padding:10px}
+.cd-scanner input[type=range]{width:100%;accent-color:#557b31}
+.cd-scanner .settings p{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.45}
+.cd-scanner .privacy{font-size:11px;color:var(--muted);padding:0 20px 16px;display:flex;gap:7px;align-items:center;line-height:1.4}
+.cd-scanner .privacy svg{flex:none}
+.cd-scanner .scanner{margin:0;min-height:260px;max-height:48dvh;aspect-ratio:1.06;width:100%;border-radius:16px}
+.cd-scanner .photo-guide{left:3.8%;top:27.3%;width:21%;aspect-ratio:3/4;box-shadow:none;background:#d6f47708;border:1.5px dashed #d6f477aa;border-radius:5px}
+.cd-scanner .photo-guide .head,.cd-scanner .photo-guide .body{opacity:.44}
+.cd-scanner .marker-guide{width:32.7%;background:transparent;border-top:0;border-left:0}
+.cd-scanner .qr-guide{display:none}
+.cd-scanner[data-mode="qr"] .photo-guide,.cd-scanner[data-mode="qr"] .marker-guide{display:none}
+.cd-scanner[data-mode="qr"] .qr-guide{display:block;position:absolute;width:31.5%;aspect-ratio:1;right:4%;top:17%;border:2px dashed #d6f477aa;border-radius:5px}
+.cd-scanner .status-area,.cd-scanner .actions,.cd-scanner .privacy{padding:0;margin:0}.cd-scanner .settings{margin:0;background:var(--security-surface-soft,#f4f6f0)}.cd-scanner .primary{width:100%;margin:0}.cd-scanner .status-icon{background:var(--lime)}
+.cd-scanner .bottom-hint{padding:0 6px}.cd-scanner .progress{margin:9px 0 0}
+.cd-scanner .error{color:#b4493b!important}

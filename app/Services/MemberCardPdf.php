@@ -21,6 +21,14 @@ final class MemberCardPdf
 
     public function render(Tenant $tenant, Associate $associate, ?User $user, bool $cutMarks, ?\App\Models\MemberCardCredential $credential = null, ?string $accessCode = null, ?int $bookletYear = null): string
     {
+        abort_unless((int) $associate->tenant_id === (int) $tenant->id, 403);
+        if ($credential) {
+            abort_unless((int) $credential->tenant_id === (int) $tenant->id
+                && (int) $credential->associate_id === (int) $associate->id && !$credential->revoked_at, 403);
+        }
+        if ($accessCode !== null) {
+            abort_unless($credential && \App\Support\CampoDot::verify($credential->identifier, $accessCode, $credential->code_hash), 403);
+        }
         if (blank($associate->validation_token)) {
             Associate::query()->whereKey($associate->id)->where('tenant_id', $tenant->id)
                 ->where(fn ($query) => $query->whereNull('validation_token')->orWhere('validation_token', ''))
@@ -28,7 +36,7 @@ final class MemberCardPdf
             $associate->refresh();
         }
 
-        $validationUrl = $credential ? route('member-card.compact', ['compact' => rtrim(strtr(base64_encode(hex2bin($credential->identifier)), '+/', '-_'), '=')])
+        $validationUrl = $credential ? route('member-card.compact', ['compact' => \App\Support\CampoDot::compact($credential->identifier)])
             : route('member-card.validate', ['token' => $associate->validation_token]);
         $qr = (new Generator)->format('svg')->size(320)->margin(4)->errorCorrection('L')->generate($validationUrl);
 

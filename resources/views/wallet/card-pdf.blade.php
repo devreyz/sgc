@@ -38,21 +38,21 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .photo { position: absolute; left: 3mm; top: 14.5mm; width: 18mm; height: 24mm; overflow: hidden; border-radius: 1.2mm; background: #e9eee5; color: #315844; text-align: center; }
 .photo img { position: absolute; display: block; width: 18mm; height: 24mm; object-fit: cover; }
 .initials { font-size: 5mm; font-weight: bold; line-height: 24mm; }
-.member { position: absolute; left: 23.5mm; top: 14.5mm; width: 58.6mm; height: 8.8mm; }
+.member { position:absolute; left:23.5mm; top:14.5mm; width:58.6mm; height:10mm; overflow:hidden; }
 .member-name { display: block; font-size: 3.4mm; line-height: 3.5mm; font-weight: bold; overflow-wrap: break-word; }
-.member-address { position: absolute; left: 23.5mm; top: 24mm; width: 58.6mm; height: 8.8mm; }
+.member-address { position:absolute; left:3mm; top:39.5mm; width:18mm; height:3.5mm; overflow:hidden; }
 .address-value { display: block; font-size: 2.15mm; line-height: 2.2mm; overflow-wrap: break-word; }
-/* Signature ends at the same height as the photograph. */
-.member-signature { position: absolute; left: 23.5mm; top: 33mm; width: 58.6mm; height: 5.5mm; text-align: center; }
-.member-signature .sign-line { height: 3.2mm; border-bottom: .2mm solid #587461; }
+/* Signature at the base; reserve 28mm at the lower right for the optical marker. */
+.member-signature { position:absolute; left:3mm; top:44mm; width:51.8mm; height:7mm; text-align:center; }
+.member-signature .sign-line { height:4mm; border-bottom:.2mm solid #587461; }
 .sign-caption { font-size: 1.85mm; line-height: 2.3mm; color: #526958; text-align: center; }
-.personal-data { position: absolute; left: 3mm; top: 41mm; width: 79.1mm; height: 10mm; border-top: .2mm solid #d7e0d5; }
-.personal-field { position: absolute; top: 1.8mm; height: 7.5mm; }
-.personal-field .value { font-size: 2.35mm; line-height: 3mm; }
-.registration { left: 0; width: 15mm; }
-.admission { left: 16mm; width: 17mm; }
-.birth { left: 34mm; width: 18mm; }
-.document { left: 53mm; width: 26.1mm; }
+.personal-data { position:absolute; left:23.5mm; top:25.5mm; width:32.6mm; height:17mm; }
+.personal-field { position:absolute; height:5.6mm; }
+.personal-field .value { font-size:2.25mm; line-height:2.7mm; }
+.registration { left:0; top:0; width:32.6mm; }
+.admission { left:0; top:5.8mm; width:15.7mm; }
+.birth { left:16.5mm; top:5.8mm; width:16.1mm; }
+.document { left:0; top:11.6mm; width:32.6mm; }
 /* Reverse: a single institutional section, a reserved QR column, and signature area. */
 .back .header { height: 7mm; }
 .back-heading { position: absolute; top: 1.7mm; left: 3mm; right: 3mm; font-size: 2.9mm; line-height: 3.6mm; font-weight: bold; }
@@ -61,7 +61,7 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .foundation { position: absolute; left: 3mm; top: 19mm; width: 17mm; height: 6mm; }
 .organization-document { position: absolute; left: 21mm; top: 19mm; width: 31.1mm; height: 6mm; }
 .organization-document .value { font-size: 2.4mm; }
-.access { position: absolute; left: 3mm; top: 26.5mm; width: 49.1mm; height: 18mm; border-top: .2mm solid #d7e0d5; padding-top: 1.4mm; }
+.access { position:absolute; left:3mm; top:26.5mm; width:49.1mm; height:17mm; border-top:.2mm solid #d7e0d5; padding-top:1.2mm; overflow:hidden; }
 .access-code { font-size: 3.6mm; line-height: 4.2mm; letter-spacing: .35mm; font-weight: bold; color: {{ $palette['primary'] }}; }
 .identifier-label { margin-top: 1mm; }
 .identifier { display: block; font-family: DejaVu Sans Mono, monospace; font-size: 1.65mm; line-height: 1.9mm; overflow-wrap: break-word; word-wrap: break-word; }
@@ -84,11 +84,15 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .strip td { width: 39.55mm; height: 5.25mm; padding: 0; font-size: 2.5mm; line-height: 3mm; white-space: nowrap; vertical-align: middle; }
 .rubric-line { display: inline-block; width: 25mm; height: 3mm; vertical-align: bottom; border-bottom: .2mm solid #889987; }
 .strip .note { position: absolute; left: 3mm; right: 3mm; top: 45.5mm; margin: 0; padding-top: 1mm; border-top: .2mm solid #d5dfd0; font-size: 2mm; line-height: 2.5mm; }
+.campo-dot { position:absolute; right:0mm; bottom:0mm; width:28mm; height:28mm; display:block; }
+.access .address-value { font-size:1.9mm; line-height:2.1mm; }
 </style>
 </head>
 <body>
 @php
     $monthlyDates = $monthlyDates ?? collect();
+    $optical = !empty($accessCode) && \App\Support\CampoDot::valid($accessCode);
+    $markerImage = $optical ? \App\Support\CampoDot::image($accessCode) : null;
     $bookletYear = $bookletYear ?? (int) now('America/Sao_Paulo')->year;
     $document = \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj);
     $documentLabel = strlen(preg_replace('/\D/', '', (string) $document)) === 14 ? 'CNPJ' : 'CPF';
@@ -112,15 +116,15 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
         }
     }
     $issuerSize = mb_strlen($tenant->name) > 90 ? '2.15mm' : (mb_strlen($tenant->name) > 54 ? '2.45mm' : '2.85mm');
-    $memberSize = mb_strlen($name) > 64 ? '2.5mm' : (mb_strlen($name) > 42 ? '2.9mm' : '3.4mm');
-    $memberAddressSize = mb_strlen($memberAddress) > 120 ? '1.85mm' : '2.15mm';
+    $memberSize = mb_strlen($name) > 85 ? '2.15mm' : (mb_strlen($name) > 64 ? '2.5mm' : (mb_strlen($name) > 42 ? '2.9mm' : '3.4mm'));
+
     $organizationAddressSize = mb_strlen($organizationAddress) > 100 ? '1.85mm' : '2.2mm';
 @endphp
 <h1>Carteira de associado</h1>
 <p class="hint">Dobre na linha central. Cada face mede 85,60 × 53,98 mm. Imprima em tamanho real (100%).</p>
 <table class="sheet"><tr>
 <td><div class="caption">Frente</div><div @class(['card', 'front', 'cut' => $cutMarks ?? false])>
-    <span class="ring ring-a"></span><span class="ring ring-b"></span>
+    @if($markerImage)<img class="campo-dot" src="{{ $markerImage }}" alt="">@else<span class="ring ring-a"></span><span class="ring ring-b"></span>@endif
     <div class="header">
         <span class="ring ring-a"></span><span class="ring ring-b"></span>
         @if(!empty($logo))<div class="logo"><img src="{{ $logo }}" alt=""></div>@endif
@@ -133,7 +137,6 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
         @if(!empty($photo))<img src="{{ $photo }}" style="{{ $photoStyle }}" alt="">@else<span class="initials">{{ mb_strtoupper(mb_substr($name, 0, 2)) }}</span>@endif
     </div>
     <div class="member"><span class="label">Nome do membro</span><strong class="member-name" style="font-size:{{ $memberSize }};{{ mb_strlen($name)>64 ? 'line-height:2.65mm;' : 'line-height:3.1mm;' }}">{{ $name }}</strong></div>
-    <div class="member-address"><span class="label">Endereço</span><span class="address-value" style="font-size:{{ $memberAddressSize }}">{{ $memberAddress ?: 'Não informado' }}</span></div>
     <div class="member-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura do membro</div></div>
     <div class="personal-data">
         <div class="personal-field registration"><span class="label">Matrícula</span><strong class="value">{{ $number }}</strong></div>
@@ -149,14 +152,17 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
     <div class="foundation"><span class="label">Fundação</span><strong class="value">{{ $tenant->foundation_date?->format('d/m/Y') ?? '—' }}</strong></div>
     <div class="organization-document"><span class="label">CNPJ</span><strong class="value">{{ $tenant->cnpj ?: '—' }}</strong></div>
     <div class="access">
-        @if(!empty($accessCode))
+        @if($optical)
+            <span class="label">Endereço do associado</span><span class="address-value" style="font-size:{{ mb_strlen($memberAddress)>125 ? '1.7mm' : '1.9mm' }}">{{ $memberAddress ?: 'Não informado' }}</span>
+            <span class="label" style="margin-top:1.4mm">Acesso do membro</span><span class="address-value">Leia o QR Code e escaneie a frente.</span>
+        @elseif(!empty($accessCode))
             <span class="label">Código de acesso</span><div class="access-code">{{ $accessCode }}</div>
             @if(!empty($accessIdentifier))
                 <span class="label identifier-label">Identificador para entrada manual</span>
                 <span class="identifier">@foreach(mb_str_split((string) $accessIdentifier, 42) as $part){{ $part }}@if(!$loop->last)<br>@endif @endforeach</span>
             @endif
         @else
-            <span class="label">Validação da carteira</span><span class="address-value">Leia o QR Code para verificar a emissão.</span>
+            <span class="label">Endereço do associado</span><span class="address-value">{{ $memberAddress ?: 'Não informado' }}</span><span class="label" style="margin-top:1.4mm">Validação da carteira</span><span class="address-value">Leia o QR Code para verificar a emissão.</span>
         @endif
     </div>
     <div class="qr">@if(!empty($qr))<img src="{{ $qr }}" alt="QR Code"><span class="qr-caption">{{ !empty($accessCode) ? 'Portal do membro' : 'Verificar emissão' }}</span>@endif</div>
@@ -164,9 +170,7 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
         <div class="sign-line"></div>
         <div class="sign-caption">
             Assinatura da presidência
-            @if($presidentName)
-                <br>{{ $presidentName }}
-            @endif
+            @if($presidentName)<br>{{ $presidentName }}@endif
         </div>
     </div>
     <div class="finger"><span>Digital · polegar</span></div>

@@ -5,7 +5,7 @@
 @php($params = ['tenant' => request()->route('tenant')->slug, 'associate' => $associate->id])
 <main class="mx-auto grid w-full max-w-2xl gap-5 rounded-2xl bg-white p-5 text-green-950">
     <h1 class="text-xl font-bold">Carteirinha de {{ $associate->display_name }}</h1>
-    <p class="text-sm">A emissão baixa um PDF com a credencial. Uma nova via revoga o acesso e as sessões anteriores. O código só aparece no arquivo entregue nesta emissão.</p>
+    <p class="text-sm">A emissão baixa um PDF com a credencial. Uma nova via revoga o acesso e as sessões anteriores. O marcador CampoDot fica na frente da carteirinha, e o QR Code fica no verso.</p>
     <form method="post" data-sgc-pdf-form="Carteirinha do membro" data-sgc-pdf-browser target="_blank" action="{{ route('member-card.issue', [...$params, 'preview' => 1]) }}" class="grid gap-3">@csrf
         <label class="text-sm">Ano do encarte de mensalidades <input type="number" name="year" min="2000" max="2099" value="{{ now('America/Sao_Paulo')->year }}" class="ml-2 w-28 rounded-lg border border-green-900/20 p-2"></label>
         <button class="rounded-xl bg-[#173c2e] p-3 text-white">Emitir carteirinha ou segunda via</button>

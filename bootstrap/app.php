@@ -51,5 +51,5 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'identifier']);
+        $exceptions->dontFlash(['code', 'identifier', 'url_hash']);
     })->create();
