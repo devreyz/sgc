@@ -88,7 +88,13 @@
             <input type="hidden" name="preview" value="1">
             <label>Membro<select name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
             <label>Ano do encarte<input type="number" name="year" min="2000" max="2099" value="{{ today('America/Sao_Paulo')->year }}"></label>
-            <button class="member-button self-end">Visualizar / imprimir</button>
+            <button class="member-button self-end">Prévia sem código de acesso</button>
+        </form>
+        <form method="post" data-sgc-pdf-form="Carteirinha com acesso" action="{{ route('contributions.card.issue', [...$params, 'preview' => 1]) }}" class="mt-4 grid gap-3">@csrf
+            <label>Membro para emissão<select name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
+            <label>Ano do encarte<input type="number" name="year" min="2000" max="2099" value="{{ today('America/Sao_Paulo')->year }}"></label>
+            <p class="text-sm">Gera QR e código de oito dígitos no verso. Uma nova emissão invalida a credencial e as sessões anteriores. Guarde o PDF: o código não pode ser recuperado.</p>
+            <button class="member-button">Emitir carteirinha com código de acesso</button>
         </form>
         <p class="text-sm mt-2">Inclui meses previstos, mesmo antes da vigência. A impressão não registra pagamentos nem emite credenciais de acesso.</p>
     </section>

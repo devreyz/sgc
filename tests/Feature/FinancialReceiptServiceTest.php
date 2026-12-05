@@ -418,6 +418,11 @@ class FinancialReceiptServiceTest extends TestCase
         $this->assertSame(['2026-01-31', '2026-02-28', '2026-03-31'], $charges->map(fn ($item) => $item->due_on->toDateString())->all());
         $this->assertSame([3015, 3015, 3015], $charges->pluck('amount_cents')->all());
         $this->assertSame(0, $service->memberCharges($tenant->id, $associate->id + 1)->count());
+        $upcoming = $service->upcomingForMember($tenant->id, $associate->id);
+        $this->assertSame(3, $upcoming->count());
+        $this->assertSame('2026-01-31', $upcoming->first()->due_on->toDateString());
+        $this->assertCount(0, $service->upcomingForMember($tenant->id, $associate->id + 1));
+        $this->assertStringContainsString('31/01/2026', view('components.contributions.upcoming', ['charges' => $upcoming, 'url' => '/'])->render());
 
         $recurring = $service->createPlan($tenant->id, ['name' => 'Mensalidade', 'amount' => '20.00', 'interval_months' => 1], $user);
         $limited = $service->enroll($recurring, $associate->id, '2026-01-31', '2026-02-28', $user);

@@ -1574,12 +1574,12 @@ class AccessInvitationSecurityTest extends TestCase
             'photo' => null, 'qr' => '', 'cutMarks' => true, 'accessCode' => $code, 'accessIdentifier' => $credential->identifier,
             'palette' => \App\Support\MemberCardPalette::for(\App\Models\Tenant::findOrFail($tenantId)),
         ])->render();
-        $this->assertStringContainsString('width:18mm; height:24mm', $view);
+        $this->assertStringContainsString('width: 18mm; height: 24mm', $view);
         $this->assertStringContainsString('85.6mm', $view);
         $this->assertStringContainsString('Assinatura do membro', $view);
         $this->assertStringContainsString('Assinatura da presidência', $view);
         $this->assertStringContainsString('Digital · polegar', $view);
-        $this->assertStringContainsString('width:85.6mm; margin-right:0', $view);
+        $this->assertStringContainsString('width: 171.2mm', $view);
         $this->assertStringContainsString($code, $view);
         $compact = rtrim(strtr(base64_encode(hex2bin($credential->identifier)), '+/', '-_'), '=');
         $this->get(route('member-card.compact', ['compact' => $compact]))

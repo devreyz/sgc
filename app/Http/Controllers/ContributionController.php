@@ -105,6 +105,19 @@ final class ContributionController extends Controller
             ->withHeaders(['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private', 'Content-Disposition' => 'inline; filename="carteira-membro.pdf"']);
     }
 
+    public function issueCard(Request $request, \App\Services\MemberCardPdf $pdf, \App\Services\MemberCardAccess $access)
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate(['associate' => 'required|integer', 'year' => 'nullable|integer|between:2000,2099']);
+        $associate = Associate::forTenant($tenant->id)->findOrFail($data['associate']);
+        $bytes = \Illuminate\Support\Facades\DB::transaction(function () use ($tenant, $associate, $data, $request, $pdf, $access) {
+            [$credential, $code] = $access->issue($associate, $request->user()->id);
+            return $pdf->render($tenant, $associate, $associate->user, true, $credential, $code, isset($data['year']) ? (int) $data['year'] : null);
+        });
+        return response($bytes)->withHeaders(['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private',
+            'Content-Disposition' => 'inline; filename="carteira-com-acesso.pdf"', 'Referrer-Policy' => 'no-referrer']);
+    }
+
     public function close(Request $request)
     {
         $tenant = $this->tenant($request);

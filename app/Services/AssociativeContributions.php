@@ -159,6 +159,13 @@ final class AssociativeContributions
             ->with(['enrollment.plan', 'payments.receipt'])->orderByDesc('due_on')->orderByDesc('id');
     }
 
+    public function upcomingForMember(int $tenantId, int $associateId)
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('contribution_charges')) return collect();
+        return $this->memberCharges($tenantId, $associateId)->reorder('due_on')->get()
+            ->filter(fn ($charge) => ! $charge->waived_at && $charge->balanceCents() > 0)->take(3);
+    }
+
     private function requireEnabled(int $tenantId): void
     {
         if (! $this->enabled($tenantId)) $this->fail('Ative as contribuições nesta organização antes de criar novas cobranças.');

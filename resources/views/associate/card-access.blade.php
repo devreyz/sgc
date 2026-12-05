@@ -13,6 +13,7 @@
     </nav>
     <section class="grid gap-3 rounded-2xl bg-white p-5">
     @if($section === 'overview')
+        <x-contributions.upcoming :charges="$contributionDue" :url="route('member-card.portal', ['section' => 'contributions'])" />
         @foreach(['paid' => 'Recebido', 'receivable' => 'A receber', 'unbilled' => 'Aguardando emissão'] as $key => $label)
             <div class="flex flex-wrap justify-between gap-2 border-b border-green-900/10 py-2"><span>{{ $label }}</span><strong>R$ {{ number_format($summary[$key], 2, ',', '.') }}</strong></div>
         @endforeach

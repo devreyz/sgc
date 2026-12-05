@@ -103,7 +103,7 @@
                 </article>
                 <div class="wallet-card-actions">
                     <a class="wallet-export" data-sgc-pdf href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'preview' => 1]) }}" title="Carteirinha digital">
-                        <i class="ph ph-identification-card" aria-hidden="true"></i> Abrir PDF frente e verso
+                        <i class="ph ph-identification-card" aria-hidden="true"></i> Prévia frente e verso sem código de acesso
                     </a>
                     <details class="wallet-export-options">
                         <summary>Opções de impressão</summary>

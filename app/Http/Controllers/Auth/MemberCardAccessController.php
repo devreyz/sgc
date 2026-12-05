@@ -67,6 +67,7 @@ final class MemberCardAccessController extends Controller
             default => collect(),
         };
         return view('associate.card-access', compact('associate', 'tenant', 'section', 'items') + [
+            'contributionDue' => $section === 'overview' ? app(\App\Services\AssociativeContributions::class)->upcomingForMember($tenant->id, $associate->id) : collect(),
             'summary' => $section === 'overview' ? $financial->summary($tenant->id, $associate->id) : [],
         ]);
     }

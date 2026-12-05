@@ -34,6 +34,7 @@
             </div>
         </div>
     </div>
+    <x-contributions.upcoming :charges="$contributionDue" :url="route('contributions.member', $portalRoute)" />
     <div data-member-dashboard-error hidden></div>
     <div class="member-dashboard-grid">
         <section class="dash-section ui-section member-panel">

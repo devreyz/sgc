@@ -121,7 +121,8 @@ class AssociateDashboardController extends Controller
             return view('associate.no-profile', ['user' => Auth::user()]);
         }
 
-        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate'));
+        $contributionDue = app(\App\Services\AssociativeContributions::class)->upcomingForMember($associate->tenant_id, $associate->id);
+        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate', 'contributionDue'));
     }
 
     /**
