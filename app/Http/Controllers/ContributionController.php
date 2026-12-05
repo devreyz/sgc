@@ -87,7 +87,7 @@ final class ContributionController extends Controller
             } else {
                 $earliest = ContributionEnrollment::forTenant($tenant->id)->where('contribution_plan_id', $plan->id)->min('first_due_on');
                 if ($earliest && $data['effective_on'] > $earliest) throw \Illuminate\Validation\ValidationException::withMessages(['effective_on' => 'A vigência não pode começar após o primeiro vencimento de uma adesão.']);
-                $plan->update(['name' => $data['name'], 'amount_cents' => \App\Services\Services\ServiceMoney::cents($data['amount']),
+                $plan->update(['active' => true, 'name' => $data['name'], 'amount_cents' => \App\Services\Services\ServiceMoney::cents($data['amount']),
                     'effective_on' => $data['effective_on'], 'interval_months' => $data['interval_months'], 'installments' => $data['installments'] ?? null]);
             }
             app(SecurityAuditService::class)->record('contribution.plan_revised', 'success', ['tenant_id' => $tenant->id,

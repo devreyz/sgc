@@ -477,6 +477,24 @@ class FinancialReceiptServiceTest extends TestCase
         app(\App\Services\AssociativeContributions::class)->createPlan($tenant->id, ['name' => 'Teste', 'amount' => '10', 'interval_months' => 1], $user);
     }
 
+    public function test_contribution_future_plan_can_be_revised_and_deleted_without_generating_charges(): void
+    {
+        [$tenant, $user, , $associate] = $this->contributionContext();
+        $permission = Permission::firstOrCreate(['name' => 'manage_associative_contributions', 'guard_name' => 'web']);
+        Role::where('name', 'tesoureiro')->firstOrFail()->givePermissionTo($permission);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $start = today('America/Sao_Paulo')->addMonth()->startOfMonth()->toDateString();
+        $service = app(\App\Services\AssociativeContributions::class);
+        $plan = $service->createPlan($tenant->id, ['name' => 'Futuro', 'amount' => '20.00', 'interval_months' => 1, 'effective_on' => $start], $user);
+        $enrollment = $service->enroll($plan, $associate->id, $start, null, $user);
+        $this->assertSame(0, $service->generate($enrollment, \Carbon\CarbonImmutable::parse($start)->addYear()));
+        $this->post(route('contributions.revise', $tenant->slug), ['plan_id' => $plan->id, 'name' => 'Revisado', 'amount' => '25.00', 'interval_months' => 1, 'effective_on' => $start])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(2500, $plan->fresh()->amount_cents);
+        $this->post(route('contributions.revise', $tenant->slug), ['plan_id' => $plan->id, 'remove' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertNull($plan->fresh());
+        $this->assertNull($enrollment->fresh());
+    }
+
     private function contributionContext(): array
     {
         [$tenant, $user, $account] = $this->context();
@@ -487,6 +505,7 @@ class FinancialReceiptServiceTest extends TestCase
             $t->string('nickname'); $t->string('cpf_cnpj')->nullable(); $t->timestamps(); $t->softDeletes();
         });
         (require database_path('migrations/2026_12_05_000002_create_associative_contributions.php'))->up();
+        (require database_path('migrations/2026_12_05_000005_add_contribution_plan_effective_date.php'))->up();
         $associate = new \App\Models\Associate(['nickname' => 'Membro sem conta']);
         $associate->tenant_id = $tenant->id;
         $associate->saveQuietly();
