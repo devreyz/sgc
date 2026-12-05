@@ -123,6 +123,8 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
 .member-card-details .card-summary dl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:9px 0 0}
 .member-card-details .card-summary dt{color:var(--muted);font-size:11px}
 .member-card-details .card-summary dd{margin:0;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-card-details .card-monthly{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;color:var(--muted)}
+.member-card-details .card-monthly strong{display:grid;place-items:center;min-width:22px;padding:2px 6px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-variant-numeric:tabular-nums}
 .member-card-details .auth-options{gap:6px}
 .member-card-details .auth-option{min-height:48px;grid-template-columns:30px minmax(0,1fr) 17px;gap:9px;padding:6px 10px}
 .member-card-details .auth-option-icon{width:30px;height:30px;border-radius:8px}
@@ -142,7 +144,12 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
   .member-card-details .auth-option-end{display:none}
   .member-card-details .auth-option-copy strong{font-size:12px}
 }
-@media(max-height:460px) and (min-width:521px){
+@media(max-height:360px){
+  .member-card-details .login-content{gap:5px;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  .member-card-details .card-summary p{-webkit-line-clamp:1}
+  .member-card-details .card-monthly{margin-top:5px}
+}
+@media(max-height:460px) and (min-width:521px), (max-height:360px) and (min-width:430px){
   .member-card-details .login-shell{width:min(100% - 24px,640px)}
   .member-card-details .login-content{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
   .member-card-details .login-brand{grid-column:1/-1}
@@ -207,6 +214,9 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
               <div><dt>Associado</dt><dd>{{ $cardDetails['memberDisplayName'] }}</dd></div>
               <div><dt>Matrícula</dt><dd>{{ $cardDetails['memberCode'] }}</dd></div>
             </dl>
+            @if($cardDetails['pendingMonthly'] !== null)
+              <div class="card-monthly"><strong>{{ $cardDetails['pendingMonthly'] }}</strong> Mensalidades pendentes</div>
+            @endif
           @else
             <p>Consulte a organização emissora.</p>
           @endif

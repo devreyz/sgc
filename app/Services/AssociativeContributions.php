@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Services\ServiceMoney;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 final class AssociativeContributions
@@ -161,9 +162,27 @@ final class AssociativeContributions
 
     public function upcomingForMember(int $tenantId, int $associateId)
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('contribution_charges')) return collect();
-        return $this->memberCharges($tenantId, $associateId)->reorder('due_on')->get()
-            ->filter(fn ($charge) => ! $charge->waived_at && $charge->balanceCents() > 0)->take(3);
+        if (! Schema::hasTable('contribution_charges')) return collect();
+
+        return $this->memberCharges($tenantId, $associateId)->withPaymentStatus('open')
+            ->reorder('due_on')->orderBy('id')->limit(3)->get();
+    }
+
+    /** @return array{pending: int, overdue: int}|null */
+    public function monthlyStatusForMember(int $tenantId, int $associateId): ?array
+    {
+        if (! Schema::hasTable('contribution_charges')) return null;
+
+        $monthly = $this->memberCharges($tenantId, $associateId)->reorder()
+            ->whereHas('enrollment.plan', fn ($query) => $query->where('tenant_id', $tenantId)->where('interval_months', 1));
+
+        $open = (clone $monthly)->withPaymentStatus('open')->toBase()
+            ->selectRaw('COUNT(*) AS pending, SUM(CASE WHEN due_on < ? THEN 1 ELSE 0 END) AS overdue', [today('America/Sao_Paulo')->toDateString()])
+            ->first();
+
+        if ((int) $open->pending === 0 && ! $monthly->exists()) return null;
+
+        return ['pending' => (int) $open->pending, 'overdue' => (int) $open->overdue];
     }
 
     private function requireEnabled(int $tenantId): void

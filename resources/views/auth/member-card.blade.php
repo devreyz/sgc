@@ -8,6 +8,9 @@
     @if($validCard)
         <h1>Entrar com carteirinha</h1>
         <p>{{ $organizationName }}</p>
+        @if($pendingMonthly !== null)
+            <p><strong>{{ $pendingMonthly }}</strong> mensalidades pendentes</p>
+        @endif
     @elseif($identifier)
         <x-campo-verification :valid="false" title="Carteirinha não validada" message="Consulte a organização emissora." />
     @else

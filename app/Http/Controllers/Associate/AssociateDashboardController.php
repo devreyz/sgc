@@ -13,6 +13,7 @@ use App\Models\SalesProject;
 use App\Models\Tenant;
 use App\Services\AssociateFinancialSummaryService;
 use App\Services\AssociateServiceHistory;
+use App\Services\AssociativeContributions;
 use App\Support\PortalNavigation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -116,13 +117,15 @@ class AssociateDashboardController extends Controller
             return view('associate.no-profile', ['user' => Auth::user()]);
         }
 
-        $contributionDue = app(\App\Services\AssociativeContributions::class)->upcomingForMember($associate->tenant_id, $associate->id);
+        $contributions = app(AssociativeContributions::class);
+        $contributionDue = $contributions->upcomingForMember($associate->tenant_id, $associate->id);
+        $monthlyStatus = $contributions->monthlyStatusForMember($associate->tenant_id, $associate->id);
         $cardLogin = request()->attributes->has('member_identity');
         $account = $cardLogin ? $associate->user : null;
         $hasFullAccess = $account?->status && ($account->isSuperAdmin()
             || array_diff($account->getRolesForTenant($associate->tenant_id), ['associado']) !== []);
 
-        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate', 'contributionDue', 'cardLogin', 'account', 'hasFullAccess'));
+        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate', 'contributionDue', 'monthlyStatus', 'cardLogin', 'account', 'hasFullAccess'));
     }
 
     /**

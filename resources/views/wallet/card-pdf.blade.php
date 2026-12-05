@@ -21,8 +21,16 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .back.cut { border-right-style: dashed; }
 /* All positions and typography use physical units. No auto-growing card sections. */
 .ring { position: absolute; border: .24mm solid #dce6db; border-radius: 50%; }
-.ring-a { width: 31mm; height: 31mm; right: -17mm; bottom: -17mm; }
-.ring-b { width: 43mm; height: 43mm; right: -22mm; bottom: -23mm; }
+.watermark { position: absolute; overflow: hidden; }
+.watermark .ring { border-color: #e1eadd; border-width: .18mm; }
+/* The watermark boxes end before the optical marker and the QR column. */
+.front-watermark { left: 35mm; top: 38mm; width: 19mm; height: 15.48mm; }
+.front-watermark .ring-a { left: 2mm; top: 2mm; width: 27mm; height: 27mm; }
+.front-watermark .ring-b { left: 6mm; top: 6mm; width: 19mm; height: 19mm; }
+.back-watermark { left: 3mm; top: 23mm; width: 50mm; height: 30.48mm; }
+.back-watermark .ring-a { left: 15mm; top: 4mm; width: 43mm; height: 43mm; }
+.back-watermark .ring-b { left: 20.5mm; top: 9.5mm; width: 32mm; height: 32mm; }
+.back-watermark .ring-c { left: 26mm; top: 15mm; width: 21mm; height: 21mm; }
 .header { position: absolute; top: 0; left: 0; width: 85.1mm; height: 12mm; overflow: hidden; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; }
 .header .ring { border-color: {{ $palette['accent'] }}; opacity: .23; }
 .header .ring-a { width: 31mm; height: 31mm; right: -9mm; top: -19mm; }
@@ -116,12 +124,12 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 <p class="hint">{{ $preview ? 'Prévia de edição · sem credencial de acesso' : 'Dobre na linha central. Cada face mede 85,60 × 53,98 mm. Imprima em tamanho real (100%).' }}</p>
 <table class="sheet"><tr>
 <td><div class="caption">Frente</div><div @class(['card', 'front', 'cut' => $cutMarks ?? false])>
-    @if($markerImage)<img class="campo-dot" src="{{ $markerImage }}" alt="">@else<span class="ring ring-a"></span><span class="ring ring-b"></span>@endif
+    <div class="watermark front-watermark" aria-hidden="true"><span class="ring ring-a"></span><span class="ring ring-b"></span></div>
+    @if($markerImage)<img class="campo-dot" src="{{ $markerImage }}" alt="">@endif
     <div class="header">
         <span class="ring ring-a"></span><span class="ring ring-b"></span>
         @if(!empty($logo))<div class="logo"><img src="{{ $logo }}" alt=""></div>@endif
         <div @class(['issuer-block', 'with-logo' => !empty($logo)])>
-            <div class="header-label">Carteira de associado</div>
             <div class="issuer" style="font-size:{{ $issuerSize }};{{ mb_strlen($tenant->name)>90 ? 'line-height:2.35mm;' : '' }}">{{ $tenant->name }}</div>
         </div>
     </div>
@@ -137,8 +145,8 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
     <div class="member-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura do membro</div></div>
 </div></td>
 <td><div class="caption">Verso</div><div @class(['card', 'back', 'cut' => $cutMarks ?? false])>
-    <span class="ring ring-a"></span><span class="ring ring-b"></span>
-    <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div @class(['back-heading', 'compact' => mb_strlen((string) $number) > 18, 'long' => mb_strlen((string) $number) > 30])>{{ $number }}</div></div>
+    <div class="watermark back-watermark" aria-hidden="true"><span class="ring ring-a"></span><span class="ring ring-b"></span><span class="ring ring-c"></span></div>
+    <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div @class(['back-heading', 'compact' => mb_strlen((string) $number) > 18, 'long' => mb_strlen((string) $number) > 30])>Matrícula: {{ $number }}</div></div>
     <div class="organization-address"><span class="label">Endereço da sede</span><span class="address-value" style="font-size:{{ $organizationAddressSize }}">{{ $organizationAddress ?: 'Não informado' }}</span></div>
     <div class="foundation"><span class="label">Fundação</span><strong class="value">{{ $tenant->foundation_date?->format('d/m/Y') ?? '—' }}</strong></div>
     <div class="organization-document"><span class="label">CNPJ</span><strong class="value">{{ $tenant->cnpj ?: '—' }}</strong></div>

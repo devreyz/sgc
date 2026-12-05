@@ -518,6 +518,61 @@ class FinancialReceiptServiceTest extends TestCase
         $this->assertSame(0, \App\Models\ContributionCharge::forTenant($tenant->id)->withPaymentStatus('paid')->count());
     }
 
+    public function test_card_qr_only_displays_the_members_monthly_pending_count(): void
+    {
+        [$tenant, $user, $account, $associate] = $this->contributionContext();
+        Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
+        (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
+        [$card] = app(\App\Services\MemberCardAccess::class)->issue($associate, $user->id);
+        $validationToken = str_repeat('a', 64);
+        $associate->forceFill(['validation_token' => $validationToken])->saveQuietly();
+        $details = route('member-card.access', ['identifier' => $card->identifier]);
+        $legacy = route('member-card.validate', ['token' => $validationToken]);
+        $this->actingAsGuest('web');
+        $this->get($details)->assertOk()->assertDontSee('Mensalidades pendentes');
+
+        $service = app(\App\Services\AssociativeContributions::class);
+        $plan = $service->createPlan($tenant->id, ['name' => 'Descrição reservada', 'amount' => '30.15', 'interval_months' => 1], $user);
+        $enrollment = $service->enroll($plan, $associate->id, '2026-01-15', null, $user);
+        $service->generate($enrollment, \Carbon\CarbonImmutable::parse('2026-04-15'));
+        [$overdue, $paid, $waived, $future] = \App\Models\ContributionCharge::orderBy('sequence')->get()->all();
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-03-20', 'America/Sao_Paulo'));
+        $data = ['bank_account_id' => $account->id, 'payment_method' => 'pix', 'received_on' => '2026-03-20'];
+        $service->receive($overdue, $data + ['amount' => '10.00', 'operation_key' => (string) \Illuminate\Support\Str::uuid()], $user);
+        $service->receive($paid, $data + ['amount' => '30.15', 'operation_key' => (string) \Illuminate\Support\Str::uuid()], $user);
+        $service->waive($waived, 'Dispensa privada', $user);
+
+        $quarterly = $service->createPlan($tenant->id, ['name' => 'Trimestral', 'amount' => '55.00', 'interval_months' => 3], $user);
+        $service->generate($service->enroll($quarterly, $associate->id, '2026-01-15', null, $user), \Carbon\CarbonImmutable::parse('2026-01-15'));
+        $other = new \App\Models\Associate(['nickname' => 'Outro membro']);
+        $other->tenant_id = $tenant->id;
+        $other->saveQuietly();
+        $service->generate($service->enroll($plan, $other->id, '2026-01-15', null, $user), \Carbon\CarbonImmutable::parse('2026-01-15'));
+        $this->assertSame(['pending' => 2, 'overdue' => 1], $service->monthlyStatusForMember($tenant->id, $associate->id));
+
+        $this->get($details.'?associate='.$other->id)->assertOk()
+            ->assertSee('<strong>2</strong> Mensalidades pendentes', false)
+            ->assertDontSee('Descrição reservada')->assertDontSee('30,15')->assertDontSee('15/01/2026');
+        $this->get($legacy)->assertOk()->assertSee('<dt>Mensalidades pendentes</dt><dd>2</dd>', false)
+            ->assertDontSee('Dispensa privada');
+        $this->get(route('member-card.scan', ['identifier' => $card->identifier]))->assertOk()
+            ->assertSee('<strong>2</strong> mensalidades pendentes', false)->assertDontSee('Descrição reservada');
+        $widget = view('components.contributions.upcoming', [
+            'charges' => $service->upcomingForMember($tenant->id, $associate->id),
+            'monthlyStatus' => $service->monthlyStatusForMember($tenant->id, $associate->id),
+            'url' => '/history',
+        ])->render();
+        $this->assertStringContainsString('Mensalidades vencidas</dt><dd>1', $widget);
+        $this->assertStringContainsString('Parcialmente paga', $widget);
+        $this->assertStringContainsString('15/04/2026', $widget);
+
+        $service->receive($overdue, $data + ['amount' => '20.15', 'operation_key' => (string) \Illuminate\Support\Str::uuid()], $user);
+        $service->waive($future, 'Dispensa privada', $user);
+        $this->get($details)->assertOk()->assertSee('<strong>0</strong> Mensalidades pendentes', false);
+        $card->update(['revoked_at' => now()]);
+        $this->get($details)->assertNotFound()->assertDontSee('Mensalidades pendentes');
+    }
+
     private function contributionContext(): array
     {
         [$tenant, $user, $account] = $this->context();

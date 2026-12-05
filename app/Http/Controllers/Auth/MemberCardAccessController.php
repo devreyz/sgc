@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\MemberCardCredential;
+use App\Services\AssociativeContributions;
 use App\Services\MemberCardAccess;
 use App\Services\MemberCardIdentity;
 use App\Services\MemberCardPdf;
@@ -34,11 +35,14 @@ final class MemberCardAccessController extends Controller
             && (int) $credential->associate->tenant_id === (int) $credential->tenant_id;
         $name = null;
         $number = null;
+        $pendingMonthly = null;
         if ($valid) {
             $parts = preg_split('/\s+/u', trim($credential->associate->display_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
             $name = count($parts) > 1 ? $parts[0].' '.Str::substr((string) end($parts), 0, 1).'.' : Str::substr($parts[0] ?? 'Associado', 0, 1).'.';
             $membershipNumber = MemberCardPdf::membershipNumber($credential->associate);
             $number = Str::mask($membershipNumber, '•', 0, max(1, mb_strlen($membershipNumber) - 4));
+            $monthlyStatus = app(AssociativeContributions::class)->monthlyStatusForMember($credential->tenant_id, $credential->associate_id);
+            $pendingMonthly = $monthlyStatus['pending'] ?? null;
         }
 
         $data = [
@@ -46,6 +50,7 @@ final class MemberCardAccessController extends Controller
             'organizationName' => $valid ? $credential->tenant->name : null,
             'memberDisplayName' => $name, 'memberCode' => $number,
             'optical' => $valid && CampoDot::isOpticalHash($credential->code_hash),
+            'pendingMonthly' => $pendingMonthly,
         ];
         $scanner = ! $identifier || $request->routeIs('member-card.scan');
         $view = $scanner ? 'auth.member-card' : 'auth.login';

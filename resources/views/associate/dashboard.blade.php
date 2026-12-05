@@ -47,7 +47,7 @@
             <a class="member-button member-button--quiet" href="{{ route('wallet.credential', $portalRoute) }}">Minha carteirinha com acesso</a>
         @endif
     </div>
-    <x-contributions.upcoming :charges="$contributionDue" :url="route('contributions.member', $portalRoute)" />
+    <x-contributions.upcoming :charges="$contributionDue" :monthly-status="$monthlyStatus" :url="route('contributions.member', $portalRoute)" />
     <div data-member-dashboard-error hidden></div>
     <div class="member-dashboard-grid">
         <section class="dash-section ui-section member-panel">

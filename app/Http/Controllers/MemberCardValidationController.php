@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Associate;
 use App\Models\Tenant;
+use App\Services\AssociativeContributions;
 use App\Services\MemberCardPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -46,11 +47,14 @@ class MemberCardValidationController extends Controller
             return $this->invalid();
         }
 
+        $status = app(AssociativeContributions::class)->monthlyStatusForMember($tenant->id, $associate->id);
+
         return response()->view('member-card.valid', [
             'tenant' => $tenant,
             // A route pública confirma autenticidade; não é uma ficha cadastral.
             'memberDisplayName' => $this->maskName($associate->display_name),
             'memberCode' => $this->maskCode(MemberCardPdf::membershipNumber($associate)),
+            'pendingMonthly' => $status['pending'] ?? null,
         ], 200, $this->privateHeaders());
     }
 
