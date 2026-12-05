@@ -15,19 +15,16 @@ final class ConfirmAppIdentity
             return $next($request);
         }
 
-        if ($mode !== 'recent' && (
-            (! $request->session()->get('identity.app') && ! str_contains((string) $request->userAgent(), 'SGCAndroid/'))
-            || ! IdentityConfirmation::isAdministrator($user)
-        )) {
-            return $next($request);
-        }
-
         $activity = (int) $request->session()->get('identity.confirmation.activity', 0);
         $fresh = $mode === 'recent'
             ? IdentityConfirmation::fresh($request, (int) config('security.recent_auth_seconds', 600))
             : IdentityConfirmation::fresh($request, 12 * 3600) && $activity >= now()->timestamp - 15 * 60;
 
         if (! $fresh) {
+            if ($mode !== 'recent' && ! IdentityConfirmation::isAdministrator($user)) {
+                return $next($request);
+            }
+
             if ($request->isMethod('GET') && ! $request->expectsJson()) {
                 $request->session()->put('identity.return', $request->getRequestUri());
 

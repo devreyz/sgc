@@ -1627,16 +1627,26 @@ class AccessInvitationSecurityTest extends TestCase
         $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
         $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
             ->assertOk()->assertSee('Editar')->assertSee('Abrir ou imprimir');
-        [$second, $newCode] = $access->issue($associate, $admin->id);
+        $credential->update(['code_hash' => \App\Support\CampoDot::hash($credential->identifier, $code)]);
+        $this->assertFalse($access->hasPdf($credential));
+        $this->assertStringStartsWith('%PDF-', $access->issuePdf($credential->tenant, $associate, $admin->id, replaceId: $credential->id));
+        $second = \App\Models\MemberCardCredential::query()->latest('id')->firstOrFail();
+        $newCode = \App\Support\CampoDot::reprintCode($second->identifier);
         $this->assertTrue(\App\Support\CampoDot::verify($second->identifier, $newCode, $second->code_hash));
         $this->assertNotSame($credential->identifier, $second->identifier);
+        $this->assertNull($credential->fresh()->revoked_at);
+        $this->assertNull($identity->fresh()->revoked_at);
+        $this->assertNotNull(app(\App\Services\MemberCardIdentity::class)->resolve($request));
+        $this->assertNotNull($access->authenticate(Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.0.0.2']), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier)));
+        $access->revoke($credential);
         $this->assertNotNull($identity->fresh()->revoked_at);
+        $this->assertNull($second->fresh()->revoked_at);
         $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolve($request));
         $this->assertNull($access->authenticate(Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.0.0.2']), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier)));
         $this->assertStringNotContainsString(json_encode($code), DB::table('security_events')->get()->toJson());
     }
 
-    public function test_issued_member_card_pdf_is_reused_until_a_replacement_is_confirmed(): void
+    public function test_member_card_reprint_keeps_the_credential_until_manual_revocation(): void
     {
         [$admin, $tenantId, $associate] = $this->fixture();
         Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
@@ -1691,7 +1701,13 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertNotFound();
 
         $this->post($issue, ['replace_credential_id' => $first->id])->assertRedirect($index);
+        $this->assertDatabaseCount('member_card_credentials', 1);
+        $this->assertNull($first->fresh()->revoked_at);
+        $this->get($pdfUrl)->assertOk();
+        $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
+        $this->post(route('member-card.revoke', $params), ['credential_id' => $first->id])->assertRedirect();
         $this->assertNotNull($first->fresh()->revoked_at);
+        $this->post($issue)->assertRedirect($index);
         $this->assertDatabaseCount('member_card_credentials', 2);
         $this->postJson($issue, ['replace_credential_id' => $first->id])->assertUnprocessable()
             ->assertJsonValidationErrors('replace_credential_id');
@@ -1703,7 +1719,7 @@ class AccessInvitationSecurityTest extends TestCase
 
         $memberId = DB::table('users')->insertGetId(['name' => 'Membro', 'status' => true]);
         DB::table('tenant_user')->insert(['tenant_id' => $tenantId, 'user_id' => $memberId, 'status' => true]);
-        $this->actingAs(User::findOrFail($memberId));
+        $this->be(User::findOrFail($memberId));
         $this->get($directory)->assertForbidden();
         $this->get($index)->assertForbidden();
         $this->get($pdfUrl)->assertForbidden();
@@ -1782,21 +1798,29 @@ class AccessInvitationSecurityTest extends TestCase
         $this->get('/test-operations/tenant-b/pdf')->assertNoContent();
     }
 
-    public function test_admin_app_confirmation_is_bound_to_the_session_and_locks_without_signing_out(): void
+    public function test_admin_confirmation_in_a_regular_browser_is_bound_to_the_session_and_locks_without_signing_out(): void
     {
         [$admin] = $this->fixture();
         Route::middleware('web')->get('/test-admin-entry', fn () => response()->noContent());
-        $this->actingAs($admin)->withSession(['identity.app' => true]);
-        $this->get('/test-admin-entry')->assertRedirect(route('identity.confirm'));
+        $this->be($admin)->withHeader('User-Agent', 'Mozilla/5.0');
+        $this->get('/test-admin-entry?section=reports')->assertRedirect(route('identity.confirm'))
+            ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
         $this->get(route('identity.confirm'))->assertOk()->assertSee('Confirme sua identidade');
         $this->assertAuthenticatedAs($admin);
 
         $now = now()->timestamp;
+        $this->withSession(['identity.confirmation' => ['user' => $admin->id + 1, 'at' => $now, 'activity' => $now]])
+            ->get('/test-admin-entry')->assertRedirect(route('identity.confirm'));
         $this->withSession(['identity.confirmation' => ['user' => $admin->id, 'at' => $now, 'activity' => $now]])
             ->get('/test-admin-entry')->assertNoContent();
         $this->postJson(route('identity.lock'))->assertOk()->assertJson(['confirmation_required' => true]);
         $this->getJson('/test-admin-entry')->assertStatus(423)->assertHeader('X-SGC-Identity-Required', 'app');
         $this->assertAuthenticatedAs($admin);
+
+        $this->withSession(['identity.confirmation' => ['user' => $admin->id, 'at' => $now - 901, 'activity' => $now - 901]])
+            ->get('/test-admin-entry')->assertRedirect(route('identity.confirm'));
+        $this->withSession(['identity.confirmation' => ['user' => $admin->id, 'at' => $now - 43201, 'activity' => $now]])
+            ->get('/test-admin-entry')->assertRedirect(route('identity.confirm'));
     }
 
     private function fixture(): array

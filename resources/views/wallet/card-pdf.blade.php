@@ -49,13 +49,14 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .personal-field .value { font-size: 2.25mm; line-height: 2.7mm; }
 .document { left: 0; top: 0; width: 29mm; }
 .birth { left: 0; top: 7.5mm; width: 14mm; }
-.registration { left: 15mm; top: 9.7mm; width: 14mm; overflow: hidden; }
-.registration .value { line-height: 2.35mm; word-wrap: break-word; }
-.birth .value { font-size: 2.05mm; white-space: nowrap; }
+.admission { left: 15mm; top: 7.5mm; width: 14mm; }
+.birth .value, .admission .value { font-size: 2.05mm; white-space: nowrap; }
 .campo-dot { position: absolute; left: 55.6mm; top: 23.9mm; width: 28mm; height: 28mm; display: block; }
 /* Reverse: a single institutional section, a reserved QR column, and signature area. */
 .back .header { height: 7mm; }
-.back-heading { position: absolute; top: 1.7mm; left: 3mm; right: 3mm; font-size: 2.9mm; line-height: 3.6mm; font-weight: bold; }
+.back-heading { position: absolute; top: 1.15mm; left: 3mm; width: 49mm; height: 5.7mm; font-size: 3.7mm; line-height: 4.4mm; font-weight: bold; word-wrap: break-word; overflow: hidden; }
+.back-heading.compact { font-size: 2.65mm; line-height: 3mm; }
+.back-heading.long { top: .75mm; font-size: 2.25mm; line-height: 2.65mm; }
 .organization-address { position: absolute; left: 3mm; top: 9mm; width: 49.1mm; height: 9.2mm; }
 .organization-address .address-value { font-size: 2.2mm; line-height: 2.25mm; }
 .foundation { position: absolute; left: 3mm; top: 19mm; width: 17mm; height: 6mm; }
@@ -63,18 +64,16 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .organization-document .value { font-size: 2.4mm; }
 .access { position: absolute; left: 3mm; top: 26.5mm; width: 49.1mm; height: 12.5mm; border-top: .2mm solid #d7e0d5; padding-top: 1.2mm; overflow: hidden; }
 .access.legacy { height: 18mm; }
-.admission { left: 3mm; top: 39.5mm; width: 49.1mm; }
-.admission .value { font-size: 2.15mm; white-space: nowrap; }
 .access-code { font-size: 3.6mm; line-height: 4.2mm; letter-spacing: .35mm; font-weight: bold; color: {{ $palette['primary'] }}; }
 .identifier-label { margin-top: 1mm; }
 .identifier { display: block; font-family: DejaVu Sans Mono, monospace; font-size: 1.65mm; line-height: 1.9mm; overflow-wrap: break-word; word-wrap: break-word; }
-.qr { position: absolute; left: 55.1mm; top: 4mm; width: 27mm; height: 30mm; text-align: center; background: #fffefa; }
+.qr { position: absolute; left: 55.1mm; top: 4mm; width: 27mm; height: 27mm; text-align: center; background: #fffefa; }
 .qr img { display: block; width: 27mm; height: 27mm; margin: 0; background: #fff; }
-.qr-placeholder { width: 27mm; height: 27mm; line-height: 27mm; border: .25mm dashed #8da593; font-size: 2.2mm; color: #526958; }
+.qr-placeholder { border: .25mm dashed #8da593; }
 .president-signature { position: absolute; left: 3mm; top: 45.5mm; width: 49.1mm; height: 6.5mm; }
 .president-signature .sign-line { height: 3mm; border-bottom: .2mm solid #587461; }
 .president-signature .sign-caption { font-size: 1.7mm; line-height: 1.9mm; }
-.finger { position: absolute; left: 55.1mm; top: 35mm; width: 27mm; height: 16.5mm; border: .2mm solid #9fb09d; border-radius: 2.6mm; background: #fffefa; text-align: center; }
+.finger { position: absolute; left: 55.1mm; top: 32mm; width: 27mm; height: 20mm; border: .2mm solid #9fb09d; border-radius: 2.6mm; background: #fffefa; text-align: center; }
 .finger span { position: absolute; bottom: .5mm; left: 0; right: 0; font-size: 1.7mm; line-height: 2mm; color: #526958; }
 @include('wallet._booklet-style')
 .access .address-value { font-size:1.9mm; line-height:2.1mm; }
@@ -133,13 +132,13 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
     <div class="personal-data">
         <div class="personal-field document"><span class="label">{{ $documentLabel }}</span><strong class="value">{{ $document ?: '—' }}</strong></div>
         <div class="personal-field birth"><span class="label">Nascimento</span><strong class="value">{{ $birthDate ?? $associate->birth_date?->format('d/m/Y') ?? '-' }}</strong></div>
-        <div class="personal-field registration"><strong class="value" style="font-size:{{ mb_strlen((string) $number) > 8 ? '1.9mm' : '2.25mm' }}">{{ $number }}</strong></div>
+        <div class="personal-field admission"><span class="label">Admissão</span><strong class="value">{{ ($admission ?? null) ?: '-' }}</strong></div>
     </div>
     <div class="member-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura do membro</div></div>
 </div></td>
 <td><div class="caption">Verso</div><div @class(['card', 'back', 'cut' => $cutMarks ?? false])>
     <span class="ring ring-a"></span><span class="ring ring-b"></span>
-    <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div class="back-heading">Dados da organização</div></div>
+    <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div @class(['back-heading', 'compact' => mb_strlen((string) $number) > 18, 'long' => mb_strlen((string) $number) > 30])>{{ $number }}</div></div>
     <div class="organization-address"><span class="label">Endereço da sede</span><span class="address-value" style="font-size:{{ $organizationAddressSize }}">{{ $organizationAddress ?: 'Não informado' }}</span></div>
     <div class="foundation"><span class="label">Fundação</span><strong class="value">{{ $tenant->foundation_date?->format('d/m/Y') ?? '—' }}</strong></div>
     <div class="organization-document"><span class="label">CNPJ</span><strong class="value">{{ $tenant->cnpj ?: '—' }}</strong></div>
@@ -154,13 +153,10 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
             <span class="label">Endereço do associado</span><span class="address-value" style="font-size:{{ mb_strlen($memberAddress)>105 ? '1.7mm' : '1.9mm' }}">{{ $memberAddress ?: 'Não informado' }}</span>
         @endif
     </div>
-    @unless($legacy)
-        <div class="personal-field admission"><span class="label">Admissão</span><strong class="value">{{ $admission ?: '-' }}</strong></div>
-    @endunless
     @if(!empty($qr))
         <div class="qr"><img src="{{ $qr }}" alt="QR Code"></div>
     @elseif($preview)
-        <div class="qr qr-placeholder">QR da emissão</div>
+        <div class="qr qr-placeholder" aria-label="Espaço reservado para o QR Code"></div>
     @endif
     <div class="president-signature">
         <div class="sign-line"></div>

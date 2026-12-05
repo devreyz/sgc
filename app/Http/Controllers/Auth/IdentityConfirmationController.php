@@ -29,7 +29,6 @@ final class IdentityConfirmationController extends Controller
             return response()->noContent();
         }
 
-        $request->session()->put('identity.app', true);
         $request->session()->forget('identity.confirmation');
 
         return response()->json(['confirmation_required' => true]);

@@ -35,14 +35,15 @@ mensalidades, vale a autorização `manage_associative_contributions`.
 Cada emissão gera um identificador aleatório de 256 bits para o QR do verso e quatro
 caracteres Crockford Base32 para o marcador CampoDot da frente. O marcador usa 28
 pontos para os dados e a verificação CRC, mais quatro referências geométricas. O PDF
-de emissão concentra os dois elementos e é entregue com `no-store`. Segunda via gera
-nova credencial, revoga as anteriores e encerra suas sessões. O token de validação
-documental também gira.
+de emissão concentra os dois elementos e é entregue com `no-store`. A reimpressão
+preserva o QR e o código. Quando não há PDF disponível de uma carteira antiga,
+uma nova emissão pode coexistir com ela. A revogação manual encerra as sessões
+da credencial revogada.
 
 A ficha do associado lista as emissões. A carteira ativa é renderizada sob demanda
 com os dados atuais e o mesmo marcador, derivado no servidor da credencial e da chave da aplicação.
 O SGC não grava novos PDFs de carteirinhas no disco. Arquivos arquivados de versões anteriores
-ainda podem ser lidos quando disponíveis. A segunda via continua exigindo confirmação.
+ainda podem ser lidos quando disponíveis.
 
 O encarte anual pode ser impresso separadamente pelo portal de contribuições ou
 pela carteira do sócio, com as mensalidades previstas ou com os 12 meses em branco.

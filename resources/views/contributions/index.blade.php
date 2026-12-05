@@ -154,7 +154,7 @@
         <form method="post" data-sgc-pdf-form="Carteirinha com acesso" data-sgc-pdf-browser target="_blank" action="{{ route('contributions.card.issue', [...$params, 'preview' => 1]) }}" class="mt-4 grid gap-3">@csrf
             <label>Membro<select name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
             <label>Ano do encarte<input type="number" name="year" min="2000" max="2099" value="{{ today('America/Sao_Paulo')->year }}"></label>
-            <p class="text-sm">Abre o PDF da carteira ativa. O ano do encarte vale para a primeira emissão. A segunda via fica na ficha do associado.</p>
+            <p class="text-sm">Reimprime a carteira ativa com o mesmo código. Se ainda não houver carteira ativa, emite a primeira via.</p>
             <button class="member-button">Abrir ou emitir carteira com acesso</button>
         </form>
         </details>

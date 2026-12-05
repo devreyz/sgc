@@ -53,18 +53,20 @@
             @else
                 <p>{{ $credentials->total() ? 'Nenhuma carteira ativa.' : 'Nenhuma carteira emitida para este associado.' }}</p>
             @endif
+            @unless($activePdfAvailable)
             <details>
-                <summary>{{ $activeCredential ? 'Emitir segunda via' : 'Emitir carteira' }}</summary>
+                <summary>{{ $activeCredential ? 'Emitir outra carteira' : 'Emitir carteira' }}</summary>
                 <form method="post" action="{{ route('member-card.issue', $params) }}" class="mt-3 grid gap-3">
                     @csrf
                     @if($activeCredential)
                         <input type="hidden" name="replace_credential_id" value="{{ $activeCredential->id }}">
-                        <p>A nova via revoga a carteira ativa e as sessões abertas com ela.</p>
+                        <p>A carteira antiga continua válida. A nova terá um código próprio.</p>
                     @endif
                     <label>Ano do encarte incluído <input type="number" name="year" min="2000" max="2099" value="{{ old('year', $year) }}"></label>
-                    <div><button class="member-button">{{ $activeCredential ? 'Confirmar segunda via' : 'Confirmar emissão' }}</button></div>
+                    <div><button class="member-button">Confirmar emissão</button></div>
                 </form>
             </details>
+            @endunless
         </section>
         <section class="member-panel">
             @include('member-card._booklet-form', ['bookletUrl' => route('member-card.booklet', $params)])

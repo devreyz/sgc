@@ -20,12 +20,11 @@ final class MemberCardAccess
     public function issue(Associate $associate, int $actor): array
     {
         return DB::transaction(function () use ($associate, $actor) {
-            $this->lockAssociate($associate);
-            $previous = MemberCardCredential::where('associate_id', $associate->id)->where('tenant_id', $associate->tenant_id)->whereNull('revoked_at')->get();
-            foreach ($previous as $credential) {
-                $this->revoke($credential);
+            $locked = $this->lockAssociate($associate);
+            if (blank($locked->validation_token)) {
+                $locked->forceFill(['validation_token' => bin2hex(random_bytes(32))])->save();
             }
-            $associate->forceFill(['validation_token' => bin2hex(random_bytes(32))])->save();
+
             $identifier = bin2hex(random_bytes(32));
             $code = CampoDot::reprintCode($identifier);
             $credential = MemberCardCredential::create([
@@ -49,13 +48,13 @@ final class MemberCardAccess
             $current = MemberCardCredential::where('tenant_id', $tenant->id)
                 ->where('associate_id', $associate->id)->whereNull('revoked_at')->latest('id')->first();
 
-            if ($current && $replaceId === null && $this->hasPdf($current)) {
+            if ($current && ($replaceId === null || $current->id === $replaceId) && $this->hasPdf($current)) {
                 return $this->issuedPdf($current, $year);
             }
 
             if ($current?->id !== $replaceId) {
                 throw ValidationException::withMessages([
-                    'replace_credential_id' => 'Confira a carteira ativa na ficha do associado antes de emitir uma segunda via.',
+                    'replace_credential_id' => 'Confira a carteira ativa na ficha do associado antes de continuar.',
                 ]);
             }
 
@@ -99,9 +98,9 @@ final class MemberCardAccess
             .'/'.$credential->id.'-'.hash('sha256', $credential->identifier).'.enc';
     }
 
-    private function lockAssociate(Associate $associate): void
+    private function lockAssociate(Associate $associate): Associate
     {
-        Associate::withoutGlobalScope('tenant')->whereKey($associate->id)
+        return Associate::withoutGlobalScope('tenant')->whereKey($associate->id)
             ->where('tenant_id', $associate->tenant_id)->lockForUpdate()->firstOrFail();
     }
 

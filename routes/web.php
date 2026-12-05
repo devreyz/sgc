@@ -149,7 +149,6 @@ Route::get('/hub/agenda/{tenant}', [HubController::class, 'agenda'])->whereNumbe
 Route::get('/hub/finances/{tenant}', [HubController::class, 'finances'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-finances'])->name('hub.finances');
 Route::get('/app', function () {
-    session(['identity.app' => true]);
     if ($user = auth()->user()) {
         if (\App\Services\IdentityConfirmation::isAdministrator($user)) {
             if (! \App\Services\IdentityConfirmation::fresh(request(), 60)) {
