@@ -42,7 +42,12 @@ class InvitationSecurityHeaders
             && ($request->routeIs('member-card.scan')
                 || ($request->routeIs('member-card.access') && ! $request->route('identifier')));
         $scannerSources = $isCardScanner ? "; worker-src 'self'; media-src 'self' blob:" : '';
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src {$scriptSources}; style-src {$styleSources}; img-src 'self' data:; connect-src {$connectSources}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'{$scannerSources}");
+        $portalSources = '';
+        if ($request->routeIs('member-card.index', 'member-card.admin')) {
+            $styleSources .= ' https://cdn.jsdelivr.net https://fonts.bunny.net';
+            $portalSources = "; font-src 'self' https://cdn.jsdelivr.net https://fonts.bunny.net; worker-src 'self' blob:";
+        }
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src {$scriptSources}; style-src {$styleSources}; img-src 'self' data:; connect-src {$connectSources}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'{$scannerSources}{$portalSources}");
         $response->headers->set('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera='.($isCardScanner ? '(self)' : '()').', microphone=(), geolocation=()');
 
         return $response;

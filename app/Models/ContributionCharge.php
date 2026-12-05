@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Enums\FinancialReceiptStatus;
 use App\Services\Services\ServiceMoney;
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class ContributionCharge extends Model
 {
@@ -25,6 +27,26 @@ class ContributionCharge extends Model
     }
 
     public function balanceCents(): int { return $this->waived_at ? 0 : max(0, $this->amount_cents - $this->paidCents()); }
+
+    public function scopeWithPaymentStatus(Builder $query, string $status): Builder
+    {
+        if ($status === 'waived') {
+            return $query->whereNotNull('waived_at');
+        }
+
+        $paid = DB::table('contribution_payments')
+            ->join('financial_receipts', 'financial_receipts.id', '=', 'contribution_payments.financial_receipt_id')
+            ->whereColumn('contribution_payments.contribution_charge_id', 'contribution_charges.id')
+            ->whereColumn('contribution_payments.tenant_id', 'contribution_charges.tenant_id')
+            ->whereColumn('financial_receipts.tenant_id', 'contribution_charges.tenant_id')
+            ->where('financial_receipts.status', FinancialReceiptStatus::ISSUED->value)
+            ->selectRaw('COALESCE(SUM(ROUND(financial_receipts.total_amount * 100)), 0)');
+        $operator = $status === 'paid' ? '>=' : '<';
+
+        return $query->whereNull('waived_at')
+            ->whereRaw('('.$paid->toSql().') '.$operator.' contribution_charges.amount_cents', $paid->getBindings())
+            ->when($status === 'overdue', fn (Builder $query) => $query->where('due_on', '<', today('America/Sao_Paulo')->toDateString()));
+    }
 
     public function getStatusLabelAttribute(): string
     {

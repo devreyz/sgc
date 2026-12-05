@@ -30,17 +30,26 @@ final class ContributionController extends Controller
     public function index(Request $request, AssociativeContributions $service)
     {
         $tenant = $this->tenant($request);
-        $filters = $request->validate(['associate' => 'nullable|integer|min:1', 'plan' => 'nullable|integer|min:1']);
+        $filters = $request->validate([
+            'associate' => 'nullable|integer|min:1',
+            'plan' => 'nullable|integer|min:1',
+            'month' => 'nullable|date_format:Y-m',
+            'status' => 'nullable|in:open,overdue,paid,waived',
+        ]);
+        $month = isset($filters['month']) ? CarbonImmutable::createFromFormat('!Y-m', $filters['month']) : null;
         $charges = ContributionCharge::forTenant($tenant->id)->with(['enrollment.associate', 'enrollment.plan', 'payments.receipt'])
             ->when($filters['associate'] ?? null, fn ($q, $id) => $q->whereHas('enrollment', fn ($q) => $q->where('associate_id', $id)))
             ->when($filters['plan'] ?? null, fn ($q, $id) => $q->whereHas('enrollment', fn ($q) => $q->where('contribution_plan_id', $id)))
+            ->when($month, fn ($q) => $q->whereBetween('due_on', [$month->toDateString(), $month->endOfMonth()->toDateString()]))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->withPaymentStatus($status))
             ->orderByDesc('due_on')->orderByDesc('id')->paginate(20)->withQueryString();
         $plans = ContributionPlan::forTenant($tenant->id)->latest('id')->get();
         $enrollments = ContributionEnrollment::forTenant($tenant->id)->with(['associate', 'plan'])->latest('id')->paginate(15, ['*'], 'enrollments_page');
         $associates = Associate::forTenant($tenant->id)->with('user')->orderBy('nickname')->get();
         $accounts = BankAccount::forTenant($tenant->id)->where('status', true)->orderBy('name')->get();
         $enabled = $service->enabled($tenant->id);
-        return response()->view('contributions.index', compact('tenant', 'charges', 'plans', 'enrollments', 'associates', 'accounts', 'enabled'))
+        $canManageCards = app(TenantSecurityAuthorization::class)->allows($request->user(), $tenant->id, 'access-links.create');
+        return response()->view('contributions.index', compact('tenant', 'charges', 'plans', 'enrollments', 'associates', 'accounts', 'enabled', 'canManageCards'))
             ->header('Cache-Control', 'no-store, private');
     }
 
@@ -113,6 +122,24 @@ final class ContributionController extends Controller
         $bytes = $access->issuePdf($tenant, $associate, $request->user()->id, isset($data['year']) ? (int) $data['year'] : null);
         return response($bytes)->withHeaders(['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private',
             'Content-Disposition' => 'inline; filename="carteira-com-acesso.pdf"', 'Referrer-Policy' => 'no-referrer']);
+    }
+
+    public function booklet(Request $request, \App\Services\MemberCardPdf $pdf)
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate([
+            'associate' => 'required|integer',
+            'year' => 'required|integer|between:2000,2099',
+            'all_months' => 'nullable|boolean',
+        ]);
+        $associate = Associate::forTenant($tenant->id)->findOrFail($data['associate']);
+        $bytes = $pdf->booklet($tenant, $associate, (int) $data['year'], $request->boolean('all_months'));
+
+        return response($bytes)->withHeaders([
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="encarte-mensalidades.pdf"',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function close(Request $request)

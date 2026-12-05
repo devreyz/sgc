@@ -22,7 +22,7 @@ Nenhuma migração foi executada contra os dados reais durante a implementação
 
 ## Emissão e revogação
 
-Na ficha Filament do associado, use "Carteirinha e acesso de consulta". A consulta,
+No portal, abra **Carteirinhas** e localize o sócio pelo nome ou pela matrícula. A consulta,
 a foto, a emissão e a reimpressão exigem sessão web de usuário ativo, organização
 válida e a autorização `access-links.create`. A revogação manual exige também
 autenticação recente e a autorização `access-links.revoke`. Pelo atalho de
@@ -40,6 +40,9 @@ PDF original. O PDF é criptografado e fica no disco privado do SGC. Emissões
 anteriores à guarda do PDF aparecem no histórico com o arquivo indisponível.
 O atalho de mensalidades reaproveita o arquivo da carteira ativa. Para substituir
 uma carteira ativa, confirme a segunda via na ficha do associado.
+
+O encarte anual pode ser impresso separadamente pelo portal de contribuições ou
+pela carteira do sócio, com as mensalidades previstas ou com os 12 meses em branco.
 
 O QR abre os detalhes públicos em `/member-access/{identifier}` via `/c/{compact}`.
 A opção “Entrar com carteirinha” na tela de login começa pela leitura do QR. Depois

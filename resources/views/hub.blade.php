@@ -14,7 +14,7 @@
         'shield' => 'ph-shield-check', 'crown' => 'ph-crown-simple', 'currency' => 'ph-wallet',
         'briefcase' => 'ph-briefcase', 'calculator' => 'ph-calculator', 'folder-open' => 'ph-folder-open',
         'file-text' => 'ph-file-text', 'users' => 'ph-users-three', 'package' => 'ph-package',
-        'eye' => 'ph-eye', 'monitor' => 'ph-monitor', 'building' => 'ph-buildings',
+        'eye' => 'ph-eye', 'monitor' => 'ph-monitor', 'building' => 'ph-buildings', 'identification-card' => 'ph-identification-card',
     ];
     $portals = collect($roles ?? []);
     if ($hasSuperAdmin) {
@@ -22,12 +22,12 @@
     }
     $portals = $portals->unique('url')->values();
     $tenantSlug = $currentTenant?->slug;
-    $portalPriority = array_flip(['provider', 'member', 'delivery', 'pre-distributions', 'delivery-viewer', 'buyer', 'cashier', 'service-management', 'finance', 'accounting', 'secretary', 'drive', 'administration', 'system']);
+    $portalPriority = array_flip(['provider', 'member', 'member-cards', 'delivery', 'pre-distributions', 'delivery-viewer', 'buyer', 'cashier', 'service-management', 'finance', 'contributions', 'accounting', 'secretary', 'drive', 'administration', 'system']);
     $portals = $portals->sortBy(fn (array $portal) => $portalPriority[$portal['key'] ?? ''] ?? PHP_INT_MAX)->values();
     $portalGroups = $portals->groupBy(fn (array $portal) => match ($portal['key'] ?? '') {
-        'provider', 'member', 'service-management' => 'work',
+        'provider', 'member', 'member-cards', 'service-management' => 'work',
         'delivery', 'pre-distributions', 'delivery-viewer', 'buyer' => 'delivery',
-        'finance', 'accounting', 'cashier' => 'money',
+        'finance', 'contributions', 'accounting', 'cashier' => 'money',
         default => 'organization',
     });
     $portalAreas = [

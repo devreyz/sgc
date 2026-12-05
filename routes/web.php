@@ -11,13 +11,19 @@ Route::middleware([\App\Http\Middleware\InvitationSecurityHeaders::class])->grou
         ->where('identifier', '[a-f0-9]{64}')->name('member-card.scan');
     Route::post('/member-access', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'login'])
         ->middleware('throttle:20,15,member-card.login:')->name('member-card.login');
-    Route::prefix('/{tenant:slug}/member-cards/{associate}')->middleware(['auth:web', 'tenant.slug'])->group(function () {
-        Route::get('/', [\App\Http\Controllers\MemberCardAdminController::class, 'show'])->name('member-card.admin');
-        Route::get('/issued/{credential}/pdf', [\App\Http\Controllers\MemberCardAdminController::class, 'pdf'])
+    Route::prefix('/{tenant:slug}/member-cards')->middleware(['auth:web', 'tenant.slug'])->group(function () {
+        Route::get('/', [\App\Http\Controllers\MemberCardAdminController::class, 'index'])->name('member-card.index');
+        Route::get('/{associate}', [\App\Http\Controllers\MemberCardAdminController::class, 'show'])->whereNumber('associate')->name('member-card.admin');
+        Route::patch('/{associate}', [\App\Http\Controllers\MemberCardAdminController::class, 'update'])->whereNumber('associate')->name('member-card.update');
+        Route::get('/{associate}/preview', [\App\Http\Controllers\MemberCardAdminController::class, 'preview'])
+            ->whereNumber('associate')->middleware('throttle.operations:30,1')->name('member-card.preview');
+        Route::get('/{associate}/booklet', [\App\Http\Controllers\MemberCardAdminController::class, 'booklet'])
+            ->whereNumber('associate')->middleware('throttle.operations:30,1')->name('member-card.booklet');
+        Route::get('/{associate}/issued/{credential}/pdf', [\App\Http\Controllers\MemberCardAdminController::class, 'pdf'])
             ->whereNumber('credential')->middleware('throttle.operations:30,1')->name('member-card.issued.pdf');
-        Route::post('/issue', [\App\Http\Controllers\MemberCardAdminController::class, 'issue'])->middleware('throttle.operations:10,1')->name('member-card.issue');
-        Route::post('/revoke', [\App\Http\Controllers\MemberCardAdminController::class, 'revoke'])->middleware('auth.recent')->name('member-card.revoke');
-        Route::post('/photo', [\App\Http\Controllers\MemberCardAdminController::class, 'photo'])->middleware('throttle.operations:10,1')->name('member-card.photo');
+        Route::post('/{associate}/issue', [\App\Http\Controllers\MemberCardAdminController::class, 'issue'])->middleware('throttle.operations:10,1')->name('member-card.issue');
+        Route::post('/{associate}/revoke', [\App\Http\Controllers\MemberCardAdminController::class, 'revoke'])->middleware('auth.recent')->name('member-card.revoke');
+        Route::post('/{associate}/photo', [\App\Http\Controllers\MemberCardAdminController::class, 'photo'])->middleware('throttle.operations:10,1')->name('member-card.photo');
     });
     Route::middleware(\App\Http\Middleware\MemberCardContext::class)->group(function () {
         Route::get('/member-portal', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'portal'])->name('member-card.portal');

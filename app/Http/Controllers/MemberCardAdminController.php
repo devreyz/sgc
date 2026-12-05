@@ -7,13 +7,50 @@ use App\Models\MemberCardCredential;
 use App\Models\SecurityEvent;
 use App\Models\Tenant;
 use App\Services\MemberCardAccess;
+use App\Services\MemberCardPdf;
 use App\Services\TenantSecurityAuthorization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 final class MemberCardAdminController extends Controller
 {
+    public function index(Request $request, TenantSecurityAuthorization $authorization)
+    {
+        $tenant = $request->route('tenant');
+        abort_unless($tenant instanceof Tenant && $tenant->active && $request->user()?->status, 403);
+        $authorization->authorize($request->user(), $tenant->id, 'access-links.create');
+        $filters = $request->validate(['q' => 'nullable|string|max:100', 'status' => 'nullable|in:active,pending']);
+        $search = trim($filters['q'] ?? '');
+        $status = $filters['status'] ?? null;
+        $active = MemberCardCredential::query()->whereColumn('tenant_id', 'associates.tenant_id')
+            ->whereColumn('associate_id', 'associates.id')->whereNull('revoked_at');
+
+        $associates = Associate::withoutGlobalScope('tenant')->where('associates.tenant_id', $tenant->id)
+            ->leftJoin('tenant_user as card_membership', function ($join) {
+                $join->on('card_membership.tenant_id', '=', 'associates.tenant_id')
+                    ->on('card_membership.user_id', '=', 'associates.user_id');
+            })
+            ->select('associates.*', 'card_membership.tenant_name as card_member_name')
+            ->selectSub((clone $active)->select('id')->latest('id')->limit(1), 'active_card_id')
+            ->when($status, fn ($query) => $query->whereExists((clone $active)->selectRaw('1')->toBase(), 'and', $status === 'pending'))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($matches) use ($search) {
+                    foreach (['associates.nickname', 'card_membership.tenant_name', 'associates.member_code', 'associates.registration_number'] as $column) {
+                        $matches->orWhere($column, 'like', '%'.$search.'%');
+                    }
+                    if (ctype_digit($search)) {
+                        $matches->orWhere('associates.id', ltrim($search, '0') ?: '0');
+                    }
+                });
+            })
+            ->orderByRaw("coalesce(nullif(card_membership.tenant_name, ''), associates.nickname)")
+            ->orderBy('associates.id')->paginate(24)->withQueryString();
+
+        return response()->view('member-card.index', compact('tenant', 'associates', 'search', 'status'));
+    }
+
     private function associate(Request $request): Associate
     {
         $tenant = $request->route('tenant');
@@ -24,19 +61,58 @@ final class MemberCardAdminController extends Controller
         return $associate;
     }
 
-    public function show(Request $request, MemberCardAccess $access)
+    public function show(Request $request, MemberCardAccess $access, MemberCardPdf $pdf)
     {
         $associate = $this->associate($request);
         $query = MemberCardCredential::where('tenant_id', $associate->tenant_id)->where('associate_id', $associate->id);
         $activeCredential = (clone $query)->whereNull('revoked_at')->latest('id')->first();
-        $credentials = $query->with('sessions')->latest('id')->paginate(12);
-        $availablePdfs = $credentials->getCollection()
-            ->filter(fn (MemberCardCredential $credential) => $access->hasPdf($credential))->modelKeys();
-        $events = SecurityEvent::where('tenant_id', $associate->tenant_id)->where('associate_id', $associate->id)
-            ->where('event_type', 'like', 'member_card.%')->latest('created_at')->limit(30)->get();
+        $activePdfAvailable = $activeCredential && $access->hasPdf($activeCredential);
+        $tab = $request->query('tab');
+        $credentials = $query->when($tab === 'security', fn ($query) => $query->with('sessions'))
+            ->latest('id')->paginate(12)->withQueryString();
+        $photo = $tab === 'edit' ? $pdf->photo($associate, $associate->user) : null;
+        $availablePdfs = $tab === 'versions' ? $credentials->getCollection()
+            ->filter(fn (MemberCardCredential $credential) => $access->hasPdf($credential))->modelKeys() : [];
+        $events = $tab === 'security' ? SecurityEvent::where('tenant_id', $associate->tenant_id)->where('associate_id', $associate->id)
+            ->where('event_type', 'like', 'member_card.%')->latest('created_at')->limit(30)->get()
+            : collect();
 
-        return response()->view('auth.member-card-admin', compact('associate', 'credentials', 'activeCredential', 'availablePdfs', 'events'))
+        return response()->view('auth.member-card-admin', compact('associate', 'credentials', 'activeCredential', 'activePdfAvailable', 'availablePdfs', 'events', 'photo'))
             ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function update(Request $request)
+    {
+        $associate = $this->associate($request);
+        $associate->update($request->validate([
+            'member_code' => ['nullable', 'string', 'max:50', Rule::unique('associates', 'member_code')->ignore($associate->id)],
+            'admission_date' => 'nullable|date_format:Y-m-d',
+            'birth_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
+            'address' => 'nullable|string|max:255',
+            'district' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'state' => 'nullable|string|size:2',
+            'zip_code' => 'nullable|regex:/^\d{5}-?\d{3}$/',
+        ]));
+
+        return back()->with('status', 'Dados da carteira atualizados.');
+    }
+
+    public function preview(Request $request, MemberCardPdf $pdf)
+    {
+        $associate = $this->associate($request);
+        $bytes = $pdf->render($request->route('tenant'), $associate, $associate->user, true, preview: true);
+
+        return $this->pdfResponse($bytes, 'previa-carteirinha.pdf');
+    }
+
+    public function booklet(Request $request, MemberCardPdf $pdf)
+    {
+        $associate = $this->associate($request);
+        $data = $request->validate(['year' => 'required|integer|between:2000,2099', 'all_months' => 'nullable|boolean']);
+        $bytes = $pdf->booklet($request->route('tenant'), $associate, (int) $data['year'], $request->boolean('all_months'));
+
+        return $this->pdfResponse($bytes, 'encarte-mensalidades.pdf');
     }
 
     public function issue(Request $request, MemberCardAccess $access)
@@ -66,9 +142,14 @@ final class MemberCardAdminController extends Controller
         $issued = MemberCardCredential::where('tenant_id', $associate->tenant_id)
             ->where('associate_id', $associate->id)->findOrFail($request->route('credential'));
 
-        return response($access->issuedPdf($issued))->withHeaders([
+        return $this->pdfResponse($access->issuedPdf($issued), 'carteirinha-acesso.pdf');
+    }
+
+    private function pdfResponse(string $bytes, string $filename)
+    {
+        return response($bytes)->withHeaders([
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="carteirinha-acesso.pdf"',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
             'Cache-Control' => 'no-store, private',
             'Referrer-Policy' => 'no-referrer',
             'X-Content-Type-Options' => 'nosniff',

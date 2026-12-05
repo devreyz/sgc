@@ -6,6 +6,7 @@ use App\Models\OrganizationAuthorizedEmail;
 use App\Models\Tenant;
 use App\Services\DrivePortalAccess;
 use App\Services\HubActivity;
+use App\Services\TenantSecurityAuthorization;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
@@ -98,7 +99,13 @@ class HubController extends Controller
             ];
         }
 
-        if ($user->checkPermissionTo('manage_associative_contributions')) {
+        $tenantAccess = app(TenantSecurityAuthorization::class);
+        if ($user->status && $tenantAccess->allows($user, $currentTenant->id, 'access-links.create')) {
+            $roles[] = ['name' => 'Carteirinhas', 'description' => 'Sócios, emissão e reimpressão',
+                'icon' => 'identification-card', 'key' => 'member-cards', 'url' => route('member-card.index', ['tenant' => $currentTenant->slug])];
+        }
+
+        if ($user->status && $tenantAccess->allows($user, $currentTenant->id, 'manage_associative_contributions')) {
             $roles[] = ['name' => 'Contribuições associativas', 'description' => 'Mensalidades, adesões e contribuições temporárias',
                 'icon' => 'currency', 'key' => 'contributions', 'url' => route('contributions.index', ['tenant' => $currentTenant->slug])];
         }

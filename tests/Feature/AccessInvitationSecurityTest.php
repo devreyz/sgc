@@ -90,6 +90,9 @@ class AccessInvitationSecurityTest extends TestCase
             $t->unsignedBigInteger('user_id')->nullable();
             $t->string('nickname')->nullable();
             $t->string('cpf_cnpj')->nullable();
+            $t->string('member_code', 50)->nullable()->unique();
+            $t->string('registration_number')->nullable();
+            $t->date('admission_date')->nullable();
             $t->string('city')->default('Cidade');
             $t->string('state', 2)->default('SP');
             $t->timestamps();
@@ -1621,7 +1624,7 @@ class AccessInvitationSecurityTest extends TestCase
         $public->assertDontSee($credential->identifier);
         $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
         $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
-            ->assertOk()->assertSee('Fotografia')->assertSee('PDF indisponível');
+            ->assertOk()->assertSee('Editar')->assertSee('PDF indisponível');
         [$second, $newCode] = $access->issue($associate, $admin->id);
         $this->assertTrue(\App\Support\CampoDot::verify($second->identifier, $newCode, $second->code_hash));
         $this->assertNotSame($credential->identifier, $second->identifier);
@@ -1645,7 +1648,18 @@ class AccessInvitationSecurityTest extends TestCase
         $this->post($issue)->assertRedirect(route('login'));
         $this->assertFalse($admin->recentlyAuthenticated());
         $this->actingAs($admin);
+        $directory = route('member-card.index', ['tenant' => 'tenant-a']);
+        $this->get($directory.'?q=Protegida&status=pending')->assertOk()->assertSee('Pessoa Protegida')->assertSee($index);
         $this->get($index)->assertOk()->assertSee('Nenhuma carteira emitida');
+        $this->get($index.'?tab=edit')->assertOk()->assertSee('Fotografia');
+        $this->patch(route('member-card.update', $params), ['member_code' => 'SGC-452', 'admission_date' => '2024-03-12'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('SGC-452', $associate->fresh()->member_code);
+        $this->get(route('member-card.preview', $params))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertNull($associate->fresh()->validation_token);
+        $this->get(route('contributions.card.booklet', ['tenant' => 'tenant-a', 'associate' => $associate->id, 'year' => 2027, 'all_months' => 1]))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertDatabaseCount('member_card_credentials', 0);
         $this->post(route('member-card.photo', $params), [
             'photo' => UploadedFile::fake()->image('foto.jpg', 600, 800),
         ])->assertRedirect()->assertSessionHasNoErrors();
@@ -1682,11 +1696,13 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertJsonValidationErrors('replace_credential_id');
         $this->assertDatabaseCount('member_card_credentials', 2);
         $this->assertSame($pdf, $this->get($pdfUrl)->assertOk()->getContent());
-        $this->get($index)->assertOk()->assertSee('Ver PDF revogado');
+        $this->get($index.'?tab=versions')->assertOk()->assertSee('Ver PDF revogado');
+        $this->get($directory.'?q=SGC-452&status=active')->assertOk()->assertSee('Pessoa Protegida')->assertSee('Carteira ativa');
 
         $memberId = DB::table('users')->insertGetId(['name' => 'Membro', 'status' => true]);
         DB::table('tenant_user')->insert(['tenant_id' => $tenantId, 'user_id' => $memberId, 'status' => true]);
         $this->actingAs(User::findOrFail($memberId));
+        $this->get($directory)->assertForbidden();
         $this->get($index)->assertForbidden();
         $this->get($pdfUrl)->assertForbidden();
         $this->post($issue)->assertForbidden();

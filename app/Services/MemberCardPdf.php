@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\MemberCardPalette;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -19,7 +20,7 @@ final class MemberCardPdf
         return (string) ($associate->member_code ?: $associate->registration_number ?: str_pad($associate->id, 6, '0', STR_PAD_LEFT));
     }
 
-    public function render(Tenant $tenant, Associate $associate, ?User $user, bool $cutMarks, ?\App\Models\MemberCardCredential $credential = null, ?string $accessCode = null, ?int $bookletYear = null): string
+    public function render(Tenant $tenant, Associate $associate, ?User $user, bool $cutMarks, ?\App\Models\MemberCardCredential $credential = null, ?string $accessCode = null, ?int $bookletYear = null, bool $preview = false): string
     {
         abort_unless((int) $associate->tenant_id === (int) $tenant->id, 403);
         if ($credential) {
@@ -29,18 +30,60 @@ final class MemberCardPdf
         if ($accessCode !== null) {
             abort_unless($credential && \App\Support\CampoDot::verify($credential->identifier, $accessCode, $credential->code_hash), 403);
         }
-        if (blank($associate->validation_token)) {
+        if (! $preview && blank($associate->validation_token)) {
             Associate::query()->whereKey($associate->id)->where('tenant_id', $tenant->id)
                 ->where(fn ($query) => $query->whereNull('validation_token')->orWhere('validation_token', ''))
                 ->update(['validation_token' => Str::random(64)]);
             $associate->refresh();
         }
 
-        $validationUrl = $credential ? route('member-card.compact', ['compact' => \App\Support\CampoDot::compact($credential->identifier)])
-            : route('member-card.validate', ['token' => $associate->validation_token]);
-        $qr = (new Generator)->format('svg')->size(320)->margin(4)->errorCorrection('L')->generate($validationUrl);
+        $qr = null;
+        if (! $preview) {
+            $validationUrl = $credential ? route('member-card.compact', ['compact' => \App\Support\CampoDot::compact($credential->identifier)])
+                : route('member-card.validate', ['token' => $associate->validation_token]);
+            $qr = 'data:image/svg+xml;base64,'.base64_encode((string) (new Generator)->format('svg')->size(320)->margin(4)->errorCorrection('L')->generate($validationUrl));
+        }
 
         $bookletYear ??= (int) now('America/Sao_Paulo')->year;
+        return Pdf::loadView('wallet.card-pdf', [
+            'tenant' => $tenant,
+            'associate' => $associate,
+            'name' => $associate->display_name,
+            'number' => self::membershipNumber($associate),
+            'admission' => ($associate->admission_date ?? $associate->created_at)?->format('d/m/Y'),
+            'birthDate' => $associate->birth_date?->format('d/m/Y'),
+            'logo' => $this->localImage($tenant->logo),
+            'photo' => $this->photo($associate, $user),
+            'accessCode' => $accessCode,
+            'accessIdentifier' => $credential?->identifier,
+            'qr' => $qr,
+            'cutMarks' => $cutMarks,
+            'palette' => MemberCardPalette::for($tenant),
+            'monthlyDates' => $preview ? collect() : $this->monthlyDates($tenant, $associate, $bookletYear),
+            'preview' => $preview,
+        ])->setPaper('a4')->setOption(['isRemoteEnabled' => false])->output();
+    }
+
+    public function booklet(Tenant $tenant, Associate $associate, int $year, bool $allMonths = false): string
+    {
+        abort_unless((int) $associate->tenant_id === (int) $tenant->id, 403);
+        $dates = $allMonths
+            ? collect(range(1, 12))->map(fn (int $month) => \Carbon\CarbonImmutable::create($year, $month, 1, timezone: 'America/Sao_Paulo'))
+            : $this->monthlyDates($tenant, $associate, $year);
+        abort_if($dates->isEmpty(), 422, 'Nenhuma mensalidade prevista para este ano. Se preferir, imprima os 12 meses em branco.');
+
+        return Pdf::loadView('wallet.booklet-pdf', [
+            'tenant' => $tenant,
+            'name' => $associate->display_name,
+            'number' => self::membershipNumber($associate),
+            'palette' => MemberCardPalette::for($tenant),
+            'year' => $year,
+            'yearDates' => $dates,
+        ])->setPaper('a4')->setOption(['isRemoteEnabled' => false])->output();
+    }
+
+    private function monthlyDates(Tenant $tenant, Associate $associate, int $bookletYear): Collection
+    {
         $monthlyDates = collect();
         if (Schema::hasTable('contribution_settings') && app(AssociativeContributions::class)->enabled($tenant->id)) {
             $monthlyDates = app(AssociativeContributions::class)->memberCharges($tenant->id, $associate->id)
@@ -60,26 +103,9 @@ final class MemberCardPdf
                     $monthlyDates->push($due);
                 }
             }
-            $monthlyDates = $monthlyDates->unique(fn ($date) => $date->format('Y-m'))->sort()->values();
         }
 
-        return Pdf::loadView('wallet.card-pdf', [
-            'tenant' => $tenant,
-            'associate' => $associate,
-            'name' => $associate->display_name,
-            'number' => self::membershipNumber($associate),
-            'admission' => ($associate->admission_date ?? $associate->created_at)?->format('d/m/Y'),
-            'birthDate' => $associate->birth_date?->format('d/m/Y'),
-            'logo' => $this->localImage($tenant->logo),
-            'photo' => $this->photo($associate, $user),
-            'accessCode' => $accessCode,
-            'accessIdentifier' => $credential?->identifier,
-            'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) $qr),
-            'cutMarks' => $cutMarks,
-            'palette' => MemberCardPalette::for($tenant),
-            'bookletYear' => $bookletYear,
-            'monthlyDates' => $monthlyDates,
-        ])->setPaper('a4')->setOption(['isRemoteEnabled' => false])->output();
+        return $monthlyDates->unique(fn ($date) => $date->format('Y-m'))->sort()->values();
     }
 
     private function localImage(?string $path): ?string

@@ -472,6 +472,7 @@ class FinancialReceiptServiceTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $url = route('contributions.index', ['tenant' => $tenant->slug]);
         $this->get($url)->assertOk()->assertSee('Contribuições associativas');
+        $this->get($url.'?month=2026-02')->assertOk()->assertSee('Mês de vencimento')->assertSee('Nenhuma cobrança encontrada.');
         $other = Tenant::create(['name' => 'Outra', 'slug' => 'outra', 'active' => true]);
         $this->get(route('contributions.index', ['tenant' => $other->slug]))->assertForbidden();
         $this->get(route('contributions.member', ['tenant' => $tenant->slug]))->assertNotFound();
@@ -510,6 +511,11 @@ class FinancialReceiptServiceTest extends TestCase
         $service->generate($enrollment, \Carbon\CarbonImmutable::parse('2026-03-31'));
         $pdf = app(\App\Services\MemberCardPdf::class)->render($tenant, $associate, null, true, null, null, 2026);
         $this->assertStringStartsWith('%PDF-', $pdf);
+        $booklet = app(\App\Services\MemberCardPdf::class)->booklet($tenant, $associate, 2026);
+        $this->assertStringStartsWith('%PDF-', $booklet);
+        $this->assertSame(3, \App\Models\ContributionCharge::forTenant($tenant->id)->count());
+        $this->assertSame(3, \App\Models\ContributionCharge::forTenant($tenant->id)->withPaymentStatus('open')->count());
+        $this->assertSame(0, \App\Models\ContributionCharge::forTenant($tenant->id)->withPaymentStatus('paid')->count());
     }
 
     private function contributionContext(): array

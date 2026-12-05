@@ -10,6 +10,16 @@ use Spatie\Permission\Models\Role;
 
 class TenantSecurityAuthorization
 {
+    public function allows(User $user, int $tenantId, string $permission): bool
+    {
+        try {
+            $this->authorize($user, $tenantId, $permission);
+            return true;
+        } catch (AuthorizationException) {
+            return false;
+        }
+    }
+
     public function authorize(User $user, int $tenantId, string $permission): TenantUser
     {
         if ($user->isSuperAdmin()) {

@@ -24,6 +24,9 @@
             const next = await createImageBitmap(file, { imageOrientation: 'from-image' });
             photo?.close(); photo = next;
             controls.forEach((control, index) => { control.value = index === 0 ? 1 : .5; });
+            const current = form.querySelector('[data-photo-current]');
+            if (current) current.hidden = true;
+            canvas.hidden = false;
             draw(); save.disabled = false; status.textContent = '';
         } catch { status.textContent = 'Não foi possível abrir a imagem.'; }
     });
