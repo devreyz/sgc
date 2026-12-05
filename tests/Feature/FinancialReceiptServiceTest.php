@@ -500,6 +500,18 @@ class FinancialReceiptServiceTest extends TestCase
         $this->assertNull($enrollment->fresh());
     }
 
+    public function test_contribution_card_pdf_renders_with_generated_and_future_monthly_installments(): void
+    {
+        [$tenant, $user, , $associate] = $this->contributionContext();
+        Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
+        $service = app(\App\Services\AssociativeContributions::class);
+        $plan = $service->createPlan($tenant->id, ['name' => 'Mensalidade', 'amount' => '20.00', 'interval_months' => 1, 'installments' => 12], $user);
+        $enrollment = $service->enroll($plan, $associate->id, '2026-01-31', null, $user);
+        $service->generate($enrollment, \Carbon\CarbonImmutable::parse('2026-03-31'));
+        $pdf = app(\App\Services\MemberCardPdf::class)->render($tenant, $associate, null, true, null, null, 2026);
+        $this->assertStringStartsWith('%PDF-', $pdf);
+    }
+
     private function contributionContext(): array
     {
         [$tenant, $user, $account] = $this->context();

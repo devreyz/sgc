@@ -160,7 +160,15 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
         @endif
     </div>
     <div class="qr">@if(!empty($qr))<img src="{{ $qr }}" alt="QR Code"><span class="qr-caption">{{ !empty($accessCode) ? 'Portal do membro' : 'Verificar emissão' }}</span>@endif</div>
-    <div class="president-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura da presidência @if($presidentName)<br>{{ $presidentName }}@endif</div></div>
+    <div class="president-signature">
+        <div class="sign-line"></div>
+        <div class="sign-caption">
+            Assinatura da presidência
+            @if($presidentName)
+                <br>{{ $presidentName }}
+            @endif
+        </div>
+    </div>
     <div class="finger"><span>Digital · polegar</span></div>
 </div></td>
 </tr></table>
