@@ -6,80 +6,364 @@
 
 @include('associate._campo')
 
+@push('styles')
+<style>
+    /* CampoDot visual language, scoped to the member dashboard. */
+    .member-home {
+        --home-green: #17392c;
+        --home-lime: #d6f477;
+        --home-paper: var(--ui-color-surface, #fafbf6);
+        --home-soft: var(--ui-color-surface-soft, #f0f3ec);
+        --home-line: var(--ui-color-border, #dce4d8);
+        --home-ink: var(--ui-color-text, #20382c);
+        --home-muted: var(--ui-color-text-secondary, #68796c);
+        --home-positive: var(--ui-color-success, #315844);
+        --home-positive-soft: var(--ui-color-success-soft, #e8eee1);
+        --home-radius: 18px;
+        width: min(100%, 1100px);
+        gap: 18px;
+        color: var(--home-ink);
+    }
+    .member-home *, .member-home *::before, .member-home *::after { box-sizing: border-box; }
+    .member-home a { text-decoration: none; }
+    .member-home .home-hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        min-width: 0;
+        min-height: 224px;
+        padding: clamp(16px, 3vw, 24px);
+        display: grid;
+        align-content: space-between;
+        gap: 24px;
+        border-radius: 22px;
+        background: var(--home-green);
+        color: #f5f8ef;
+    }
+    .member-home .home-rings {
+        position: absolute;
+        z-index: -1;
+        right: -67px;
+        top: -89px;
+        width: 280px;
+        height: 280px;
+        pointer-events: none;
+        color: #a9c696;
+        opacity: .29;
+    }
+    .member-home .home-greeting { display: flex; gap: 11px; align-items: center; min-width: 0; }
+    .member-home .home-avatar {
+        display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center;
+        background: #ffffff0d; border: 1px solid #ffffff2e; border-radius: 13px;
+        color: var(--home-lime); font-size: 25px;
+    }
+    .member-home .home-greeting > div { min-width: 0; }
+    .member-home .home-greeting h1 { font-size: clamp(1.18rem, 4vw, 1.48rem); font-weight: 750; line-height: 1.2; letter-spacing: -.035em; }
+    .member-home .home-greeting p { color: #b9cdbc; font-size: .75rem; margin: 3px 0 0; line-height: 1.3; }
+    .member-home .home-balance-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 0; }
+    .member-home .home-balance { display: grid; gap: 6px; min-width: 0; }
+    .member-home .home-balance-label { color: #c8d9c7; font-size: .8rem; font-weight: 500; }
+    .member-home .home-balance strong {
+        color: #fff; font-size: clamp(1.6rem, 5.6vw, 2.5rem); line-height: 1.06;
+        letter-spacing: -.045em; font-weight: 760; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+    }
+    .member-home .home-statement {
+        display: inline-flex; min-height: 42px; flex: 0 0 auto; align-items: center; justify-content: center;
+        gap: 6px; border-radius: 12px; padding: 9px 12px; background: var(--home-lime); color: #17392c;
+        font-size: .78rem; font-weight: 730; white-space: nowrap;
+    }
+    .member-home .home-statement i { font-size: 15px; }
+    .member-home .home-caption { display: flex; align-items: center; gap: 6px; color: #b9cdbc; font-size: .7rem; line-height: 1.3; }
+    .member-home .home-caption i { font-size: 13px; color: var(--home-lime); }
+    .member-home .home-top { display: grid; gap: 12px; min-width: 0; }
+    .member-home .home-metrics {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0;
+    }
+    .member-home .home-metric {
+        min-width: 0; display: flex; align-items: flex-start; flex-direction: column; gap: 10px;
+        padding: 13px; border: 1px solid var(--home-line); border-radius: 15px;
+        background: var(--home-paper); color: var(--home-ink);
+    }
+    .member-home .home-metric-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .member-home .home-metric-icon {
+        display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px;
+        background: var(--home-positive-soft); color: var(--home-positive); font-size: 19px;
+    }
+    .member-home .home-metric-icon.is-pending { background: var(--ui-color-warning-soft, #f6efdc); color: var(--ui-color-warning, #95691e); }
+    .member-home .home-metric-top > i { color: var(--home-muted); font-size: 14px; }
+    .member-home .home-metric-copy { display: grid; gap: 4px; min-width: 0; width: 100%; }
+    .member-home .home-metric-copy span { font-size: .73rem; color: var(--home-muted); line-height: 1.3; }
+    .member-home .home-metric-copy strong { font-size: clamp(1.05rem, 4.2vw, 1.48rem); font-weight: 750; letter-spacing: -.025em; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .member-home .home-panel { border: 1px solid var(--home-line); border-radius: var(--home-radius); background: var(--home-paper); padding: 16px; min-width: 0; }
+    .member-home .home-section-title { font-size: .95rem; font-weight: 750; letter-spacing: -.025em; }
+    .member-home .home-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 13px; flex-wrap: wrap; }
+    .member-home .home-section-heading h2 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .member-home .home-link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: var(--home-positive); font-size: .76rem; font-weight: 700; }
+    .member-home .home-link i { font-size: 14px; }
+    .member-home .home-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    .member-home .home-shortcut { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; min-height: 83px; gap: 8px; padding: 5px 1px; color: var(--home-ink); text-align: center; border-radius: 12px; }
+    .member-home .home-shortcut-icon { display: grid; place-items: center; width: 49px; height: 49px; border: 1px solid var(--home-line); border-radius: 16px; background: var(--home-soft); color: var(--home-positive); font-size: 25px; transition: background 150ms ease, transform 150ms ease; }
+    .member-home .home-shortcut > span:last-child { font-size: .7rem; font-weight: 670; line-height: 1.2; overflow-wrap: anywhere; }
+    .member-home .home-identity { padding: 5px 16px; }
+    .member-home .home-identity-row { display: flex; align-items: center; min-height: 72px; gap: 12px; color: var(--home-ink); width: 100%; padding: 12px 0; text-align: left; background: transparent; border: 0; }
+    .member-home .home-identity-row + .home-identity-row, .member-home .home-identity form { border-top: 1px solid var(--home-line); }
+    .member-home .home-identity form { margin: 0; }
+    .member-home .home-identity form:first-child { border-top: 0; }
+    .member-home .home-identity-icon { display: grid; width: 43px; height: 43px; flex: 0 0 43px; place-items: center; border-radius: 13px; background: var(--home-positive-soft); color: var(--home-positive); font-size: 22px; }
+    .member-home .home-identity-copy { display: grid; flex: 1; min-width: 0; gap: 4px; }
+    .member-home .home-identity-copy strong { font-size: .85rem; font-weight: 720; line-height: 1.25; overflow-wrap: anywhere; }
+    .member-home .home-identity-copy small { font-size: .72rem; color: var(--home-muted); line-height: 1.4; }
+    .member-home .home-identity-row > i { margin-left: auto; color: var(--home-muted); font-size: 16px; }
+    .member-home .home-identity-row.is-logout { min-height: 58px; }
+    .member-home .home-identity-row.is-logout .home-identity-icon { width: 32px; height: 32px; flex-basis: 32px; font-size: 18px; background: transparent; color: var(--home-muted); }
+    .member-home .home-body { display: grid; gap: 12px; min-width: 0; }
+    .member-home .home-contributions:empty { display: none; }
+    .member-home .home-activity-grid { display: grid; gap: 12px; min-width: 0; }
+    .member-home .home-feed { min-width: 0; }
+    .member-home .home-feed .member-record { padding: 13px 0; }
+    .member-home .home-feed .member-record:last-child { padding-bottom: 0; }
+    .member-home .home-feed .member-record-copy > strong { font-size: .86rem; }
+    .member-home .home-feed .member-record-copy > span { font-size: .74rem; }
+    .member-home .home-feed .member-icon { width: 38px; height: 38px; border-radius: 12px; }
+    .member-home .home-feed .member-chip { font-size: .69rem; }
+    .member-home .home-skeleton-list { display: grid; gap: 10px; }
+    .member-home .home-skeleton-row { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+    .member-home .home-skeleton-row + .home-skeleton-row { border-top: 1px solid var(--home-line); padding-top: 10px; }
+    .member-home .home-skeleton-row .portal-skeleton { margin: 0; min-height: 0; animation: member-loading 1.2s ease-in-out infinite alternate; }
+    .member-home .home-skeleton-avatar { width: 37px; height: 37px; flex: 0 0 37px; border-radius: 11px !important; }
+    .member-home .home-skeleton-copy { display: grid; gap: 7px; flex: 1; }
+    .member-home .home-skeleton-title { width: 65%; height: 10px; }
+    .member-home .home-skeleton-sub { width: 42%; height: 8px; }
+    .member-home .home-skeleton-value { width: 46px; height: 12px; }
+    .member-home .home-financial { padding: 4px 16px; }
+    .member-home .home-financial summary { display: flex; align-items: center; gap: 11px; min-height: 62px; color: var(--home-ink); }
+    .member-home .home-financial summary .home-identity-copy { flex: 1; }
+    .member-home .home-financial summary::after { margin-left: 4px; }
+    .member-home .home-financial .member-details-body { grid-template-columns: 1fr; gap: 0; margin: 0; }
+    .member-home .home-financial .member-details-body .member-metric { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 0; border-top: 1px solid var(--home-line); border-radius: 0; background: transparent; }
+    .member-home .home-financial dt { font-size: .78rem; }
+    .member-home .home-financial dd { font-size: .86rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .member-home [data-member-dashboard-error]:not([hidden]) { border-radius: 12px; }
+    .member-home .home-metric:hover, .member-home .home-identity-row:hover { color: var(--home-ink); }
+    @media (hover: hover) {
+        .member-home .home-shortcut:hover .home-shortcut-icon { transform: translateY(-2px); background: var(--home-positive-soft); }
+        .member-home .home-statement:hover { filter: brightness(1.06); }
+        .member-home .home-metric:hover { background: var(--home-soft); }
+        .member-home .home-link:hover { text-decoration: underline; }
+    }
+    .member-home :is(a,button,summary):active { opacity: .83; }
+    @media (min-width: 760px) {
+        .member-home { gap: 16px; }
+        .member-home .home-top { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; }
+        .member-home .home-metrics { gap: 12px; }
+        .member-home .home-metric { justify-content: space-between; padding: 20px; }
+        .member-home .home-metric-icon { width: 45px; height: 45px; border-radius: 14px; font-size: 24px; }
+        .member-home .home-metric-copy strong { font-size: clamp(1.15rem, 2.35vw, 1.9rem); }
+        .member-home .home-metric-copy span { font-size: .82rem; }
+        .member-home .home-shortcuts { gap: 10px; }
+        .member-home .home-shortcut { min-height: 91px; }
+        .member-home .home-shortcut-icon { width: 54px; height: 54px; }
+        .member-home .home-shortcut > span:last-child { font-size: .79rem; }
+        .member-home .home-body { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+        .member-home .home-main-column, .member-home .home-side-column { display: grid; gap: 14px; min-width: 0; }
+        .member-home .home-panel { padding: 18px; }
+        .member-home .home-identity, .member-home .home-financial { padding: 4px 16px; }
+    }
+    @media (max-width: 759px) {
+        .member-home .home-main-column, .member-home .home-side-column { display: contents; }
+
+    }
+    @media (max-width: 360px) {
+        .member-home .home-hero { padding: 15px; min-height: 210px; }
+        .member-home .home-panel { padding: 12px; }
+        .member-home .home-identity, .member-home .home-financial { padding: 4px 12px; }
+        .member-home .home-shortcut-icon { width: 43px; height: 43px; font-size: 22px; }
+        .member-home .home-shortcut > span:last-child { font-size: .66rem; }
+        .member-home .home-balance-row { flex-wrap: wrap; }
+        .member-home .home-statement { min-height: 38px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .member-home *, .member-home *::before, .member-home *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+</style>
+@endpush
+
 @section('content')
-<main class="associate-dashboard ui-page member-page" data-associate-page="dashboard">
-    <div class="member-dashboard-top">
-        <section class="member-hero" aria-labelledby="member-greeting">
-            <div class="member-hero-profile">
-                <span class="member-icon"><i class="ph-duotone ph-user-circle" aria-hidden="true"></i></span>
-                <h1 id="member-greeting">Olá, {{ \Illuminate\Support\Str::of($associate->display_name ?: 'Associado')->trim()->before(' ') }}</h1>
+@php
+    $firstName = \Illuminate\Support\Str::of($associate->display_name ?: 'Associado')->trim()->before(' ');
+    $shortcuts = [
+        ['label' => 'Projetos', 'icon' => 'ph-folder-open', 'url' => route('associate.projects', $portalRoute)],
+        ['label' => 'Entregas', 'icon' => 'ph-package', 'url' => route('associate.deliveries', $portalRoute)],
+        ['label' => 'Serviços', 'icon' => 'ph-briefcase', 'url' => route('associate.services', $portalRoute)],
+        ['label' => 'Comprovantes', 'icon' => 'ph-receipt', 'url' => route('associate.ledger', $portalRoute + ['section' => 'receipts'])],
+    ];
+@endphp
+<main class="associate-dashboard ui-page member-page member-home" data-associate-page="dashboard">
+    <div class="home-top member-dashboard-top">
+        <section class="home-hero" aria-labelledby="member-greeting">
+            <svg class="home-rings" viewBox="0 0 280 280" fill="none" aria-hidden="true" focusable="false">
+                <circle cx="183" cy="100" r="49" stroke="currentColor" stroke-width=".85"/>
+                <circle cx="183" cy="100" r="70" stroke="currentColor" stroke-width=".85"/>
+                <circle cx="183" cy="100" r="91" stroke="currentColor" stroke-width=".85"/>
+                <circle cx="183" cy="100" r="112" stroke="currentColor" stroke-width=".85"/>
+                <circle cx="183" cy="100" r="133" stroke="currentColor" stroke-width=".85"/>
+            </svg>
+            <div class="home-greeting">
+                <span class="home-avatar"><i class="ph-duotone ph-user-circle" aria-hidden="true"></i></span>
+                <div>
+                    <h1 id="member-greeting">Olá, {{ $firstName }}</h1>
+                    <p>Seu portal de associado</p>
+                </div>
             </div>
-            <div class="member-hero-balance">
-                <span>A receber</span>
-                <strong data-member-summary="receivable">—</strong>
+            <div class="home-balance-row">
+                <div class="home-balance">
+                    <span class="home-balance-label">A receber</span>
+                    <strong data-member-summary="receivable">—</strong>
+                </div>
+                <a class="home-statement" href="{{ route('associate.ledger', $portalRoute) }}">
+                    Ver extrato <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                </a>
             </div>
-            <a class="member-button member-hero-action" href="{{ route('associate.ledger', $portalRoute) }}">
-                Ver extrato <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-            </a>
+            <div class="home-caption"><i class="ph ph-wallet" aria-hidden="true"></i> Valores a receber da organização</div>
         </section>
-        <div class="member-dashboard-tools">
-            <nav class="member-shortcuts" aria-label="Atalhos do associado">
-                <a href="{{ route('associate.projects', $portalRoute) }}"><span class="member-icon"><i class="ph-duotone ph-folder-open" aria-hidden="true"></i></span> Projetos</a>
-                <a href="{{ route('associate.deliveries', $portalRoute) }}"><span class="member-icon"><i class="ph-duotone ph-package" aria-hidden="true"></i></span> Entregas</a>
-                <a href="{{ route('associate.ledger', $portalRoute + ['section' => 'receipts']) }}"><span class="member-icon"><i class="ph-duotone ph-receipt" aria-hidden="true"></i></span> Comprovantes</a>
-            </nav>
-            <div class="member-metrics">
-                <a class="member-metric member-panel" href="{{ route('associate.deliveries', $portalRoute + ['status' => 'pending']) }}"><span><i class="ph ph-clock" aria-hidden="true"></i> Entregas pendentes</span><strong data-member-summary="pending_deliveries">—</strong></a>
-                <a class="member-metric member-panel" href="{{ route('associate.ledger', $portalRoute + ['section' => 'payments']) }}"><span><i class="ph ph-hand-coins" aria-hidden="true"></i> Pago neste mês</span><strong data-member-summary="paid_this_month">—</strong></a>
-            </div>
+
+        <div class="home-metrics member-metrics" aria-label="Resumo das atividades">
+            <a class="home-metric member-metric" href="{{ route('associate.deliveries', $portalRoute + ['status' => 'pending']) }}">
+                <div class="home-metric-top">
+                    <span class="home-metric-icon is-pending"><i class="ph-duotone ph-clock" aria-hidden="true"></i></span>
+                    <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                </div>
+                <div class="home-metric-copy">
+                    <span>Entregas pendentes</span>
+                    <strong data-member-summary="pending_deliveries">—</strong>
+                </div>
+            </a>
+            <a class="home-metric member-metric" href="{{ route('associate.ledger', $portalRoute + ['section' => 'payments']) }}">
+                <div class="home-metric-top">
+                    <span class="home-metric-icon"><i class="ph-duotone ph-hand-coins" aria-hidden="true"></i></span>
+                    <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                </div>
+                <div class="home-metric-copy">
+                    <span>Pago neste mês</span>
+                    <strong data-member-summary="paid_this_month">—</strong>
+                </div>
+            </a>
         </div>
     </div>
-    <div class="member-actions">
-        @if($cardLogin)
-            @if($account?->status)
-                <a class="member-button member-button--quiet" href="{{ route('member-card.confirm-own') }}">Minha carteirinha com acesso</a>
-                @if($hasFullAccess)
-                    <a class="member-button member-button--quiet" href="{{ route('login') }}">Acessar sistema completo</a>
-                @endif
-            @endif
-            <form method="post" action="{{ route('member-card.logout') }}">@csrf<button type="submit" class="member-button member-button--quiet">Sair</button></form>
-        @else
-            <a class="member-button member-button--quiet" href="{{ route('wallet.credential', $portalRoute) }}">Minha carteirinha com acesso</a>
-        @endif
-    </div>
-    <x-contributions.upcoming :charges="$contributionDue" :monthly-status="$monthlyStatus" :url="route('contributions.member', $portalRoute)" />
+
     <div data-member-dashboard-error hidden></div>
-    <div class="member-dashboard-grid">
-        <section class="dash-section ui-section member-panel">
-            <header class="member-panel-heading">
-                <h2>Projetos em andamento <span class="member-chip member-count" data-member-summary="active_projects">—</span></h2>
-                <a class="member-text-link" href="{{ route('associate.projects', $portalRoute) }}">Ver todos <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-            </header>
-            <div data-member-dashboard-projects aria-live="polite"><div class="portal-skeleton"></div></div>
-        </section>
-        <section class="dash-section ui-section member-panel">
-            <header class="member-panel-heading">
-                <h2>Entregas recentes</h2>
-                <a class="member-text-link" href="{{ route('associate.deliveries', $portalRoute) }}">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-            </header>
-            <div data-member-dashboard-deliveries aria-live="polite"><div class="portal-skeleton"></div></div>
-        </section>
+
+    <div class="home-body">
+        <div class="home-main-column">
+            <section class="home-panel home-quick-access" aria-labelledby="member-shortcuts-title">
+                <header class="home-section-heading">
+                    <h2 class="home-section-title" id="member-shortcuts-title">Acesso rápido</h2>
+                </header>
+                <nav class="home-shortcuts" aria-label="Atalhos do associado">
+                    @foreach($shortcuts as $shortcut)
+                        <a class="home-shortcut" href="{{ $shortcut['url'] }}">
+                            <span class="home-shortcut-icon"><i class="ph-duotone {{ $shortcut['icon'] }}" aria-hidden="true"></i></span>
+                            <span>{{ $shortcut['label'] }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+            </section>
+
+            <div class="home-contributions">
+                <x-contributions.upcoming :charges="$contributionDue" :monthly-status="$monthlyStatus" :url="route('contributions.member', $portalRoute)" />
+            </div>
+
+            <div class="home-activity-grid">
+                <section class="home-panel home-feed dash-section ui-section" aria-labelledby="member-projects-title">
+                    <header class="home-section-heading">
+                        <h2 class="home-section-title" id="member-projects-title">
+                            Projetos em andamento
+                            <span class="member-chip member-count" data-member-summary="active_projects">—</span>
+                        </h2>
+                        <a class="home-link" href="{{ route('associate.projects', $portalRoute) }}">Ver todos <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                    </header>
+                    <div data-member-dashboard-projects aria-live="polite">
+                        <div class="home-skeleton-list" aria-hidden="true">
+                            @for($row = 0; $row < 2; $row++)
+                                <div class="home-skeleton-row">
+                                    <span class="portal-skeleton home-skeleton-avatar"></span>
+                                    <span class="home-skeleton-copy"><span class="portal-skeleton home-skeleton-title"></span><span class="portal-skeleton home-skeleton-sub"></span></span>
+                                    <span class="portal-skeleton home-skeleton-value"></span>
+                                </div>
+                            @endfor
+                        </div>
+                        <span class="sr-only">Carregando projetos.</span>
+                    </div>
+                </section>
+
+                <section class="home-panel home-feed dash-section ui-section" aria-labelledby="member-deliveries-title">
+                    <header class="home-section-heading">
+                        <h2 class="home-section-title" id="member-deliveries-title">Entregas recentes</h2>
+                        <a class="home-link" href="{{ route('associate.deliveries', $portalRoute) }}">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                    </header>
+                    <div data-member-dashboard-deliveries aria-live="polite">
+                        <div class="home-skeleton-list" aria-hidden="true">
+                            @for($row = 0; $row < 3; $row++)
+                                <div class="home-skeleton-row">
+                                    <span class="portal-skeleton home-skeleton-avatar"></span>
+                                    <span class="home-skeleton-copy"><span class="portal-skeleton home-skeleton-title"></span><span class="portal-skeleton home-skeleton-sub"></span></span>
+                                    <span class="portal-skeleton home-skeleton-value"></span>
+                                </div>
+                            @endfor
+                        </div>
+                        <span class="sr-only">Carregando entregas.</span>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <aside class="home-side-column" aria-label="Identidade e informações financeiras">
+            <section class="home-panel home-identity" aria-label="Minha conta">
+                @if($cardLogin)
+                    @if($account?->status)
+                        <a class="home-identity-row" href="{{ route('member-card.confirm-own') }}">
+                            <span class="home-identity-icon"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i></span>
+                            <span class="home-identity-copy"><strong>Minha carteirinha</strong><small>Confirme sua identidade para acessar</small></span>
+                            <i class="ph ph-caret-right" aria-hidden="true"></i>
+                        </a>
+                        @if($hasFullAccess)
+                            <a class="home-identity-row" href="{{ route('login') }}">
+                                <span class="home-identity-icon"><i class="ph-duotone ph-shield-check" aria-hidden="true"></i></span>
+                                <span class="home-identity-copy"><strong>Acessar sistema completo</strong><small>Entre com sua conta</small></span>
+                                <i class="ph ph-caret-right" aria-hidden="true"></i>
+                            </a>
+                        @endif
+                    @endif
+                    <form method="post" action="{{ route('member-card.logout') }}">
+                        @csrf
+                        <button type="submit" class="home-identity-row is-logout">
+                            <span class="home-identity-icon"><i class="ph ph-sign-out" aria-hidden="true"></i></span>
+                            <span class="home-identity-copy"><strong>Sair</strong><small>Encerrar acesso pela carteirinha</small></span>
+                            <i class="ph ph-caret-right" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                @else
+                    <a class="home-identity-row" href="{{ route('wallet.credential', $portalRoute) }}">
+                        <span class="home-identity-icon"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i></span>
+                        <span class="home-identity-copy"><strong>Minha carteirinha</strong><small>Identificação e acesso do associado</small></span>
+                        <i class="ph ph-caret-right" aria-hidden="true"></i>
+                    </a>
+                @endif
+            </section>
+
+            <details class="home-panel home-financial member-details">
+                <summary>
+                    <span class="home-identity-icon"><i class="ph-duotone ph-chart-bar" aria-hidden="true"></i></span>
+                    <span class="home-identity-copy"><strong>Detalhes financeiros</strong><small>Outros valores e emissões</small></span>
+                </summary>
+                <dl class="member-metrics member-details-body">
+                    <div class="member-metric"><dt>Aguardando emissão</dt><dd data-member-summary="unbilled">—</dd></div>
+                    <div class="member-metric"><dt>Emitido neste mês</dt><dd data-member-summary="issued_this_month">—</dd></div>
+                    <div class="member-metric"><dt>Total líquido</dt><dd data-member-summary="total_net">—</dd></div>
+                </dl>
+            </details>
+        </aside>
     </div>
-    <section class="member-panel" aria-labelledby="member-services-title">
-        <header class="member-panel-heading">
-            <h2 id="member-services-title"><i class="ph-duotone ph-briefcase" aria-hidden="true"></i> Serviços recebidos</h2>
-            <a class="member-text-link" href="{{ route('associate.services', $portalRoute) }}">Ver meus serviços <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-        </header>
-        <p class="text-sm">Consulte os atendimentos, os valores pagos e o que está em aberto.</p>
-    </section>
-    <details class="member-details member-panel">
-        <summary>Detalhes financeiros</summary>
-        <dl class="member-metrics member-details-body">
-            <div class="member-metric"><dt>Aguardando emissão</dt><dd data-member-summary="unbilled">—</dd></div>
-            <div class="member-metric"><dt>Emitido neste mês</dt><dd data-member-summary="issued_this_month">—</dd></div>
-            <div class="member-metric"><dt>Total líquido</dt><dd data-member-summary="total_net">—</dd></div>
-        </dl>
-    </details>
 </main>
 @include('associate._ajax', ['dataUrl' => route('associate.data.dashboard', $portalRoute)])
 @endsection
