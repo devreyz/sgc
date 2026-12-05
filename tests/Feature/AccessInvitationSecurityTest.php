@@ -1604,14 +1604,20 @@ class AccessInvitationSecurityTest extends TestCase
             'services.yahoo.client_id' => 'test-client',
             'services.yahoo.client_secret' => 'test-secret',
             'services.yahoo.redirect' => 'http://localhost/auth/yahoo/callback',
+            'passkeys.relying_party_id' => 'localhost',
+            'passkeys.allowed_origins' => ['http://localhost'],
         ]);
         $scanUrl = route('member-card.scan', ['identifier' => $credential->identifier]);
+        $this->getJson(route('auth.passkey.options'))->assertOk()->assertJsonStructure(['options' => ['challenge']])
+            ->assertSessionHas('sgc.passkeys.authentication.purpose', 'authentication');
         $this->get(route('member-card.access', ['identifier' => $credential->identifier]))
             ->assertOk()
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertHeader('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(), microphone=(), geolocation=()')
             ->assertSee('Passkey')
+            ->assertSee(json_encode(route('auth.passkey.options')), false)
+            ->assertDontSee('id="theme-toggle"', false)
             ->assertSee('Continuar com Google')
             ->assertSee('Entrar com Yahoo')
             ->assertSee($scanUrl)
@@ -1625,6 +1631,11 @@ class AccessInvitationSecurityTest extends TestCase
         $public = $this->get(route('member-card.validate', ['token' => $associate->fresh()->validation_token]))->assertOk();
         $public->assertDontSee($credential->identifier);
         $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
+        $this->actingAs($admin)->get(route('member-card.access', ['identifier' => $credential->identifier]))
+            ->assertOk()->assertSee(json_encode(route('security.reauth.passkey.options')), false);
+        $this->getJson(route('security.reauth.passkey.options'))->assertOk()->assertJsonStructure(['options' => ['challenge']])
+            ->assertSessionHas('sgc.passkeys.authentication.purpose', 'reauthentication')
+            ->assertSessionHas('sgc.passkeys.authentication.user_id', $admin->id);
         $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
             ->assertOk()->assertSee('Editar')->assertSee('Abrir ou imprimir');
         $credential->update(['code_hash' => \App\Support\CampoDot::hash($credential->identifier, $code)]);
@@ -1806,6 +1817,9 @@ class AccessInvitationSecurityTest extends TestCase
         $this->get('/test-admin-entry?section=reports')->assertRedirect(route('identity.confirm'))
             ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
         $this->get(route('identity.confirm'))->assertOk()->assertSee('Confirme sua identidade');
+        $this->get(route('offline'))->assertOk()->assertSee('Voltar ao SGC')
+            ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
+        $this->getJson(route('session.csrf-token'))->assertOk()->assertJsonStructure(['csrf_token']);
         $this->assertAuthenticatedAs($admin);
 
         $now = now()->timestamp;

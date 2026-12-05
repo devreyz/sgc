@@ -1,6 +1,6 @@
 'use strict';
 
-const OFFLINE_CACHE = 'sgc-offline-3';
+const OFFLINE_CACHE = 'sgc-offline-4';
 const STATIC_PREFIX = 'sgc-static-day-';
 const PROVIDER_CACHE = 'sgc-provider-shell-7';
 const OFFLINE_URL = '/offline';

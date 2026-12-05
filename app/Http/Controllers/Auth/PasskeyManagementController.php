@@ -32,7 +32,8 @@ class PasskeyManagementController extends Controller
             'expires_at' => now()->addSeconds((int) config('passkeys.challenge_ttl', 300))->timestamp,
         ]);
 
-        return response()->json(['options' => WebAuthn::toBrowserArray($options)]);
+        return response()->json(['options' => WebAuthn::toBrowserArray($options)])
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function reauthenticate(

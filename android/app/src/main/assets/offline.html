@@ -20,13 +20,15 @@
 </head>
 <body>
     <main>
-        <h1>Sem conexão com a internet</h1>
+        <h1>Sem conexão com o SGC</h1>
         <p>Prestadores podem acessar a agenda de campo que já foi baixada neste aparelho.</p>
         <a class="primary" href="https://sgc.rzin.com.br/__sgc_android_offline/provider-offline.html">Abrir serviços offline</a>
-        <a href="https://sgc.rzin.com.br/app">Tentar novamente</a>
+        <a id="retry" href="https://sgc.rzin.com.br/app">Tentar novamente</a>
     </main>
     <script>
-        addEventListener('online', () => location.replace('https://sgc.rzin.com.br/app'));
+        if (new URLSearchParams(location.search).get('identity') === '1') {
+            document.getElementById('retry').href = 'https://sgc.rzin.com.br/identity/confirm';
+        }
     </script>
 </body>
 </html>

@@ -60,25 +60,23 @@ html[data-theme="dark"] .brand-mark .brand-dark{display:block}
 .brand-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
 .icon-button{display:grid;place-items:center;width:36px;height:36px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted)}
 .icon-button:hover{background:var(--surface-soft);border-color:var(--border);color:var(--text)}
-.theme-button .sun{display:none}html[data-theme="dark"] .theme-button .sun{display:block}html[data-theme="dark"] .theme-button .moon{display:none}
 .heading{margin:0 0 6px;font-size:clamp(27px,5vw,33px);font-weight:830;line-height:1.15;letter-spacing:-.055em}
 .lead{margin:0 0 26px;font-size:13px;color:var(--muted)}
 .server-feedback{margin-bottom:17px}
-.auth-options{display:grid;gap:11px}
-.auth-option{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) 19px;align-items:center;gap:13px;width:100%;min-height:74px;padding:12px 14px;text-align:left;border:1px solid var(--border);border-radius:13px;background:var(--soft-green);color:var(--text);transition:background .15s,border-color .15s,transform .15s}
+.auth-options{display:grid;gap:6px}
+.auth-option{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 17px;align-items:center;gap:9px;width:100%;min-height:48px;padding:6px 10px;text-align:left;border:1px solid var(--border);border-radius:13px;background:var(--soft-green);color:var(--text);transition:background .15s,border-color .15s,transform .15s}
 .auth-option:hover{background:var(--soft-green-hover);border-color:var(--focus);transform:translateY(-1px)}
 .auth-option{isolation:isolate;overflow:hidden}
 .auth-option::before{position:absolute;z-index:-1;inset:0;pointer-events:none;content:"";background:radial-gradient(circle at 98% 145%,transparent 47px,currentColor 48px,transparent 49px 65px,currentColor 66px,transparent 67px 84px,currentColor 85px,transparent 86px);opacity:.1}
 .auth-option.is-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
 .auth-option.is-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 .auth-option:disabled,.auth-option.is-primary:disabled{opacity:.64;cursor:not-allowed;transform:none;box-shadow:none}
-.auth-option-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:rgba(21,67,41,.08);color:inherit}
+.auth-option-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(21,67,41,.08);color:inherit}
 .auth-option.is-primary .auth-option-icon{background:color-mix(in srgb,var(--accent-text) 11%,transparent)}
 html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgba(46,38,23,.11)}
-.auth-option-icon .icon{width:23px;height:23px}.google-icon,.yahoo-icon{display:block;width:23px;height:23px}
+.auth-option-icon svg{display:block;width:18px;height:18px}
 .auth-option-icon.is-yahoo{background:#f1e8ff}
-.auth-option-copy{display:block;min-width:0}.auth-option-copy strong{display:block;font-size:14px;line-height:1.32;font-weight:780;letter-spacing:-.01em}.auth-option-copy span{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
-.auth-option.is-primary .auth-option-copy span{color:color-mix(in srgb,var(--accent-text) 86%,transparent)}
+.auth-option-copy{display:block;min-width:0}.auth-option-copy strong{display:block;font-size:14px;line-height:1.32;font-weight:780;letter-spacing:-.01em}
 .auth-option-end{width:17px;height:17px;color:var(--muted)}.auth-option.is-primary .auth-option-end{color:var(--accent-text)}.auth-option-end .icon{width:17px;height:17px}
 .auth-option.is-authenticating{outline:2px solid var(--accent);outline-offset:2px}
 .login-status{display:none;margin-top:16px}.login-status.show{display:flex}
@@ -103,7 +101,7 @@ html[data-theme="dark"] .auth-option.is-primary .auth-option-icon{background:rgb
   .login-content{padding:23px 21px 22px}
   .login-brand{margin-bottom:27px}.brand-mark{width:49px;height:49px}.heading{font-size:30px}.lead{margin-bottom:22px}
 }
-@media (max-width:360px){.login-content{padding:21px 15px}.auth-option{grid-template-columns:38px minmax(0,1fr) 17px;gap:10px;padding:11px}.auth-option-icon{width:38px;height:38px}.auth-option-copy strong{font-size:13px}.auth-option-copy span{font-size:10px}}
+@media (max-width:360px){.login-content{padding:21px 15px}.auth-option-copy strong{font-size:13px}}
 @media(max-height:650px){.login-content{padding-top:18px;padding-bottom:18px}.login-brand{margin-bottom:21px}.lead{margin-bottom:18px}.login-footer{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
@@ -125,11 +123,6 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
 .member-card-details .card-summary dd{margin:0;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .member-card-details .card-monthly{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;color:var(--muted)}
 .member-card-details .card-monthly strong{display:grid;place-items:center;min-width:22px;padding:2px 6px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-variant-numeric:tabular-nums}
-.member-card-details .auth-options{gap:6px}
-.member-card-details .auth-option{min-height:48px;grid-template-columns:30px minmax(0,1fr) 17px;gap:9px;padding:6px 10px}
-.member-card-details .auth-option-icon{width:30px;height:30px;border-radius:8px}
-.member-card-details .auth-option-icon svg{width:18px;height:18px}
-.member-card-details .auth-option-copy span{display:none}
 .member-card-details .login-status.show,.member-card-details .server-feedback{position:fixed;z-index:2;inset-inline:12px;bottom:max(10px,env(safe-area-inset-bottom));width:min(calc(100% - 24px),420px);margin:0 auto;background:var(--surface)}
 @media(max-width:520px){
   .member-card-details .login-shell{width:100%;height:100%;border:none;border-radius:0}
@@ -158,23 +151,12 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
 </style>
 </head>
 @php
-    $googleLoginUrl = \Illuminate\Support\Facades\Route::has(
-        'auth.google'
-    )
-        ? route('auth.google')
-        : url('/auth/google');
+    $confirmingSession = isset($cardDetails) && auth('web')->check();
+    $googleLoginUrl = route('auth.google', $confirmingSession ? ['intent' => 'reauth'] : []);
     $nativeGoogleChallengeUrl = route('auth.google.native.challenge');
     $nativeGoogleLoginUrl = route('auth.google.native');
-    $passkeyOptionsUrl = \Illuminate\Support\Facades\Route::has(
-        'auth.passkey.options'
-    )
-        ? route('auth.passkey.options')
-        : url('/auth/passkey/options');
-    $passkeyVerifyUrl = \Illuminate\Support\Facades\Route::has(
-        'auth.passkey.verify'
-    )
-        ? route('auth.passkey.verify')
-        : url('/auth/passkey/verify');
+    $passkeyOptionsUrl = route($confirmingSession ? 'security.reauth.passkey.options' : 'auth.passkey.options');
+    $passkeyVerifyUrl = route($confirmingSession ? 'security.reauth.passkey.store' : 'auth.passkey.verify');
 @endphp
 <body @class(['member-card-details' => isset($cardDetails)])>
 <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -184,8 +166,6 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
 <symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 11a2 2 0 0 0-2 2v2m4-2v3M7 13a5 5 0 0 1 10 0v3M5 16v-3a7 7 0 0 1 14 0v3M9 19c.5 1.5 1.5 2.5 3 3m5-4c-.3 1.5-1 2.7-2 3.7M4 9a9 9 0 0 1 16 0M7 20l-1-2"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.4 15.3A9 9 0 0 1 8.7 3.6 9 9 0 1 0 20.4 15.3Z"/></symbol>
-<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
 <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
@@ -202,7 +182,6 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
         <span class="brand-copy"><strong>SGC</strong><small>Sistema de Gestão Cooperativa</small></span>
         <span class="brand-actions">
           <a class="icon-button" href="{{ url('/') }}" title="Voltar ao início" aria-label="Voltar ao início"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></a>
-          <button class="icon-button theme-button" id="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar tema"><svg class="icon moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
         </span>
       </header>
       @if(isset($cardDetails))
@@ -241,21 +220,21 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
       <div class="auth-options" role="group" aria-label="Formas de acesso">
         <a class="auth-option" href="{{ isset($cardDetails) && $cardDetails['validCard'] ? route('member-card.scan', ['identifier' => $cardDetails['identifier']]) : route('member-card.access') }}">
           <span class="auth-option-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><rect x="5" y="8" width="5" height="7" rx="1"/><path d="M13 9h6m-6 4h6"/></svg></span>
-          <span class="auth-option-copy"><strong>Entrar com carteirinha</strong><span>Consulta do associado pela câmera</span></span>
+          <span class="auth-option-copy"><strong>Entrar com carteirinha</strong></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
         <button type="button" class="auth-option is-primary" id="passkey-login">
           <span class="auth-option-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"/></svg></span>
-          <span class="auth-option-copy"><strong>{{ isset($cardDetails) ? 'Passkey · Biometria ou PIN' : 'Entrar com biometria ou PIN' }}</strong><span>Chave de acesso do dispositivo</span></span>
+          <span class="auth-option-copy"><strong>Passkey · Biometria ou PIN</strong></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </button>
         <a class="auth-option" id="google-login" href="{{ $googleLoginUrl }}">
           <span class="auth-option-icon"><svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg></span>
-          <span class="auth-option-copy"><strong>Continuar com Google</strong><span>Conta vinculada ao SGC</span></span>
+          <span class="auth-option-copy"><strong>Continuar com Google</strong></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
         @if (filled(config('services.yahoo.client_id')) && filled(config('services.yahoo.client_secret')) && filled(config('services.yahoo.redirect')))
-          <a class="auth-option" id="yahoo-login" href="{{ route('auth.yahoo.redirect') }}">
+          <a class="auth-option" id="yahoo-login" href="{{ route($confirmingSession ? 'identity.yahoo' : 'auth.yahoo.redirect') }}">
             <span class="auth-option-icon is-yahoo" aria-hidden="true">
               <svg class="yahoo-icon" viewBox="0 0 24 24" focusable="false">
                 <path fill="#6001D2" d="m18.86 1.56l-4.59 10.31h5.13L24 1.56h-5.14M0 6.71l5.15 11.56l-1.85 4.17h4.53l6.86-15.73h-4.5l-2.8 6.73l-2.77-6.73H0m15.62 6.16c-1.67 0-2.91 1.25-2.91 2.71c0 1.42 1.2 2.61 2.79 2.61c1.68 0 2.93-1.23 2.93-2.69c0-1.47-1.2-2.63-2.81-2.63Z"/>
@@ -340,14 +319,7 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
                         credentials: 'same-origin', cache: 'no-store',
                         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
                     });
-                    const optionsData = await optionsResponse.json().catch(() => ({}));
-                    if (!optionsResponse.ok) {
-                        const error = new Error(optionsData.message || 'Não foi possível solicitar a chave de acesso.');
-                        error.code = optionsData.code || 'PASSKEY_OPTIONS_ERROR';
-                        throw error;
-                    }
-                    const serializedOptions = optionsData.options?.publicKey || optionsData.options?.public_key || optionsData.options || optionsData.publicKey;
-                    if (!serializedOptions?.challenge) throw new Error('O servidor retornou opções de autenticação inválidas.');
+                    const serializedOptions = readPasskeyOptions(await jsonResponse(optionsResponse));
                     const publicKey = window.PublicKeyCredential.parseRequestOptionsFromJSON
                         ? window.PublicKeyCredential.parseRequestOptionsFromJSON(serializedOptions)
                         : {
@@ -385,18 +357,13 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
                         },
                         body: JSON.stringify({ credential: payload })
                     });
-                    const result = await verifyResponse.json().catch(() => ({}));
-                    if (!verifyResponse.ok) {
-                        const error = new Error(result.message || 'Chave de acesso não validada.');
-                        error.code = result.code || 'PASSKEY_VERIFY_ERROR';
-                        throw error;
-                    }
-                    return result;
+                    return jsonResponse(verifyResponse);
                 }
             };
         }
         const PASSKEY_OPTIONS_URL = @json($passkeyOptionsUrl);
         const PASSKEY_VERIFY_URL = @json($passkeyVerifyUrl);
+        const CONFIRMING_SESSION = @json($confirmingSession);
         const NATIVE_GOOGLE_CHALLENGE_URL = @json($nativeGoogleChallengeUrl);
         const NATIVE_GOOGLE_LOGIN_URL = @json($nativeGoogleLoginUrl);
         const passkeyButton = document.getElementById('passkey-login');
@@ -461,6 +428,11 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
             );
         }
         async function jsonResponse(response) {
+            if (response.redirected || response.status === 401 || response.status === 419) {
+                const error = new Error('Sua sessão mudou. Atualize a página e tente novamente.');
+                error.code = 'AUTH_SESSION_CHANGED';
+                throw error;
+            }
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
                 const error = new Error(
@@ -470,6 +442,15 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
                 throw error;
             }
             return data;
+        }
+        function readPasskeyOptions(data) {
+            const options = data.options?.publicKey || data.options?.public_key || data.options || data.publicKey;
+            if (typeof options?.challenge !== 'string' || !options.challenge) {
+                const error = new Error('Não foi possível iniciar a passkey. Tente novamente ou use outra forma de acesso.');
+                error.code = 'INVALID_PASSKEY_OPTIONS';
+                throw error;
+            }
+            return options;
         }
         function csrfToken() {
             return document
@@ -492,13 +473,8 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
                     'X-SGC-Platform': 'android'
                 }
             }).then(jsonResponse);
-            if (!optionResponse?.options) {
-                const error = new Error('O servidor retornou uma solicitação de biometria inválida.');
-                error.code = 'INVALID_PASSKEY_OPTIONS';
-                throw error;
-            }
             const nativeCredential = await nativeAuth.passkeySignIn({
-                requestJson: JSON.stringify(optionResponse.options)
+                requestJson: JSON.stringify(readPasskeyOptions(optionResponse))
             });
             let credential;
             try {
@@ -524,7 +500,7 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
             }).then(jsonResponse);
         }
         async function loginWithNativeGoogle(event) {
-            if (!isNativeAndroid()) {
+            if (!isNativeAndroid() || CONFIRMING_SESSION) {
                 return;
             }
             event.preventDefault();
@@ -647,17 +623,13 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
                             submit: PASSKEY_VERIFY_URL
                         }
                     });
+                if (!result.redirect) throw new Error('Não foi possível confirmar o acesso. Tente novamente.');
                 setStatus({
                     title: 'Identidade confirmada',
                     message: 'Acesso autorizado. Abrindo o SGC...',
                     type: 'success'
                 });
-                const redirect =
-                    result.redirect
-                    || result.redirect_url
-                    || result.url
-                    || '/';
-                showSuccessAndRedirect(redirect);
+                showSuccessAndRedirect(result.redirect);
             } catch (error) {
                 window.resetGlobalLoading?.();
                 const errorCode = error?.code || error?.data?.code || 'PASSKEY_LOGIN_FAILED';
@@ -739,20 +711,6 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
                 initializePasskeys,
                 { once: true }
             );
-        // Tema independente do Vite/includes. O tema escolhido se mantém entre páginas.
-        const themeToggle = document.getElementById('theme-toggle');
-        const applyTheme = (value) => {
-            const next = value === 'dark' ? 'dark' : 'light';
-            document.documentElement.dataset.theme = next;
-            themeToggle?.setAttribute('aria-label', next === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro');
-            themeToggle?.setAttribute('title', next === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro');
-            const meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.content = next === 'dark' ? '#111418' : '#173c2e';
-            try { localStorage.setItem('sgc-theme', next); } catch (_) {}
-        };
-        themeToggle?.addEventListener('click', () => {
-            applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-        });
         // Instalação PWA somente quando o navegador oferecer o evento real.
         let installPrompt = null;
         const installButton = document.querySelector('[data-pwa-install]');

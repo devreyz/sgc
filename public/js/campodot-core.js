@@ -1,20 +1,63 @@
 (()=>{
 
 'use strict';
-const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ', color='#96b92e', anchorColor='#789d24', SMALL=.47, LARGE=.83, ANCHOR=1.15, anchors=[[2.5,2.5],[26,2.5],[2.5,26],[19,19]], slots=[];
+const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ', SMALL=.47, LARGE=.83, ANCHOR=1.15, anchors=[[2.5,2.5],[26,2.5],[2.5,26],[19,19]], slots=[];
 for(const [r,n] of [[8,4],[13,6],[18,8],[23,10]])for(let i=0;i<n;i++){const a=(i+.5)*Math.PI/(2*n);slots.push([r*Math.cos(a),r*Math.sin(a)]);}
 function bits(n,len){return Array.from({length:len},(_,i)=>(n>>(len-1-i))&1)}
 function num(b){return b.reduce((n,x)=>n*2+x,0)}
 function crc(b){let c=0;for(const bit of b){const mix=((c>>7)&1)^bit;c=(c<<1)&255;if(mix)c^=7;}return c;}
 function encode(s){if(s.length!==4||[...s].some(c=>!alphabet.includes(c)))throw Error('Informe quatro caracteres do alfabeto indicado.');const b=[...s].flatMap(c=>bits(alphabet.indexOf(c),5));return [...b,...bits(crc(b),8)];}
-function components(c,mode=0){
- const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),queue=new Int32Array(w*h),out=[];
- const t=[.17,.105,.23][mode];
- for(let i=0;i<mask.length;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b);if(d[i*4+3]>100&&g>40&&g-b>13&&(g-b)/Math.max(1,mx)>t&&(r-b)/Math.max(1,mx)>t*.48&&r>g*.48&&r<g*1.21)mask[i]=1;}
- for(let k=0;k<mask.length;k++){if(!mask[k])continue;let end=1,start=0,sx=0,sy=0,sr=0,sg=0,sb=0,minx=w,maxx=0,miny=h,maxy=0;queue[0]=k;mask[k]=0;
- while(start<end){const j=queue[start++],x=j%w,y=(j/w)|0;sx+=x;sy+=y;sr+=d[j*4];sg+=d[j*4+1];sb+=d[j*4+2];minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);
+function colorMask(d,t,minGreen=40,minBlueGap=13){
+ const mask=new Uint8Array(d.length/4);
+ for(let i=0;i<mask.length;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b);if(d[i*4+3]>100&&g>minGreen&&g-b>minBlueGap&&(g-b)/Math.max(1,mx)>t&&(r-b)/Math.max(1,mx)>t*.48&&r>g*.48&&r<g*1.21)mask[i]=1;}
+ return mask;
+}
+
+function luminance(d,i){return (54*d[i]+183*d[i+1]+19*d[i+2])>>8;}
+function areaMean(integral,stride,left,top,right,bottom){
+ return (integral[bottom*stride+right]-integral[bottom*stride+left]-integral[top*stride+right]+integral[top*stride+left])/((bottom-top)*(right-left));
+}
+
+function localContrastMask(d,w,h){
+ const radius=Math.max(6,Math.min(36,Math.round(Math.min(w,h)*.055)));
+ const stride=w+1, integral=new Uint32Array(stride*(h+1));
+ const gray=new Uint8Array(w*h), mask=new Uint8Array(w*h);
+ // An integral image measures each pixel against its own surroundings, including inside shadows.
+ for(let y=0;y<h;y++){
+   const row=(y+1)*stride;
+   let sum=0;
+   for(let x=0;x<w;x++){
+     const i=y*w+x;
+     gray[i]=d[i*4+3]>100?luminance(d,i*4):255;
+     sum+=gray[i];
+     integral[row+x+1]=integral[row-stride+x+1]+sum;
+   }
+ }
+ for(let y=0;y<h;y++){
+   const top=Math.max(0,y-radius),bottom=Math.min(h,y+radius+1);
+   const band=Math.max(1,Math.floor(radius/3));
+   const bandTop=Math.max(0,y-band),bandBottom=Math.min(h,y+band+1);
+   for(let x=0;x<w;x++){
+     const left=Math.max(0,x-radius),right=Math.min(w,x+radius+1);
+     const mean=areaMean(integral,stride,left,top,right,bottom);
+     const i=y*w+x;
+     if(mean-gray[i]<Math.max(4,mean*.13))continue;
+     // Suppress shadow edges by checking contrast along both axes as well.
+     const horizontal=areaMean(integral,stride,left,bandTop,right,bandBottom);
+     const vertical=areaMean(integral,stride,Math.max(0,x-band),top,Math.min(w,x+band+1),bottom);
+     if(Math.min(horizontal,vertical)-gray[i]>=Math.max(3,mean*.08))mask[i]=1;
+   }
+ }
+ return mask;
+}
+
+function components(mask,w,h,roundOnly=false){
+ const queue=new Int32Array(w*h),out=[];
+ for(let k=0;k<mask.length;k++){if(!mask[k])continue;let end=1,start=0,sx=0,sy=0,minx=w,maxx=0,miny=h,maxy=0;queue[0]=k;mask[k]=0;
+ while(start<end){const j=queue[start++],x=j%w,y=(j/w)|0;sx+=x;sy+=y;minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);
  if(x>0&&mask[j-1]){mask[j-1]=0;queue[end++]=j-1;}if(x<w-1&&mask[j+1]){mask[j+1]=0;queue[end++]=j+1;}if(y>0&&mask[j-w]){mask[j-w]=0;queue[end++]=j-w;}if(y<h-1&&mask[j+w]){mask[j+w]=0;queue[end++]=j+w;}}
- const bw=maxx-minx+1,bh=maxy-miny+1;if(end>=4&&end<w*h*.03&&Math.max(bw,bh)/Math.min(bw,bh)<4&&end/(bw*bh)>.29)out.push({x:sx/end,y:sy/end,a:end,r:sr/end,g:sg/end,b:sb/end});}
+ const bw=maxx-minx+1,bh=maxy-miny+1;
+ if(end>=4&&end<w*h*.03&&Math.max(bw,bh)/Math.min(bw,bh)<(roundOnly?2.8:4)&&end/(bw*bh)>(roundOnly?.47:.29))out.push({x:sx/end,y:sy/end,a:end});}
  return out.sort((a,b)=>b.a-a.a).slice(0,140);
 }
 function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];const v=A[i][i];if(Math.abs(v)<1e-9)return null;for(let k=i;k<n;k++)A[i][k]/=v;b[i]/=v;for(let j=0;j<n;j++)if(j!==i){const f=A[j][i];for(let k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i];}}return b;}
@@ -48,7 +91,21 @@ function decodePoints(pts){
  }
  matches.sort((a,b)=>a.error-b.error);if(!matches.length)return {ok:false};if(matches.some(m=>m.code!==matches[0].code&&m.error<matches[0].error+1.4))return {ok:false,ambiguous:true};return {ok:true,...matches[0],points:pts.length};
 }
-function decode(c){let max=0;for(const mode of [0,1,2]){const pts=components(c,mode);max=Math.max(max,pts.length);const res=decodePoints(pts);if(res.ok)return res;if(res.ambiguous)return {ok:false,msg:'Leitura ambígua. Tente outro ângulo.',points:max};}return {ok:false,points:max,msg:max<32?`${max}/32 pontos detectados. Aproxime e aguarde o foco.`:`${max} pontos detectados. Geometria ou CRC inválidos; reduza reflexos e inclinação.`};}
+function decode(c){
+ const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+ const modes=[() => colorMask(d,.17), () => colorMask(d,.16,18,6), () => localContrastMask(d,w,h), () => colorMask(d,.105), () => colorMask(d,.23)];
+ let max=0;
+ for(const [index,mask] of modes.entries()){
+   const pts=components(mask(),w,h,index===2);
+   max=Math.max(max,pts.length);
+   const result=decodePoints(pts);
+   if(result.ok)return result;
+   if(result.ambiguous)return {ok:false,ambiguous:true,points:max};
+ }
+ let light=0,samples=0;
+ for(let i=0;i<d.length;i+=256){light+=luminance(d,i);samples++;}
+ return {ok:false,points:max,lowLight:light/Math.max(1,samples)<85};
+}
 
 
 globalThis.CampoDotDecoder=Object.freeze({decode,encode});

@@ -10,6 +10,9 @@
     const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
     async function json(response) {
+        if (response.redirected || response.status === 401 || response.status === 419) {
+            throw new Error('Sua sessão mudou. Atualize a página e tente novamente.');
+        }
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Não foi possível confirmar sua identidade.');
         return result;
@@ -24,6 +27,7 @@
             let result;
             if (native?.passkeySignIn) {
                 const options = await fetch(routes.options, { headers, cache: 'no-store' }).then(json);
+                if (!options.options?.challenge) throw new Error('Não foi possível iniciar a passkey. Tente novamente.');
                 const assertion = await native.passkeySignIn({ requestJson: JSON.stringify(options.options) });
                 result = await fetch(routes.submit, {
                     method: 'POST',
@@ -35,8 +39,10 @@
                 result = await window.SgcPasskeys.verify({ routes });
             }
 
-            const target = new URL(result.redirect || '/', location.origin);
-            location.replace(target.origin === location.origin ? target.href : '/');
+            if (!result.redirect) throw new Error('Não foi possível confirmar o acesso. Tente novamente.');
+            const target = new URL(result.redirect, location.origin);
+            if (target.origin !== location.origin) throw new Error('Não foi possível abrir o SGC.');
+            location.replace(target.href);
         } catch (error) {
             status.textContent = error.message || 'Tente novamente ou use outro método.';
             button.disabled = false;

@@ -129,7 +129,7 @@ final class CampoDot
         foreach ([[8, 4], [13, 6], [18, 8], [23, 10]] as [$radius,$count]) {
             for ($j = 0; $j < $count; $j++) {
                 $a = ($j + .5) * M_PI / (2 * $count);
-                $svg .= self::dot(28 - $radius * cos($a), 28 - $radius * sin($a), $bits[$i++] ? .83 : .47, '#7c9c22');
+                $svg .= self::dot(28 - $radius * cos($a), 28 - $radius * sin($a), $bits[$i++] ? .83 : .47, '#6c8b24');
             }
         }
         foreach ([[2.5, 2.5], [26, 2.5], [2.5, 26], [19, 19]] as [$x,$y]) {

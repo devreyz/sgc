@@ -27,7 +27,8 @@
 .cd-scanner .top-tools{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cd-scanner .camera-tag{border-radius:30px;padding:7px 11px;background:#0e211cbb;font-size:11px;display:flex;align-items:center;gap:6px}
 .cd-scanner .live-dot{width:7px;height:7px;border-radius:50%;background:var(--lime)}
-.cd-scanner .icon-btn{width:42px;height:42px;border:1px solid #ffffff38;border-radius:13px;background:#132b20bb;color:#fff;display:grid;place-items:center}
+.cd-scanner .icon-btn{min-height:44px;padding:0 11px;border:1px solid #ffffff38;border-radius:13px;background:#132b20ee;color:#fff;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650}
+.cd-scanner .icon-btn:disabled{opacity:.65}
 .cd-scanner .icon-btn[aria-pressed=true]{background:var(--lime);color:var(--green)}
 .cd-scanner .bottom-hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#e5efe3;font-size:11px;text-shadow:0 1px 4px #000}
 .cd-scanner .status-area{padding:16px 20px 10px}

@@ -1,4 +1,4 @@
-importScripts('./campodot-core.js');
+importScripts('./campodot-core.js?v=2');
 self.onmessage = e => {
     const t = performance.now();
     try {

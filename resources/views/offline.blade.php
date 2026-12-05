@@ -435,11 +435,7 @@
       letter-spacing: -.03em;
     }
 
-    .connected-card p {
-      margin: 7px 0 0;
-      color: var(--text-2);
-      font-size: 12px;
-    }
+    .connected-card .primary-btn { margin-top: 12px; text-decoration: none; }
 
     .spin {
       animation: spin .8s linear infinite;
@@ -827,7 +823,7 @@
         <svg class="icon"><use href="#i-check"></use></svg>
       </div>
       <h2>Conexão restabelecida</h2>
-      <p>Retornando ao SGC…</p>
+      <a class="primary-btn" id="resumeLink" href="/app">Voltar ao SGC</a>
     </div>
   </div>
 
@@ -838,9 +834,7 @@
       const CONFIG = {
         HEALTHCHECK_URL: "/up",
         CHECK_INTERVAL_SECONDS: 10,
-        REQUEST_TIMEOUT_MS: 3500,
-        RETURN_DELAY_MS: 1300,
-        AUTO_RELOAD: true
+        REQUEST_TIMEOUT_MS: 3500
       };
 
       const els = {
@@ -855,7 +849,8 @@
         serverValue: document.getElementById("serverValue"),
         countdownValue: document.getElementById("countdownValue"),
         footerStatus: document.getElementById("footerStatus"),
-        connectedOverlay: document.getElementById("connectedOverlay")
+        connectedOverlay: document.getElementById("connectedOverlay"),
+        resumeLink: document.getElementById("resumeLink")
       };
 
       const state = {
@@ -959,11 +954,10 @@
         els.retryIcon.classList.remove("spin");
         els.retryLabel.textContent = "Conectado";
 
+        const path = location.pathname.replace(/\/+$/, "");
+        els.resumeLink.href = path === "/offline" ? "/app" : location.href;
         els.connectedOverlay.classList.add("show");
-
-        if (CONFIG.AUTO_RELOAD) {
-          setTimeout(() => location.reload(), CONFIG.RETURN_DELAY_MS);
-        }
+        els.resumeLink.focus();
       }
 
       async function checkConnection() {
@@ -988,6 +982,7 @@
             fetch(url, {
               method: "GET",
               cache: "no-store",
+              redirect: "error",
               credentials: "same-origin"
             }),
             CONFIG.REQUEST_TIMEOUT_MS
@@ -1032,6 +1027,12 @@
 
       window.addEventListener("online", checkConnection);
       window.addEventListener("offline", () => {
+        if (state.connected) {
+          state.connected = false;
+          els.connectedOverlay.classList.remove("show");
+          resetCountdown();
+          state.timer = setInterval(tick, 1000);
+        }
         updateInternet();
         setNoInternet();
       });

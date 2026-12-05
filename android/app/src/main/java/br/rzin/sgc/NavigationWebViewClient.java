@@ -108,6 +108,7 @@ final class NavigationWebViewClient extends BridgeWebViewClient {
     private String offlinePage(Uri failedUrl) {
         String path = failedUrl.getPath();
         if (!isSgcOrigin(failedUrl) || path == null) return OFFLINE_PAGE;
+        if (path.equals("/identity/confirm")) return OFFLINE_PAGE + "?identity=1";
         Uri.Builder local = Uri.parse(PROVIDER_OFFLINE_PAGE).buildUpon();
         if (path.equals("/app")) return local.build().toString();
         if (path.equals("/provider-offline.html")) {
@@ -139,8 +140,12 @@ final class NavigationWebViewClient extends BridgeWebViewClient {
     public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
         super.onReceivedError(view, request, error);
 
-        if (request.isForMainFrame() && !OFFLINE_PAGE.equals(request.getUrl().toString())) {
-            activity.hideNavigationLoading();
+        if (!request.isForMainFrame()) return;
+
+        activity.hideNavigationLoading();
+        int code = error.getErrorCode();
+        if (isSgcOrigin(request.getUrl()) && "GET".equals(request.getMethod())
+            && (code == ERROR_HOST_LOOKUP || code == ERROR_CONNECT || code == ERROR_TIMEOUT || code == ERROR_IO)) {
             view.loadUrl(offlinePage(request.getUrl()));
         }
     }

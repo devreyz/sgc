@@ -31,6 +31,8 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .back-watermark .ring-a { left: 15mm; top: 4mm; width: 43mm; height: 43mm; }
 .back-watermark .ring-b { left: 20.5mm; top: 9.5mm; width: 32mm; height: 32mm; }
 .back-watermark .ring-c { left: 26mm; top: 15mm; width: 21mm; height: 21mm; }
+.back-logo { position: absolute; left: 28mm; top: 27mm; width: 25mm; height: 18mm; overflow: hidden; }
+.back-logo img { display: block; max-width: 25mm; max-height: 18mm; margin: 0 auto; opacity: .08; }
 .header { position: absolute; top: 0; left: 0; width: 85.1mm; height: 12mm; overflow: hidden; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; }
 .header .ring { border-color: {{ $palette['accent'] }}; opacity: .23; }
 .header .ring-a { width: 31mm; height: 31mm; right: -9mm; top: -19mm; }
@@ -62,9 +64,11 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .campo-dot { position: absolute; left: 55.6mm; top: 23.9mm; width: 28mm; height: 28mm; display: block; }
 /* Reverse: a single institutional section, a reserved QR column, and signature area. */
 .back .header { height: 7mm; }
-.back-heading { position: absolute; top: 1.15mm; left: 3mm; width: 49mm; height: 5.7mm; font-size: 3.7mm; line-height: 4.4mm; font-weight: bold; word-wrap: break-word; overflow: hidden; }
-.back-heading.compact { font-size: 2.65mm; line-height: 3mm; }
-.back-heading.long { top: .75mm; font-size: 2.25mm; line-height: 2.65mm; }
+.back-heading { position: absolute; top: .45mm; left: 3mm; width: 49mm; height: 6.1mm; overflow: hidden; }
+.back-heading-label { display: block; font-size: 1.55mm; line-height: 1.65mm; }
+.back-heading-number { display: block; font-size: 3.4mm; line-height: 3.6mm; font-weight: bold; white-space: nowrap; }
+.back-heading.compact .back-heading-number { font-size: 2.65mm; }
+.back-heading.long .back-heading-number { font-size: 1.9mm; }
 .organization-address { position: absolute; left: 3mm; top: 9mm; width: 49.1mm; height: 9.2mm; }
 .organization-address .address-value { font-size: 2.2mm; line-height: 2.25mm; }
 .foundation { position: absolute; left: 3mm; top: 19mm; width: 17mm; height: 6mm; }
@@ -146,7 +150,8 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 </div></td>
 <td><div class="caption">Verso</div><div @class(['card', 'back', 'cut' => $cutMarks ?? false])>
     <div class="watermark back-watermark" aria-hidden="true"><span class="ring ring-a"></span><span class="ring ring-b"></span><span class="ring ring-c"></span></div>
-    <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div @class(['back-heading', 'compact' => mb_strlen((string) $number) > 18, 'long' => mb_strlen((string) $number) > 30])>Matrícula: {{ $number }}</div></div>
+    @if(!empty($logo))<div class="back-logo" aria-hidden="true"><img src="{{ $logo }}" alt=""></div>@endif
+    <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div @class(['back-heading', 'compact' => mb_strlen((string) $number) > 18, 'long' => mb_strlen((string) $number) > 30])><span class="back-heading-label">Matrícula</span><strong class="back-heading-number">{{ $number }}</strong></div></div>
     <div class="organization-address"><span class="label">Endereço da sede</span><span class="address-value" style="font-size:{{ $organizationAddressSize }}">{{ $organizationAddress ?: 'Não informado' }}</span></div>
     <div class="foundation"><span class="label">Fundação</span><strong class="value">{{ $tenant->foundation_date?->format('d/m/Y') ?? '—' }}</strong></div>
     <div class="organization-document"><span class="label">CNPJ</span><strong class="value">{{ $tenant->cnpj ?: '—' }}</strong></div>
