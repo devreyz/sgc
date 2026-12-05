@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\MemberCardPalette;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use SimpleSoftwareIO\QrCode\Generator;
 
@@ -18,7 +19,7 @@ final class MemberCardPdf
         return (string) ($associate->member_code ?: $associate->registration_number ?: str_pad($associate->id, 6, '0', STR_PAD_LEFT));
     }
 
-    public function render(Tenant $tenant, Associate $associate, ?User $user, bool $cutMarks, ?\App\Models\MemberCardCredential $credential = null, ?string $accessCode = null): string
+    public function render(Tenant $tenant, Associate $associate, ?User $user, bool $cutMarks, ?\App\Models\MemberCardCredential $credential = null, ?string $accessCode = null, ?int $bookletYear = null): string
     {
         if (blank($associate->validation_token)) {
             Associate::query()->whereKey($associate->id)->where('tenant_id', $tenant->id)
@@ -27,9 +28,32 @@ final class MemberCardPdf
             $associate->refresh();
         }
 
-        $validationUrl = $credential ? route('member-card.access', ['identifier' => $credential->identifier])
+        $validationUrl = $credential ? route('member-card.compact', ['compact' => rtrim(strtr(base64_encode(hex2bin($credential->identifier)), '+/', '-_'), '=')])
             : route('member-card.validate', ['token' => $associate->validation_token]);
-        $qr = (new Generator)->format('svg')->size(220)->margin(4)->errorCorrection('M')->generate($validationUrl);
+        $qr = (new Generator)->format('svg')->size(320)->margin(4)->errorCorrection('L')->generate($validationUrl);
+
+        $bookletYear ??= (int) now('America/Sao_Paulo')->year;
+        $monthlyDates = collect();
+        if (Schema::hasTable('contribution_settings') && app(AssociativeContributions::class)->enabled($tenant->id)) {
+            $monthlyDates = app(AssociativeContributions::class)->memberCharges($tenant->id, $associate->id)
+                ->whereYear('due_on', $bookletYear)
+                ->whereHas('enrollment.plan', fn ($query) => $query->where('interval_months', 1))
+                ->get()->pluck('due_on');
+            $enrollments = \App\Models\ContributionEnrollment::forTenant($tenant->id)
+                ->where('associate_id', $associate->id)->whereNull('stopped_at')
+                ->whereHas('plan', fn ($query) => $query->where('interval_months', 1)->where('active', true))
+                ->with('plan')->get();
+            foreach ($enrollments as $enrollment) {
+                for ($month = 1; $month <= 12; $month++) {
+                    $offset = ($bookletYear - $enrollment->first_due_on->year) * 12 + $month - $enrollment->first_due_on->month;
+                    if ($offset < 0 || ($enrollment->plan->installments && $offset >= $enrollment->plan->installments)) continue;
+                    $due = $enrollment->first_due_on->addMonthsNoOverflow($offset);
+                    if ($due->year !== $bookletYear || $due->month !== $month || ($enrollment->end_on && $due->gt($enrollment->end_on))) continue;
+                    $monthlyDates->push($due);
+                }
+            }
+            $monthlyDates = $monthlyDates->unique(fn ($date) => $date->format('Y-m'))->sort()->values();
+        }
 
         return Pdf::loadView('wallet.card-pdf', [
             'tenant' => $tenant,
@@ -44,6 +68,8 @@ final class MemberCardPdf
             'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) $qr),
             'cutMarks' => $cutMarks,
             'palette' => MemberCardPalette::for($tenant),
+            'bookletYear' => $bookletYear,
+            'monthlyDates' => $monthlyDates,
         ])->setPaper('a4')->setOption(['isRemoteEnabled' => false])->output();
     }
 

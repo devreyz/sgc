@@ -39,8 +39,9 @@ final class MemberCardAdminController extends Controller
     public function issue(Request $request, MemberCardAccess $access, MemberCardPdf $pdf)
     {
         $associate = $this->associate($request);
+        $year = $request->validate(['year' => 'sometimes|integer|between:2000,2099'])['year'] ?? null;
         [$credential, $code] = $access->issue($associate, $request->user()->id);
-        $bytes = $pdf->render($request->route('tenant'), $associate, $associate->user, true, $credential, $code);
+        $bytes = $pdf->render($request->route('tenant'), $associate, $associate->user, true, $credential, $code, $year ? (int) $year : null);
         return response($bytes)->withHeaders(['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private',
             'Content-Disposition' => 'attachment; filename="carteirinha-acesso.pdf"', 'Referrer-Policy' => 'no-referrer']);
     }

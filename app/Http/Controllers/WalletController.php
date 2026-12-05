@@ -229,7 +229,8 @@ class WalletController extends Controller
             ->where('tenant_id', $tenant->id)
             ->firstOrFail();
 
-        return response($cards->render($tenant, $associate, $user, $request->boolean('cut_marks', true)), 200, [
+        $year = $request->validate(['year' => 'sometimes|integer|between:2000,2099'])['year'] ?? null;
+        return response($cards->render($tenant, $associate, $user, $request->boolean('cut_marks', true), null, null, $year ? (int) $year : null), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline').'; filename="carteirinha-sgc.pdf"',
             'Cache-Control' => 'no-store, private',

@@ -15,6 +15,15 @@ use Illuminate\Support\Facades\Cookie;
 
 final class MemberCardAccessController extends Controller
 {
+    public function compact(string $compact)
+    {
+        $bytes = base64_decode(strtr($compact, '-_', '+/').'=', true);
+        abort_unless($bytes !== false && strlen($bytes) === 32 && rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=') === $compact, 404);
+
+        return redirect()->route('member-card.access', ['identifier' => bin2hex($bytes)])
+            ->withHeaders(['Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer']);
+    }
+
     public function show(Request $request, ?string $identifier = null)
     {
         $credential = $identifier ? MemberCardCredential::with('tenant')->where('identifier', $identifier)->whereNull('revoked_at')->first() : null;

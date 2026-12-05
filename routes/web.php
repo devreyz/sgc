@@ -3,6 +3,8 @@
 require __DIR__.'/contributions.php';
 
 Route::middleware([\App\Http\Middleware\InvitationSecurityHeaders::class])->group(function () {
+    Route::get('/c/{compact}', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'compact'])
+        ->where('compact', '[A-Za-z0-9_-]{43}')->name('member-card.compact');
     Route::get('/member-access/{identifier?}', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'show'])
         ->where('identifier', '[a-f0-9]{64}')->name('member-card.access');
     Route::post('/member-access', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'login'])
