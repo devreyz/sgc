@@ -33,11 +33,13 @@ final class AssociativeContributions
         $data = validator($data, [
             'name' => 'required|string|max:120', 'amount' => ['required', 'regex:/\A[0-9]{1,7}(?:\.[0-9]{1,2})?\z/'],
             'interval_months' => 'required|integer|in:1,3,6,12', 'installments' => 'nullable|integer|min:1|max:600',
+            'effective_on' => 'nullable|date_format:Y-m-d|before:2100-01-01',
         ])->validate();
         $cents = ServiceMoney::cents($data['amount']);
         if ($cents <= 0) $this->fail('O valor precisa ser maior que zero.');
         $plan = ContributionPlan::create(['tenant_id' => $tenantId, 'name' => trim($data['name']), 'amount_cents' => $cents,
-            'interval_months' => $data['interval_months'], 'installments' => $data['installments'] ?? null, 'created_by' => $actor->id]);
+            'interval_months' => $data['interval_months'], 'installments' => $data['installments'] ?? null, 'created_by' => $actor->id,
+            ...(!empty($data['effective_on']) ? ['effective_on' => $data['effective_on']] : [])]);
         $this->audit('plan_created', $tenantId, null, $actor, ['plan_id' => $plan->id]);
         return $plan;
     }
@@ -48,6 +50,7 @@ final class AssociativeContributions
             $this->requireEnabled($plan->tenant_id);
             $plan = ContributionPlan::forTenant($plan->tenant_id)->whereKey($plan->id)->lockForUpdate()->firstOrFail();
             if (! $plan->active) $this->fail('Este plano foi encerrado.');
+            if ($plan->effective_on && $firstDue < $plan->effective_on->toDateString()) $this->fail('O primeiro vencimento deve respeitar o início da vigência.');
             Associate::forTenant($plan->tenant_id)->findOrFail($associateId);
             validator(['first' => $firstDue, 'end' => $endOn], ['first' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before:2100-01-01',
                 'end' => 'nullable|date_format:Y-m-d|after_or_equal:first|before:2100-01-01'])->validate();
@@ -68,6 +71,7 @@ final class AssociativeContributions
             $this->requireEnabled($enrollment->tenant_id);
             $enrollment = ContributionEnrollment::forTenant($enrollment->tenant_id)->whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
             $plan = ContributionPlan::forTenant($enrollment->tenant_id)->whereKey($enrollment->contribution_plan_id)->lockForUpdate()->firstOrFail();
+            if ($plan->effective_on?->isFuture()) return 0;
             if ($enrollment->stopped_at || ! $plan->active || ! $enrollment->associate || $enrollment->associate->trashed()) return 0;
             $count = 0;
             $lastSequence = (int) ContributionCharge::forTenant($plan->tenant_id)->where('contribution_enrollment_id', $enrollment->id)->max('sequence');

@@ -56,7 +56,7 @@ final class ContributionController extends Controller
     public function plan(Request $request, AssociativeContributions $service)
     {
         $tenant = $this->tenant($request);
-        $service->createPlan($tenant->id, $request->only('name', 'amount', 'interval_months', 'installments'), $request->user());
+        $service->createPlan($tenant->id, $request->only('name', 'amount', 'interval_months', 'installments', 'effective_on'), $request->user());
         return back()->with('status', 'Plano criado.');
     }
 
@@ -69,6 +69,40 @@ final class ContributionController extends Controller
         $enrollment = $service->enroll($plan, $data['associate_id'], $data['first_due_on'], $data['end_on'] ?? null, $request->user());
         $service->generate($enrollment, CarbonImmutable::today('America/Sao_Paulo')->endOfMonth());
         return back()->with('status', 'Adesão registrada. As cobranças até o fim do mês foram geradas.');
+    }
+
+    public function revise(Request $request)
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate(['plan_id' => 'required|integer', 'remove' => 'sometimes|boolean',
+            'name' => 'required_unless:remove,1|string|max:120', 'amount' => 'required_unless:remove,1|numeric|min:0.01|max:9999999.99',
+            'effective_on' => 'required_unless:remove,1|date_format:Y-m-d|after:today|before:2100-01-01',
+            'interval_months' => 'required_unless:remove,1|integer|in:1,3,6,12', 'installments' => 'nullable|integer|min:1|max:600']);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($tenant, $data) {
+            $plan = ContributionPlan::forTenant($tenant->id)->whereKey($data['plan_id'])->lockForUpdate()->firstOrFail();
+            if (! $plan->canRevise()) throw \Illuminate\Validation\ValidationException::withMessages(['plan' => 'Só é possível editar ou excluir antes da vigência e sem cobranças emitidas.']);
+            if ($data['remove'] ?? false) {
+                ContributionEnrollment::forTenant($tenant->id)->where('contribution_plan_id', $plan->id)->delete();
+                $plan->delete();
+            } else {
+                $earliest = ContributionEnrollment::forTenant($tenant->id)->where('contribution_plan_id', $plan->id)->min('first_due_on');
+                if ($earliest && $data['effective_on'] > $earliest) throw \Illuminate\Validation\ValidationException::withMessages(['effective_on' => 'A vigência não pode começar após o primeiro vencimento de uma adesão.']);
+                $plan->update(['name' => $data['name'], 'amount_cents' => \App\Services\Services\ServiceMoney::cents($data['amount']),
+                    'effective_on' => $data['effective_on'], 'interval_months' => $data['interval_months'], 'installments' => $data['installments'] ?? null]);
+            }
+            app(SecurityAuditService::class)->record('contribution.plan_revised', 'success', ['tenant_id' => $tenant->id,
+                'context' => ['plan_id' => $plan->id, 'removed' => (bool) ($data['remove'] ?? false)]]);
+        });
+        return back()->with('status', 'Plano atualizado.');
+    }
+
+    public function card(Request $request, \App\Services\MemberCardPdf $pdf)
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate(['associate' => 'required|integer', 'year' => 'nullable|integer|between:2000,2099']);
+        $associate = Associate::forTenant($tenant->id)->findOrFail($data['associate']);
+        return response($pdf->render($tenant, $associate, $associate->user, true, null, null, isset($data['year']) ? (int) $data['year'] : null))
+            ->withHeaders(['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private', 'Content-Disposition' => 'inline; filename="carteira-membro.pdf"']);
     }
 
     public function close(Request $request)

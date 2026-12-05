@@ -95,6 +95,7 @@
                             <div><dt>Admissão</dt><dd>{{ \Illuminate\Support\Carbon::parse($membershipCard['member_since'])->format('d/m/Y') }}</dd></div>
                         @endif
                         @if($associate->rg)<div><dt>RG</dt><dd>{{ $associate->rg }}</dd></div>@endif
+                        @if($associate->birth_date)<div><dt>Nascimento</dt><dd>{{ $associate->birth_date->format('d/m/Y') }}</dd></div>@endif
                         @if($memberCity !== '')<div><dt>Município</dt><dd>{{ $memberCity }}</dd></div>@endif
                         @if($associate->dap_caf)<div><dt>CAF / DAP</dt><dd>{{ $associate->dap_caf }}</dd></div>@endif
                         @if($associate->property_name)<div><dt>Propriedade</dt><dd>{{ $associate->property_name }}</dd></div>@endif

@@ -39,6 +39,7 @@ class Associate extends Model
         'pix_key',
         'pix_key_type',
         'admission_date',
+        'birth_date',
         'registration_number',
         'member_code',
         'validation_token',
@@ -51,6 +52,7 @@ class Associate extends Model
             'dap_caf_expiry' => 'date',
             'property_area' => 'decimal:2',
             'admission_date' => 'date',
+            'birth_date' => 'date',
         ];
     }
 

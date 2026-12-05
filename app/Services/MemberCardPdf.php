@@ -61,6 +61,7 @@ final class MemberCardPdf
             'name' => $associate->display_name,
             'number' => self::membershipNumber($associate),
             'admission' => ($associate->admission_date ?? $associate->created_at)?->format('d/m/Y'),
+            'birthDate' => $associate->birth_date?->format('d/m/Y'),
             'logo' => $this->localImage($tenant->logo),
             'photo' => $this->photo($associate, $user),
             'accessCode' => $accessCode,

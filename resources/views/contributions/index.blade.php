@@ -31,6 +31,7 @@
         <dialog id="contribution-plan" aria-labelledby="plan-title">
             <form method="post" action="{{ route('contributions.plan', $params) }}">@csrf
                 <h2 id="plan-title">Novo plano</h2>
+                <label>Início da vigência<input type="date" name="effective_on" value="{{ today('America/Sao_Paulo')->toDateString() }}" required></label>
                 <label>Nome<input name="name" required maxlength="120" placeholder="Mensalidade da associação"></label>
                 <label>Valor por parcela (R$)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
                 <label>Periodicidade<select name="interval_months"><option value="1">Mensal</option><option value="3">Trimestral</option><option value="6">Semestral</option><option value="12">Anual</option></select></label>
@@ -62,11 +63,33 @@
     <section class="member-panel">
         <h2>Planos cadastrados</h2>
         @forelse($plans as $plan)
+            <p class="text-sm">Vigência: {{ $plan->effective_on?->format('d/m/Y') ?? 'Já vigente' }} {{ $plan->effective_on?->isFuture() ? '· Agendado' : '' }}</p>
+            @if($plan->canRevise())
+                <button type="button" class="member-button member-button--quiet" data-contribution-dialog="plan-edit-{{ $plan->id }}">Editar ou excluir</button>
+                <dialog id="plan-edit-{{ $plan->id }}"><form method="post" action="{{ route('contributions.revise', $params) }}">@csrf
+                    <input type="hidden" name="plan_id" value="{{ $plan->id }}"><h2>Editar plano antes da vigência</h2>
+                    <label>Nome<input name="name" value="{{ $plan->name }}" required maxlength="120"></label>
+                    <label>Valor por parcela<input name="amount" type="number" min="0.01" step="0.01" value="{{ number_format($plan->amount_cents/100,2,'.','') }}" required></label>
+                    <label>Início da vigência<input name="effective_on" type="date" value="{{ $plan->effective_on->toDateString() }}" required></label>
+                    <label>Periodicidade<select name="interval_months">@foreach([1,3,6,12] as $months)<option value="{{ $months }}" @selected($plan->interval_months === $months)>{{ $months }} mês(es)</option>@endforeach</select></label>
+                    <label>Quantidade de parcelas<input name="installments" type="number" min="1" max="600" value="{{ $plan->installments }}"></label>
+                    <div class="member-actions"><button class="member-button">Salvar</button><button type="button" data-contribution-close class="member-button">Cancelar</button></div>
+                </form><form method="post" action="{{ route('contributions.revise', $params) }}" class="mt-4">@csrf<input type="hidden" name="plan_id" value="{{ $plan->id }}"><input type="hidden" name="remove" value="1"><p>Excluir remove também as adesões de preparação deste plano.</p><button class="member-button member-button--quiet">Excluir plano e adesões</button></form></dialog>
+            @endif
             <div class="contribution-row"><div><strong>{{ $plan->name }}</strong><p>R$ {{ number_format($plan->amount_cents/100,2,',','.') }} a cada {{ $plan->interval_months }} mês(es) · {{ $plan->installments ? $plan->installments.' parcelas' : 'Contínuo' }}</p></div>
                 @if($plan->active)<button type="button" class="member-button member-button--quiet" data-contribution-dialog="plan-close-{{ $plan->id }}">Encerrar plano</button>@else<span>Encerrado</span>@endif
             </div>
             <dialog id="plan-close-{{ $plan->id }}" aria-label="Encerrar plano"><form method="post" action="{{ route('contributions.close', $params) }}">@csrf<input type="hidden" name="plan_id" value="{{ $plan->id }}"><h2>Encerrar {{ $plan->name }}</h2><p>Interrompe novas adesões e parcelas para todos os membros deste plano. As cobranças já emitidas continuam no histórico.</p><div class="member-actions"><button class="member-button">Confirmar encerramento</button><button type="button" class="member-button member-button--quiet" data-contribution-close>Cancelar</button></div></form></dialog>
         @empty<p>Nenhum plano cadastrado.</p>@endforelse
+    </section>
+    <section class="member-panel">
+        <h2>Carteirinhas dos membros</h2>
+        <form method="get" action="{{ route('contributions.card', $params) }}" target="_blank" class="grid gap-3 sm:grid-cols-3">
+            <label>Membro<select name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
+            <label>Ano do encarte<input type="number" name="year" min="2000" max="2099" value="{{ today('America/Sao_Paulo')->year }}"></label>
+            <button class="member-button self-end">Visualizar / imprimir</button>
+        </form>
+        <p class="text-sm mt-2">Inclui meses previstos, mesmo antes da vigência. A impressão não registra pagamentos nem emite credenciais de acesso.</p>
     </section>
     <section class="member-panel">
         <h2>Adesões</h2>

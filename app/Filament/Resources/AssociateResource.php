@@ -168,7 +168,12 @@ class AssociateResource extends Resource
 
                                 Forms\Components\TextInput::make('registration_number')
                                     ->label('Nº Matrícula')
-                                    ->maxLength(255),
+                                    ->maxLength(50)
+                                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('tenant_id', session('tenant_id'))),
+
+                                Forms\Components\DatePicker::make('birth_date')
+                                    ->label('Data de nascimento')
+                                    ->maxDate(now()),
 
                                 Forms\Components\DatePicker::make('admission_date')
                                     ->label('Data de Admissão'),
