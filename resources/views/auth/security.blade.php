@@ -1591,6 +1591,48 @@
                 }
             }
 
+            async function confirmIdentity(routes) {
+                const capacitor = window.Capacitor;
+                const isAndroid = capacitor?.isNativePlatform?.() && capacitor?.getPlatform?.() === 'android';
+                if (!isAndroid) {
+                    return passkeysApi().verify({ routes });
+                }
+
+                const nativeAuth = capacitor.Plugins?.NativeAuth;
+                if (!nativeAuth?.passkeySignIn) {
+                    throw new Error('Atualize o aplicativo para confirmar com passkey.');
+                }
+
+                const headers = { Accept: 'application/json', 'X-SGC-Platform': 'android' };
+                const optionsResponse = await fetch(routes.options, {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    globalLoader: false,
+                    headers,
+                });
+                const { options, message } = await readJson(optionsResponse);
+                if (!optionsResponse.ok || !options?.challenge) {
+                    throw new Error(message || 'Não foi possível iniciar a confirmação por passkey.');
+                }
+
+                const assertion = await nativeAuth.passkeySignIn({ requestJson: JSON.stringify(options) });
+                const credential = JSON.parse(assertion.credentialJson);
+                const verifyResponse = await fetch(routes.submit, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    globalLoader: false,
+                    headers: { ...headers, 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ credential }),
+                });
+                const result = await readJson(verifyResponse);
+                if (!verifyResponse.ok) {
+                    throw new Error(result.message || 'Não foi possível confirmar sua identidade.');
+                }
+
+                return result;
+            }
+
             function normalizePasskeyName() {
                 const words = passkeyName.value
                     .trimStart()
@@ -1619,14 +1661,9 @@
                         );
 
                         try {
-                            await passkeysApi().verify({
-                                routes: {
-                                    options:
-                                        @json(route('security.reauth.passkey.options')),
-
-                                    submit:
-                                        @json(route('security.reauth.passkey.store')),
-                                },
+                            await confirmIdentity({
+                                options: @json(route('security.reauth.passkey.options')),
+                                submit: @json(route('security.reauth.passkey.store')),
                             });
 
                             window.location.reload();

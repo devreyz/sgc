@@ -20,6 +20,7 @@ use App\Services\GoogleDriveClientFactory;
 use App\ValueObjects\GoogleIdentity;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
@@ -1636,29 +1637,36 @@ class AccessInvitationSecurityTest extends TestCase
         Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
         (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
         $storage = Storage::fake('local');
-        $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
-        $this->actingAs($admin);
         $params = ['tenant' => 'tenant-a', 'associate' => $associate->id];
         $index = route('member-card.admin', $params);
         $issue = route('member-card.issue', $params);
+        $contributionIssue = route('contributions.card.issue', ['tenant' => 'tenant-a']);
 
+        $this->post($issue)->assertRedirect(route('login'));
+        $this->assertFalse($admin->recentlyAuthenticated());
+        $this->actingAs($admin);
         $this->get($index)->assertOk()->assertSee('Nenhuma carteira emitida');
+        $this->post(route('member-card.photo', $params), [
+            'photo' => UploadedFile::fake()->image('foto.jpg', 600, 800),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $storage->assertExists($associate->fresh()->card_photo_path);
         $this->post($issue, ['year' => 2026])->assertRedirect($index);
         $first = \App\Models\MemberCardCredential::query()->sole();
         $pdfUrl = route('member-card.issued.pdf', [...$params, 'credential' => $first->id]);
         $pdf = $this->get($pdfUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
         $this->assertStringStartsWith('%PDF-', $pdf);
-        $files = $storage->allFiles();
+        $files = $storage->allFiles('member-cards');
         $this->assertCount(1, $files);
         $this->assertStringNotContainsString('%PDF-', $storage->get($files[0]));
 
         $this->get($index)->assertOk()->assertSee('Abrir ou imprimir')->assertSee($pdfUrl);
-        $reuse = $this->post(route('contributions.card.issue', ['tenant' => 'tenant-a']), [
+        $reuse = $this->post($contributionIssue, [
             'associate' => $associate->id, 'year' => 2027,
         ])->assertOk()->getContent();
         $this->assertSame($pdf, $reuse);
         $this->assertNull($first->fresh()->revoked_at);
         $this->assertDatabaseCount('member_card_credentials', 1);
+        $this->postJson(route('member-card.revoke', $params), ['credential_id' => $first->id])->assertStatus(423);
 
         $otherId = DB::table('associates')->insertGetId([
             'tenant_id' => $tenantId, 'nickname' => 'Outro associado',
@@ -1675,6 +1683,15 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertDatabaseCount('member_card_credentials', 2);
         $this->assertSame($pdf, $this->get($pdfUrl)->assertOk()->getContent());
         $this->get($index)->assertOk()->assertSee('Ver PDF revogado');
+
+        $memberId = DB::table('users')->insertGetId(['name' => 'Membro', 'status' => true]);
+        DB::table('tenant_user')->insert(['tenant_id' => $tenantId, 'user_id' => $memberId, 'status' => true]);
+        $this->actingAs(User::findOrFail($memberId));
+        $this->get($index)->assertForbidden();
+        $this->get($pdfUrl)->assertForbidden();
+        $this->post($issue)->assertForbidden();
+        $this->post($contributionIssue, ['associate' => $associate->id])->assertForbidden();
+        $this->assertDatabaseCount('member_card_credentials', 2);
     }
 
     public function test_member_card_distributed_failures_block_the_credential(): void

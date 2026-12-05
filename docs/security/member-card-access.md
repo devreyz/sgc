@@ -22,9 +22,11 @@ Nenhuma migração foi executada contra os dados reais durante a implementação
 
 ## Emissão e revogação
 
-Na ficha Filament do associado, usar “Carteirinha e acesso de consulta”. A seção exige
-usuário web, organização válida, autenticação recente e a autorização existente
-`access-links.create`. Revogar exige também `access-links.revoke`.
+Na ficha Filament do associado, use "Carteirinha e acesso de consulta". A consulta,
+a foto, a emissão e a reimpressão exigem sessão web de usuário ativo, organização
+válida e a autorização `access-links.create`. A revogação manual exige também
+autenticação recente e a autorização `access-links.revoke`. Pelo atalho de
+mensalidades, vale a autorização `manage_associative_contributions`.
 
 Cada emissão gera um identificador aleatório de 256 bits para o QR do verso e quatro
 caracteres Crockford Base32 para o marcador CampoDot da frente. O marcador usa 28

@@ -17,7 +17,7 @@ final class MemberCardAdminController extends Controller
     private function associate(Request $request): Associate
     {
         $tenant = $request->route('tenant');
-        abort_unless($tenant instanceof Tenant && $tenant->active, 403);
+        abort_unless($tenant instanceof Tenant && $tenant->active && $request->user()?->status, 403);
         $associate = app(TenantSecurityAuthorization::class)->authorizeAssociate($request->user(), $tenant->id,
             $request->route('associate'), 'access-links.create');
         abort_if($associate->trashed(), 404);
