@@ -2155,6 +2155,11 @@
             letter-spacing: -.02em;
         }
 
+        .user-menu-card-session .user-menu-info :is(h3, p) {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
         .user-menu-info p {
             margin-top: .13rem;
             color: var(--menu-faded);
@@ -3406,8 +3411,9 @@
     $bentoNavigation = isset($bentoNavigation) && is_array($bentoNavigation)
         ? $bentoNavigation
         : [];
-    $currentTenant = null;
-    if (session('tenant_id')) {
+    $memberCard = request()->attributes->get('member_identity')?->credential;
+    $currentTenant = $memberCard?->tenant;
+    if (! $currentTenant && session('tenant_id')) {
         $currentTenant = \App\Models\Tenant::find(session('tenant_id'));
     }
 
@@ -3424,7 +3430,8 @@
 
     $currentTenantSlug = $currentTenant?->slug;
     $authenticatedUser = Auth::user();
-    $authenticatedMemberName = $authenticatedUser?->getTenantName($currentTenant?->id ?? session('tenant_id'))
+    $authenticatedMemberName = $memberCard?->associate?->display_name
+        ?? $authenticatedUser?->getTenantName($currentTenant?->id ?? session('tenant_id'))
         ?? 'Membro não identificado';
 
     $tenants = $authenticatedUser
@@ -3509,7 +3516,7 @@
                         <i class="ph ph-sidebar-simple" aria-hidden="true"></i>
                     </button>
                 @endif
-                <a href="{{ request()->attributes->has('member_identity') ? route('associate.dashboard', ['tenant' => $currentTenantSlug]) : route('home') }}" class="app-home-button" aria-label="Ir para o início" title="Início">
+                <a href="{{ $memberCard ? route('associate.dashboard', ['tenant' => $currentTenantSlug]) : route('home') }}" class="app-home-button" aria-label="Ir para o início" title="Início">
                     @include('components.sgc-brand')
                     <span class="app-home-cue" aria-hidden="true"><i class="ph ph-arrow-left"></i></span>
                 </a>
@@ -3531,7 +3538,7 @@
                     aria-label="Ativar tema escuro" title="Alternar tema claro ou escuro" aria-pressed="false">
                     <i class="ph ph-moon" data-sgc-theme-icon aria-hidden="true"></i>
                 </button>
-                @if($currentTenantSlug)
+                @if($currentTenantSlug && ! $memberCard)
                     <a href="{{ route('notifications.index', ['tenant' => $currentTenantSlug]) }}" class="app-header-action notification-header-link" aria-label="Notificacoes" title="Notificacoes">
                         <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
                         <span class="notification-count" data-notification-count hidden>0</span>
@@ -3540,7 +3547,7 @@
                 <button type="button" class="app-profile-button" id="userMenuToggle" aria-label="Abrir menu da conta" aria-controls="userMenuSheet" aria-expanded="false">
                     <span class="app-profile-copy">
                         <span class="app-profile-name">{{ $authenticatedMemberName }}</span>
-                        <span class="app-profile-role">@yield('user-role', 'Minha conta')</span>
+                        <span class="app-profile-role">@if($memberCard) Associado @else @yield('user-role', 'Minha conta') @endif</span>
                     </span>
 
                     <x-campo-avatar class="app-avatar" :photo="$avatarUrl" :name="$authenticatedMemberName" :seed="$authenticatedUser?->id ?? $authenticatedMemberName" />
@@ -3586,7 +3593,7 @@
     <div class="user-menu-overlay" id="userMenuOverlay" aria-hidden="true"></div>
 
     <aside
-        class="user-menu-sheet"
+        @class(['user-menu-sheet', 'user-menu-card-session' => $memberCard])
         id="userMenuSheet"
         role="dialog"
         aria-modal="true"
@@ -3612,15 +3619,18 @@
             <div class="user-menu-info">
                 <div class="user-menu-kicker">
                     <i class="ph-duotone ph-user-circle" aria-hidden="true"></i>
-                    Minha conta
+                    {{ $memberCard ? 'Acesso por carteirinha' : 'Minha conta' }}
                 </div>
 
                 <h3>{{ $authenticatedMemberName }}</h3>
-                <p>{{ $authenticatedUser?->email }}</p>
+                @if($memberCard || $authenticatedUser?->email)
+                    <p>{{ $memberCard ? $currentTenant?->name : $authenticatedUser->email }}</p>
+                @endif
             </div>
         </div>
     </header>
 
+    @unless($memberCard)
     <div class="user-menu-content">
         @if($tenants->isNotEmpty())
             <section class="user-menu-section">
@@ -3787,7 +3797,7 @@
 
                     @if($currentTenantSlug)
                     <a
-                        href="{{ url('/' . $currentTenantSlug . '/wallet') }}"
+                        href="{{ route('wallet.show', ['tenant' => $currentTenantSlug]) }}"
                         class="user-menu-item"
                     >
                         <span class="user-menu-icon tone-blue" aria-hidden="true">
@@ -3795,8 +3805,8 @@
                         </span>
 
                         <span class="user-menu-text">
-                            <h4>Minha carteira</h4>
-                            <p>Carteirinha e extrato financeiro</p>
+                            <h4>Minha carteirinha</h4>
+                            <p>Identificação e opções de impressão</p>
                         </span>
                         <i
                             class="ph ph-caret-right user-menu-arrow"
@@ -3808,13 +3818,14 @@
             </section>
         @endif
     </div>
+    @endunless
 
     <footer class="user-menu-footer">
         <form
-            action="{{ route('logout') }}"
+            action="{{ route($memberCard ? 'member-card.logout' : 'logout') }}"
             method="POST"
             class="user-menu-logout-form"
-            onsubmit="try { localStorage.setItem('sgc-provider-offline-signed-out', '1') } catch {}"
+            @unless($memberCard) onsubmit="try { localStorage.setItem('sgc-provider-offline-signed-out', '1') } catch {}" @endunless
         >
             @csrf
 

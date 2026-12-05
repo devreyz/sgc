@@ -603,10 +603,14 @@ class AccessInvitationSecurityTest extends TestCase
         Schema::table('associates', function (Blueprint $table): void {
             $table->string('validation_token', 100)->nullable()->unique();
         });
-        DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id, 'cpf_cnpj' => '52998224725']);
         $tenant = ['tenant' => 'tenant-a'];
-        $this->actingAs($user)->get(route('wallet.show', $tenant))->assertOk()->assertSee('529.982.247-25')->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSee('Prévia frente e verso sem código de acesso')->assertSee('data-sgc-pdf-browser', false);
+        $this->actingAs($user)->get(route('wallet.show', $tenant))->assertOk()
+            ->assertSee('Nenhuma carteirinha vinculada a esta conta nesta organização.');
+
+        DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id, 'cpf_cnpj' => '52998224725']);
+        $this->get(route('wallet.show', $tenant))->assertOk()->assertSee('529.982.247-25')->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('Prévia frente e verso sem código de acesso')->assertSee('data-sgc-pdf-browser', false)
+            ->assertDontSee('Resumo financeiro')->assertDontSee('Transações recentes');
         $response = $this->get(route('wallet.print-card', $tenant))->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'inline; filename="carteirinha-sgc.pdf"')
@@ -1777,7 +1781,12 @@ class AccessInvitationSecurityTest extends TestCase
         $token = app(\App\Services\MemberCardAccess::class)->authenticate(Request::create('/'), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier));
         $this->withCookie(\App\Services\MemberCardIdentity::COOKIE, $token)
             ->get($dashboard.'?associate=999&tenant=999')
-            ->assertOk()->assertSee('Portal do associado')->assertSee('Acessar sistema completo');
+            ->assertOk()->assertSee('Portal do associado')->assertSee('Acessar sistema completo')
+            ->assertSee('<h3>'.e($associate->display_name).'</h3>', false)
+            ->assertSee('Acesso por carteirinha')->assertSee('<p>Tenant A</p>', false)
+            ->assertSee('action="'.route('member-card.logout').'"', false)
+            ->assertSee(route('associate.ledger', ['tenant' => 'tenant-a']))
+            ->assertDontSee($admin->email)->assertDontSee('Membro não identificado');
         $this->get(route('associate.dashboard', ['tenant' => 'tenant-b']))->assertForbidden();
         $this->get(route('wallet.credential.pdf', ['tenant' => 'tenant-a']))->assertRedirect(route('login'));
         $this->get(route('member-card.confirm-own'))->assertRedirect(route('login'))
