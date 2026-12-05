@@ -133,6 +133,9 @@ final class CampoDot
 
     public static function image(string $code): string
     {
-        return 'data:image/svg+xml;base64,'.base64_encode(self::svg($code));
+        // Match the viewBox units so DomPDF scales the whole marker to the CSS dimensions.
+        $svg = str_replace('width="28mm" height="28mm"', 'width="28" height="28"', self::svg($code));
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 }

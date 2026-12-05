@@ -38,21 +38,22 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .photo { position: absolute; left: 3mm; top: 14.5mm; width: 18mm; height: 24mm; overflow: hidden; border-radius: 1.2mm; background: #e9eee5; color: #315844; text-align: center; }
 .photo img { position: absolute; display: block; width: 18mm; height: 24mm; object-fit: cover; }
 .initials { font-size: 5mm; font-weight: bold; line-height: 24mm; }
-.member { position:absolute; left:23.5mm; top:14.5mm; width:58.6mm; height:10mm; overflow:hidden; }
+.member { position: absolute; left: 24mm; top: 14.5mm; width: 58mm; height: 10mm; overflow: hidden; }
 .member-name { display: block; font-size: 3.4mm; line-height: 3.5mm; font-weight: bold; overflow-wrap: break-word; }
-.member-address { position:absolute; left:3mm; top:39.5mm; width:18mm; height:3.5mm; overflow:hidden; }
+.registration { position: absolute; left: 3mm; top: 40mm; width: 18mm; height: 11mm; text-align: center; }
+.registration .value { line-height: 2.6mm; word-wrap: break-word; }
 .address-value { display: block; font-size: 2.15mm; line-height: 2.2mm; overflow-wrap: break-word; }
-/* Signature at the base; reserve 28mm at the lower right for the optical marker. */
-.member-signature { position:absolute; left:3mm; top:44mm; width:51.8mm; height:7mm; text-align:center; }
-.member-signature .sign-line { height:4mm; border-bottom:.2mm solid #587461; }
+.member-signature { position: absolute; left: 24mm; top: 44mm; width: 29mm; height: 7mm; text-align: center; }
+.member-signature .sign-line { height: 4mm; border-bottom: .2mm solid #587461; }
 .sign-caption { font-size: 1.85mm; line-height: 2.3mm; color: #526958; text-align: center; }
-.personal-data { position:absolute; left:23.5mm; top:25.5mm; width:32.6mm; height:17mm; }
-.personal-field { position:absolute; height:5.6mm; }
-.personal-field .value { font-size:2.25mm; line-height:2.7mm; }
-.registration { left:0; top:0; width:32.6mm; }
-.admission { left:0; top:5.8mm; width:15.7mm; }
-.birth { left:16.5mm; top:5.8mm; width:16.1mm; }
-.document { left:0; top:11.6mm; width:32.6mm; }
+.personal-data { position: absolute; left: 24mm; top: 26mm; width: 29mm; height: 15mm; }
+.personal-field { position: absolute; height: 5.6mm; }
+.personal-field .value { font-size: 2.25mm; line-height: 2.7mm; }
+.document { left: 0; top: 0; width: 29mm; }
+.birth { left: 0; top: 7.5mm; width: 14mm; }
+.admission { left: 15mm; top: 7.5mm; width: 14mm; }
+.birth .value, .admission .value { font-size: 2.05mm; white-space: nowrap; }
+.campo-dot { position: absolute; left: 55.6mm; top: 23.9mm; width: 28mm; height: 28mm; display: block; }
 /* Reverse: a single institutional section, a reserved QR column, and signature area. */
 .back .header { height: 7mm; }
 .back-heading { position: absolute; top: 1.7mm; left: 3mm; right: 3mm; font-size: 2.9mm; line-height: 3.6mm; font-weight: bold; }
@@ -61,17 +62,17 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .foundation { position: absolute; left: 3mm; top: 19mm; width: 17mm; height: 6mm; }
 .organization-document { position: absolute; left: 21mm; top: 19mm; width: 31.1mm; height: 6mm; }
 .organization-document .value { font-size: 2.4mm; }
-.access { position:absolute; left:3mm; top:26.5mm; width:49.1mm; height:17mm; border-top:.2mm solid #d7e0d5; padding-top:1.2mm; overflow:hidden; }
+.access { position: absolute; left: 3mm; top: 26.5mm; width: 49.1mm; height: 20mm; border-top: .2mm solid #d7e0d5; padding-top: 1.2mm; overflow: hidden; }
 .access-code { font-size: 3.6mm; line-height: 4.2mm; letter-spacing: .35mm; font-weight: bold; color: {{ $palette['primary'] }}; }
 .identifier-label { margin-top: 1mm; }
 .identifier { display: block; font-family: DejaVu Sans Mono, monospace; font-size: 1.65mm; line-height: 1.9mm; overflow-wrap: break-word; word-wrap: break-word; }
-.qr { position: absolute; left: 55.1mm; top: 9mm; width: 27mm; height: 30mm; text-align: center; background: #fffefa; }
+.qr { position: absolute; left: 55.1mm; top: 4mm; width: 27mm; height: 30mm; text-align: center; background: #fffefa; }
 .qr img { display: block; width: 27mm; height: 27mm; margin: 0; background: #fff; }
 .qr-caption { display: block; font-size: 1.75mm; line-height: 2.3mm; color: #526958; margin-top: .5mm; }
-.president-signature { position: absolute; left: 3mm; top: 45mm; width: 49.1mm; height: 6.5mm; }
+.president-signature { position: absolute; left: 3mm; top: 45.5mm; width: 49.1mm; height: 6.5mm; }
 .president-signature .sign-line { height: 3mm; border-bottom: .2mm solid #587461; }
 .president-signature .sign-caption { font-size: 1.7mm; line-height: 1.9mm; }
-.finger { position: absolute; left: 60.1mm; top: 40mm; width: 17mm; height: 11mm; border: .2mm solid #9fb09d; border-radius: 2.6mm; background: #fffefa; text-align: center; }
+.finger { position: absolute; left: 55.1mm; top: 35mm; width: 27mm; height: 16.5mm; border: .2mm solid #9fb09d; border-radius: 2.6mm; background: #fffefa; text-align: center; }
 .finger span { position: absolute; bottom: .5mm; left: 0; right: 0; font-size: 1.7mm; line-height: 2mm; color: #526958; }
 /* Annual insert uses exactly the same external card size. */
 .booklet { margin-top: 8mm; page-break-inside: avoid; }
@@ -84,7 +85,6 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .strip td { width: 39.55mm; height: 5.25mm; padding: 0; font-size: 2.5mm; line-height: 3mm; white-space: nowrap; vertical-align: middle; }
 .rubric-line { display: inline-block; width: 25mm; height: 3mm; vertical-align: bottom; border-bottom: .2mm solid #889987; }
 .strip .note { position: absolute; left: 3mm; right: 3mm; top: 45.5mm; margin: 0; padding-top: 1mm; border-top: .2mm solid #d5dfd0; font-size: 2mm; line-height: 2.5mm; }
-.campo-dot { position:absolute; right:0mm; bottom:0mm; width:28mm; height:28mm; display:block; }
 .access .address-value { font-size:1.9mm; line-height:2.1mm; }
 </style>
 </head>
@@ -136,14 +136,17 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
     <div class="photo">
         @if(!empty($photo))<img src="{{ $photo }}" style="{{ $photoStyle }}" alt="">@else<span class="initials">{{ mb_strtoupper(mb_substr($name, 0, 2)) }}</span>@endif
     </div>
-    <div class="member"><span class="label">Nome do membro</span><strong class="member-name" style="font-size:{{ $memberSize }};{{ mb_strlen($name)>64 ? 'line-height:2.65mm;' : 'line-height:3.1mm;' }}">{{ $name }}</strong></div>
-    <div class="member-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura do membro</div></div>
-    <div class="personal-data">
-        <div class="personal-field registration"><span class="label">Matrícula</span><strong class="value">{{ $number }}</strong></div>
-        <div class="personal-field admission"><span class="label">Admissão</span><strong class="value">{{ $admission ?: '—' }}</strong></div>
-        <div class="personal-field birth"><span class="label">Nascimento</span><strong class="value">{{ $birthDate ?? $associate->birth_date?->format('d/m/Y') ?? '—' }}</strong></div>
-        <div class="personal-field document"><span class="label">{{ $documentLabel }}</span><strong class="value">{{ $document ?: '—' }}</strong></div>
+    <div class="registration">
+        <span class="label">Matrícula</span>
+        <strong class="value" style="font-size:{{ mb_strlen((string) $number) > 10 ? '2.05mm' : '2.45mm' }}">{{ $number }}</strong>
     </div>
+    <div class="member"><span class="label">Nome do membro</span><strong class="member-name" style="font-size:{{ $memberSize }};{{ mb_strlen($name)>64 ? 'line-height:2.65mm;' : 'line-height:3.1mm;' }}">{{ $name }}</strong></div>
+    <div class="personal-data">
+        <div class="personal-field document"><span class="label">{{ $documentLabel }}</span><strong class="value">{{ $document ?: '—' }}</strong></div>
+        <div class="personal-field birth"><span class="label">Nascimento</span><strong class="value">{{ $birthDate ?? $associate->birth_date?->format('d/m/Y') ?? '-' }}</strong></div>
+        <div class="personal-field admission"><span class="label">Admissão</span><strong class="value">{{ $admission ?: '-' }}</strong></div>
+    </div>
+    <div class="member-signature"><div class="sign-line"></div><div class="sign-caption">Assinatura do membro</div></div>
 </div></td>
 <td><div class="caption">Verso</div><div @class(['card', 'back', 'cut' => $cutMarks ?? false])>
     <span class="ring ring-a"></span><span class="ring ring-b"></span>
