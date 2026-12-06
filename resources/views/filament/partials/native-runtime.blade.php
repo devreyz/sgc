@@ -6,8 +6,9 @@
         'nativePushBindingScope' => hash_hmac('sha256', auth()->id().'|'.request()->session()->getId(), (string) config('app.key')),
     ] : [];
 
-    if ($tenantSlug) {
+    if (auth()->check() && $tenantSlug) {
         $runtimeConfig['unreadCountUrl'] = route('notifications.unread-count', ['tenant' => $tenantSlug]);
+        $runtimeConfig['foregroundSince'] = now()->timestamp;
     }
 @endphp
 <script>

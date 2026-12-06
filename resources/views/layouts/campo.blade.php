@@ -2560,8 +2560,8 @@
             display: none;
             place-items: center;
             padding: 1rem;
-            background: rgba(10, 25, 18, .58);
-            backdrop-filter: blur(8px);
+            background: color-mix(in srgb, var(--app-surface) 40%, transparent);
+            backdrop-filter: blur(4px);
         }
 
         .global-request-loader.active {
@@ -2571,24 +2571,24 @@
         .global-request-loader-card {
             display: grid;
             width: min(100%, 310px);
-            justify-items: center;
+            grid-template-columns: 2rem minmax(0, 1fr);
+            align-items: center;
             gap: .72rem;
-            padding: 1.2rem;
-            border: 1px solid rgba(255, 255, 255, .18);
-            border-radius: 19px;
-            background: linear-gradient(145deg, #ffffff, var(--app-surface-soft));
+            padding: .8rem .9rem;
+            border: 1px solid var(--app-border);
+            border-radius: 14px;
+            background: var(--app-surface);
             color: var(--app-text);
-            box-shadow: 0 28px 78px rgba(0, 0, 0, .28);
-            text-align: center;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
         }
 
         .request-loader-mark {
             position: relative;
             display: grid;
-            width: 64px;
-            height: 64px;
+            width: 2rem;
+            height: 2rem;
             place-items: center;
-            border-radius: 19px;
+            border-radius: 8px;
             background:
                 linear-gradient(
                     145deg,
@@ -2598,8 +2598,8 @@
         }
 
         .request-loader-mark > img {
-            width: 39px;
-            height: 39px;
+            width: 1.5rem;
+            height: 1.5rem;
             object-fit: contain;
             animation: request-logo-pulse 1.15s ease-in-out infinite alternate;
         }
@@ -2704,7 +2704,8 @@
         }
 
         .request-loader-progress {
-            width: 148px;
+            grid-column: 1 / -1;
+            width: 100%;
             height: 4px;
             overflow: hidden;
             border-radius: 999px;
@@ -2716,7 +2717,7 @@
             width: 46%;
             height: 100%;
             border-radius: inherit;
-            background: linear-gradient(90deg, var(--app-primary), var(--app-blue));
+            background: var(--app-primary);
             content: "";
             animation: request-progress 1s ease-in-out infinite;
         }
@@ -3497,9 +3498,6 @@
                     Processando...
                 </strong>
 
-                <span>
-                    Aguarde só um instante
-                </span>
             </span>
 
             <span class="request-loader-progress" aria-hidden="true"></span>
@@ -4057,9 +4055,10 @@
             'nativePushDestroyUrl' => route('notifications.push.devices.destroy'),
             'nativePushBindingScope' => hash_hmac('sha256', auth()->id().'|'.request()->session()->getId(), (string) config('app.key')),
         ] : [];
-        if ($currentTenantSlug) {
+        if (auth()->check() && $currentTenantSlug) {
             $sgcPwaConfig += [
                 'unreadCountUrl' => route('notifications.unread-count', ['tenant' => $currentTenantSlug]),
+                'foregroundSince' => now()->timestamp,
             ];
         }
     ?>

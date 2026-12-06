@@ -268,6 +268,9 @@
     */
 
     function beginLoading(label = "Processando...") {
+        if (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android") {
+            return;
+        }
         pendingRequests += 1;
 
         /*

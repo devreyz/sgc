@@ -161,16 +161,18 @@ function ensureNavigationLoading() {
     const overlay = document.createElement('div');
     overlay.id = 'sgc-navigation-loading';
     overlay.hidden = true;
-    overlay.setAttribute('aria-live', 'polite');
-    overlay.innerHTML = '<div><span aria-hidden="true"></span><strong>Carregando</strong><small>Preparando a próxima tela</small></div>';
+    overlay.setAttribute('role', 'status');
+    overlay.innerHTML = '<div><span aria-hidden="true"></span><strong>Carregando</strong><small hidden></small></div>';
     const style = document.createElement('style');
     style.textContent = `
-        #sgc-navigation-loading{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:center;background:rgba(8,39,27,.18);backdrop-filter:blur(2px);opacity:1;transition:opacity .16s ease}
+        #sgc-navigation-loading{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:start center;padding:max(1rem,env(safe-area-inset-top)) .75rem;background:color-mix(in srgb,var(--ui-color-canvas,#eff3ee) 40%,transparent);backdrop-filter:blur(3px)}
         #sgc-navigation-loading[hidden]{display:none}
-        #sgc-navigation-loading>div{display:grid;justify-items:center;gap:8px;min-width:178px;padding:22px 24px;border-radius:22px;background:#176146;color:#fff;box-shadow:0 18px 50px rgba(8,46,31,.28);animation:sgc-nav-enter .18s cubic-bezier(.2,.8,.2,1)}
-        #sgc-navigation-loading span{width:30px;height:30px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sgc-nav-spin .85s linear infinite}
-        #sgc-navigation-loading strong{font:700 14px/1.1 system-ui}#sgc-navigation-loading small{font:500 12px/1.2 system-ui;color:#d8f2e4}
-        @keyframes sgc-nav-spin{to{transform:rotate(360deg)}}@keyframes sgc-nav-enter{from{transform:translateY(8px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+        #sgc-navigation-loading>div{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:.25rem .65rem;width:min(100%,22rem);padding:.85rem 1rem;border:1px solid var(--ui-color-border,#dee7de);border-radius:.85rem;background:var(--ui-color-surface,#fffefa);color:var(--ui-color-text,#193529);box-shadow:0 8px 26px #183b2822}
+        #sgc-navigation-loading span{grid-row:1 / span 2;width:18px;height:18px;border:2px solid var(--ui-color-border,#dee7de);border-top-color:var(--ui-color-primary,#176146);border-radius:50%;animation:sgc-nav-spin .85s linear infinite}
+        #sgc-navigation-loading strong{font:700 14px/1.3 system-ui}#sgc-navigation-loading small{grid-column:2;font:500 12px/1.3 system-ui;color:var(--ui-color-text-secondary,#506258)}
+        html.sgc-page-navigating #global-request-loader{visibility:hidden}
+        @keyframes sgc-nav-spin{to{transform:rotate(360deg)}}
+        @media(prefers-reduced-motion:reduce){#sgc-navigation-loading span{animation:none}}
     `;
     document.head.appendChild(style);
     document.body.appendChild(overlay);
@@ -178,19 +180,23 @@ function ensureNavigationLoading() {
     return overlay;
 }
 
-function showNavigationLoading(message = 'Carregando', detail = 'Preparando a próxima tela') {
+function showNavigationLoading(message = 'Carregando', detail = '') {
     if (isNativeAndroid()) {
         window.Capacitor?.Plugins?.NativeNavigation?.show?.({ message }).catch?.(() => {});
         return;
     }
     const overlay = ensureNavigationLoading();
     overlay.querySelector('strong').textContent = message;
-    overlay.querySelector('small').textContent = detail;
+    const description = overlay.querySelector('small');
+    description.textContent = detail;
+    description.hidden = !detail;
+    document.documentElement.classList.add('sgc-page-navigating');
     overlay.hidden = false;
 }
 
 function hideNavigationLoading() {
     if (navigationLoading) navigationLoading.hidden = true;
+    document.documentElement.classList.remove('sgc-page-navigating');
     if (isNativeAndroid()) {
         window.Capacitor?.Plugins?.NativeNavigation?.hide?.().catch?.(() => {});
     }
@@ -692,7 +698,7 @@ document.addEventListener('click', (event) => {
     const target = new URL(link.href, window.location.href);
     if (target.origin !== window.location.origin || target.href === window.location.href || target.hash && target.pathname === window.location.pathname) return;
     if (link.matches('[data-sgc-pdf]') || /\/(?:pdf|print|preview|reprint|billing-sheet)(?:[/?]|$)/i.test(target.pathname)) return;
-    showNavigationLoading('Abrindo', 'Carregando a próxima tela');
+    showNavigationLoading('Carregando');
 }, true);
 
 document.addEventListener('submit', (event) => {
@@ -857,6 +863,7 @@ document.addEventListener('click', async (event) => {
         else window.location.assign(href.toString());
     } catch (error) {
         hideNavigationLoading();
+        window.SgcSounds?.effect('error');
         window.appToast?.(error.message || 'Não foi possível abrir o documento.', 'error');
     } finally {
         delete link.dataset.sgcPdfHandled;

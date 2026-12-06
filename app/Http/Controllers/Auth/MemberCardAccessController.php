@@ -88,6 +88,9 @@ final class MemberCardAccessController extends Controller
         if ($old) {
             $old->update(['revoked_at' => now()]);
         }
+        if ($userId = Auth::guard('web')->id()) {
+            app(\App\Services\PushSubscriptionSessionService::class)->revokeCurrentSession($userId, $request->session());
+        }
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

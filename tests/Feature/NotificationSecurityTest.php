@@ -249,6 +249,29 @@ class NotificationSecurityTest extends TestCase
             ->getJson('/tenant-a/notifications/unread-count')
             ->assertOk()
             ->assertExactJson(['count' => 0]);
+
+        $user->notify(new TenantEventNotification(['tenant_id' => $tenant->id, 'title' => 'Aviso do tenant']));
+        $user->notify(new TenantEventNotification(['tenant_id' => $tenant->id + 1, 'title' => 'Outro tenant']));
+        $this->getJson('/tenant-a/notifications/unread-count?since='.now()->subMinute()->timestamp)
+            ->assertOk()->assertJsonPath('count', 1)->assertJsonCount(1, 'recent')
+            ->assertJsonPath('recent.0.title', 'Aviso do tenant');
+    }
+
+    public function test_web_push_rejects_non_provider_endpoints_and_revokes_on_logout(): void
+    {
+        config(['notifications.webpush_enabled' => true, 'notifications.vapid' => [
+            'subject' => 'mailto:test@example.test', 'publicKey' => 'public', 'privateKey' => 'private',
+        ]]);
+        $user = User::withoutEvents(fn () => User::query()->create(['name' => 'Pessoa', 'email' => 'push@example.test', 'status' => true]));
+        $this->actingAs($user);
+        $data = ['endpoint' => 'https://example.test/endpoint', 'keys' => ['p256dh' => 'key', 'auth' => 'token']];
+        $this->postJson(route('notifications.push.browser.store'), $data)->assertUnprocessable();
+        $data['endpoint'] = 'https://fcm.googleapis.com/fcm/send/fixture';
+        $this->postJson(route('notifications.push.browser.store'), $data)->assertCreated();
+        $this->getJson(route('notifications.push.browser.status'))->assertOk()->assertJsonPath('subscriptions', 1)
+            ->assertJsonPath('session_endpoint_hashes.0', hash('sha256', $data['endpoint']))->assertDontSee('private');
+        $this->post(route('logout'))->assertRedirect(route('login'));
+        $this->assertNotNull(\App\Models\PushSubscription::firstOrFail()->revoked_at);
     }
 
     public function test_notification_destination_uses_the_role_context_in_push_and_central(): void
@@ -579,6 +602,12 @@ class NotificationSecurityTest extends TestCase
         $this->assertCount(1, $user->fresh()->notifications);
         Queue::assertPushed(SendFcmNotification::class, fn (SendFcmNotification $job) => $job->userId === $user->id && $job->tenantId === 1
         );
+        Queue::assertNotPushed(\App\Jobs\SendWebPushNotification::class);
+        config(['notifications.webpush_enabled' => true, 'notifications.vapid' => [
+            'subject' => 'mailto:test@example.test', 'publicKey' => 'public', 'privateKey' => 'private',
+        ]]);
+        app(TenantNotificationDispatcher::class)->dispatch('manual.message', 1, [$user], ['title' => 'Teste Web Push']);
+        Queue::assertPushed(\App\Jobs\SendWebPushNotification::class, fn ($job) => $job->userId === $user->id && $job->tenantId === 1);
     }
 
     public function test_fcm_job_rechecks_active_tenant_membership_before_delivery(): void
@@ -604,6 +633,7 @@ class NotificationSecurityTest extends TestCase
             'user_id' => $user->id, 'platform' => 'android',
             'installation_hash' => str_repeat('d', 64), 'token_hash' => str_repeat('e', 64),
             'token' => str_repeat('valid-token-', 8), 'session_hash' => str_repeat('f', 64),
+            'app_version' => '1.2',
         ]);
         DB::table('notifications')->insert([
             'id' => '8813e6d2-eb54-4634-8165-a32f951cf675',
@@ -631,6 +661,9 @@ class NotificationSecurityTest extends TestCase
             return $token !== ''
                 && data_get($message, 'notification.title') === 'Crédito confirmado'
                 && data_get($message, 'notification.body') === 'O lançamento está disponível na Central.'
+                && data_get($message, 'android.notification.channel_id') === 'sinorb_payment_v1'
+                && data_get($message, 'android.notification.sound') === 'sinorb_payment.ogg'
+                && data_get($message, 'data.event_type') === 'payment'
                 && data_get($message, 'data.notification_id') === '8813e6d2-eb54-4634-8165-a32f951cf675';
         })->andReturn($response);
         $job = new SendFcmNotification($user->id, 1, '8813e6d2-eb54-4634-8165-a32f951cf675', [

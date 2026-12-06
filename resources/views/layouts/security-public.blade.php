@@ -700,12 +700,12 @@
     @include('components.campo-public-style')
     @stack('head')
     @if(isset($campoAuthFlow))
-        <link rel="stylesheet" href="{{ asset('css/campo-auth-flow.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('css/campo-auth-flow.css') }}?v=2">
     @endif
 </head>
 
 <body>
-    <main @class(['security-layout', 'campo-auth-flow' => isset($campoAuthFlow), 'campo-auth-flow--scanner' => ($campoAuthFlow ?? null) === 'scanner'])>
+    <main @class(['security-layout', 'campo-auth-flow' => isset($campoAuthFlow), 'campo-auth-flow--scanner' => ($campoAuthFlow ?? null) === 'scanner', 'campo-auth-flow--identity' => ($campoAuthFlow ?? null) === 'identity'])>
 
 
         <div class="security-container">

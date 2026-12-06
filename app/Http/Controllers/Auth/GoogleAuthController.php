@@ -125,9 +125,11 @@ class GoogleAuthController extends Controller
         Request $request,
         AuthenticationRedirector $redirector,
         PushDeviceService $pushDevices,
+        \App\Services\PushSubscriptionSessionService $browserPush,
     ): RedirectResponse {
         if ($request->user()) {
             $pushDevices->revokeCurrentSession($request->user()->id, $request->session());
+            $browserPush->revokeCurrentSession($request->user()->id, $request->session());
         }
         $redirector->clearTenantSelection();
         Auth::logout();

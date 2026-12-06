@@ -40,6 +40,7 @@ public class MainActivity extends BridgeActivity {
     private static final String ONBOARDING_COMPLETE = "onboarding_complete";
     private final PathNavigationEngine navigationEngine = new PathNavigationEngine();
     private View navigationLoading;
+    private TextView navigationLoadingLabel;
     private ColorDrawable navigationBarBackground;
 
     private void applySystemBarTheme() {
@@ -98,8 +99,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeNavigationPlugin.class);
         registerPlugin(NativeCameraPlugin.class);
         registerPlugin(NativeQrScannerPlugin.class);
+        registerPlugin(NotificationSoundsPlugin.class);
         super.onCreate(savedInstanceState);
         createHighPriorityNotificationChannels();
+        NotificationSoundsPlugin.createChannels(this);
         installSystemBarInsets();
 
         if (getBridge() != null) {
@@ -201,11 +204,9 @@ public class MainActivity extends BridgeActivity {
 
     void showNavigationLoading(String message) {
         runOnUiThread(() -> {
-            if (isFinishing() || navigationLoading != null) {
-                if (navigationLoading instanceof ViewGroup group && group.getChildCount() > 0) {
-                    View child = group.getChildAt(0);
-                    if (child instanceof TextView text) text.setText(message);
-                }
+            if (isFinishing()) return;
+            if (navigationLoading != null) {
+                navigationLoadingLabel.setText(message);
                 return;
             }
 
@@ -213,39 +214,43 @@ public class MainActivity extends BridgeActivity {
             if (host == null) return;
             FrameLayout overlay = new FrameLayout(this);
             overlay.setClickable(true);
-            overlay.setBackgroundColor(Color.argb(42, 6, 37, 25));
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setGravity(Gravity.CENTER);
-            int padding = dp(22);
-            card.setPadding(padding, padding, padding, padding);
-            GradientDrawable cardBackground = new GradientDrawable();
-            cardBackground.setColor(Color.rgb(22, 97, 70));
-            cardBackground.setCornerRadius(dp(22));
-            card.setBackground(cardBackground);
-            card.setElevation(dp(12));
+            overlay.setBackgroundColor(Color.argb(28, 6, 37, 25));
+            boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+            int surface = Color.parseColor(dark ? "#14251e" : "#fffefa");
+            int ink = Color.parseColor(dark ? "#eff5ed" : "#173c2e");
+            LinearLayout indicator = new LinearLayout(this);
+            indicator.setOrientation(LinearLayout.VERTICAL);
+            indicator.setPadding(dp(16), dp(10), dp(16), dp(10));
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(surface);
+            background.setCornerRadius(dp(12));
+            background.setStroke(dp(1), Color.parseColor(dark ? "#345548" : "#d8e2da"));
+            indicator.setBackground(background);
+            indicator.setElevation(dp(5));
 
-            ProgressBar spinner = new ProgressBar(this);
-            spinner.getIndeterminateDrawable().setColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN);
-            LinearLayout.LayoutParams spinnerParams = new LinearLayout.LayoutParams(dp(34), dp(34));
-            spinnerParams.gravity = Gravity.CENTER_HORIZONTAL;
-            card.addView(spinner, spinnerParams);
             TextView label = new TextView(this);
             label.setText(message);
-            label.setTextColor(Color.WHITE);
-            label.setTextSize(14);
+            label.setTextColor(ink);
+            label.setTextSize(13);
             label.setTypeface(null, Typeface.BOLD);
-            label.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            labelParams.topMargin = dp(10);
-            card.addView(label, labelParams);
+            label.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            indicator.addView(label);
+            ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            progress.setIndeterminate(true);
+            progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.parseColor(dark ? "#cfe866" : "#398358")));
+            progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4));
+            progressParams.topMargin = dp(6);
+            indicator.addView(progress, progressParams);
 
-            FrameLayout.LayoutParams cardParams = new FrameLayout.LayoutParams(dp(184), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-            overlay.addView(card, cardParams);
-            overlay.setAlpha(0f);
+            FrameLayout.LayoutParams indicatorParams = new FrameLayout.LayoutParams(dp(235), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(host);
+            indicatorParams.bottomMargin = dp(22) + (insets == null ? 0 : insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom);
+            overlay.addView(indicator, indicatorParams);
             host.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            overlay.animate().alpha(1f).setDuration(140).start();
             navigationLoading = overlay;
+            navigationLoadingLabel = label;
         });
     }
 
@@ -253,10 +258,9 @@ public class MainActivity extends BridgeActivity {
         runOnUiThread(() -> {
             View overlay = navigationLoading;
             navigationLoading = null;
+            navigationLoadingLabel = null;
             if (overlay == null) return;
-            overlay.animate().alpha(0f).setDuration(140).withEndAction(() -> {
-                if (overlay.getParent() instanceof ViewGroup host) host.removeView(overlay);
-            }).start();
+            if (overlay.getParent() instanceof ViewGroup host) host.removeView(overlay);
         });
     }
 

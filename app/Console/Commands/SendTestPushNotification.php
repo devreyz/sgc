@@ -4,13 +4,16 @@ namespace App\Console\Commands;
 
 use App\Models\NotificationEventPreference;
 use App\Models\PushDevice;
+use App\Models\PushSubscription;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
 use App\Services\FcmHttpV1Client;
 use App\Services\TenantNotificationDispatcher;
 use App\Support\NotificationEventCatalog;
+use App\Support\BrowserPush;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Schema;
 
 class SendTestPushNotification extends Command
 {
@@ -61,6 +64,10 @@ class SendTestPushNotification extends Command
             ->whereNull('revoked_at');
         $deviceCount = (clone $devices)->count();
         $lastBoundAt = (clone $devices)->max('bound_at');
+        $webConfigured = BrowserPush::configured();
+        $webCount = $webConfigured && Schema::hasColumn('push_subscriptions', 'session_hash')
+            ? PushSubscription::query()->active()->where('user_id', $user->id)->whereNotNull('session_hash')->count()
+            : 0;
 
         $notifications->dispatch('manual.message', $tenant->id, [$user], [
             'title' => 'Teste de notificacao',
@@ -72,12 +79,14 @@ class SendTestPushNotification extends Command
         $this->line('Firebase HTTP v1: '.($fcm->configured() ? 'configurado' : 'NAO configurado'));
         $this->line('Push do evento manual.message: '.($pushEnabled ? 'ativado' : 'desativado'));
         $this->line("Dispositivos Android ativos do usuario: {$deviceCount}");
+        $this->line('Web Push VAPID: '.($webConfigured ? 'configurado' : 'NAO configurado'));
+        $this->line("Assinaturas de navegador ativas do usuario: {$webCount}");
         if ($lastBoundAt) {
             $this->line("Ultimo vinculo de dispositivo: {$lastBoundAt}");
         }
 
-        if (! $fcm->configured() || ! $pushEnabled || $deviceCount < 1) {
-            $this->error('O push nao pode ser entregue. Abra o app autenticado para registrar o aparelho e confira os indicadores acima.');
+        if (! $pushEnabled || ((! $fcm->configured() || $deviceCount < 1) && $webCount < 1)) {
+            $this->error('O aviso foi salvo na Central. Confira a configuração e os dispositivos para receber push.');
 
             return self::FAILURE;
         }

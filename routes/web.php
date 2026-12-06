@@ -293,6 +293,12 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:20,1')->name('notifications.push.devices.store');
     Route::delete('/notifications/push/devices', [PushDeviceController::class, 'destroy'])
         ->middleware('throttle:20,1')->name('notifications.push.devices.destroy');
+    Route::get('/notifications/push/browser', [\App\Http\Controllers\PushSubscriptionController::class, 'status'])
+        ->middleware('throttle:20,1')->name('notifications.push.browser.status');
+    Route::post('/notifications/push/browser', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:20,1')->name('notifications.push.browser.store');
+    Route::delete('/notifications/push/browser', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:20,1')->name('notifications.push.browser.destroy');
     Route::get('/security/reauth/passkey/options', [PasskeyManagementController::class, 'reauthenticationOptions'])
         ->middleware(['webauthn.config', 'throttle:passkey-options'])->name('security.reauth.passkey.options');
     Route::post('/security/reauth/passkey', [PasskeyManagementController::class, 'reauthenticate'])

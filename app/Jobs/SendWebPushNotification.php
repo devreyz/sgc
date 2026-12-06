@@ -4,7 +4,10 @@ namespace App\Jobs;
 
 use App\Models\PushSubscription;
 use App\Models\TenantUser;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Support\BrowserPush;
+use App\Support\NotificationEventCatalog;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -31,7 +34,7 @@ class SendWebPushNotification implements ShouldQueue
 
     public function handle(): void
     {
-        if (! config('notifications.webpush_enabled', false)) {
+        if (! BrowserPush::configured()) {
             return;
         }
 
@@ -39,35 +42,38 @@ class SendWebPushNotification implements ShouldQueue
             return;
         }
 
-        if (! User::query()->whereKey($this->userId)->where('status', true)->exists()
+        $user = User::query()->whereKey($this->userId)->where('status', true)->first();
+        if (! $user
             || ! TenantUser::query()->forTenant($this->tenantId)->active()->where('user_id', $this->userId)->exists()) {
             return;
         }
 
-        $vapid = config('notifications.vapid');
-        if (blank($vapid['subject']) || blank($vapid['public_key']) || blank($vapid['private_key'])) {
+        $tenantSlug = Tenant::query()->whereKey($this->tenantId)->where('active', true)->value('slug');
+        $record = $user->notifications()
+            ->where('data->tenant_id', $this->tenantId)->find($this->notificationId);
+        if (! $tenantSlug || ! $record || ! (NotificationEventCatalog::get((string) ($record->data['event_key'] ?? ''))['pushAllowed'] ?? false)) {
             return;
         }
 
-        $webPush = new WebPush(['VAPID' => $vapid]);
+        $webPush = new WebPush(['VAPID' => config('notifications.vapid')], timeout: 7, clientOptions: ['allow_redirects' => false]);
+        $priority = $record->data['priority'] ?? 'normal';
         $body = json_encode([
-            'title' => $this->payload['title'],
-            'body' => $this->payload['body'],
-            'icon' => '/icons/icon-192.svg',
-            'badge' => '/icons/icon-192.svg',
+            'title' => 'SGC',
+            'body' => 'Você tem uma nova notificação.',
             'tag' => 'sgc-'.$this->notificationId,
-            'priority' => $this->payload['priority'],
-            'url' => $this->payload['url'],
-            'notification_id' => $this->notificationId,
-            'tenant_id' => $this->tenantId,
-            'actions' => $this->payload['links'] ?? [],
+            'url' => route('notifications.open', ['tenant' => $tenantSlug, 'notification' => $this->notificationId], false),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         PushSubscription::query()
             ->active()
             ->where('user_id', $this->userId)
             ->whereNotNull('session_hash')
-            ->each(function (PushSubscription $stored) use ($webPush, $body) {
+            ->eachById(function (PushSubscription $stored) use ($webPush, $body, $priority) {
+                if (! BrowserPush::trustedEndpoint($stored->endpoint)) {
+                    $stored->update(['revoked_at' => now()]);
+
+                    return;
+                }
                 try {
                     $subscription = Subscription::create([
                         'endpoint' => $stored->endpoint,
@@ -77,8 +83,8 @@ class SendWebPushNotification implements ShouldQueue
                     ]);
 
                     $report = $webPush->sendOneNotification($subscription, $body, [
-                        'TTL' => $this->payload['priority'] === 'critical' ? 86400 : 14400,
-                        'urgency' => in_array($this->payload['priority'], ['high', 'critical'], true) ? 'high' : 'normal',
+                        'TTL' => $priority === 'critical' ? 86400 : 14400,
+                        'urgency' => in_array($priority, ['high', 'critical'], true) ? 'high' : 'normal',
                     ]);
 
                     if ($report->isSuccess()) {
@@ -103,7 +109,7 @@ class SendWebPushNotification implements ShouldQueue
                     Log::warning('Falha ao enviar Web Push.', [
                         'subscription_id' => $stored->id,
                         'notification_id' => $this->notificationId,
-                        'error' => $exception->getMessage(),
+                        'exception_class' => $exception::class,
                     ]);
                 }
             });

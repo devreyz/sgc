@@ -40,6 +40,7 @@ function finish(r,elapsed,ms){
     if(submitting||qrMode||!r.ok||!/^[0-9A-HJKMNP-TV-Z]{4}$/.test(r.code))return;
     submitting=true;stopCamera();$('camera').disabled=true;
     status('Verificando acesso','Aguarde a validação segura do servidor.',4);
+    window.SgcSounds?.effect('scan');
     if(navigator.vibrate)navigator.vibrate(35);
     $('cdCode').value=r.code;
     // A regular same-origin CSRF-protected POST creates the existing isolated cookie/session.
@@ -70,6 +71,7 @@ async function begin(){
                 const target=qrTarget(result?.code||result?.codes?.[0]);
                 if(target){
                     status('QR encontrado','Agora mostre a frente da carteirinha.');
+                    window.SgcSounds?.effect('scan');
                     location.replace(target);
                     return;
                 }

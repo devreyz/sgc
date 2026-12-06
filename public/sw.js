@@ -97,6 +97,40 @@ self.addEventListener('message', event => {
     }
 });
 
+function pushDestination(path) {
+    return typeof path === 'string' && /^\/[A-Za-z0-9_-]+\/notifications\/[0-9a-f-]{36}\/open$/i.test(path)
+        ? new URL(path, self.location.origin).href : null;
+}
+
+self.addEventListener('push', event => {
+    let payload;
+    try { payload = event.data?.json(); } catch { return; }
+    const target = pushDestination(payload?.url);
+    if (!target) return;
+    event.waitUntil(self.clients.matchAll({ type: 'window' }).then(clients => {
+        const foreground = clients.filter(client => client.visibilityState === 'visible');
+        foreground.forEach(client => client.postMessage({ type: 'SGC_NOTIFICATION' }));
+        return self.registration.showNotification('SGC', {
+            body: 'Você tem uma nova notificação.',
+            icon: '/assets/favicon-180.png',
+            tag: payload.tag,
+            silent: foreground.some(client => client.focused),
+            data: { target },
+        });
+    }));
+});
+
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    const path = new URL(event.notification.data?.target || '/', self.location.origin);
+    const target = path.origin === self.location.origin ? pushDestination(path.pathname) : null;
+    if (!target) return;
+    event.waitUntil(self.clients.matchAll({ type: 'window' }).then(async clients => {
+        const client = clients.find(item => item.url === target);
+        return client ? client.focus() : self.clients.openWindow(target);
+    }));
+});
+
 async function networkFirst(request, cacheName, fallback, save = false, offlineRedirect = null) {
     async function cachedFallback() {
         const cached = cacheName === PROVIDER_CACHE ? await cachedShell(fallback) : await (await caches.open(cacheName)).match(fallback);

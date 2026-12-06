@@ -1,4 +1,6 @@
 import { PushNotifications } from '@capacitor/push-notifications';
+import '../css/foreground-notifications.css';
+import { playSound } from './notification-sounds';
 
 const config = window.SgcPwaConfig || {};
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -7,7 +9,7 @@ let permissionPromptShown = false;
 let nativePushInitialized = false;
 let nativeRegistrationTimeout = null;
 let nativeTokenBindingPromise = null;
-const nativeBindingSessionKey = 'sgc.native.push.bound.auth-session.v2';
+const nativeBindingSessionKey = 'sgc.native.push.bound.auth-session.v3';
 
 function isNativeAndroid() {
     return Boolean(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === 'android');
@@ -32,8 +34,8 @@ function installationId() {
 
 async function registration() {
     if (!('serviceWorker' in navigator)) return null;
-    await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
-    return navigator.serviceWorker.ready;
+    return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then(() => navigator.serviceWorker.ready);
 }
 
 let workerCheckedAt = 0;
@@ -52,6 +54,7 @@ async function jsonRequest(url, options = {}) {
     const response = await fetch(url, {
         credentials: 'same-origin',
         headers: {'Accept':'application/json','Content-Type':'application/json',...(csrf ? {'X-CSRF-TOKEN':csrf} : {})},
+        globalLoader: false,
         ...options,
     });
     if (!response.ok) throw new Error('request_failed');
@@ -106,39 +109,102 @@ function safeNativeNotificationRoute(value) {
     return target.origin === window.location.origin ? target.href : null;
 }
 
-function showForegroundNotification(notification) {
-    const banner = document.createElement('button');
-    banner.type = 'button';
-    banner.className = 'sgc-native-notification-banner';
-    banner.setAttribute('aria-label', 'Abrir nova notificação');
-    banner.innerHTML = `<strong></strong><span></span>`;
-    banner.querySelector('strong').textContent = notification.title || 'Nova notificação';
-    banner.querySelector('span').textContent = notification.body || 'Há uma nova atualização no SGC.';
-    Object.assign(banner.style, {
-        position:'fixed', top:'max(12px, env(safe-area-inset-top))', left:'12px', right:'12px', zIndex:'2147483000',
-        display:'grid', gap:'4px', padding:'14px 16px', border:'0', borderRadius:'16px', textAlign:'left',
-        color:'#fff', background:'#173d32', boxShadow:'0 14px 40px rgba(0,0,0,.28)', cursor:'pointer'
-    });
-    const route = safeNativeNotificationRoute(notification.data?.route);
-    banner.onclick = () => { if (route) window.location.assign(route); else banner.remove(); };
-    document.body.appendChild(banner);
-    window.setTimeout(() => banner.remove(), 7000);
-}
+const seenNotices = new Set();
 
-async function createNativeChannels() {
-    const channels = [
-        ['general_high_v2', 'Geral', 'Avisos gerais do SGC', 4],
-        ['operations_high_v2', 'Operações', 'Entregas, estoque e operações', 4],
-        ['documents_high_v2', 'Documentos', 'Comprovantes e documentos', 4],
-        ['financial_high_v2', 'Financeiro', 'Atualizações financeiras importantes', 4],
-    ];
-    await Promise.all(channels.map(([id, name, description, importance]) =>
-        PushNotifications.createChannel({ id, name, description, importance, visibility: 0, vibration: true })
-    ));
+function showForegroundNotification(notification, destination) {
+    const id = notification.data?.notification_id || notification.id || destination;
+    if (id && seenNotices.has(id)) return;
+    if (id) seenNotices.add(id);
+    if (seenNotices.size > 100) seenNotices.delete(seenNotices.values().next().value);
+
+    let region = document.getElementById('sgc-foreground-notices');
+    if (!region) {
+        region = document.createElement('section');
+        region.id = 'sgc-foreground-notices';
+        region.setAttribute('aria-label', 'Novas notificações');
+        region.setAttribute('aria-live', 'polite');
+        document.body.append(region);
+    }
+    while (region.children.length >= 3) region.firstElementChild.dispatchEvent(new Event('sgc:dismiss'));
+
+    const banner = document.createElement('article');
+    banner.className = 'sgc-foreground-notice';
+    banner.innerHTML = `
+        <span class="sgc-notice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="sgc-notice-message"><strong></strong><span></span></div>
+        <button class="sgc-notice-close" type="button" aria-label="Fechar notificação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg></button>`;
+    banner.querySelector('strong').textContent = notification.title || 'Nova notificação';
+    const message = banner.querySelector('.sgc-notice-message');
+    message.querySelector('span').textContent = notification.body || 'Há uma nova atualização no SGC.';
+    if (destination) {
+        const link = document.createElement('a');
+        link.href = destination;
+        link.className = message.className;
+        link.append(...message.childNodes);
+        message.replaceWith(link);
+    }
+
+    let timer;
+    let gesture;
+    let suppressClick = false;
+    const pause = () => window.clearTimeout(timer);
+    const resume = () => {
+        pause();
+        if (!gesture && !banner.matches(':hover, :focus-within')) timer = window.setTimeout(dismiss, 10000);
+    };
+    function dismiss() {
+        pause();
+        banner.remove();
+    }
+    banner.addEventListener('sgc:dismiss', dismiss);
+    banner.querySelector('button').addEventListener('click', dismiss);
+    banner.addEventListener('mouseenter', pause);
+    banner.addEventListener('mouseleave', resume);
+    banner.addEventListener('focusin', pause);
+    banner.addEventListener('focusout', () => window.setTimeout(resume, 0));
+    banner.addEventListener('click', event => {
+        if (suppressClick) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }, true);
+    banner.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, dragging: false };
+        suppressClick = false;
+        pause();
+    });
+    banner.addEventListener('pointermove', event => {
+        if (event.pointerId !== gesture?.id) return;
+        gesture.dx = event.clientX - gesture.x;
+        gesture.dy = Math.min(0, event.clientY - gesture.y);
+        if (!gesture.dragging && Math.max(Math.abs(gesture.dx), -gesture.dy) < 9) return;
+        gesture.dragging = true;
+        banner.setPointerCapture(event.pointerId);
+        const horizontal = Math.abs(gesture.dx) >= -gesture.dy;
+        banner.style.transform = `translate(${horizontal ? gesture.dx : 0}px, ${horizontal ? 0 : gesture.dy}px)`;
+        banner.style.opacity = String(Math.max(.25, 1 - Math.max(Math.abs(gesture.dx), -gesture.dy) / 190));
+    });
+    function finishGesture(event) {
+        if (event.pointerId !== gesture?.id) return;
+        const moved = gesture;
+        gesture = null;
+        if (event.type === 'pointerup' && (Math.abs(moved.dx) >= 68 || moved.dy <= -45)) {
+            dismiss();
+            return;
+        }
+        suppressClick = moved.dragging;
+        banner.style.transform = '';
+        banner.style.opacity = '';
+        window.setTimeout(() => { suppressClick = false; }, 0);
+        resume();
+    }
+    banner.addEventListener('pointerup', finishGesture);
+    banner.addEventListener('pointercancel', finishGesture);
+    banner.addEventListener('pointerleave', event => { if (!gesture?.dragging) finishGesture(event); });
+    region.append(banner);
+    resume();
+    void playSound(notification.data?.event_type || notification.event_type || 'notification');
 }
 
 async function registerNativePush() {
-    await createNativeChannels();
     await PushNotifications.register();
 
     // Em reinstalações o evento `registration` pode chegar antes de a página
@@ -201,7 +267,7 @@ async function initializeNativePush() {
         category:'push', stage:'native_registration', message:error?.error || 'push_registration_failed'
     }));
     await PushNotifications.addListener('pushNotificationReceived', notification => {
-        showForegroundNotification(notification);
+        showForegroundNotification(notification, safeNativeNotificationRoute(notification.data?.route));
         refreshUnreadCount();
     });
     await PushNotifications.addListener('pushNotificationActionPerformed', action => {
@@ -235,15 +301,84 @@ async function revokeNativePush() {
 
 window.SgcNativePush = Object.freeze({ revoke: revokeNativePush });
 
+let unreadRefresh = false;
 async function refreshUnreadCount() {
     if (!config.unreadCountUrl) return;
+    if (document.hidden || unreadRefresh) return;
+    unreadRefresh = true;
     try {
-        const { count } = await jsonRequest(config.unreadCountUrl);
+        const url = new URL(config.unreadCountUrl, window.location.origin);
+        if (config.foregroundSince && document.hasFocus()) {
+            url.searchParams.set('since', config.foregroundSince);
+        }
+        const { count, recent } = await jsonRequest(url, { cache: 'no-store' });
         document.querySelectorAll('[data-notification-count]').forEach(badge => {
             badge.textContent = count > 99 ? '99+' : String(count);
             badge.hidden = count < 1;
         });
-    } catch (_) {}
+        if (!document.hidden && document.hasFocus()) {
+            for (const notification of recent || []) showForegroundNotification(notification, safeNativeNotificationRoute(notification.route));
+        }
+    } catch (_) {
+        // The central remains available on the next successful refresh.
+    } finally {
+        unreadRefresh = false;
+    }
+}
+
+async function bindBrowserPush() {
+    const panel = document.querySelector('[data-browser-push]');
+    if (!panel || !window.isSecureContext || !('PushManager' in window) || !('Notification' in window)) return;
+    panel.hidden = false;
+    const status = panel.querySelector('[data-browser-push-status]');
+    const button = panel.querySelector('button');
+    try {
+        const [worker, server] = await Promise.all([registration(), jsonRequest(panel.dataset.statusUrl, { cache: 'no-store' })]);
+        if (!server.configured || !server.schema_ready || !worker) throw new Error('Web Push ainda não está disponível no servidor.');
+        const encoded = server.public_key.replace(/-/g, '+').replace(/_/g, '/');
+        const key = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+        let subscription = await worker.pushManager.getSubscription();
+        const currentKey = subscription?.options.applicationServerKey && new Uint8Array(subscription.options.applicationServerKey);
+        const matchesKey = currentKey && currentKey.length === key.length && key.every((value, index) => currentKey[index] === value);
+        let active = false;
+        if (subscription && matchesKey && Notification.permission === 'granted') {
+            const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subscription.endpoint));
+            const endpointHash = [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+            active = server.session_endpoint_hashes.includes(endpointHash);
+        }
+        function paint() {
+            panel.classList.toggle('is-enabled', active);
+            button.textContent = active ? 'Desativar neste navegador' : 'Ativar neste navegador';
+            button.disabled = Notification.permission === 'denied';
+            status.textContent = active ? 'Ativo neste navegador.' : button.disabled
+                ? 'Permissão bloqueada. Altere as permissões do site no navegador.'
+                : 'Receba avisos com o SGC fechado.';
+        }
+        paint();
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                if (active) {
+                    await jsonRequest(panel.dataset.storeUrl, { method: 'DELETE', body: JSON.stringify({ endpoint: subscription.endpoint }) });
+                    await subscription.unsubscribe();
+                    subscription = null;
+                    active = false;
+                } else {
+                    if (await Notification.requestPermission() !== 'granted') { paint(); return; }
+                    if (subscription && !matchesKey) { await subscription.unsubscribe(); subscription = null; }
+                    subscription ??= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+                    await jsonRequest(panel.dataset.storeUrl, { method: 'POST', body: JSON.stringify(subscription.toJSON()) });
+                    active = true;
+                }
+                paint();
+            } catch {
+                paint();
+                status.textContent = 'Não foi possível atualizar a assinatura. Tente novamente.';
+            }
+        });
+    } catch (error) {
+        status.textContent = error.message === 'request_failed' ? 'Não foi possível verificar as notificações.' : 'Web Push indisponível neste navegador ou servidor.';
+    }
 }
 
 window.addEventListener('beforeinstallprompt', event => {
@@ -267,14 +402,20 @@ document.addEventListener('click', async event => {
 
 window.addEventListener('notifications:changed', refreshUnreadCount);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshUnreadCount(); });
+if (config.unreadCountUrl) {
+    window.addEventListener('focus', refreshUnreadCount);
+    window.setInterval(refreshUnreadCount, 20000);
+}
 
 if (isNativeAndroid()) initializeNativePush().catch(error => window.SgcDiagnostics?.report({
     category:'push', stage:'initialization', message:error?.message || 'push_initialization_failed'
 }));
 else {
-    // O SGC não usa mais Web Push. Navegador e PWA mantêm apenas a central
-    // interna e nunca devem exibir ou solicitar permissão de notificações.
     document.getElementById('pushPermissionDialog')?.remove();
+    bindBrowserPush();
+    navigator.serviceWorker?.addEventListener('message', event => {
+        if (event.data?.type === 'SGC_NOTIFICATION') refreshUnreadCount();
+    });
     checkAppUpdate();
     window.addEventListener('online', checkAppUpdate);
     document.addEventListener('visibilitychange', () => {

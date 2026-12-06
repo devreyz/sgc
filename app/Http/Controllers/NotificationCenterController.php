@@ -35,9 +35,25 @@ class NotificationCenterController extends Controller
             return redirect()->route('notifications.index', ['tenant' => $tenant->slug]);
         }
 
-        return response()->json([
-            'count' => $this->tenantNotifications($request, $tenant)->whereNull('read_at')->count(),
-        ]);
+        $unread = $this->tenantNotifications($request, $tenant)->whereNull('read_at');
+        $now = now();
+        $since = max($now->copy()->subMinutes(2)->timestamp, min($now->timestamp, $request->integer('since', $now->timestamp)));
+        $data = ['count' => $unread->count()];
+        if ($request->has('since')) {
+            $data['recent'] = $unread->where('created_at', '>=', $now->copy()->setTimestamp($since))
+            ->latest()->orderByDesc('id')->limit(8)->get()->reverse()->values()->map(fn ($record) => [
+                'id' => $record->id,
+                'title' => $record->data['title'] ?? 'Nova notificação',
+                'body' => $record->data['body'] ?? '',
+                'event_type' => \App\Support\NotificationEventCatalog::soundEvent(
+                    (string) ($record->data['event_key'] ?? ''),
+                    (string) ($record->data['priority'] ?? 'normal'),
+                ),
+                'route' => route('notifications.open', ['tenant' => $tenant->slug, 'notification' => $record->id], false),
+            ]);
+        }
+
+        return response()->json($data)->header('Cache-Control', 'no-store, private');
     }
 
     public function markRead(Request $request, Tenant $tenant, string $notification): JsonResponse

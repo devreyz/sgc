@@ -70,6 +70,22 @@ class NotificationEventCatalog
         };
     }
 
+    public static function soundEvent(string $key, string $priority = 'normal'): string
+    {
+        return match ($key) {
+            'delivery.approved' => 'delivery',
+            'ledger.credit', 'ledger.debit' => 'payment',
+            'associate.document_expiring', 'expense.overdue' => 'reminder',
+            'manual.message', 'buyer_request.created' => 'message',
+            'organization.announcement' => 'announcement',
+            'delivery.rejected', 'receipt.obsolete', 'stock.low',
+            'billing.authorization.correction_requested', 'billing.authorization.invalidated' => 'warning',
+            'distribution.completed', 'receipt.generated', 'drive.receipt_synced', 'associate.limit_updated',
+            'billing.authorization.resent', 'billing.authorization.authorized' => 'update',
+            default => $priority === 'critical' ? 'warning' : 'notification',
+        };
+    }
+
     public static function androidChannel(string $key): string
     {
         $group = self::get($key)['group'] ?? 'Administracao';

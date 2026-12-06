@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use App\Notifications\Channels\FcmChannel;
+use App\Notifications\Channels\WebPushChannel;
+use App\Support\BrowserPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -20,7 +22,11 @@ class TenantEventNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return $this->pushEnabled ? ['database', FcmChannel::class] : ['database'];
+        if (! $this->pushEnabled) {
+            return ['database'];
+        }
+
+        return BrowserPush::configured() ? ['database', FcmChannel::class, WebPushChannel::class] : ['database', FcmChannel::class];
     }
 
     public function toArray(object $notifiable): array

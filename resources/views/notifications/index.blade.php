@@ -721,11 +721,24 @@
 </style>
 
 <div class="notifications-shell">
+    @if(\App\Support\BrowserPush::configured())
+        <div class="push-control" data-browser-push
+            data-status-url="{{ route('notifications.push.browser.status') }}"
+            data-store-url="{{ route('notifications.push.browser.store') }}" hidden>
+            <i class="ph-duotone ph-bell-ringing push-control-icon" aria-hidden="true"></i>
+            <div class="push-control-copy">
+                <strong>Notificações do navegador</strong>
+                <span data-browser-push-status role="status">Receba avisos com o SGC fechado.</span>
+            </div>
+            <button class="push-primary-action" type="button" disabled>Ativar neste navegador</button>
+        </div>
+    @endif
     <div class="notifications-tools">
         <section
             class="notifications-actions"
             aria-label="Filtros e ações das notificações"
         >
+            <button class="notifications-button" type="button" data-notification-sounds aria-pressed="false" hidden>Ativar sons no SGC</button>
             <button
                 type="button"
                 class="notification-filter active"

@@ -43,7 +43,7 @@ class SendFcmNotification implements ShouldQueue
     public function handle(FcmHttpV1Client $fcm): void
     {
         if (! $fcm->configured()) {
-            if (app()->environment('testing')) {
+            if (! config('notifications.fcm.enabled') || app()->environment('testing')) {
                 return;
             }
 
@@ -109,7 +109,7 @@ class SendFcmNotification implements ShouldQueue
                 );
 
                 try {
-                    $response = $fcm->send($device->token, $this->message($centralPayload, $openRoute));
+                    $response = $fcm->send($device->token, $this->message($centralPayload, $openRoute, $device->app_version));
                 } catch (Throwable $exception) {
                     Log::warning('FCM delivery attempt could not contact Firebase.', [
                         'push_device_id' => $device->id,
@@ -195,10 +195,14 @@ class SendFcmNotification implements ShouldQueue
         ]);
     }
 
-    private function message(array $payload, string $openRoute): array
+    private function message(array $payload, string $openRoute, ?string $appVersion): array
     {
         $eventKey = (string) ($payload['event_key'] ?? 'manual.message');
         $priority = (string) ($payload['priority'] ?? 'normal');
+        $sound = NotificationEventCatalog::soundEvent($eventKey, $priority);
+        $supportsSounds = $appVersion && preg_match('/^\d+\.\d+(?:\.\d+)?$/D', $appVersion)
+            && version_compare($appVersion, '1.2', '>=');
+        $urgent = ! $supportsSounds || $sound === 'warning';
 
         return [
             'notification' => [
@@ -209,22 +213,22 @@ class SendFcmNotification implements ShouldQueue
                 'notification_id' => $this->notificationId,
                 'tenant_id' => (string) $this->tenantId,
                 'event_key' => $eventKey,
+                'event_type' => $sound,
                 'route' => $openRoute,
             ],
             'android' => [
-                // Todos os avisos Android são entregues como alta prioridade.
-                // A prioridade de negócio continua separada no payload da central.
-                'priority' => 'HIGH',
+                'priority' => $urgent ? 'HIGH' : 'NORMAL',
                 'ttl' => $priority === 'critical' ? '86400s' : '14400s',
                 'restricted_package_name' => (string) config('notifications.fcm.android_package', 'br.rzin.sgc'),
                 'notification' => [
-                    'channel_id' => NotificationEventCatalog::androidChannel($eventKey),
+                    'channel_id' => $supportsSounds ? "sinorb_{$sound}_v1" : NotificationEventCatalog::androidChannel($eventKey),
                     'tag' => 'sgc-'.$this->notificationId,
                     'visibility' => 'PRIVATE',
-                    'notification_priority' => 'PRIORITY_HIGH',
+                    'notification_priority' => $urgent ? 'PRIORITY_HIGH' : 'PRIORITY_DEFAULT',
+                ] + ($supportsSounds ? ['sound' => "sinorb_{$sound}.ogg"] : [
                     'default_sound' => true,
                     'default_vibrate_timings' => true,
-                ],
+                ]),
             ],
         ];
     }

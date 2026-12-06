@@ -1,4 +1,4 @@
-# Notificacoes Android (Firebase)
+# Notificações do SGC
 
 ## Implantacao
 
@@ -7,11 +7,31 @@
 3. Execute `php artisan config:cache` e `php artisan route:cache`.
 4. Mantenha o dominio em HTTPS.
 
-Web Push de navegador esta desativado. Assinaturas legadas sao revogadas pela migration e nao ha mais registro ou envio pelo navegador.
+## Navegador e PWA
+
+Com o SGC aberto, o banner consulta os avisos recentes da organização na Central de Notificações. Ele funciona mesmo que o navegador bloqueie notificações do sistema. No Android nativo, o mesmo banner recebe os eventos do Firebase.
+
+Para receber avisos do sistema com o SGC fechado ou em segundo plano:
+
+1. Use HTTPS no domínio do SGC e deixe `/sw.js` disponível na raiz desse domínio.
+2. Use as chaves VAPID do domínio ou execute `php artisan webpush:vapid` uma vez. Mantenha o par estável e guarde a chave privada apenas no servidor.
+3. Configure no `.env`:
+
+   ```dotenv
+   WEBPUSH_ENABLED=true
+   WEBPUSH_VAPID_SUBJECT=mailto:suporte@seu-dominio.com.br
+   WEBPUSH_VAPID_PUBLIC_KEY=chave_publica
+   WEBPUSH_VAPID_PRIVATE_KEY=chave_privada
+   ```
+
+4. Publique os assets atualizados, aplique as migrações, rode `php artisan config:cache`, `php artisan route:cache` e `php artisan queue:restart`. A fila `notifications` precisa estar sendo processada e o servidor precisa conseguir acessar por HTTPS os serviços de push dos navegadores.
+5. Entre na organização, abra a **Central de Notificações**, clique em **Ativar neste navegador** e aceite a permissão. Repita nos navegadores que perderam o vínculo durante a desativação anterior. No iPhone/iPad, instale o SGC na tela inicial e acione a permissão dentro do app instalado.
+
+Com um evento habilitado para push, teste com `php artisan notifications:test-push --user=ID_OU_EMAIL --tenant=ID_OU_SLUG`. Confira separadamente o banner com o SGC aberto e a notificação do sistema com o SGC em segundo plano. Se houver aviso apenas na Central, verifique a permissão, a assinatura ativa do navegador e a fila. A notificação do sistema mantém o texto genérico e o clique passa pela Central autenticada.
 
 ## Fila em hospedagem compartilhada
 
-As notificacoes Android usam a fila `notifications`, processada a cada minuto. Documentos e tarefas comuns continuam a cada cinco minutos. Configure um cron a cada minuto:
+Android e Web Push usam a fila `notifications`, processada a cada minuto. Documentos e tarefas comuns continuam a cada cinco minutos. Configure um cron a cada minuto:
 
 ```cron
 * * * * * cd /caminho/absoluto/do/projeto && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
@@ -29,7 +49,7 @@ O campo `Ultimo heartbeat do scheduler` deve mudar a cada minuto. A fila `notifi
 
 ## Limpeza de falhas Web Push legadas
 
-Depois que o Web Push foi desativado, use o modo de consulta para contar as falhas antigas:
+Antes de reativar o Web Push, o modo de consulta pode contar falhas antigas. Use a remoção somente se essas forem as falhas que você deseja descartar:
 
 ```bash
 php artisan notifications:purge-legacy-webpush
@@ -93,3 +113,11 @@ O comando cria primeiro a notificacao no banco. O worker entrega a versao resumi
 - `financial`: eventos financeiros de maior importancia.
 
 O conteudo exibido na tela bloqueada e propositalmente generico. Valores, nomes e outros detalhes permanecem apenas na central autenticada.
+
+### Cantos da Terra
+
+O APK 1.2 cria oito canais sonoros nativos `sinorb_*_v1`. O Laravel escolhe o canal por categoria e usa os canais anteriores para aparelhos com APK antigo. Reabra o APK atualizado em uma sessão autenticada para renovar o registro do dispositivo.
+
+Na Central, use **Ativar sons no SGC** ou **Silenciar sons no SGC**. No navegador, um gesto do usuário libera a reprodução dos OGG quando suportados. Em segundo plano, navegador e sistema operacional controlam o som do Web Push. No Android nativo, o som de segundo plano segue as preferências de cada canal.
+
+O scanner toca o efeito de leitura ao reconhecer a carteirinha. Uma falha ao abrir um documento usa o efeito de erro. O efeito de sincronização está incluído para ligar a ações manuais.

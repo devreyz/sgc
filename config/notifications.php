@@ -1,8 +1,12 @@
 <?php
 
 return [
-    // Web Push de navegador foi desativado em favor do FCM Android.
-    'webpush_enabled' => false,
+    'webpush_enabled' => (bool) env('WEBPUSH_ENABLED', false),
+    'vapid' => [
+        'subject' => env('WEBPUSH_VAPID_SUBJECT'),
+        'publicKey' => env('WEBPUSH_VAPID_PUBLIC_KEY'),
+        'privateKey' => env('WEBPUSH_VAPID_PRIVATE_KEY'),
+    ],
     'retention' => [
         // A central mantém as lidas por um ano e as não lidas por dois anos.
         'read_days' => (int) env('NOTIFICATION_READ_RETENTION_DAYS', 365),

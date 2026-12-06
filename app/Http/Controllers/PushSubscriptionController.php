@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PushSubscription;
 use App\Services\PushSubscriptionSessionService;
+use App\Support\BrowserPush;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,15 +15,13 @@ class PushSubscriptionController extends Controller
 {
     public function status(Request $request, PushSubscriptionSessionService $sessions): JsonResponse
     {
-        $configured = filled(config('notifications.vapid.public_key'))
-            && filled(config('notifications.vapid.private_key'))
-            && filled(config('notifications.vapid.subject'));
+        $configured = BrowserPush::configured();
         $schemaReady = $this->schemaReady();
 
         return response()->json([
             'configured' => $configured,
             'schema_ready' => $schemaReady,
-            'public_key' => $configured ? config('notifications.vapid.public_key') : null,
+            'public_key' => $configured ? config('notifications.vapid.publicKey') : null,
             'subscriptions' => $schemaReady
                 ? PushSubscription::query()->active()->where('user_id', $request->user()->id)->count()
                 : 0,
@@ -34,12 +33,12 @@ class PushSubscriptionController extends Controller
                     ->pluck('endpoint_hash')
                     ->all()
                 : [],
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function store(Request $request, PushSubscriptionSessionService $sessions): JsonResponse
     {
-        abort_unless($this->schemaReady(), 503, 'Notificacoes temporariamente indisponiveis.');
+        abort_unless($this->schemaReady() && BrowserPush::configured(), 503, 'Notificações temporariamente indisponíveis.');
 
         $data = $request->validate([
             'endpoint' => ['required', 'url', 'max:4096'],
@@ -49,7 +48,7 @@ class PushSubscriptionController extends Controller
             'contentEncoding' => ['nullable', 'in:aes128gcm,aesgcm'],
         ]);
 
-        abort_unless(Str::startsWith($data['endpoint'], 'https://'), 422, 'Assinatura push invalida.');
+        abort_unless(BrowserPush::trustedEndpoint($data['endpoint']), 422, 'Serviço de notificações do navegador não reconhecido.');
 
         $hash = hash('sha256', $data['endpoint']);
         $sessionHash = $sessions->hash($request->session());

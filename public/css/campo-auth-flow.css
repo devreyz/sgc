@@ -159,3 +159,39 @@
     .campo-auth-flow { padding-inline: max(.55rem, env(safe-area-inset-left)) max(.55rem, env(safe-area-inset-right)); }
     .campo-auth-flow .security-heading { margin-top: .8rem; }
 }
+
+.campo-auth-flow--identity {
+    align-items: center;
+    padding: max(2rem, env(safe-area-inset-top)) max(1.4rem, env(safe-area-inset-right))
+        max(2rem, env(safe-area-inset-bottom)) max(1.4rem, env(safe-area-inset-left));
+    background: var(--ui-color-canvas);
+}
+.campo-auth-flow--identity .security-container { width: min(100%, 60rem); }
+.campo-auth-flow--identity .security-card {
+    display: grid;
+    gap: clamp(1rem, 4vw, 3rem);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.campo-auth-flow--identity .security-header,
+.campo-auth-flow--identity .security-body { padding: 0; background: transparent; }
+.campo-auth-flow--identity .security-brand-mark { background: var(--ui-color-primary-soft); }
+.campo-auth-flow--identity .security-brand-name,
+.campo-auth-flow--identity .security-heading h1 { color: var(--ui-color-text); }
+.campo-auth-flow--identity :is(.security-brand-description, .security-heading p) { color: var(--ui-color-text-secondary); }
+.campo-auth-flow--identity .security-heading h1 { font-size: clamp(1.9rem, 5vw, 3rem); }
+.campo-auth-flow--identity .security-heading p { max-width: 30ch; }
+.campo-auth-flow--identity .campo-auth-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.campo-auth-flow--identity .campo-auth-option { min-height: 3.7rem; }
+.campo-auth-flow--identity .campo-auth-option.is-primary,
+.campo-auth-flow--identity .campo-auth-options > :only-child { grid-column: 1 / -1; }
+.campo-auth-flow--identity .campo-auth-actions { justify-content: flex-start; }
+@media (min-width: 760px) {
+    .campo-auth-flow--identity .security-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); align-items: center; }
+}
+@media (max-width: 460px) {
+    .campo-auth-flow--identity .campo-auth-options { grid-template-columns: 1fr; }
+}
