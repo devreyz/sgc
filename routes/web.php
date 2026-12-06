@@ -28,8 +28,8 @@ Route::middleware([\App\Http\Middleware\InvitationSecurityHeaders::class])->grou
     Route::middleware(\App\Http\Middleware\MemberCardContext::class)->group(function () {
         Route::get('/member-portal', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'portal'])->name('member-card.portal');
         Route::get('/member-portal/own-card', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'confirmOwnCard'])->name('member-card.confirm-own');
-        Route::post('/member-portal/logout', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'logout'])->name('member-card.logout');
     });
+    Route::post('/member-portal/logout', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'logout'])->name('member-card.logout');
 });
 
 use App\Http\Controllers\Accounting\AccountingAccessController;

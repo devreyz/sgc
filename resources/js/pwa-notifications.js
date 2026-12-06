@@ -1,6 +1,6 @@
 import { PushNotifications } from '@capacitor/push-notifications';
 import '../css/foreground-notifications.css';
-import { playSound } from './notification-sounds';
+import { activateWithDefaultSound, playSound } from './notification-sounds';
 
 const config = window.SgcPwaConfig || {};
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -272,7 +272,8 @@ function showPermissionPrompt({ enable, disable, blocked = false, description, e
     const feedback = permissionDialog.querySelector('[data-push-permission-feedback]');
     permissionDialog.querySelector('#pushPermissionTitle').textContent = manual ? 'Neste dispositivo' : 'Ativar notificações';
     const details = permissionDialog.querySelector('#pushPermissionDescription');
-    details.textContent = description || '';
+    const soundNotice = 'Os sons dos avisos vêm ativados por padrão com o SGC aberto. Você pode silenciá-los nas preferências do dispositivo.';
+    details.textContent = enable && !disable && !blocked ? `${description} ${soundNotice}` : description || '';
     details.hidden = !description;
     feedback.hidden = true;
     activate.textContent = disable ? 'Desativar' : 'Ativar';
@@ -291,7 +292,7 @@ function showPermissionPrompt({ enable, disable, blocked = false, description, e
         feedback.hidden = true;
         try {
             if (disable) await disable();
-            else await enable();
+            else await activateWithDefaultSound(enable);
             permissionDialog.close();
         } catch (error) {
             activate.disabled = false;

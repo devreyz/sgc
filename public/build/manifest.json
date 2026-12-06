@@ -77,7 +77,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/resources/js/app.js-CYnFvpLv.js",
+    "file": "assets/resources/js/app.js-BthlUWJH.js",
     "name": "resources/js/app.js",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -91,6 +91,12 @@
     "css": [
       "assets/app-CBUiBcf4.css"
     ]
+  },
+  "resources/js/campodot-qr.js": {
+    "file": "assets/resources/js/campodot-qr.js-BPDYok5F.js",
+    "name": "resources/js/campodot-qr.js",
+    "src": "resources/js/campodot-qr.js",
+    "isEntry": true
   },
   "resources/js/document-quick-verification.js": {
     "file": "assets/resources/js/document-quick-verification.js-CkhB_SqU.js",

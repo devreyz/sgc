@@ -3843,7 +3843,8 @@
             action="{{ route($memberCard ? 'member-card.logout' : 'logout') }}"
             method="POST"
             class="user-menu-logout-form"
-            @unless($memberCard) onsubmit="try { localStorage.setItem('sgc-provider-offline-signed-out', '1') } catch {}" @endunless
+            @if($memberCard) data-sgc-navigation-message="Encerrando sessão…"
+            @else onsubmit="try { localStorage.setItem('sgc-provider-offline-signed-out', '1') } catch {}" @endif
         >
             @csrf
 

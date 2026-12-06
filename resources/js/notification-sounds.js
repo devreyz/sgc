@@ -6,20 +6,36 @@ let context;
 let lastPlayback = -Infinity;
 const buffers = new Map();
 
-function soundsEnabled() {
+function soundPreference() {
     if (enabled !== undefined) return enabled;
     try {
         const preference = localStorage.getItem(preferenceKey);
         if (preference !== null) return preference === 'on';
     } catch {}
-    return Boolean(nativeAndroid());
+    return null;
 }
 
-function unlock() {
+function soundsEnabled() {
+    return soundPreference() ?? Boolean(nativeAndroid());
+}
+
+function saveSoundPreference(value) {
+    enabled = value;
+    if (checkbox) checkbox.checked = value;
+    try { localStorage.setItem(preferenceKey, value ? 'on' : 'off'); } catch {}
+}
+
+async function unlock() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!soundsEnabled() || nativeAndroid() || !AudioContext) return;
+    if (nativeAndroid() || !AudioContext) return;
     context ??= new AudioContext();
     if (context.state === 'suspended') return context.resume();
+}
+
+export async function activateWithDefaultSound(activate) {
+    if (soundPreference() !== false) void unlock().catch(() => {});
+    await activate();
+    if (soundPreference() === null) saveSoundPreference(true);
 }
 
 export async function playSound(type) {
@@ -56,7 +72,9 @@ export async function playSound(type) {
 }
 
 for (const event of ['pointerdown', 'keydown']) {
-    document.addEventListener(event, () => Promise.resolve(unlock()).catch(() => {}), { passive: true });
+    document.addEventListener(event, () => {
+        if (soundsEnabled()) void unlock().catch(() => {});
+    }, { passive: true });
 }
 
 const control = document.querySelector('[data-notification-sounds]');
@@ -65,10 +83,9 @@ if (checkbox && (nativeAndroid() || window.AudioContext || window.webkitAudioCon
     control.hidden = false;
     checkbox.checked = soundsEnabled();
     checkbox.addEventListener('change', async () => {
-        enabled = checkbox.checked;
-        try { localStorage.setItem(preferenceKey, enabled ? 'on' : 'off'); } catch {}
+        saveSoundPreference(checkbox.checked);
         if (enabled) {
-            await Promise.resolve(unlock()).catch(() => {});
+            await unlock().catch(() => {});
             playSound('notification');
         }
     });

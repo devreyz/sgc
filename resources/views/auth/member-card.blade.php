@@ -1,12 +1,12 @@
-@extends('layouts.security-public', ['redirectAuthenticatedUsers' => false, 'campoAuthFlow' => 'scanner'])
+@extends('layouts.security-public', ['redirectAuthenticatedUsers' => false, 'campoAuthFlow' => (!$identifier || ($validCard && $optical)) ? 'scanner' : 'card'])
 @section('title', 'Carteira de associado')
 @section('brand-description', 'Identidade associativa')
 @push('head')
-    <link rel="stylesheet" href="{{ asset('css/campodot.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/campodot.css') }}?v=3">
 @endpush
 @section('heading')
     @if($validCard)
-        <h1>Entrar com carteirinha</h1>
+        <h1>{{ $optical ? 'Frente da carteirinha' : 'Entrar com carteirinha' }}</h1>
         <p class="campo-auth-org">{{ $organizationName }}</p>
         @if($pendingMonthly !== null)
             <p><strong>{{ $pendingMonthly }}</strong> {{ $pendingMonthly === 1 ? 'mensalidade pendente' : 'mensalidades pendentes' }}</p>
@@ -14,13 +14,12 @@
     @elseif($identifier)
         <x-campo-verification :valid="false" title="Carteirinha não validada" message="Consulte a organização emissora." />
     @else
-        <h1>Entrar com carteirinha</h1>
-        <p>Use sua carteirinha para consultar o portal do associado.</p>
+        <h1>QR do verso</h1>
     @endif
     @if(!$identifier || ($validCard && $optical))
         <ol class="campo-auth-steps" aria-label="Etapas da leitura">
-            <li @if(!$identifier) aria-current="step" @endif><span>1</span> QR do verso</li>
-            <li @if($identifier) aria-current="step" @endif><span>2</span> Frente do cartão</li>
+            <li @if(!$identifier) aria-current="step" @endif><span>1</span> Verso</li>
+            <li @if($identifier) aria-current="step" @endif><span>2</span> Frente</li>
         </ol>
     @endif
 @endsection
@@ -32,7 +31,7 @@
         @include('auth.campodot-scanner')
         @push('scripts')
             <script src="{{ asset('js/campodot-core.js') }}?v=2" defer></script>
-            <script src="{{ asset('js/campodot-scanner.js') }}?v=4" defer></script>
+            <script src="{{ asset('js/campodot-scanner.js') }}?v=5" defer></script>
         @endpush
     @elseif($validCard && config('campodot.legacy_login', false))
         {{-- Compatibility only for cards already issued with eight numeric digits. --}}
@@ -50,7 +49,7 @@
     @endif
     <nav class="campo-auth-actions" aria-label="Opções de acesso">
         @if($validCard)
-            <a href="{{ route('member-card.access', ['identifier' => $identifier]) }}">Voltar aos detalhes</a>
+            <a href="{{ route('member-card.access', ['identifier' => $identifier]) }}">Ver detalhes</a>
         @endif
         <a href="{{ route('login') }}">Voltar ao login</a>
     </nav>

@@ -155,6 +155,8 @@ function documentTitle(fileName, fallback = 'Documento SGC') {
 }
 
 let navigationLoading = null;
+let navigationDelay;
+let navigationTimeout;
 
 function ensureNavigationLoading() {
     if (navigationLoading) return navigationLoading;
@@ -162,17 +164,19 @@ function ensureNavigationLoading() {
     overlay.id = 'sgc-navigation-loading';
     overlay.hidden = true;
     overlay.setAttribute('role', 'status');
-    overlay.innerHTML = '<div><span aria-hidden="true"></span><strong>Carregando</strong><small hidden></small></div>';
+    overlay.innerHTML = '<div><strong>Carregando</strong><small hidden></small><span aria-hidden="true"></span></div>';
     const style = document.createElement('style');
     style.textContent = `
-        #sgc-navigation-loading{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:start center;padding:max(1rem,env(safe-area-inset-top)) .75rem;background:color-mix(in srgb,var(--ui-color-canvas,#eff3ee) 40%,transparent);backdrop-filter:blur(3px)}
+        #sgc-navigation-loading{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:end center;padding:0 .75rem calc(1.375rem + env(safe-area-inset-bottom));background:rgb(6 37 25 / .11)}
         #sgc-navigation-loading[hidden]{display:none}
-        #sgc-navigation-loading>div{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:.25rem .65rem;width:min(100%,22rem);padding:.85rem 1rem;border:1px solid var(--ui-color-border,#dee7de);border-radius:.85rem;background:var(--ui-color-surface,#fffefa);color:var(--ui-color-text,#193529);box-shadow:0 8px 26px #183b2822}
-        #sgc-navigation-loading span{grid-row:1 / span 2;width:18px;height:18px;border:2px solid var(--ui-color-border,#dee7de);border-top-color:var(--ui-color-primary,#176146);border-radius:50%;animation:sgc-nav-spin .85s linear infinite}
-        #sgc-navigation-loading strong{font:700 14px/1.3 system-ui}#sgc-navigation-loading small{grid-column:2;font:500 12px/1.3 system-ui;color:var(--ui-color-text-secondary,#506258)}
+        #sgc-navigation-loading>div{display:grid;gap:.375rem;width:min(100%,235px);padding:.625rem 1rem;border:1px solid var(--ui-color-border,#d8e2da);border-radius:12px;background:var(--ui-color-surface,#fffefa);color:var(--ui-color-text,#173c2e);box-shadow:0 5px 18px #06251926}
+        #sgc-navigation-loading span{height:4px;overflow:hidden;border-radius:999px;background:var(--ui-color-primary-soft,#dbe8dc)}
+        #sgc-navigation-loading span::before{content:'';display:block;width:40%;height:100%;border-radius:inherit;background:var(--ui-color-primary,#398358);animation:sgc-nav-progress 1.15s ease-in-out infinite}
+        #sgc-navigation-loading strong{font:700 13px/1.3 system-ui}#sgc-navigation-loading small{font:500 12px/1.3 system-ui;color:var(--ui-color-text-secondary,#506258)}
+        html[data-theme='dark'] #sgc-navigation-loading span::before{background:var(--ui-color-primary-strong,#cfe866)}
         html.sgc-page-navigating #global-request-loader{visibility:hidden}
-        @keyframes sgc-nav-spin{to{transform:rotate(360deg)}}
-        @media(prefers-reduced-motion:reduce){#sgc-navigation-loading span{animation:none}}
+        @keyframes sgc-nav-progress{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+        @media(prefers-reduced-motion:reduce){#sgc-navigation-loading span::before{animation:none;transform:translateX(75%)}}
     `;
     document.head.appendChild(style);
     document.body.appendChild(overlay);
@@ -195,6 +199,8 @@ function showNavigationLoading(message = 'Carregando', detail = '') {
 }
 
 function hideNavigationLoading() {
+    window.clearTimeout(navigationDelay);
+    window.clearTimeout(navigationTimeout);
     if (navigationLoading) navigationLoading.hidden = true;
     document.documentElement.classList.remove('sgc-page-navigating');
     if (isNativeAndroid()) {
@@ -688,24 +694,49 @@ window.SgcPlatform = Object.freeze({
     canPrint: typeof window.print === 'function',
 });
 
-// A WebView mostra imediatamente uma transição enquanto a próxima rota ainda
-// está sendo buscada. Links de PDF possuem seu próprio fluxo acima.
+function showLoadingForNavigation(event, message) {
+    if (isNativeAndroid()) {
+        showNavigationLoading(message);
+        return;
+    }
+    window.clearTimeout(navigationDelay);
+    navigationDelay = window.setTimeout(() => {
+        if (event.defaultPrevented) return;
+        showNavigationLoading(message);
+        window.clearTimeout(navigationTimeout);
+        navigationTimeout = window.setTimeout(hideNavigationLoading, 20000);
+    }, 120);
+}
+
+function isSameWindowTarget(target) {
+    const name = target || document.querySelector('base[target]')?.target;
+    return !name || name.toLowerCase() === '_self';
+}
+
+const excludedNavigation = '[data-sgc-no-navigation-loading], [data-sgc-pdf], [data-sgc-pdf-form]';
+const documentNavigation = /\/(?:pdf|print|preview|reprint|billing-sheet|download)(?:\/|$)|\.pdf$/i;
 document.addEventListener('click', (event) => {
-    if (!isNativeAndroid() || event.defaultPrevented || event.button !== 0
+    if (event.defaultPrevented || event.button !== 0
         || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest?.('a[href]');
-    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+    if (!link || !isSameWindowTarget(link.target) || link.matches(`[download], ${excludedNavigation}`)) return;
     const target = new URL(link.href, window.location.href);
-    if (target.origin !== window.location.origin || target.href === window.location.href || target.hash && target.pathname === window.location.pathname) return;
-    if (link.matches('[data-sgc-pdf]') || /\/(?:pdf|print|preview|reprint|billing-sheet)(?:[/?]|$)/i.test(target.pathname)) return;
-    showNavigationLoading('Carregando');
+    if (target.protocol !== window.location.protocol || target.origin !== window.location.origin
+        || target.href === window.location.href || documentNavigation.test(target.pathname)) return;
+    if (target.hash && target.pathname === window.location.pathname && target.search === window.location.search) return;
+    showLoadingForNavigation(event, link.dataset.sgcNavigationMessage || 'Carregando…');
 }, true);
 
 document.addEventListener('submit', (event) => {
-    if (!isNativeAndroid() || event.defaultPrevented) return;
+    if (event.defaultPrevented) return;
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || form.matches('[data-sgc-no-navigation-loading], [data-sgc-pdf-form]')) return;
-    showNavigationLoading('Processando', 'Aguarde um instante');
+    if (!(form instanceof HTMLFormElement) || form.matches(excludedNavigation)) return;
+    const submitter = event.submitter;
+    if (!isSameWindowTarget(submitter?.getAttribute('formtarget') ?? form.target)
+        || (submitter?.getAttribute('formmethod') ?? form.method).toLowerCase() === 'dialog') return;
+    const target = new URL(submitter?.getAttribute('formaction') || form.action, window.location.href);
+    if (target.protocol !== window.location.protocol || target.origin !== window.location.origin || documentNavigation.test(target.pathname)) return;
+    showLoadingForNavigation(event, form.dataset.sgcNavigationMessage || 'Processando…');
 }, true);
 
 window.addEventListener('pageshow', event => {

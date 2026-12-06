@@ -354,7 +354,7 @@
                             </a>
                         @endif
                     @endif
-                    <form method="post" action="{{ route('member-card.logout') }}">
+                    <form method="post" action="{{ route('member-card.logout') }}" data-sgc-navigation-message="Encerrando sessão…">
                         @csrf
                         <button type="submit" class="home-identity-row is-logout">
                             <span class="home-identity-icon"><i class="ph ph-sign-out" aria-hidden="true"></i></span>

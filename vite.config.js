@@ -15,6 +15,7 @@ export default defineConfig({
                 "resources/js/accounting-billing-editor.js",
                 "resources/js/accounting-fiscal.js",
                 "resources/js/accounting-qr-scanner.js",
+                "resources/js/campodot-qr.js",
                 "resources/js/document-quick-verification.js",
             ],
             refresh: true,
@@ -50,6 +51,7 @@ export default defineConfig({
                 "resources/js/accounting-billing-editor.js": "resources/js/accounting-billing-editor.js",
                 "resources/js/accounting-fiscal.js": "resources/js/accounting-fiscal.js",
                 "resources/js/accounting-qr-scanner.js": "resources/js/accounting-qr-scanner.js",
+                "resources/js/campodot-qr.js": "resources/js/campodot-qr.js",
                 "resources/js/document-quick-verification.js": "resources/js/document-quick-verification.js",
             },
             output: {
@@ -61,7 +63,7 @@ export default defineConfig({
                     if (id.includes("node_modules/pdfjs-dist")) {
                         return "pdf-viewer";
                     }
-                    if (id.includes("node_modules")) {
+                    if (id.includes("node_modules") && !id.includes("node_modules/jsqr")) {
                         return "vendor"; // Agrupa pacotes em "vendor.js"
                     }
                 },

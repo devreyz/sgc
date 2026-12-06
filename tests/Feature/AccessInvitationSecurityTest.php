@@ -1658,9 +1658,12 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertOk()
             ->assertHeader('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(self), microphone=(), geolocation=()')
             ->assertSee('data-mode="optical"', false)
-            ->assertSee('Frente do cartão')
+            ->assertSee('Frente da carteirinha')
+            ->assertSee('data-qr-decoder=', false)
             ->assertSee('campo-auth-flow--scanner', false)
             ->assertSee(\App\Support\CampoDot::urlHash($credential->identifier));
+        $this->get(route('member-card.access'))->assertOk()
+            ->assertSee('data-mode="qr"', false)->assertSee('QR do verso');
         $public = $this->get(route('member-card.validate', ['token' => $associate->fresh()->validation_token]))->assertOk();
         $public->assertDontSee($credential->identifier);
         $admin->forceFill(['last_authenticated_at' => now()])->saveQuietly();
@@ -1912,6 +1915,9 @@ class AccessInvitationSecurityTest extends TestCase
         $this->post(route('member-card.logout'))->assertStatus(303)->assertRedirect(route('login'))
             ->assertCookieExpired(\App\Services\MemberCardIdentity::COOKIE);
         $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolveToken($token));
+        $this->post(route('member-card.logout'))->assertStatus(303)->assertRedirect(route('login'))
+            ->assertCookieExpired(\App\Services\MemberCardIdentity::COOKIE);
+        $this->get(route('login'))->assertOk()->assertSee('Entrar no SGC');
         $this->get(route('member-card.portal', ['section' => 'card']))->assertRedirect(route('member-card.access'));
     }
 

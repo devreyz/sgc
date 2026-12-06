@@ -116,17 +116,18 @@ final class MemberCardAccessController extends Controller
         return redirect()->route('login');
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request, MemberCardIdentity $sessions)
     {
-        $identity = $request->attributes->get('member_identity');
-        $identity->update(['revoked_at' => now()]);
-        app(SecurityAuditService::class)->record('member_card.logout', 'success', [
-            'tenant_id' => $identity->credential->tenant_id, 'associate_id' => $identity->credential->associate_id,
-        ]);
+        if ($identity = $sessions->resolve($request)) {
+            $identity->update(['revoked_at' => now()]);
+            app(SecurityAuditService::class)->record('member_card.logout', 'success', [
+                'tenant_id' => $identity->credential->tenant_id, 'associate_id' => $identity->credential->associate_id,
+            ]);
+        }
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('login', status: 303)->withoutCookie(MemberCardIdentity::COOKIE)
-            ->header('Clear-Site-Data','"cache", "storage"')->header('Cache-Control','no-store, private');
+            ->withHeaders(['Clear-Site-Data' => '"cache", "storage"', 'X-Robots-Tag' => 'noindex, nofollow, noarchive']);
     }
 }
