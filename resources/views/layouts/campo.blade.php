@@ -3474,6 +3474,8 @@
             ? $authenticatedUser->avatar
             : Storage::url($authenticatedUser->avatar);
     }
+    $offerPushOnEntry = $__env->hasSection('notification-permission-entry');
+    $hasPushPermissionControls = auth()->check() && ($offerPushOnEntry || request()->routeIs('notifications.index'));
 @endphp
 
 <body @if($memberCard) data-sgc-card-session @endif class="{{ $hasBentoNavigation ? 'has-app-nav' : '' }}{{ $hasActiveBentoNavigation ? ' has-active-app-nav' : '' }}{{ $bentoPortal !== '' ? ' portal-'.$bentoPortal : '' }}">
@@ -3898,11 +3900,13 @@
 
     @stack('overlays')
 
-    @if($currentTenantSlug)
+    @if($hasPushPermissionControls)
         <dialog
             id="pushPermissionDialog"
             class="push-permission-dialog"
             aria-labelledby="pushPermissionTitle"
+            aria-describedby="pushPermissionDescription"
+            data-push-permission-entry="{{ $offerPushOnEntry ? 'true' : 'false' }}"
         >
             <div class="push-permission-content">
                 <div class="push-permission-heading">
@@ -3911,10 +3915,10 @@
                     </span>
                     <h2 id="pushPermissionTitle">Ativar notificações</h2>
                 </div>
-                <p>Receba avisos importantes deste sistema neste dispositivo.</p>
-                <p class="push-permission-feedback" data-push-permission-feedback hidden></p>
+                <p id="pushPermissionDescription">Receba comunicados e lembretes do SGC neste dispositivo.</p>
+                <p class="push-permission-feedback" data-push-permission-feedback role="status" hidden></p>
                 <div class="push-permission-actions">
-                    <button class="push-permission-button" type="button" data-push-permission-later>
+                    <button class="push-permission-button" type="button" data-push-permission-later autofocus>
                         Agora não
                     </button>
                     <button class="push-permission-button primary" type="button" data-push-permission-activate>
@@ -4055,6 +4059,12 @@
             'nativePushDestroyUrl' => route('notifications.push.devices.destroy'),
             'nativePushBindingScope' => hash_hmac('sha256', auth()->id().'|'.request()->session()->getId(), (string) config('app.key')),
         ] : [];
+        if ($hasPushPermissionControls && \App\Support\BrowserPush::configured()) {
+            $sgcPwaConfig += [
+                'browserPushStatusUrl' => route('notifications.push.browser.status'),
+                'browserPushStoreUrl' => route('notifications.push.browser.store'),
+            ];
+        }
         if (auth()->check() && $currentTenantSlug) {
             $sgcPwaConfig += [
                 'unreadCountUrl' => route('notifications.unread-count', ['tenant' => $currentTenantSlug]),

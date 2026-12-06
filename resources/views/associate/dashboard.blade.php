@@ -3,6 +3,7 @@
 @section('title', 'Portal do associado')
 @section('page-title', 'Portal do associado')
 @section('user-role', 'Associado')
+@section('notification-permission-entry', 'true')
 
 @include('associate._campo')
 

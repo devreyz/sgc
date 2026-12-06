@@ -46,15 +46,6 @@
         box-sizing: border-box;
     }
 
-    .notifications-tools {
-        display: grid;
-        min-width: 0;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: .72rem;
-        align-items: stretch;
-    }
-
-    .push-control,
     .notifications-actions,
     .notifications-list-card {
         border: 1px solid var(--notify-border);
@@ -62,149 +53,10 @@
         box-shadow: var(--notify-shadow-sm);
     }
 
-    .push-control {
-        position: relative;
-        display: grid;
-        min-width: 0;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: .68rem;
-        align-items: center;
-        padding: .7rem .75rem;
-        overflow: hidden;
-        border-left: 4px solid var(--notify-green-dark);
-        border-radius: 13px;
-        background:
-            linear-gradient(
-                90deg,
-                color-mix(in srgb, var(--ui-color-primary-soft) 72%, transparent),
-                color-mix(in srgb, var(--ui-color-surface) 98%, transparent) 42%
-            ),
-            var(--notify-surface);
-    }
-
-    .push-control-icon {
-        display: grid;
-        width: 38px;
-        height: 38px;
-        place-items: center;
-        border-radius: 11px;
-        background: var(--ui-color-primary-soft);
-        color: var(--notify-green-dark);
-    }
-
-    .push-control-icon svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .push-control-copy {
-        min-width: 0;
-    }
-
-    .push-control-copy strong,
-    .push-control-copy span {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .push-control-copy strong {
-        color: var(--notify-text);
-        font-size: .75rem;
-        font-weight: 810;
-    }
-
-    .push-control-copy span {
-        margin-top: .12rem;
-        color: var(--notify-faded);
-        font-size: .61rem;
-    }
-
-    .push-status-dot {
-        display: inline-block;
-        width: 7px;
-        height: 7px;
-        margin-right: .28rem;
-        border-radius: 50%;
-        background: var(--notify-faded);
-        vertical-align: middle;
-    }
-
-    .push-control.is-enabled .push-status-dot {
-        background: var(--notify-green);
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-color-primary) 11%, transparent);
-    }
-
-    .push-primary-action,
     .notifications-button,
     .notification-filter,
-    .notification-open,
-    .push-disable-action {
+    .notification-open {
         font: inherit;
-    }
-
-    .push-primary-action {
-        display: inline-flex;
-        min-height: 36px;
-        align-items: center;
-        justify-content: center;
-        gap: .34rem;
-        padding: .4rem .58rem;
-        border: 1px solid var(--notify-green-dark);
-        border-radius: 9px;
-        background: linear-gradient(
-            135deg,
-            var(--notify-green),
-            var(--notify-green-dark)
-        );
-        color: var(--sgc-on-primary);
-        cursor: pointer;
-        font-size: .61rem;
-        font-weight: 790;
-        white-space: nowrap;
-        box-shadow: 0 6px 14px color-mix(in srgb, var(--ui-color-primary-strong) 14%, transparent);
-    }
-
-    .push-primary-action svg {
-        width: 14px;
-        height: 14px;
-    }
-
-    .push-primary-action:disabled {
-        cursor: not-allowed;
-        opacity: .55;
-    }
-
-    .push-disable-action {
-        position: absolute;
-        right: .72rem;
-        bottom: .24rem;
-        display: inline-flex;
-        align-items: center;
-        gap: .25rem;
-        padding: .16rem .22rem;
-        border: 0;
-        background: transparent;
-        color: var(--notify-faded);
-        cursor: pointer;
-        font-size: .52rem;
-        font-weight: 670;
-        text-decoration: underline;
-        text-decoration-color: transparent;
-        text-underline-offset: 2px;
-    }
-
-    .push-disable-action:hover,
-    .push-disable-action:focus-visible {
-        color: var(--notify-danger);
-        outline: none;
-        text-decoration-color: currentColor;
-    }
-
-    .push-disable-action svg {
-        width: 11px;
-        height: 11px;
     }
 
     .notifications-actions {
@@ -214,6 +66,8 @@
         padding: .48rem;
         border-radius: 13px;
     }
+
+    .notifications-actions [hidden] { display: none; }
 
     .notification-filter,
     .notifications-button {
@@ -627,10 +481,6 @@
     }
 
     @media (max-width: 820px) {
-        .notifications-tools {
-            grid-template-columns: 1fr;
-        }
-
         .notifications-actions {
             justify-content: space-between;
         }
@@ -639,24 +489,6 @@
     @media (max-width: 620px) {
         .notifications-shell {
             gap: .66rem;
-        }
-
-        .push-control {
-            grid-template-columns: auto minmax(0, 1fr);
-            padding: .64rem;
-            border-radius: 12px;
-        }
-
-        .push-primary-action {
-            grid-column: 1 / -1;
-            width: 100%;
-        }
-
-        .push-disable-action {
-            position: static;
-            grid-column: 1 / -1;
-            justify-self: end;
-            margin-top: -.18rem;
         }
 
         .notifications-actions {
@@ -721,19 +553,6 @@
 </style>
 
 <div class="notifications-shell">
-    @if(\App\Support\BrowserPush::configured())
-        <div class="push-control" data-browser-push
-            data-status-url="{{ route('notifications.push.browser.status') }}"
-            data-store-url="{{ route('notifications.push.browser.store') }}" hidden>
-            <i class="ph-duotone ph-bell-ringing push-control-icon" aria-hidden="true"></i>
-            <div class="push-control-copy">
-                <strong>Notificações do navegador</strong>
-                <span data-browser-push-status role="status">Receba avisos com o SGC fechado.</span>
-            </div>
-            <button class="push-primary-action" type="button" disabled>Ativar neste navegador</button>
-        </div>
-    @endif
-    <div class="notifications-tools">
         <section
             class="notifications-actions"
             aria-label="Filtros e ações das notificações"
@@ -790,8 +609,8 @@
                     Marcar como lidas
                 </button>
             @endif
+            <button class="notifications-button" type="button" data-browser-push-settings aria-haspopup="dialog" hidden>Configurar avisos no navegador</button>
         </section>
-    </div>
 
     <section class="notifications-list-card">
         <header class="notifications-list-head">

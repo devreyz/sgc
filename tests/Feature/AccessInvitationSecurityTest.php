@@ -1860,6 +1860,13 @@ class AccessInvitationSecurityTest extends TestCase
         $projectId = DB::table('sales_projects')->insertGetId(['tenant_id' => $tenantId, 'status' => 'active']);
         $associate->forceFill(['user_id' => $admin->id])->saveQuietly();
         $dashboard = route('associate.dashboard', ['tenant' => 'tenant-a']);
+        $memberRole = Role::findOrCreate('associado');
+        $admin->assignRole($memberRole);
+        $this->actingAs($admin)->withSession(['identity.confirmation' => [
+            'user' => $admin->id, 'at' => now()->timestamp, 'activity' => now()->timestamp,
+        ]])->get($dashboard)->assertOk()
+            ->assertSee('data-push-permission-entry="true"', false);
+        $admin->removeRole($memberRole);
         [$credential, $code] = app(\App\Services\MemberCardAccess::class)->issue($associate, $admin->id);
         $this->actingAs($admin)->post(route('member-card.login'), ['identifier' => $credential->identifier, 'code' => $code, 'url_hash' => \App\Support\CampoDot::urlHash($credential->identifier)])
             ->assertRedirect($dashboard)->assertCookie(\App\Services\MemberCardIdentity::COOKIE);
@@ -1869,6 +1876,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->withCookie(\App\Services\MemberCardIdentity::COOKIE, $token)
             ->get($dashboard.'?associate=999&tenant=999')
             ->assertOk()->assertSee('Portal do associado')->assertSee('Acessar sistema completo')
+            ->assertDontSee('id="pushPermissionDialog"', false)
             ->assertSee('<h3>'.e($associate->display_name).'</h3>', false)
             ->assertSee('Acesso por carteirinha')->assertSee('<p>Tenant A</p>', false)
             ->assertSee('action="'.route('member-card.logout').'"', false)

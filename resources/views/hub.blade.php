@@ -1,6 +1,7 @@
 @extends('layouts.campo')
 
 @section('title', 'Início')
+@section('notification-permission-entry', 'true')
 
 @php
     $currentTenant = $currentTenant ?? null;

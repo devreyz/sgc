@@ -5,11 +5,12 @@ import { playSound } from './notification-sounds';
 const config = window.SgcPwaConfig || {};
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
 let deferredInstallPrompt = null;
-let permissionPromptShown = false;
 let nativePushInitialized = false;
 let nativeRegistrationTimeout = null;
 let nativeTokenBindingPromise = null;
 const nativeBindingSessionKey = 'sgc.native.push.bound.auth-session.v3';
+const permissionDismissedKey = 'sgc.push.permission.dismissed-session';
+const permissionDialog = document.getElementById('pushPermissionDialog');
 
 function isNativeAndroid() {
     return Boolean(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === 'android');
@@ -254,33 +255,49 @@ async function registerNativePush() {
     }
 }
 
-function showNativePermissionPrompt() {
-    const dialog = document.getElementById('pushPermissionDialog');
-    if (!dialog || permissionPromptShown || dialog.open) return;
-    permissionPromptShown = true;
-    const activate = dialog.querySelector('[data-push-permission-activate]');
-    const later = dialog.querySelector('[data-push-permission-later]');
-    const feedback = dialog.querySelector('[data-push-permission-feedback]');
-    dialog.addEventListener('cancel', event => event.preventDefault(), { once:true });
-    later?.addEventListener('click', () => dialog.close(), { once:true });
-    activate?.addEventListener('click', async () => {
+function canOfferPermissionOnEntry() {
+    if (permissionDialog?.dataset.pushPermissionEntry !== 'true') return false;
+    try {
+        return sessionStorage.getItem(permissionDismissedKey) !== config.nativePushBindingScope;
+    } catch {
+        return true;
+    }
+}
+
+function showPermissionPrompt({ enable, disable, blocked = false, description, errorMessage }) {
+    if (!permissionDialog || permissionDialog.open || typeof permissionDialog.showModal !== 'function') return;
+    const activate = permissionDialog.querySelector('[data-push-permission-activate]');
+    const later = permissionDialog.querySelector('[data-push-permission-later]');
+    const feedback = permissionDialog.querySelector('[data-push-permission-feedback]');
+    permissionDialog.querySelector('#pushPermissionTitle').textContent = disable ? 'Avisos neste navegador' : 'Ativar notificações';
+    permissionDialog.querySelector('#pushPermissionDescription').textContent = description;
+    feedback.hidden = true;
+    activate.textContent = disable ? 'Desativar' : 'Ativar';
+    activate.hidden = blocked;
+    activate.disabled = false;
+    later.textContent = disable || blocked ? 'Fechar' : 'Agora não';
+    later.disabled = false;
+    later.onclick = () => permissionDialog.close();
+    permissionDialog.oncancel = event => { if (later.disabled) event.preventDefault(); };
+    permissionDialog.onclose = () => {
+        try { sessionStorage.setItem(permissionDismissedKey, config.nativePushBindingScope); } catch {}
+    };
+    activate.onclick = async () => {
         activate.disabled = true;
         later.disabled = true;
+        feedback.hidden = true;
         try {
-            const result = await PushNotifications.requestPermissions();
-            if (result.receive !== 'granted') throw new Error('permission_denied');
-            await registerNativePush();
-            dialog.close();
-        } catch (_) {
+            if (disable) await disable();
+            else await enable();
+            permissionDialog.close();
+        } catch (error) {
             activate.disabled = false;
             later.disabled = false;
-            if (feedback) {
-                feedback.textContent = 'Não foi possível ativar. Verifique a permissão nas configurações do aparelho.';
-                feedback.hidden = false;
-            }
+            feedback.textContent = error.message === 'permission_denied' ? errorMessage : 'Não foi possível atualizar os avisos. Tente novamente.';
+            feedback.hidden = false;
         }
-    });
-    dialog.showModal();
+    };
+    permissionDialog.showModal();
 }
 
 async function initializeNativePush() {
@@ -317,7 +334,16 @@ async function initializeNativePush() {
         }), 15000);
         await registerNativePush();
     }
-    else if (permission.receive === 'prompt' || permission.receive === 'prompt-with-rationale') showNativePermissionPrompt();
+    else if (canOfferPermissionOnEntry() && ['prompt', 'prompt-with-rationale'].includes(permission.receive)) {
+        showPermissionPrompt({
+            description: 'Receba comunicados e lembretes do SGC neste aparelho, mesmo com o app fechado.',
+            errorMessage: 'Para receber avisos, permita as notificações do SGC nas configurações do aparelho.',
+            enable: async () => {
+                if ((await PushNotifications.requestPermissions()).receive !== 'granted') throw new Error('permission_denied');
+                await registerNativePush();
+            },
+        });
+    }
 }
 
 async function revokeNativePush() {
@@ -361,57 +387,68 @@ async function refreshUnreadCount() {
 }
 
 async function bindBrowserPush() {
-    const panel = document.querySelector('[data-browser-push]');
-    if (!panel || !window.isSecureContext || !('PushManager' in window) || !('Notification' in window)) return;
-    panel.hidden = false;
-    const status = panel.querySelector('[data-browser-push-status]');
-    const button = panel.querySelector('button');
+    const settings = document.querySelector('[data-browser-push-settings]');
+    if (!permissionDialog || !config.browserPushStatusUrl || !window.isSecureContext
+        || !('PushManager' in window) || !('Notification' in window)) return;
+    if (!settings && (!canOfferPermissionOnEntry() || Notification.permission === 'denied')) return;
     try {
-        const [worker, server] = await Promise.all([registration(), jsonRequest(panel.dataset.statusUrl, { cache: 'no-store' })]);
-        if (!server.configured || !server.schema_ready || !worker) throw new Error('Web Push ainda não está disponível no servidor.');
+        const [worker, server] = await Promise.all([registration(), jsonRequest(config.browserPushStatusUrl, { cache: 'no-store' })]);
+        if (!server.configured || !server.schema_ready || !worker?.pushManager) return;
         const encoded = server.public_key.replace(/-/g, '+').replace(/_/g, '/');
         const key = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
         let subscription = await worker.pushManager.getSubscription();
-        const currentKey = subscription?.options.applicationServerKey && new Uint8Array(subscription.options.applicationServerKey);
-        const matchesKey = currentKey && currentKey.length === key.length && key.every((value, index) => currentKey[index] === value);
+        function matchesKey() {
+            const currentKey = subscription?.options.applicationServerKey;
+            if (!currentKey || currentKey.byteLength !== key.length) return false;
+            const bytes = new Uint8Array(currentKey);
+            return key.every((value, index) => bytes[index] === value);
+        }
         let active = false;
-        if (subscription && matchesKey && Notification.permission === 'granted') {
+        if (matchesKey() && Notification.permission === 'granted') {
             const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subscription.endpoint));
             const endpointHash = [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
             active = server.session_endpoint_hashes.includes(endpointHash);
         }
-        function paint() {
-            panel.classList.toggle('is-enabled', active);
-            button.textContent = active ? 'Desativar neste navegador' : 'Ativar neste navegador';
-            button.disabled = Notification.permission === 'denied';
-            status.textContent = active ? 'Ativo neste navegador.' : button.disabled
-                ? 'Permissão bloqueada. Altere as permissões do site no navegador.'
-                : 'Receba avisos com o SGC fechado.';
-        }
-        paint();
-        button.addEventListener('click', async () => {
-            button.disabled = true;
-            try {
-                if (active) {
-                    await jsonRequest(panel.dataset.storeUrl, { method: 'DELETE', body: JSON.stringify({ endpoint: subscription.endpoint }) });
-                    await subscription.unsubscribe();
-                    subscription = null;
-                    active = false;
-                } else {
-                    if (await Notification.requestPermission() !== 'granted') { paint(); return; }
-                    if (subscription && !matchesKey) { await subscription.unsubscribe(); subscription = null; }
-                    subscription ??= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-                    await jsonRequest(panel.dataset.storeUrl, { method: 'POST', body: JSON.stringify(subscription.toJSON()) });
-                    active = true;
-                }
-                paint();
-            } catch {
-                paint();
-                status.textContent = 'Não foi possível atualizar a assinatura. Tente novamente.';
+        async function enable() {
+            const permission = Notification.permission === 'default'
+                ? await Notification.requestPermission()
+                : Notification.permission;
+            if (permission !== 'granted') throw new Error('permission_denied');
+            if (subscription && !matchesKey()) {
+                await subscription.unsubscribe();
+                subscription = null;
             }
-        });
+            subscription ??= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            await jsonRequest(config.browserPushStoreUrl, { method: 'POST', body: JSON.stringify(subscription.toJSON()) });
+            active = true;
+        }
+        async function disable() {
+            await jsonRequest(config.browserPushStoreUrl, { method: 'DELETE', body: JSON.stringify({ endpoint: subscription.endpoint }) });
+            active = false;
+            try {
+                await subscription.unsubscribe();
+                subscription = null;
+            } catch { /* The server binding has already been removed. */ }
+        }
+        function openSettings() {
+            const blocked = Notification.permission === 'denied';
+            showPermissionPrompt({
+                enable,
+                disable: active ? disable : null,
+                blocked,
+                description: blocked ? 'A permissão está bloqueada. Você pode alterá-la nas configurações do site no navegador.'
+                    : active ? 'Os avisos do SGC estão ativos neste navegador.'
+                    : 'Receba comunicados e lembretes do SGC neste navegador, mesmo com o site fechado.',
+                errorMessage: 'Para receber avisos, permita as notificações do SGC nas configurações do navegador.',
+            });
+        }
+        if (settings) {
+            settings.hidden = false;
+            settings.addEventListener('click', openSettings);
+        }
+        if (!active && Notification.permission !== 'denied' && canOfferPermissionOnEntry()) openSettings();
     } catch (error) {
-        status.textContent = error.message === 'request_failed' ? 'Não foi possível verificar as notificações.' : 'Web Push indisponível neste navegador ou servidor.';
+        window.SgcDiagnostics?.report({ category:'push', stage:'browser_initialization', message:error?.message || 'push_initialization_failed' });
     }
 }
 
@@ -445,7 +482,6 @@ if (isNativeAndroid()) initializeNativePush().catch(error => window.SgcDiagnosti
     category:'push', stage:'initialization', message:error?.message || 'push_initialization_failed'
 }));
 else {
-    document.getElementById('pushPermissionDialog')?.remove();
     bindBrowserPush();
     navigator.serviceWorker?.addEventListener('message', event => {
         if (event.data?.type === 'SGC_NOTIFICATION') refreshUnreadCount();
