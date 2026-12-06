@@ -60,23 +60,18 @@ for (const event of ['pointerdown', 'keydown']) {
 }
 
 const control = document.querySelector('[data-notification-sounds]');
-if (control && (nativeAndroid() || window.AudioContext || window.webkitAudioContext)) {
+const checkbox = control?.querySelector('input');
+if (checkbox && (nativeAndroid() || window.AudioContext || window.webkitAudioContext)) {
     control.hidden = false;
-    function paint() {
-        const active = soundsEnabled();
-        control.setAttribute('aria-pressed', String(active));
-        control.textContent = active ? 'Silenciar sons no SGC' : 'Ativar sons no SGC';
-    }
-    control.addEventListener('click', async () => {
-        enabled = !soundsEnabled();
+    checkbox.checked = soundsEnabled();
+    checkbox.addEventListener('change', async () => {
+        enabled = checkbox.checked;
         try { localStorage.setItem(preferenceKey, enabled ? 'on' : 'off'); } catch {}
-        paint();
         if (enabled) {
             await Promise.resolve(unlock()).catch(() => {});
             playSound('notification');
         }
     });
-    paint();
 }
 
 window.SgcSounds = Object.freeze({

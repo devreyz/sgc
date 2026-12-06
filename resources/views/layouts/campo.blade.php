@@ -3040,6 +3040,24 @@
             gap: .65rem;
         }
 
+        .push-permission-sound {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            padding-block: .75rem;
+            border-block: 1px solid var(--app-border);
+            font-size: .86rem;
+        }
+
+        .push-permission-sound input {
+            width: 1.1rem;
+            height: 1.1rem;
+            accent-color: var(--app-primary-700);
+        }
+
+        .push-permission-content [hidden] { display: none; }
+
         .push-permission-button {
             min-height: 42px;
             padding: .65rem .9rem;
@@ -3916,6 +3934,11 @@
                     <h2 id="pushPermissionTitle">Ativar notificações</h2>
                 </div>
                 <p id="pushPermissionDescription">Receba comunicados e lembretes do SGC neste dispositivo.</p>
+                @if(request()->routeIs('notifications.index'))
+                    <label class="push-permission-sound" data-notification-sounds hidden>
+                        Sons no SGC <input type="checkbox">
+                    </label>
+                @endif
                 <p class="push-permission-feedback" data-push-permission-feedback role="status" hidden></p>
                 <div class="push-permission-actions">
                     <button class="push-permission-button" type="button" data-push-permission-later autofocus>

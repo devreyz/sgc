@@ -11,6 +11,7 @@ let nativeTokenBindingPromise = null;
 const nativeBindingSessionKey = 'sgc.native.push.bound.auth-session.v3';
 const permissionDismissedKey = 'sgc.push.permission.dismissed-session';
 const permissionDialog = document.getElementById('pushPermissionDialog');
+const deviceSettings = document.querySelector('[data-notification-device-settings]');
 
 function isNativeAndroid() {
     return Boolean(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === 'android');
@@ -264,18 +265,20 @@ function canOfferPermissionOnEntry() {
     }
 }
 
-function showPermissionPrompt({ enable, disable, blocked = false, description, errorMessage }) {
+function showPermissionPrompt({ enable, disable, blocked = false, description, errorMessage, manual = false } = {}) {
     if (!permissionDialog || permissionDialog.open || typeof permissionDialog.showModal !== 'function') return;
     const activate = permissionDialog.querySelector('[data-push-permission-activate]');
     const later = permissionDialog.querySelector('[data-push-permission-later]');
     const feedback = permissionDialog.querySelector('[data-push-permission-feedback]');
-    permissionDialog.querySelector('#pushPermissionTitle').textContent = disable ? 'Avisos neste navegador' : 'Ativar notificações';
-    permissionDialog.querySelector('#pushPermissionDescription').textContent = description;
+    permissionDialog.querySelector('#pushPermissionTitle').textContent = manual ? 'Neste dispositivo' : 'Ativar notificações';
+    const details = permissionDialog.querySelector('#pushPermissionDescription');
+    details.textContent = description || '';
+    details.hidden = !description;
     feedback.hidden = true;
     activate.textContent = disable ? 'Desativar' : 'Ativar';
-    activate.hidden = blocked;
+    activate.hidden = blocked || !enable;
     activate.disabled = false;
-    later.textContent = disable || blocked ? 'Fechar' : 'Agora não';
+    later.textContent = manual ? 'Fechar' : 'Agora não';
     later.disabled = false;
     later.onclick = () => permissionDialog.close();
     permissionDialog.oncancel = event => { if (later.disabled) event.preventDefault(); };
@@ -298,6 +301,11 @@ function showPermissionPrompt({ enable, disable, blocked = false, description, e
         }
     };
     permissionDialog.showModal();
+}
+
+if (deviceSettings && permissionDialog && typeof permissionDialog.showModal === 'function') {
+    deviceSettings.hidden = !!permissionDialog.querySelector('[data-notification-sounds]')?.hidden;
+    deviceSettings.onclick = () => showPermissionPrompt({ manual: true });
 }
 
 async function initializeNativePush() {
@@ -387,10 +395,9 @@ async function refreshUnreadCount() {
 }
 
 async function bindBrowserPush() {
-    const settings = document.querySelector('[data-browser-push-settings]');
     if (!permissionDialog || !config.browserPushStatusUrl || !window.isSecureContext
         || !('PushManager' in window) || !('Notification' in window)) return;
-    if (!settings && (!canOfferPermissionOnEntry() || Notification.permission === 'denied')) return;
+    if (!deviceSettings && (!canOfferPermissionOnEntry() || Notification.permission === 'denied')) return;
     try {
         const [worker, server] = await Promise.all([registration(), jsonRequest(config.browserPushStatusUrl, { cache: 'no-store' })]);
         if (!server.configured || !server.schema_ready || !worker?.pushManager) return;
@@ -430,21 +437,22 @@ async function bindBrowserPush() {
                 subscription = null;
             } catch { /* The server binding has already been removed. */ }
         }
-        function openSettings() {
+        function openSettings(manual = false) {
             const blocked = Notification.permission === 'denied';
             showPermissionPrompt({
                 enable,
                 disable: active ? disable : null,
                 blocked,
+                manual,
                 description: blocked ? 'A permissão está bloqueada. Você pode alterá-la nas configurações do site no navegador.'
                     : active ? 'Os avisos do SGC estão ativos neste navegador.'
                     : 'Receba comunicados e lembretes do SGC neste navegador, mesmo com o site fechado.',
                 errorMessage: 'Para receber avisos, permita as notificações do SGC nas configurações do navegador.',
             });
         }
-        if (settings) {
-            settings.hidden = false;
-            settings.addEventListener('click', openSettings);
+        if (deviceSettings) {
+            deviceSettings.hidden = false;
+            deviceSettings.onclick = () => openSettings(true);
         }
         if (!active && Notification.permission !== 'denied' && canOfferPermissionOnEntry()) openSettings();
     } catch (error) {

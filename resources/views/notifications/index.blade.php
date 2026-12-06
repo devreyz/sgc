@@ -27,8 +27,6 @@
         --notify-danger: var(--color-danger, var(--ui-color-danger));
         --notify-warning: var(--color-warning, var(--ui-color-warning));
         --notify-info: var(--color-info, var(--ui-color-info));
-        --notify-shadow-sm: var(--ui-shadow-sm);
-        --notify-shadow: var(--ui-shadow-sm);
 
         display: grid;
         width: min(100%, 1040px);
@@ -46,11 +44,9 @@
         box-sizing: border-box;
     }
 
-    .notifications-actions,
     .notifications-list-card {
         border: 1px solid var(--notify-border);
         background: var(--notify-surface);
-        box-shadow: var(--notify-shadow-sm);
     }
 
     .notifications-button,
@@ -61,29 +57,31 @@
 
     .notifications-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: .38rem;
-        padding: .48rem;
-        border-radius: 13px;
+        gap: .25rem;
+        padding: .5rem clamp(.5rem, 2vw, 1rem);
+        border-bottom: 1px solid var(--notify-border);
     }
 
-    .notifications-actions [hidden] { display: none; }
+    .notifications-shell [hidden] { display: none; }
 
     .notification-filter,
     .notifications-button {
         display: inline-flex;
-        min-height: 36px;
+        flex: 0 0 auto;
+        min-height: 44px;
         align-items: center;
         justify-content: center;
-        gap: .32rem;
-        padding: .4rem .52rem;
+        gap: .35rem;
+        padding: .25rem .55rem;
         border: 1px solid transparent;
-        border-radius: 9px;
+        border-radius: var(--ui-radius-sm);
         background: transparent;
         color: var(--notify-secondary);
         cursor: pointer;
-        font-size: .6rem;
-        font-weight: 760;
+        font-size: .82rem;
+        font-weight: 650;
         white-space: nowrap;
     }
 
@@ -94,19 +92,22 @@
     }
 
     .notification-filter:hover,
-    .notification-filter:focus-visible,
-    .notifications-button:hover,
-    .notifications-button:focus-visible {
+    .notifications-button:hover {
         border-color: var(--notify-border);
         background: var(--notify-soft);
         color: var(--notify-text);
-        outline: none;
+    }
+
+    .notification-filter:focus-visible,
+    .notifications-button:focus-visible {
+        outline: 2px solid var(--ui-color-focus);
+        outline-offset: 2px;
     }
 
     .notification-filter.active {
         border-color: var(--ui-color-primary-border);
-        background: var(--ui-color-primary);
-        color: var(--sgc-on-primary);
+        background: var(--ui-color-primary-soft);
+        color: var(--ui-color-primary-strong);
     }
 
     .notification-filter-count {
@@ -118,18 +119,17 @@
         border-radius: 999px;
         background: var(--notify-muted);
         color: var(--notify-secondary);
-        font-size: .52rem;
-        font-weight: 850;
+        font-size: .68rem;
+        font-weight: 700;
     }
 
     .notification-filter.active .notification-filter-count {
-        background: color-mix(in srgb, var(--sgc-on-primary) 16%, transparent);
-        color: var(--sgc-on-primary);
+        background: var(--notify-surface);
+        color: inherit;
     }
 
     .notifications-button {
-        border-color: var(--notify-border);
-        background: var(--notify-surface);
+        min-width: 44px;
     }
 
     .notifications-button:disabled {
@@ -138,9 +138,8 @@
     }
 
     .notifications-list-card {
-        overflow: hidden;
-        border-radius: 15px;
-        box-shadow: var(--notify-shadow);
+        min-width: 0;
+        border-radius: var(--ui-radius-lg);
     }
 
     .notifications-list-head {
@@ -149,13 +148,14 @@
         align-items: center;
         justify-content: space-between;
         gap: .7rem;
-        padding: .68rem .78rem;
+        padding: .65rem clamp(.65rem, 2vw, 1rem);
         border-bottom: 1px solid var(--notify-border);
-        background: linear-gradient(
-            180deg,
-            var(--notify-soft),
-            var(--notify-surface)
-        );
+    }
+
+    .notifications-head-actions {
+        display: flex;
+        flex: 0 0 auto;
+        gap: .15rem;
     }
 
     .notifications-list-title {
@@ -184,21 +184,20 @@
     .notifications-list-head h2 {
         margin: 0;
         color: var(--notify-text);
-        font-size: .88rem;
-        font-weight: 840;
+        font-size: 1rem;
+        font-weight: 750;
         letter-spacing: -.02em;
     }
 
     .notifications-list-head p {
         margin: .14rem 0 0;
         color: var(--notify-faded);
-        font-size: .59rem;
+        font-size: .78rem;
     }
 
     .notifications-list {
         display: grid;
-        gap: .52rem;
-        padding: .68rem;
+        padding: 0 clamp(.65rem, 2vw, 1rem);
     }
 
     .notification-item {
@@ -211,45 +210,22 @@
         grid-template-columns: auto minmax(0, 1fr) auto;
         gap: .68rem;
         align-items: start;
-        padding: .72rem;
-        overflow: hidden;
-        border: 1px solid var(--notify-border);
-        border-radius: 12px;
-        background: var(--notify-surface);
-        transition:
-            border-color 150ms ease,
-            box-shadow 150ms ease,
-            transform 150ms ease;
+        padding: .85rem .25rem;
+        border-bottom: 1px solid var(--notify-border);
     }
 
-    .notification-item:hover {
-        border-color: color-mix(
-            in srgb,
-            var(--notification-tone) 28%,
-            var(--notify-border)
-        );
-        box-shadow: 0 9px 22px rgba(15, 35, 24, .065);
-        transform: translateY(-1px);
+    .notification-item:last-of-type {
+        border-bottom: 0;
     }
 
     .notification-item.unread {
-        border-left: 4px solid var(--notification-tone);
-        background:
-            linear-gradient(
-                90deg,
-                color-mix(
-                    in srgb,
-                    var(--notification-soft) 72%,
-                    var(--ui-color-surface)
-                ),
-                var(--ui-color-surface) 42%
-            );
+        background: color-mix(in srgb, var(--ui-color-primary-soft) 32%, transparent);
     }
 
-    .notification-item.unread::after {
+    .notification-item.unread .notification-icon::after {
         position: absolute;
-        top: .62rem;
-        right: .62rem;
+        top: -.15rem;
+        right: -.15rem;
         width: 7px;
         height: 7px;
         border-radius: 50%;
@@ -297,6 +273,7 @@
     }
 
     .notification-icon {
+        position: relative;
         display: grid;
         width: 38px;
         height: 38px;
@@ -320,8 +297,8 @@
         margin: 0;
         overflow: hidden;
         color: var(--notify-text);
-        font-size: .77rem;
-        font-weight: 810;
+        font-size: .9rem;
+        font-weight: 720;
         line-height: 1.35;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -332,7 +309,7 @@
         margin: .22rem 0 0;
         overflow: hidden;
         color: var(--notify-secondary);
-        font-size: .65rem;
+        font-size: .82rem;
         line-height: 1.48;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -345,7 +322,7 @@
         gap: .3rem .48rem;
         margin-top: .45rem;
         color: var(--notify-faded);
-        font-size: .56rem;
+        font-size: .72rem;
         font-weight: 650;
     }
 
@@ -408,8 +385,8 @@
         border-radius: 9px;
         background: var(--notify-surface);
         color: var(--notification-tone);
-        font-size: .57rem;
-        font-weight: 790;
+        font-size: .75rem;
+        font-weight: 650;
         text-decoration: none;
         white-space: nowrap;
     }
@@ -456,8 +433,8 @@
     .notifications-filter-empty strong {
         display: block;
         color: var(--notify-text);
-        font-size: .78rem;
-        font-weight: 820;
+        font-size: .95rem;
+        font-weight: 700;
     }
 
     .notifications-empty p,
@@ -465,7 +442,7 @@
         max-width: 340px;
         margin: .2rem auto 0;
         color: var(--notify-faded);
-        font-size: .62rem;
+        font-size: .82rem;
         line-height: 1.5;
     }
 
@@ -480,59 +457,20 @@
         padding: 0 .68rem .68rem;
     }
 
-    @media (max-width: 820px) {
-        .notifications-actions {
-            justify-content: space-between;
-        }
-    }
-
     @media (max-width: 620px) {
         .notifications-shell {
             gap: .66rem;
-        }
-
-        .notifications-actions {
-            overflow-x: auto;
-            justify-content: flex-start;
-            padding: .42rem;
-            scrollbar-width: none;
-        }
-
-        .notifications-actions::-webkit-scrollbar {
-            display: none;
-        }
-
-        .notifications-list-card {
-            border-radius: 13px;
-        }
-
-        .notifications-list-head {
-            min-height: 0;
-            align-items: flex-start;
-            flex-direction: column;
-            padding: .62rem;
-        }
-
-        .notifications-list {
-            gap: .46rem;
-            padding: .58rem;
         }
 
         .notification-item {
             grid-template-columns: auto minmax(0, 1fr);
             gap: .58rem;
             padding: .64rem;
-            border-radius: 11px;
         }
 
         .notification-open {
-            grid-column: 1 / -1;
-            width: 100%;
-        }
-
-        .notification-item.unread::after {
-            top: .52rem;
-            right: .52rem;
+            grid-column: 2;
+            justify-self: start;
         }
 
         .notifications-pagination {
@@ -541,9 +479,9 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
+        .notifications-shell *,
+        .notifications-shell *::before,
+        .notifications-shell *::after {
             animation-duration: .01ms !important;
             animation-iteration-count: 1 !important;
             scroll-behavior: auto !important;
@@ -553,18 +491,41 @@
 </style>
 
 <div class="notifications-shell">
-        <section
+    <section class="notifications-list-card" aria-labelledby="notification-title">
+        <header class="notifications-list-head">
+            <div class="notifications-list-title">
+                <span class="notifications-list-icon" aria-hidden="true">
+                    <i data-lucide="bell"></i>
+                </span>
+                <div>
+                    <h2 id="notification-title">Avisos recentes</h2>
+                    <p>{{ $notifications->total() }} {{ $notifications->total() === 1 ? 'aviso' : 'avisos' }}</p>
+                </div>
+            </div>
+            <div class="notifications-head-actions">
+                @if($pageUnreadCount > 0)
+                    <button type="button" class="notifications-button" id="mark-all-read"
+                        aria-label="Marcar todos como lidos" title="Marcar todos como lidos">
+                        <i data-lucide="check-check" aria-hidden="true"></i>
+                    </button>
+                @endif
+                <button type="button" class="notifications-button" data-notification-device-settings
+                    aria-haspopup="dialog" aria-label="Preferências neste dispositivo" title="Preferências neste dispositivo" hidden>
+                    <i data-lucide="settings-2" aria-hidden="true"></i>
+                </button>
+            </div>
+        </header>
+        <div
             class="notifications-actions"
-            aria-label="Filtros e ações das notificações"
+            role="group"
+            aria-label="Filtrar notificações"
         >
-            <button class="notifications-button" type="button" data-notification-sounds aria-pressed="false" hidden>Ativar sons no SGC</button>
             <button
                 type="button"
                 class="notification-filter active"
                 data-notification-filter="all"
                 aria-pressed="true"
             >
-                <i data-lucide="inbox"></i>
                 Todas
 
                 <span class="notification-filter-count">
@@ -578,7 +539,6 @@
                 data-notification-filter="unread"
                 aria-pressed="false"
             >
-                <i data-lucide="mail"></i>
                 Não lidas
 
                 <span
@@ -590,46 +550,13 @@
             </button>
 
             <button type="button" class="notification-filter" data-notification-filter="important" aria-pressed="false">
-                <i data-lucide="badge-alert"></i>
                 Importantes
             </button>
 
             <button type="button" class="notification-filter" data-notification-filter="read" aria-pressed="false">
-                <i data-lucide="mail-check"></i>
                 Lidas
             </button>
-
-            @if($pageUnreadCount > 0)
-                <button
-                    type="button"
-                    class="notifications-button"
-                    id="mark-all-read"
-                >
-                    <i data-lucide="mail-check"></i>
-                    Marcar como lidas
-                </button>
-            @endif
-            <button class="notifications-button" type="button" data-browser-push-settings aria-haspopup="dialog" hidden>Configurar avisos no navegador</button>
-        </section>
-
-    <section class="notifications-list-card">
-        <header class="notifications-list-head">
-            <div class="notifications-list-title">
-                <span class="notifications-list-icon">
-                    <i data-lucide="bell"></i>
-                </span>
-
-                <div>
-                    <h2>Avisos recentes</h2>
-
-                    <p>
-                        {{ $notifications->total() }}
-                        {{ $notifications->total() === 1 ? 'registro' : 'registros' }}
-                        nesta organização
-                    </p>
-                </div>
-            </div>
-        </header>
+        </div>
 
         <div
             class="notifications-list"
@@ -767,11 +694,7 @@
                 hidden
             >
                 <div>
-                    <strong>Nenhuma notificação não lida</strong>
-
-                    <p>
-                        Você já visualizou todos os avisos desta página.
-                    </p>
+                    <strong>Nenhum aviso neste filtro</strong>
                 </div>
             </section>
         </div>
@@ -880,10 +803,8 @@
             const originalContent = this.innerHTML;
 
             this.disabled = true;
-            this.innerHTML = `
-                <i data-lucide="loader-circle"></i>
-                Atualizando...
-            `;
+            this.setAttribute('aria-busy', 'true');
+            this.innerHTML = '<i data-lucide="loader-circle" aria-hidden="true"></i>';
 
             window.lucide?.createIcons();
 
@@ -932,6 +853,7 @@
                 toast('Notificações marcadas como lidas.');
             } catch (error) {
                 this.disabled = false;
+                this.removeAttribute('aria-busy');
                 this.innerHTML = originalContent;
                 window.lucide?.createIcons();
 

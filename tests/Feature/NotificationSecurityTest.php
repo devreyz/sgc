@@ -72,6 +72,7 @@ class NotificationSecurityTest extends TestCase
             $table->json('roles')->nullable();
             $table->boolean('status')->default(true);
             $table->string('tenant_name')->nullable();
+            $table->string('tenant_password')->nullable();
             $table->timestamps();
         });
         Schema::create('notifications', function (Blueprint $table) {
@@ -257,6 +258,14 @@ class NotificationSecurityTest extends TestCase
         $this->getJson('/tenant-a/notifications/unread-count?since='.now()->subMinute()->timestamp)
             ->assertOk()->assertJsonPath('count', 1)->assertJsonCount(1, 'recent')
             ->assertJsonPath('recent.0.title', 'Aviso do tenant');
+
+        $this->get('/tenant-a/notifications')->assertOk()
+            ->assertSee('Aviso do tenant')
+            ->assertSee('data-notification-device-settings', false)
+            ->assertSee('data-push-permission-entry="false"', false)
+            ->assertDontSee('Outro tenant')
+            ->assertDontSee('Ativar sons no SGC')
+            ->assertDontSee('Configurar avisos no navegador');
     }
 
     public function test_web_push_rejects_non_provider_endpoints_and_revokes_on_logout(): void
