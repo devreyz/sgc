@@ -272,6 +272,12 @@ Route::get('/session/csrf-token', CsrfTokenController::class)
 // Tenant Selection Routes (authenticated users)
 Route::middleware('auth')->group(function () {
     Route::get('/identity/confirm', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'show'])->name('identity.confirm');
+    Route::get('/identity/status', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'status'])
+        ->middleware('throttle:30,1,identity-status:')->name('identity.status');
+    Route::get('/identity/google/native/challenge', [NativeGoogleAuthController::class, 'challenge'])
+        ->middleware(['auth.failures:google_native_challenge', 'throttle:google-native'])->name('identity.google.native.challenge');
+    Route::post('/identity/google/native', [NativeGoogleAuthController::class, 'login'])
+        ->middleware(['auth.failures:google_native', 'throttle:google-native'])->name('identity.google.native.verify');
     Route::post('/identity/lock', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'lock'])
         ->middleware('throttle:10,1,identity-lock:')->name('identity.lock');
     Route::get('/identity/yahoo', [YahooAuthController::class, 'confirm'])

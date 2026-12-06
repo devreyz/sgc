@@ -34,6 +34,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="sgc.rzin.com.br" />
+                <data android:path="/app" />
+                <data android:path="/login" />
+                <data android:path="/member-access" />
+                <data android:pathPrefix="/member-access/" />
+                <data android:pathPrefix="/c/" />
+            </intent-filter>
         </activity>
 
         <provider

@@ -7,7 +7,7 @@ const {join} = require('node:path');
 
 const script = fs.readFileSync(join(__dirname, '../../public/assets/sgc-route-navigation.js'), 'utf8');
 
-function browser(initialPath) {
+function browser(initialPath, cardSession = false) {
     const origin = 'https://sgc.test';
     const pages = [{ url: new URL(initialPath, origin).href, state: null }];
     const storage = new Map();
@@ -46,6 +46,7 @@ function browser(initialPath) {
         };
         const window = {location, addEventListener() {}, dispatchEvent() {}, sgcOverlayBack: () => closeOverlay()};
         const document = {
+            body: {hasAttribute: name => name === 'data-sgc-card-session' && cardSession},
             addEventListener() {}, querySelector() { return null; },
             getElementById(id) { return id === 'avisos' ? { scrollIntoView() { anchors++; } } : null; },
         };
@@ -130,6 +131,17 @@ test('an overlay closes first and external links and files keep their normal beh
     assert.equal(app.go('https://example.test/tenant-a/delivery'), false);
     assert.equal(app.go('/tenant-a/associate/projects/10/receipts/1/download'), false);
     assert.equal(app.go('/tenant-a/delivery/projects/10/associates/2/receipt'), false);
+});
+
+test('a card session returns to the member portal and exits at its root', () => {
+    const app = browser('/tenant-a/associate/ledger', true);
+    assert.equal(app.back(), true);
+    assert.equal(app.path, '/tenant-a/associate');
+    app.setOverlay(() => true);
+    assert.equal(app.back(), true);
+    app.setOverlay(() => false);
+    assert.equal(app.back(), false);
+    assert.equal(browser('/tenant-a/associate/dashboard', true).back(), false);
 });
 
 test('anchors scroll within the page without adding history entries', () => {

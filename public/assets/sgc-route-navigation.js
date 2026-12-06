@@ -140,11 +140,14 @@
         if (window.sgcOverlayBack?.()) return true;
         const current = describe(toUrl(location.href));
         if (!current) return null;
+        const cardPortal = document.body?.hasAttribute('data-sgc-card-session') && current.portal.endsWith('/associate');
+        if (cardPortal && [current.portal, current.portal + '/dashboard'].includes(current.path)) return false;
         if (entry()?.past.length) {
             history.back();
             return true;
         }
-        return current.parent ? navigate(current.parent, true) : false;
+        const parent = cardPortal && current.parent === '/' ? current.portal : current.parent;
+        return parent ? navigate(parent, true) : false;
     }
 
     restore();

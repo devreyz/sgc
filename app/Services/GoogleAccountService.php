@@ -46,6 +46,10 @@ class GoogleAccountService
 
                 $user = $currentUser;
                 $account = new OAuthAccount;
+            } elseif ($intent === 'reauth' && $currentUser && $expectedUserId === $currentUser->id
+                && $currentUser->google_id === $subject && ! $currentUser->oauthAccounts()->where('provider', 'google')->exists()) {
+                $user = $currentUser;
+                $account = new OAuthAccount;
             } elseif ($intent === 'login') {
                 $user = User::query()->where('google_id', $subject)->lockForUpdate()->first();
 

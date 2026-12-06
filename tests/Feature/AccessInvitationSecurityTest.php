@@ -1359,6 +1359,30 @@ class AccessInvitationSecurityTest extends TestCase
         ]);
     }
 
+    public function test_native_google_confirmation_requires_the_google_account_bound_to_the_session(): void
+    {
+        [$user, $tenantId] = $this->fixture();
+        $user->forceFill(['google_id' => 'native-linked-subject'])->saveQuietly();
+        $this->be($user)->withSession(['identity.return' => '/protected', 'tenant_id' => $tenantId]);
+        $verifier = $this->mock(GoogleIdTokenVerifier::class);
+        $challengeUrl = route('identity.google.native.challenge');
+        $verifyUrl = route('identity.google.native.verify');
+        $challenge = $this->getJson($challengeUrl)->assertOk();
+        $verifier->shouldReceive('verify')->once()->with('another-token', $challenge->json('nonce'))
+            ->andReturn(new GoogleIdentity('different-subject', $user->email));
+        $this->postJson($verifyUrl, ['id_token' => 'another-token'])->assertForbidden()
+            ->assertSessionMissing('identity.confirmation');
+
+        $challenge = $this->getJson($challengeUrl)->assertOk();
+        $verifier->shouldReceive('verify')->once()->with('linked-token', $challenge->json('nonce'))
+            ->andReturn(new GoogleIdentity('native-linked-subject', $user->email));
+        $this->postJson($verifyUrl, ['id_token' => 'linked-token'])->assertOk()
+            ->assertJsonPath('redirect', '/protected')->assertSessionHas('identity.confirmation.user', $user->id)
+            ->assertSessionHas('tenant_id', $tenantId)->assertSessionMissing('google_native_context');
+        $this->assertAuthenticatedAs($user);
+        $this->postJson($verifyUrl, ['id_token' => 'linked-token'])->assertUnprocessable();
+    }
+
     public function test_native_google_login_rejects_an_inactive_user(): void
     {
         [$user] = $this->fixture();
@@ -1826,6 +1850,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->get('/test-admin-entry?section=reports')->assertRedirect(route('identity.confirm'))
             ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
         $this->get(route('identity.confirm'))->assertOk()->assertSee('Confirme sua identidade');
+        $this->getJson(route('identity.status'))->assertOk()->assertJsonPath('confirmation_required', true);
         $this->get(route('offline'))->assertOk()->assertSee('Voltar ao SGC')
             ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
         $this->getJson(route('session.csrf-token'))->assertOk()->assertJsonStructure(['csrf_token']);
@@ -1836,6 +1861,7 @@ class AccessInvitationSecurityTest extends TestCase
             ->get('/test-admin-entry')->assertRedirect(route('identity.confirm'));
         $this->withSession(['identity.confirmation' => ['user' => $admin->id, 'at' => $now, 'activity' => $now]])
             ->get('/test-admin-entry')->assertNoContent();
+        $this->getJson(route('identity.status'))->assertOk()->assertJsonPath('confirmation_required', false);
         $this->postJson(route('identity.lock'))->assertOk()->assertJson(['confirmation_required' => true]);
         $this->getJson('/test-admin-entry')->assertStatus(423)->assertHeader('X-SGC-Identity-Required', 'app');
         $this->assertAuthenticatedAs($admin);

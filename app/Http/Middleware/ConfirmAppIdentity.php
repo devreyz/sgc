@@ -15,10 +15,9 @@ final class ConfirmAppIdentity
             return $next($request);
         }
 
-        $activity = (int) $request->session()->get('identity.confirmation.activity', 0);
         $fresh = $mode === 'recent'
             ? IdentityConfirmation::fresh($request, (int) config('security.recent_auth_seconds', 600))
-            : IdentityConfirmation::fresh($request, 12 * 3600) && $activity >= now()->timestamp - 15 * 60;
+            : IdentityConfirmation::current($request);
 
         if (! $fresh) {
             if ($mode !== 'recent' && ! IdentityConfirmation::isAdministrator($user)) {

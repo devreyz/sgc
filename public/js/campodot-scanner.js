@@ -2,7 +2,7 @@
 
 'use strict';
 const $=id=>document.getElementById(id),video=$('video');let stream=null,session=0,worker=null,workerUrl=null,pending=null,frameId=null,frameKind=null,active=false,opening=false,torchOn=false,lastDevice=null,lastFrame=-1,lastRead=0,streak=0,previousCode=null,firstValid=0,attempts=0;const scanner=$('cdScanner'), qrMode=scanner.dataset.mode==='qr';let qrDetector=null, submitting=false;const frameCanvas=document.createElement('canvas');const ctx=frameCanvas.getContext('2d',{willReadFrequently:true});
-let lastRegion='marker';
+let lastRegion='marker', nativeScanning=false, autoStart=scanner.dataset.autostart==='1';
 function status(title,text,level=0,error=false){$('statusTitle').textContent=title;$('statusText').textContent=text;$('statusText').classList.toggle('error',error);[...$('progress').children].forEach((e,i)=>e.classList.toggle('on',i<level));}
 function cancelFrame(){if(frameId!==null){if(frameKind==='video')video.cancelVideoFrameCallback?.(frameId);else clearTimeout(frameId);frameId=null;}}
 function stopCamera(){session++;active=false;opening=false;cancelFrame();stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;worker?.terminate();worker=null;if(workerUrl){URL.revokeObjectURL(workerUrl);workerUrl=null;}const oldPending=pending;pending=null;oldPending?.resolve(null);streak=0;previousCode=null;lastFrame=-1;lastRead=0;attempts=0;firstValid=0;$('standby').hidden=false;$('guide').hidden=true;$('cameraTools').hidden=true;$('cameraHint').hidden=true;$('settings').hidden=true;$('videoWrap').classList.remove('active');$('cameraText').textContent='Abrir câmera';$('camera').disabled=false;}
@@ -33,9 +33,9 @@ function cropFrame(region){
 function rankCamera(d){const s=d.label.toLowerCase();if(/front|frontal|selfie|user/.test(s))return -100;if(/ultra|wide.?angle|macro|telephoto|teleobjet|0[.,]5/.test(s))return -20;return /back|rear|traseir|environment/.test(s)?(/main|principal|1x|1×/.test(s)?30:10):0;}
 async function listCameras(){const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const select=$('cameraSelect');select.replaceChildren();for(const [i,d] of ds.entries()){const option=document.createElement('option');option.value=d.deviceId;option.textContent=d.label||`Câmera ${i+1}`;select.append(option);}const id=stream?.getVideoTracks()[0]?.getSettings().deviceId;if(id)select.value=id;return ds;}
 async function applyOption(track,key,value){try{const {advanced=[],...base}=track.getConstraints?.()||{};const options=Object.assign({},...advanced,{[key]:value});await track.applyConstraints({...base,advanced:[options]});return true;}catch(e){return false;}}
-async function openCamera(id=null,autoPick=true){stopCamera();const seq=session;opening=true;$('cameraText').textContent='Abrindo câmera…';status('Preparando câmera','Autorize o acesso à câmera do dispositivo.');try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Abra esta página em HTTPS ou localhost.');const opt={width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};if(id)opt.deviceId={exact:id};else opt.facingMode={ideal:'environment'};const candidate=await navigator.mediaDevices.getUserMedia({video:opt,audio:false});if(seq!==session){candidate.getTracks().forEach(t=>t.stop());return;}stream=candidate;const ds=await listCameras();if(seq!==session)return;const track=stream.getVideoTracks()[0],set=track.getSettings();if(autoPick&&!id){const best=[...ds].sort((a,b)=>rankCamera(b)-rankCamera(a))[0],cur=ds.find(d=>d.deviceId===set.deviceId);if(best&&cur&&rankCamera(best)>rankCamera(cur)&&rankCamera(best)>0)return openCamera(best.deviceId,false);}lastDevice=set.deviceId||id;video.srcObject=stream;await video.play();if(seq!==session)return;const cap=track.getCapabilities?.()||{};if(cap.focusMode?.includes('continuous'))await applyOption(track,'focusMode','continuous');if(seq!==session)return;torchOn=false;$('torch').disabled=false;$('torch').hidden=cap.torch!==true&&!cap.torch?.includes?.(true);$('torch').setAttribute('aria-pressed','false');$('zoomWrap').hidden=!cap.zoom;if(cap.zoom){const z=$('zoom');z.min=cap.zoom.min;z.max=cap.zoom.max;z.step=cap.zoom.step||.1;z.value=track.getSettings().zoom||cap.zoom.min;}$('camInfo').textContent=`${track.label||'Câmera ativa'} · ${video.videoWidth} × ${video.videoHeight}`;$('standby').hidden=true;$('guide').hidden=false;$('cameraTools').hidden=false;$('cameraHint').hidden=false;$('settings').hidden=false;$('videoWrap').classList.add('active');$('cameraText').textContent='Fechar câmera';opening=false;active=true;if(qrMode){qrDetector=new BarcodeDetector({formats:['qr_code']});status('Procurando QR Code','Mostre o verso da carteirinha.');}else{makeWorker();status('Procurando carteirinha','Enquadre a frente e mantenha-a estável.');}schedule(seq);}catch(e){if(seq!==session)return;stopCamera();status('Câmera indisponível',e.message||'Verifique a permissão de acesso.',0,true);}}
+async function openCamera(id=null,autoPick=true,retry=true){stopCamera();const seq=session;opening=true;$('cameraText').textContent='Abrindo câmera…';status('Preparando câmera','Autorize o acesso à câmera do dispositivo.');try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Abra esta página em HTTPS ou localhost.');const opt={width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};if(id)opt.deviceId={exact:id};else opt.facingMode={ideal:'environment'};const candidate=await navigator.mediaDevices.getUserMedia({video:opt,audio:false});if(seq!==session){candidate.getTracks().forEach(t=>t.stop());return;}stream=candidate;const ds=await listCameras().catch(()=>[]);if(seq!==session)return;const track=stream.getVideoTracks()[0],set=track.getSettings();if(autoPick&&!id){const best=[...ds].sort((a,b)=>rankCamera(b)-rankCamera(a))[0],cur=ds.find(d=>d.deviceId===set.deviceId);if(best&&cur&&rankCamera(best)>rankCamera(cur)&&rankCamera(best)>0)return openCamera(best.deviceId,false);}lastDevice=set.deviceId||id;video.srcObject=stream;await video.play();if(seq!==session)return;if(document.hidden){stopCamera();return;}const cap=track.getCapabilities?.()||{};if(cap.focusMode?.includes('continuous'))await applyOption(track,'focusMode','continuous');if(seq!==session)return;torchOn=false;$('torch').disabled=false;$('torch').hidden=cap.torch!==true&&!cap.torch?.includes?.(true);$('torch').setAttribute('aria-pressed','false');$('zoomWrap').hidden=!cap.zoom;if(cap.zoom){const z=$('zoom');z.min=cap.zoom.min;z.max=cap.zoom.max;z.step=cap.zoom.step||.1;z.value=track.getSettings().zoom||cap.zoom.min;}$('camInfo').textContent=`${track.label||'Câmera ativa'} · ${video.videoWidth} × ${video.videoHeight}`;$('standby').hidden=true;$('guide').hidden=false;$('cameraTools').hidden=false;$('cameraHint').hidden=false;$('settings').hidden=false;$('videoWrap').classList.add('active');$('cameraText').textContent='Fechar câmera';opening=false;active=true;if(qrMode){qrDetector=new BarcodeDetector({formats:['qr_code']});status('Procurando QR Code','Mostre o verso da carteirinha.');}else{makeWorker();status('Procurando carteirinha','Enquadre a frente e mantenha-a estável.');}schedule(seq);}catch(e){if(seq!==session)return;if(!qrMode&&retry&&['NotReadableError','AbortError','OverconstrainedError'].includes(e.name)){status('Preparando a leitura da frente','Aguardando a câmera ficar disponível.');await new Promise(resolve=>setTimeout(resolve,450));if(seq===session&&!document.hidden)return openCamera(null,false,false);}if(seq!==session)return;stopCamera();cameraError(e);}}
 function schedule(seq){if(!active||seq!==session)return;if(typeof video.requestVideoFrameCallback==='function'){frameKind='video';frameId=video.requestVideoFrameCallback((_,meta)=>tick(seq,meta.mediaTime));}else{frameKind='timer';frameId=setTimeout(()=>tick(seq,video.currentTime),65);}}
-async function tick(seq,mediaTime){frameId=null;if(!active||seq!==session)return;if(video.readyState<2||!video.videoWidth||mediaTime===lastFrame){schedule(seq);return;}lastFrame=mediaTime;try{if(qrMode){const results=await qrDetector.detect(video);if(seq!==session||!active)return;for(const result of results){const target=qrTarget(result.rawValue);if(target){stopCamera();location.assign(target);return;}}schedule(seq);return;}attempts++;const region=streak?lastRegion:(attempts%6===0?'full':attempts%3===0?'card':'marker');const c=cropFrame(region);const data=await decodeFrame(c);if(seq!==session||!active)return;if(!data){schedule(seq);return;}const {result:r,ms}=data;lastRead=ms;if(r.ok){lastRegion=region;const now=performance.now();if(previousCode===r.code){streak++;}else{previousCode=r.code;streak=1;firstValid=now-ms;}status('Carteirinha localizada','Mantenha a posição para confirmar a leitura.',4);if(streak>=2){finish(r,Math.max(0,now-firstValid),ms);return;}}else{streak=0;previousCode=null;const count=r.points||0;if(r.lowLight){status('Pouca luz',$('torch').hidden||torchOn?'Ilumine a carteirinha de lado e evite reflexos.':'Toque em Lanterna para iluminar a carteirinha.');schedule(seq);return;}const level=count>=32?3:count>=22?2:count>=10?1:0;status(count>=32?'Ajuste o ângulo':count>=12?'Aguarde o foco':'Procurando carteirinha',count>=32?'Reduza os reflexos e mantenha o cartão firme.':count>=12?'Deixe todos os pontos visíveis.':'Aproxime o cartão até preencher a moldura.',level);}}catch(e){if(seq!==session)return;status('Ajustando leitura','Mantenha a carteirinha dentro da moldura.');}schedule(seq);}
+async function tick(seq,mediaTime){frameId=null;if(!active||seq!==session)return;if(video.readyState<2||!video.videoWidth||mediaTime===lastFrame){schedule(seq);return;}lastFrame=mediaTime;try{if(qrMode){const results=await qrDetector.detect(video);if(seq!==session||!active)return;for(const result of results){const target=qrTarget(result.rawValue);if(target){stopCamera();status('QR encontrado','Agora mostre a frente da carteirinha.');location.replace(target);return;}}schedule(seq);return;}attempts++;const region=streak?lastRegion:(attempts%6===0?'full':attempts%3===0?'card':'marker');const c=cropFrame(region);const data=await decodeFrame(c);if(seq!==session||!active)return;if(!data){schedule(seq);return;}const {result:r,ms}=data;lastRead=ms;if(r.ok){lastRegion=region;const now=performance.now();if(previousCode===r.code){streak++;}else{previousCode=r.code;streak=1;firstValid=now-ms;}status('Carteirinha localizada','Mantenha a posição para confirmar a leitura.',4);if(streak>=2){finish(r,Math.max(0,now-firstValid),ms);return;}}else{streak=0;previousCode=null;const count=r.points||0;if(r.lowLight){status('Pouca luz',$('torch').hidden||torchOn?'Ilumine a carteirinha de lado e evite reflexos.':'Toque em Lanterna para iluminar a carteirinha.');schedule(seq);return;}const level=count>=32?3:count>=22?2:count>=10?1:0;status(count>=32?'Ajuste o ângulo':count>=12?'Aguarde o foco':'Procurando carteirinha',count>=32?'Reduza os reflexos e mantenha o cartão firme.':count>=12?'Deixe todos os pontos visíveis.':'Aproxime o cartão até preencher a moldura.',level);}}catch(e){if(seq!==session)return;status('Ajustando leitura','Mantenha a carteirinha dentro da moldura.');}schedule(seq);}
 function finish(r,elapsed,ms){
     if(submitting||qrMode||!r.ok||!/^[0-9A-HJKMNP-TV-Z]{4}$/.test(r.code))return;
     submitting=true;stopCamera();$('camera').disabled=true;
@@ -61,7 +61,28 @@ function qrTarget(raw){
 async function begin(){
     if(qrMode){
         const native=window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.Plugins?.NativeQrScanner;
-        if(native){try{const r=await native.scan({batch:false});const target=qrTarget(r?.code||r?.codes?.[0]);if(target){location.assign(target);return;}status('QR não reconhecido','Use o QR Code de uma carteirinha do SGC.',0,true);}catch(e){status('Leitura encerrada','Você pode abrir o QR pela câmera do aparelho.');}return;}
+        if(native){
+            if(nativeScanning)return;
+            nativeScanning=true;
+            $('camera').disabled=true;
+            try {
+                const result=await native.scan({batch:false});
+                const target=qrTarget(result?.code||result?.codes?.[0]);
+                if(target){
+                    status('QR encontrado','Agora mostre a frente da carteirinha.');
+                    location.replace(target);
+                    return;
+                }
+                status('QR não reconhecido','Use o QR Code de uma carteirinha do SGC.',0,true);
+            } catch(e){
+                if(e.code==='SCAN_CANCELLED')status('Leitura encerrada','Toque em Abrir câmera para tentar novamente.');
+                else cameraError(e);
+            } finally {
+                nativeScanning=false;
+                $('camera').disabled=false;
+            }
+            return;
+        }
         if(!('BarcodeDetector' in window)){status('Use a câmera do aparelho','Abra o QR Code com o leitor nativo do celular e volte para escanear a frente.',0,true);return;}
         try { if(BarcodeDetector.getSupportedFormats && !(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){status('Use a câmera do aparelho','Abra o QR Code com o leitor nativo do celular.',0,true);return;} }catch(e){}
     }
@@ -86,9 +107,23 @@ $('torch').onclick=async()=>{
     button.setAttribute('aria-pressed',String(torchOn));
 };
 $('zoom').onchange=e=>{const t=stream?.getVideoTracks()[0];if(t)applyOption(t,'zoom',Number(e.target.value));};
-if(!qrMode&&scanner.dataset.autostart==='1')begin();
+function cameraError(error){
+    const message={
+        NotAllowedError:'Permita que o SGC use a câmera e toque em Abrir câmera.',
+        NotReadableError:'A câmera ainda está ocupada. Aguarde um instante e toque em Abrir câmera.',
+        NotFoundError:'Nenhuma câmera foi encontrada neste dispositivo.',
+        OverconstrainedError:'Troque a lente ou toque em Abrir câmera para tentar de novo.',
+    }[error?.name] || 'Toque em Abrir câmera para tentar de novo. Verifique se o SGC tem acesso à câmera.';
+    status('Câmera indisponível',message,0,true);
+}
+function startFrontWhenVisible(){
+    if(qrMode||!autoStart||document.hidden)return;
+    autoStart=false;
+    begin();
+}
+startFrontWhenVisible();
 window.addEventListener('pagehide',stopCamera);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&(active||opening)){stopCamera();status('Leitura pausada','Abra a câmera para continuar.');}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)startFrontWhenVisible();else if(active){stopCamera();status('Leitura pausada','Abra a câmera para continuar.');}});
 
 })();

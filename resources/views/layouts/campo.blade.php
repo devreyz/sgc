@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <script src="{{ asset('assets/overlay-back.js') }}"></script>
-    <script src="{{ asset('assets/sgc-route-navigation.js') }}?v=1" defer></script>
+    <script src="{{ asset('assets/sgc-route-navigation.js') }}?v=2" defer></script>
     <style>.app-route-back[hidden] { display: none !important; }</style>
     @auth
         <script>
@@ -3475,7 +3475,7 @@
     }
 @endphp
 
-<body class="{{ $hasBentoNavigation ? 'has-app-nav' : '' }}{{ $hasActiveBentoNavigation ? ' has-active-app-nav' : '' }}{{ $bentoPortal !== '' ? ' portal-'.$bentoPortal : '' }}">
+<body @if($memberCard) data-sgc-card-session @endif class="{{ $hasBentoNavigation ? 'has-app-nav' : '' }}{{ $hasActiveBentoNavigation ? ' has-active-app-nav' : '' }}{{ $bentoPortal !== '' ? ' portal-'.$bentoPortal : '' }}">
     
     <div
         id="global-request-loader"

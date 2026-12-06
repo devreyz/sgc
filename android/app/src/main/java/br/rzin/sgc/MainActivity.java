@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
 import android.graphics.Color;
@@ -110,8 +111,8 @@ public class MainActivity extends BridgeActivity {
 
             getBridge().setWebViewClient(new NavigationWebViewClient(getBridge(), navigationEngine, this));
 
-            boolean openedNotification = openNotificationRoute(webView, getIntent());
-            if (!openedNotification && savedInstanceState == null && !isOnboardingComplete()) {
+            boolean openedLink = openAppLink(webView, getIntent()) || openNotificationRoute(webView, getIntent());
+            if (!openedLink && savedInstanceState == null && !isOnboardingComplete()) {
                 webView.loadUrl("file:///android_asset/onboarding.html");
             }
         }
@@ -123,7 +124,8 @@ public class MainActivity extends BridgeActivity {
 
                 if (webView != null) {
                     webView.evaluateJavascript(
-                        "(() => { if (window.sgcRouteNavigation) return window.sgcRouteNavigation.back(); "
+                        "(() => { if (window.sgcRouteNavigation) { const result = window.sgcRouteNavigation.back(); "
+                            + "return result === false && document.body?.hasAttribute('data-sgc-card-session') ? 'close-card' : result; } "
                             + "if (window.sgcOverlayBack) return window.sgcOverlayBack() || null; "
                             + "const dialog = Array.from(document.querySelectorAll('dialog[open]')).pop(); "
                             + "if (!dialog) return null; "
@@ -131,7 +133,8 @@ public class MainActivity extends BridgeActivity {
                             + "else if (dialog.dispatchEvent(new Event('cancel', {cancelable:true}))) dialog.close(); "
                             + "return true; })()",
                         result -> {
-                            if ("false".equals(result)) navigateBack(null);
+                            if ("\"close-card\"".equals(result)) finish();
+                            else if ("false".equals(result)) navigateBack(null);
                             else if (!"true".equals(result)) navigateBack(webView);
                         }
                     );
@@ -168,8 +171,24 @@ public class MainActivity extends BridgeActivity {
         setIntent(intent);
 
         if (getBridge() != null) {
-            openNotificationRoute(getBridge().getWebView(), intent);
+            WebView webView = getBridge().getWebView();
+            if (!openAppLink(webView, intent)) openNotificationRoute(webView, intent);
         }
+    }
+
+    private boolean openAppLink(WebView webView, Intent intent) {
+        if (webView == null || intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
+        Uri uri = intent.getData();
+        if (uri == null || !"https".equals(uri.getScheme()) || !"sgc.rzin.com.br".equals(uri.getHost())
+            || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
+
+        String path = uri.getEncodedPath();
+        if (path == null || !path.matches("/(?:app|login|member-access(?:/[a-f0-9]{64}(?:/scan)?)?|c/[A-Za-z0-9_-]{43})")) return false;
+
+        intent.setData(null);
+        String query = path.startsWith("/c/") ? "?scan=1" : path.endsWith("/scan") ? "?start=1" : "";
+        webView.loadUrl(APP_ORIGIN + path + query);
+        return true;
     }
 
     void completeOnboarding(WebView webView) {

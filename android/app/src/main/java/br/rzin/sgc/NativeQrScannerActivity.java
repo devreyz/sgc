@@ -72,6 +72,7 @@ public class NativeQrScannerActivity extends ComponentActivity {
     private Button finishButton;
     private int lensFacing = CameraSelector.LENS_FACING_BACK;
     private Camera camera;
+    private ProcessCameraProvider cameraProvider;
     private ExecutorService executor;
     private BarcodeScanner scanner;
     private ToneGenerator toneGenerator;
@@ -142,7 +143,10 @@ public class NativeQrScannerActivity extends ComponentActivity {
         ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
         future.addListener(() -> {
             try {
-                ProcessCameraProvider provider = future.get(); provider.unbindAll();
+                if (isFinishing() || isDestroyed()) return;
+                ProcessCameraProvider provider = future.get();
+                cameraProvider = provider;
+                provider.unbindAll();
                 CameraSelector selector = new CameraSelector.Builder().requireLensFacing(lensFacing).build();
                 Preview preview = new Preview.Builder().setTargetResolution(new Size(1920, 1080)).build();
                 preview.setSurfaceProvider(previewView.getSurfaceProvider());
@@ -295,7 +299,14 @@ public class NativeQrScannerActivity extends ComponentActivity {
         if (panel != null) { android.view.View done = panel.findViewWithTag("done"); if (done != null) done.setEnabled(!codes.isEmpty()); }
     }
 
-    private void finishSuccess() { Intent data = new Intent(); data.putStringArrayListExtra(RESULT_CODES, new ArrayList<>(codes)); setResult(Activity.RESULT_OK, data); finish(); }
+    private void finishSuccess() {
+        if (isFinishing()) return;
+        releaseCamera();
+        Intent data = new Intent();
+        data.putStringArrayListExtra(RESULT_CODES, new ArrayList<>(codes));
+        setResult(Activity.RESULT_OK, data);
+        finish();
+    }
     private void finishCompleted() {
         countView.setText(codes.isEmpty() ? "Leitura encerrada" : "✓ Leitura concluída · " + codes.size() + " documento(s)");
         countView.setTextColor(Color.rgb(132, 255, 184));
@@ -304,9 +315,14 @@ public class NativeQrScannerActivity extends ComponentActivity {
     }
     private void playSuccessTone() { if (toneGenerator != null) toneGenerator.startTone(ToneGenerator.TONE_PROP_ACK, 160); }
     private void finishWithLastOrCancel() { if (codes.isEmpty()) finishCancelled(); else finishSuccess(); }
-    private void finishCancelled() { setResult(Activity.RESULT_CANCELED); finish(); }
+    private void finishCancelled() { releaseCamera(); setResult(Activity.RESULT_CANCELED); finish(); }
+    private void releaseCamera() {
+        if (cameraProvider != null) cameraProvider.unbindAll();
+        cameraProvider = null;
+        camera = null;
+    }
     private Button button(String text) { Button view = new Button(this); view.setText(text); view.setTextColor(Color.WHITE); view.setTextSize(12); view.setAllCaps(false); view.setBackgroundColor(Color.rgb(27, 117, 81)); return view; }
     private TextView label(String text, int size, boolean bold) { TextView view = new TextView(this); view.setText(text); view.setTextColor(Color.WHITE); view.setTextSize(size); view.setPadding(0, dp(5), 0, dp(5)); if (bold) view.setTypeface(null, Typeface.BOLD); return view; }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    @Override protected void onDestroy() { if (scanner != null) scanner.close(); if (toneGenerator != null) toneGenerator.release(); if (executor != null) executor.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { releaseCamera(); if (scanner != null) scanner.close(); if (toneGenerator != null) toneGenerator.release(); if (executor != null) executor.shutdown(); super.onDestroy(); }
 }

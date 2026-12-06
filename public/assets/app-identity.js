@@ -1,7 +1,6 @@
 (() => {
     const native = window.Capacitor?.isNativePlatform?.() || navigator.userAgent.includes('SGCAndroid/');
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    if (!native && !installed) return;
     const token = document.querySelector('meta[name="csrf-token"]')?.content;
     if (!token) return;
 
@@ -13,12 +12,13 @@
         }
         const elapsed = hiddenAt === null ? 0 : Date.now() - hiddenAt;
         hiddenAt = null;
-        if (elapsed < 120000) return;
+        const lock = native || installed;
+        if (elapsed < (lock ? 120000 : 900000)) return;
 
         try {
-            const response = await fetch('/identity/lock', {
-                method: 'POST',
-                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token },
+            const response = await fetch(lock ? '/identity/lock' : '/identity/status', {
+                method: lock ? 'POST' : 'GET',
+                headers: lock ? { Accept: 'application/json', 'X-CSRF-TOKEN': token } : { Accept: 'application/json' },
                 cache: 'no-store',
                 globalLoader: false,
             });

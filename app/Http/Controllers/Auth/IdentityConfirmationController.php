@@ -33,4 +33,12 @@ final class IdentityConfirmationController extends Controller
 
         return response()->json(['confirmation_required' => true]);
     }
+
+    public function status(Request $request)
+    {
+        return response()->json([
+            'confirmation_required' => ! IdentityConfirmation::current($request)
+                && IdentityConfirmation::isAdministrator($request->user()),
+        ])->header('Cache-Control', 'no-store, private');
+    }
 }

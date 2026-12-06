@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\NativeGoogleLoginRequest;
 use App\Services\AuthenticationRedirector;
 use App\Services\GoogleAccountService;
+use App\Services\IdentityConfirmation;
 use App\Services\SecurityAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ class NativeGoogleAuthController extends Controller
 
     private const NONCE_EXPIRY_SESSION_KEY = 'google_native_nonce_expires_at';
 
+    private const CONTEXT_SESSION_KEY = 'google_native_context';
+
     public function challenge(Request $request): JsonResponse
     {
         $this->requireSecureTransport($request);
@@ -33,6 +36,7 @@ class NativeGoogleAuthController extends Controller
         $request->session()->put([
             self::NONCE_SESSION_KEY => $nonce,
             self::NONCE_EXPIRY_SESSION_KEY => now()->addSeconds($ttl)->timestamp,
+            self::CONTEXT_SESSION_KEY => $this->context($request),
         ]);
 
         return response()->json(['nonce' => $nonce, 'expires_in' => $ttl])
@@ -50,8 +54,10 @@ class NativeGoogleAuthController extends Controller
 
         $nonce = (string) $request->session()->pull(self::NONCE_SESSION_KEY, '');
         $expiresAt = (int) $request->session()->pull(self::NONCE_EXPIRY_SESSION_KEY, 0);
+        $issuedContext = $request->session()->pull(self::CONTEXT_SESSION_KEY);
 
-        if ($nonce === '' || $expiresAt < now()->timestamp) {
+        $context = $this->context($request);
+        if ($nonce === '' || $expiresAt < now()->timestamp || $issuedContext !== $context) {
             $audit->record('google_native_login_failed', 'denied', [
                 'context' => ['stage' => 'challenge'],
             ], $request);
@@ -65,11 +71,11 @@ class NativeGoogleAuthController extends Controller
         try {
             $identity = $verifier->verify((string) $request->validated('id_token'), $nonce);
             [$user] = $accounts->resolve(
-                'login',
+                $context['intent'],
                 $identity->subject,
                 $identity->email,
-                null,
-                null,
+                $context['intent'] === 'reauth' ? $request->user() : null,
+                $context['user'],
                 $identity->emailAuthoritative,
             );
 
@@ -79,18 +85,29 @@ class NativeGoogleAuthController extends Controller
             }
             $user->forceFill($attributes)->saveQuietly();
 
-            Auth::login($user, ! \App\Services\IdentityConfirmation::isAdministrator($user));
+            if ($context['intent'] === 'login') {
+                Auth::login($user, ! IdentityConfirmation::isAdministrator($user));
+            }
             $request->session()->regenerate();
             $request->session()->regenerateToken();
 
             $audit->record('google_native_login', 'success', [
                 'target_user_id' => $user->id,
-                'context' => ['platform' => 'android'],
+                'context' => ['platform' => 'android', 'intent' => $context['intent']],
             ], $request);
+
+            if ($context['intent'] === 'reauth') {
+                IdentityConfirmation::confirm($request, $user);
+                $destination = $request->session()->has('identity.return')
+                    ? IdentityConfirmation::destination($request)
+                    : route('security.index');
+            } else {
+                $destination = $redirector->pathAfterLogin($user);
+            }
 
             return response()->json([
                 'authenticated' => true,
-                'redirect' => $redirector->pathAfterLogin($user),
+                'redirect' => $destination,
             ]);
         } catch (GoogleTokenVerificationException $exception) {
             $audit->record('google_native_login_failed', 'denied', [
@@ -124,6 +141,13 @@ class NativeGoogleAuthController extends Controller
 
             return response()->json(['message' => 'Nao foi possivel concluir a autenticacao.'], 403);
         }
+    }
+
+    private function context(Request $request): array
+    {
+        $reauth = $request->routeIs('identity.google.native.*');
+
+        return ['intent' => $reauth ? 'reauth' : 'login', 'user' => $reauth ? $request->user()->id : null];
     }
 
     private function requireSecureTransport(Request $request): void

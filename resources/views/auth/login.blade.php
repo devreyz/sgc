@@ -11,9 +11,7 @@
 <link rel="icon" href="/assets/favicon.ico?v=campo-light" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png?v=campo-mark">
 <title>{{ isset($cardDetails) ? 'Carteira de associado' : 'Entrar' }} - {{ config('app.name', 'SGC') }}</title>
-<script>
-(function(){try{let value=localStorage.getItem('sgc-theme')||localStorage.getItem('sgc-campo-theme');if(!value&&matchMedia('(prefers-color-scheme:dark)').matches)value='dark';document.documentElement.dataset.theme=value==='dark'?'dark':'light';if(value==='dark')document.querySelector('meta[name="theme-color"]').content='#111418';}catch(e){}})();
-</script>
+@include('components.campo-public-theme')
 <style>
 
 :root {
@@ -153,8 +151,8 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
 @php
     $confirmingSession = isset($cardDetails) && auth('web')->check();
     $googleLoginUrl = route('auth.google', $confirmingSession ? ['intent' => 'reauth'] : []);
-    $nativeGoogleChallengeUrl = route('auth.google.native.challenge');
-    $nativeGoogleLoginUrl = route('auth.google.native');
+    $nativeGoogleChallengeUrl = route($confirmingSession ? 'identity.google.native.challenge' : 'auth.google.native.challenge');
+    $nativeGoogleLoginUrl = route($confirmingSession ? 'identity.google.native.verify' : 'auth.google.native');
     $passkeyOptionsUrl = route($confirmingSession ? 'security.reauth.passkey.options' : 'auth.passkey.options');
     $passkeyVerifyUrl = route($confirmingSession ? 'security.reauth.passkey.store' : 'auth.passkey.verify');
 @endphp
@@ -218,7 +216,7 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
       </div>
       @endif
       <div class="auth-options" role="group" aria-label="Formas de acesso">
-        <a class="auth-option" href="{{ isset($cardDetails) && $cardDetails['validCard'] ? route('member-card.scan', ['identifier' => $cardDetails['identifier']]) : route('member-card.access') }}">
+        <a class="auth-option" href="{{ isset($cardDetails) && $cardDetails['validCard'] ? route('member-card.scan', ['identifier' => $cardDetails['identifier'], 'start' => 1]) : route('member-card.access') }}">
           <span class="auth-option-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><rect x="5" y="8" width="5" height="7" rx="1"/><path d="M13 9h6m-6 4h6"/></svg></span>
           <span class="auth-option-copy"><strong>Entrar com carteirinha</strong></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
@@ -363,7 +361,6 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
         }
         const PASSKEY_OPTIONS_URL = @json($passkeyOptionsUrl);
         const PASSKEY_VERIFY_URL = @json($passkeyVerifyUrl);
-        const CONFIRMING_SESSION = @json($confirmingSession);
         const NATIVE_GOOGLE_CHALLENGE_URL = @json($nativeGoogleChallengeUrl);
         const NATIVE_GOOGLE_LOGIN_URL = @json($nativeGoogleLoginUrl);
         const passkeyButton = document.getElementById('passkey-login');
@@ -500,7 +497,7 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
             }).then(jsonResponse);
         }
         async function loginWithNativeGoogle(event) {
-            if (!isNativeAndroid() || CONFIRMING_SESSION) {
+            if (!isNativeAndroid()) {
                 return;
             }
             event.preventDefault();

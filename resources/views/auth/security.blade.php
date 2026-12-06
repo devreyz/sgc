@@ -1068,6 +1068,9 @@
                         @if($hasGoogleAccount)
                             <a
                                 class="btn secondary"
+                                id="identity-google"
+                                data-options="{{ route('identity.google.native.challenge') }}"
+                                data-submit="{{ route('identity.google.native.verify') }}"
                                 href="{{ route('auth.google', [
                                     'intent' => 'reauth',
                                 ]) }}"
@@ -1075,6 +1078,7 @@
                                 <i class="ph ph-google-logo" aria-hidden="true"></i>
                                 Confirmar com Google
                             </a>
+                            <p role="status" id="identity-status" hidden></p>
                         @endif
                     </div>
                 </section>
@@ -1486,6 +1490,7 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('assets/identity-passkey.js') }}?v=2" defer></script>
 <script>
         (() => {
             const csrf =

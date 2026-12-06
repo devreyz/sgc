@@ -23,7 +23,7 @@
         @include('auth.campodot-scanner')
         @push('scripts')
             <script src="{{ asset('js/campodot-core.js') }}?v=2" defer></script>
-            <script src="{{ asset('js/campodot-scanner.js') }}?v=2" defer></script>
+            <script src="{{ asset('js/campodot-scanner.js') }}?v=3" defer></script>
         @endpush
     @elseif($validCard && config('campodot.legacy_login', false))
         {{-- Compatibility only for cards already issued with eight numeric digits. --}}
