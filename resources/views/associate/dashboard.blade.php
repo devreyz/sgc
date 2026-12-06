@@ -347,7 +347,7 @@
                             <i class="ph ph-caret-right" aria-hidden="true"></i>
                         </a>
                         @if($hasFullAccess)
-                            <a class="home-identity-row" href="{{ route('login') }}">
+                            <a class="home-identity-row" href="{{ route('login', ['account' => 1]) }}">
                                 <span class="home-identity-icon"><i class="ph-duotone ph-shield-check" aria-hidden="true"></i></span>
                                 <span class="home-identity-copy"><strong>Acessar sistema completo</strong><small>Entre com sua conta</small></span>
                                 <i class="ph ph-caret-right" aria-hidden="true"></i>

@@ -845,6 +845,35 @@ document.addEventListener('submit', async (event) => {
 
 document.addEventListener('submit', async (event) => {
     const form = event.target;
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+    const action = new URL(form.action, window.location.href);
+    if (action.origin !== window.location.origin || action.pathname !== '/member-portal/logout') return;
+
+    event.preventDefault();
+    if (form.getAttribute('aria-busy') === 'true') return;
+    form.setAttribute('aria-busy', 'true');
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    showNavigationLoading('Encerrando sessão…');
+    try {
+        const response = await fetch(action.href, {
+            method: 'POST', headers: { Accept: 'application/json' }, signal: controller.signal,
+        });
+        if (!response.ok || (await response.json()).redirect !== '/login') throw new Error();
+        window.location.replace('/login');
+    } catch {
+        hideNavigationLoading();
+        const message = 'Não foi possível encerrar a sessão. Confira a conexão e tente novamente.';
+        if (window.appToast) window.appToast(message, 'error');
+        else window.alert(message);
+    } finally {
+        window.clearTimeout(timeout);
+        form.removeAttribute('aria-busy');
+    }
+});
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
     if (!(form instanceof HTMLFormElement) || !isNativeAndroid()) {
         return;
     }

@@ -30,6 +30,10 @@ final class MemberCardAccessController extends Controller
 
     public function show(Request $request, ?string $identifier = null)
     {
+        if ($identity = app(MemberCardIdentity::class)->resolve($request)) {
+            return redirect()->route('associate.dashboard', ['tenant' => $identity->credential->tenant->slug]);
+        }
+
         $credential = $identifier ? MemberCardCredential::with(['tenant', 'associate'])->where('identifier', $identifier)->whereNull('revoked_at')->first() : null;
         $valid = $credential && $credential->tenant?->active && $credential->associate
             && (int) $credential->associate->tenant_id === (int) $credential->tenant_id;
@@ -95,7 +99,8 @@ final class MemberCardAccessController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('associate.dashboard', ['tenant' => $identity->credential->tenant->slug])->withCookie(Cookie::make(MemberCardIdentity::COOKIE, $token, 480, '/', null,
+        $minutes = max(1, (int) ceil((now()->diffInSeconds($identity->expires_at)) / 60));
+        return redirect()->route('associate.dashboard', ['tenant' => $identity->credential->tenant->slug])->withCookie(Cookie::make(MemberCardIdentity::COOKIE, $token, $minutes, '/', null,
             $request->isSecure() || app()->isProduction(), true, false, 'lax'));
     }
 
@@ -113,7 +118,7 @@ final class MemberCardAccessController extends Controller
         abort_unless($account?->status && $account->belongsToTenant($credential->tenant_id), 403);
         $request->session()->put('identity.card_target', ['user' => $account->id, 'tenant' => $credential->tenant->slug]);
 
-        return redirect()->route('login');
+        return redirect()->route('login', ['account' => 1]);
     }
 
     public function logout(Request $request, MemberCardIdentity $sessions)
@@ -127,7 +132,11 @@ final class MemberCardAccessController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login', status: 303)->withoutCookie(MemberCardIdentity::COOKIE)
-            ->withHeaders(['Clear-Site-Data' => '"cache", "storage"', 'X-Robots-Tag' => 'noindex, nofollow, noarchive']);
+        $response = $request->expectsJson()
+            ? response()->json(['redirect' => route('login', absolute: false)])
+            : redirect()->route('login', status: 303);
+
+        return $response->withoutCookie(MemberCardIdentity::COOKIE)
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 }

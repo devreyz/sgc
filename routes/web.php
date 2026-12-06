@@ -195,9 +195,13 @@ Route::post('/solicitacoes-privacidade', [PublicFormController::class, 'privacy'
     ->name('public.privacy');
 
 // Login route (named) — used by authentication redirects
-Route::get('/login', function () {
+Route::get('/login', function (\Illuminate\Http\Request $request, \App\Services\MemberCardIdentity $cards) {
     if (auth()->check()) {
         return redirect()->to(app(AuthenticationRedirector::class)->pathFor(auth()->user()));
+    }
+
+    if (! $request->boolean('account') && ($card = $cards->resolve($request))) {
+        return redirect()->route('associate.dashboard', ['tenant' => $card->credential->tenant->slug])->header('Cache-Control', 'no-store, private');
     }
 
     return response()->view('auth.login')->withHeaders([
@@ -339,6 +343,14 @@ Route::get('/validate-card/{token}', [MemberCardValidationController::class, 've
 // ROTAS COM PREFIXO DE TENANT (SLUG) - Portais Legados (Associate, Provider, Delivery)
 // ===========================================================================================
 
+Route::prefix('{tenant:slug}/notifications')->name('notifications.')->middleware('associate.portal:membership')->group(function () {
+    Route::get('/', [NotificationCenterController::class, 'index'])->name('index');
+    Route::get('/unread-count', [NotificationCenterController::class, 'unreadCount'])->name('unread-count');
+    Route::post('/read-all', [NotificationCenterController::class, 'markAllRead'])->name('read-all');
+    Route::post('/{notification}/read', [NotificationCenterController::class, 'markRead'])->name('read');
+    Route::get('/{notification}/open', [NotificationCenterController::class, 'open'])->name('open');
+});
+
 Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associate.portal')->group(function () {
     Route::get('/', [AssociateDashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [AssociateDashboardController::class, 'index']);
@@ -387,14 +399,6 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/{sheet}/history', [$controller, 'history'])->whereNumber('sheet')->name('history');
         Route::get('/{sheet}/reconciliation', [$controller, 'reconciliation'])->whereNumber('sheet')->name('reconciliation');
         Route::get('/{sheet}/items/{item}/officials', [$controller, 'officialCandidates'])->whereNumber('sheet')->whereNumber('item')->name('items.officials');
-    });
-
-    Route::prefix('notifications')->name('notifications.')->group(function () {
-        Route::get('/', [NotificationCenterController::class, 'index'])->name('index');
-        Route::get('/unread-count', [NotificationCenterController::class, 'unreadCount'])->name('unread-count');
-        Route::post('/read-all', [NotificationCenterController::class, 'markAllRead'])->name('read-all');
-        Route::post('/{notification}/read', [NotificationCenterController::class, 'markRead'])->name('read');
-        Route::get('/{notification}/open', [NotificationCenterController::class, 'open'])->name('open');
     });
 
     Route::get('/settings/notifications', [NotificationPreferenceController::class, 'index'])

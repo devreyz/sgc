@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MemberCardSession;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 final class MemberCardIdentity
@@ -12,6 +13,14 @@ final class MemberCardIdentity
     public function resolve(Request $request): ?MemberCardSession
     {
         return $this->resolveToken($request->cookie(self::COOKIE));
+    }
+
+    public function notificationAccount(?MemberCardSession $session): ?User
+    {
+        $credential = $session?->credential;
+        $user = $credential?->associate?->user;
+
+        return $user?->status && $user->belongsToTenant($credential->tenant_id) ? $user : null;
     }
 
     public function resolveToken(mixed $token): ?MemberCardSession

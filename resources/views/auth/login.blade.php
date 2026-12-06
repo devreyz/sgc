@@ -281,7 +281,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
             async function () {
                 try {
                     const response = await fetch(
-                        @json(route('auth.state')),
+                        @json(route('auth.state', request()->boolean('account') ? ['account' => 1] : [])),
                         {
                             credentials: 'same-origin',
                             cache: 'no-store',
@@ -299,6 +299,8 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
                 }
             }
         );
+        @else
+        window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
         @endunless
         // Implementação web local: substitui a dependência de resources/js/app.js.
         // O fluxo nativo Android/Capacitor abaixo permanece como no projeto original.

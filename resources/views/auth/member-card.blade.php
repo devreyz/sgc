@@ -2,7 +2,7 @@
 @section('title', 'Carteira de associado')
 @section('brand-description', 'Identidade associativa')
 @push('head')
-    <link rel="stylesheet" href="{{ asset('css/campodot.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/campodot.css') }}?v=4">
 @endpush
 @section('heading')
     @if($validCard)

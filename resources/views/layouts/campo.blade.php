@@ -3431,6 +3431,8 @@
         ? $bentoNavigation
         : [];
     $memberCard = request()->attributes->get('member_identity')?->credential;
+    $memberNotices = $memberCard && app(\App\Services\MemberCardIdentity::class)
+        ->notificationAccount(request()->attributes->get('member_identity'));
     $currentTenant = $memberCard?->tenant;
     if (! $currentTenant && session('tenant_id')) {
         $currentTenant = \App\Models\Tenant::find(session('tenant_id'));
@@ -3556,7 +3558,7 @@
                     aria-label="Ativar tema escuro" title="Alternar tema claro ou escuro" aria-pressed="false">
                     <i class="ph ph-moon" data-sgc-theme-icon aria-hidden="true"></i>
                 </button>
-                @if($currentTenantSlug && ! $memberCard)
+                @if($currentTenantSlug && (! $memberCard || $memberNotices))
                     <a href="{{ route('notifications.index', ['tenant' => $currentTenantSlug]) }}" class="app-header-action notification-header-link" aria-label="Notificacoes" title="Notificacoes">
                         <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
                         <span class="notification-count" data-notification-count hidden>0</span>
@@ -4089,7 +4091,7 @@
                 'browserPushStoreUrl' => route('notifications.push.browser.store'),
             ];
         }
-        if (auth()->check() && $currentTenantSlug) {
+        if ((auth()->check() || $memberNotices) && $currentTenantSlug) {
             $sgcPwaConfig += [
                 'unreadCountUrl' => route('notifications.unread-count', ['tenant' => $currentTenantSlug]),
                 'foregroundSince' => now()->timestamp,

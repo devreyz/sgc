@@ -157,7 +157,7 @@ final class MemberCardAccess
             $credential->update(['failures' => 0, 'blocked_until' => null]);
             $token = bin2hex(random_bytes(32));
             MemberCardSession::create(['member_card_credential_id' => $credential->id,
-                'token_hash' => hash('sha256', $token), 'expires_at' => now()->addHours(8), 'ip_hash' => $ip]);
+                'token_hash' => hash('sha256', $token), 'expires_at' => now()->addMonthsNoOverflow(3), 'ip_hash' => $ip]);
             app(SecurityAuditService::class)->record('member_card.login', 'success', [
                 'tenant_id' => $credential->tenant_id, 'associate_id' => $credential->associate_id,
             ], $request);

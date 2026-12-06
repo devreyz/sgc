@@ -51,7 +51,7 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .initials { font-size: 5mm; font-weight: bold; line-height: 24mm; }
 .member { position: absolute; left: 24mm; top: 14.5mm; width: 58mm; height: 10mm; overflow: hidden; }
 .member-name { display: block; font-size: 3.4mm; line-height: 3.5mm; font-weight: bold; overflow-wrap: break-word; }
-.address-value { display: block; font-size: 2.15mm; line-height: 2.2mm; overflow-wrap: break-word; }
+.address-value { display: block; fon    t-size: 2.15mm; line-height: 2.2mm; overflow-wrap: break-word; }
 .member-signature { position: absolute; left: 3mm; top: 43mm; width: 50mm; height: 8mm; text-align: center; }
 .member-signature .sign-line { height: 4mm; border-bottom: .2mm solid #415747; }
 .sign-caption { font-size: 1.85mm; line-height: 2.3mm; color: #293b30; text-align: center; }

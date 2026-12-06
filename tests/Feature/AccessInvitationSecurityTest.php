@@ -1604,6 +1604,7 @@ class AccessInvitationSecurityTest extends TestCase
         $identity = app(\App\Services\MemberCardIdentity::class)->resolve($request);
         $this->assertSame($associate->id, $identity->credential->associate_id);
         $this->assertSame('member_read_only', $identity::LEVEL);
+        $this->assertEqualsWithDelta(now()->addMonthsNoOverflow(3)->timestamp, $identity->expires_at->timestamp, 5);
         $this->assertFalse($identity instanceof User);
         $this->travelTo($identity->expires_at, function () use ($request) {
             $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolve($request));
@@ -1909,10 +1910,32 @@ class AccessInvitationSecurityTest extends TestCase
 
         $this->get(route('associate.dashboard', ['tenant' => 'tenant-b']))->assertForbidden();
         $this->get(route('wallet.credential.pdf', ['tenant' => 'tenant-a']))->assertRedirect(route('login'));
-        $this->get(route('member-card.confirm-own'))->assertRedirect(route('login'))
+        $this->get(route('login'))->assertRedirect($dashboard);
+        $this->get(route('member-card.access'))->assertRedirect($dashboard);
+        $this->withCredentials()->getJson(route('auth.state'))->assertOk()->assertJsonPath('redirect', $dashboard);
+        Schema::create('notifications', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
+        foreach (['associado' => 'Aviso do associado', 'admin' => 'Aviso administrativo'] as $role => $title) {
+            $admin->notify(new \App\Notifications\TenantEventNotification([
+                'tenant_id' => $tenantId, 'recipient_role' => $role, 'title' => $title,
+            ]));
+        }
+        $this->getJson(route('notifications.unread-count', ['tenant' => 'tenant-a']))
+            ->assertOk()->assertJsonPath('count', 1);
+        $this->get(route('notifications.index', ['tenant' => 'tenant-a']))
+            ->assertOk()->assertSee('Aviso do associado')->assertDontSee('Aviso administrativo');
+        $this->get(route('member-card.confirm-own'))->assertRedirect(route('login', ['account' => 1]))
             ->assertSessionHas('identity.card_target.user', $admin->id);
         $this->get(route('member-card.portal'))->assertRedirect($dashboard);
         $this->post(route('member-card.logout'))->assertStatus(303)->assertRedirect(route('login'))
+            ->assertCookieExpired(\App\Services\MemberCardIdentity::COOKIE);
+        $this->postJson(route('member-card.logout'))->assertOk()->assertJsonPath('redirect', '/login')
             ->assertCookieExpired(\App\Services\MemberCardIdentity::COOKIE);
         $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolveToken($token));
         $this->post(route('member-card.logout'))->assertStatus(303)->assertRedirect(route('login'))

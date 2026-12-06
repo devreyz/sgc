@@ -85,8 +85,21 @@ class NotificationCenterController extends Controller
 
     private function tenantNotifications(Request $request, Tenant $tenant)
     {
-        return $request->user()->notifications()
+        $query = $this->account($request)->notifications()
             ->where('data->tenant_id', $tenant->id);
+
+        return $request->attributes->has('member_identity')
+            ? $query->where('data->recipient_role', 'associado')
+            : $query;
+    }
+
+    private function account(Request $request): \App\Models\User
+    {
+        $account = $request->user() ?? app(\App\Services\MemberCardIdentity::class)
+            ->notificationAccount($request->attributes->get('member_identity'));
+        abort_unless($account, 403);
+
+        return $account;
     }
 
     private function findOwned(Request $request, Tenant $tenant, string $id): DatabaseNotification
@@ -99,7 +112,7 @@ class NotificationCenterController extends Controller
     private function assertTenant(Request $request, Tenant $tenant): void
     {
         abort_unless((int) session('tenant_id') === (int) $tenant->id, 403);
-        abort_unless($request->user()->tenants()
+        abort_unless($this->account($request)->tenants()
             ->where('tenants.id', $tenant->id)
             ->wherePivot('status', true)
             ->exists(), 403);
@@ -117,6 +130,13 @@ class NotificationCenterController extends Controller
      */
     private function destinationPath(Request $request, Tenant $tenant, array $data): string
     {
+        if ($request->attributes->has('member_identity')) {
+            $portal = route('associate.dashboard', ['tenant' => $tenant->slug], false);
+            $path = $this->safePath((string) ($data['role_urls']['associado'] ?? '/'));
+
+            return Str::startsWith($path, $portal.'/') ? $path : $portal;
+        }
+
         $membership = TenantUser::query()
             ->forTenant((int) $tenant->id)
             ->active()
