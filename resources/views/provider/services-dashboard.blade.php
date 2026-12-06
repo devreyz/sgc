@@ -39,7 +39,7 @@
     --svc-brand: var(--sgc-rail, #173c2e);
     --svc-brand-hover: var(--sgc-rail-hover, #214d3a);
     --svc-brand-ink: var(--sgc-rail-text, #f2f5ee);
-    --svc-gold: var(--sgc-accent, #d9f172);
+    --svc-gold: var(--sgc-accent, #cfe866);
     --svc-gold-hover: var(--sgc-accent-hover, #c9e660);
     --svc-on-gold: var(--sgc-on-accent, #233523);
     --svc-positive: var(--ui-color-success, #207346);
@@ -326,7 +326,7 @@ html[data-theme='dark'] .svc-dashboard,
     --svc-brand: var(--sgc-rail, #151a20);
     --svc-brand-hover: var(--sgc-rail-hover, #252c34);
     --svc-brand-ink: var(--sgc-rail-text, #f2f5f7);
-    --svc-gold: var(--sgc-accent, #d9f172);
+    --svc-gold: var(--sgc-accent, #cfe866);
     --svc-gold-hover: var(--sgc-accent-hover, #e5fa98);
     --svc-on-gold: var(--sgc-on-accent, #173c2e);
 }

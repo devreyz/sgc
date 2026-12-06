@@ -25,8 +25,10 @@ final class MemberCardAccess
                 $locked->forceFill(['validation_token' => bin2hex(random_bytes(32))])->save();
             }
 
-            $identifier = bin2hex(random_bytes(32));
-            $code = CampoDot::reprintCode($identifier);
+            do {
+                $identifier = bin2hex(random_bytes(32));
+                $code = CampoDot::reprintCode($identifier);
+            } while ($code === CampoDot::DISPLAY_CODE);
             $credential = MemberCardCredential::create([
                 'tenant_id' => $associate->tenant_id, 'associate_id' => $associate->id,
                 'identifier' => $identifier, 'code_hash' => CampoDot::hash($identifier, $code, reprintable: true), 'issued_by' => $actor,
@@ -118,7 +120,7 @@ final class MemberCardAccess
 
     public function authenticate(Request $request, string $identifier, string $code, ?string $urlHash = null): ?string
     {
-        if (! preg_match('/\A[a-f0-9]{64}\z/', $identifier) || strlen($code) > 8) {
+        if ($code === CampoDot::DISPLAY_CODE || ! preg_match('/\A[a-f0-9]{64}\z/', $identifier) || strlen($code) > 8) {
             return null;
         }
         $ip = app(SecurityAuditService::class)->hashIp($request->ip());

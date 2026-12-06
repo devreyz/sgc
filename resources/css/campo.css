@@ -223,8 +223,8 @@
 html[data-theme='dark'],
 [data-theme='dark'] {
     color-scheme: dark;
-    --ui-brand: #d9f172;
-    --ui-color-primary: #d9f172;
+    --ui-brand: #cfe866;
+    --ui-color-primary: #cfe866;
     --ui-color-primary-strong: #c9e660;
     --ui-color-primary-deep: #a5c94a;
     --ui-color-primary-soft: #23382b;
@@ -242,7 +242,7 @@ html[data-theme='dark'],
     --ui-color-text: #edf2f6;
     --ui-color-text-secondary: #afbac6;
     --ui-color-text-muted: #94a2ae;
-    --ui-color-focus: #d9f172;
+    --ui-color-focus: #cfe866;
     --ui-color-overlay: rgb(0 0 0 / 0.72);
 
     --ui-color-info: #95c0e3;
@@ -304,7 +304,7 @@ html[data-theme='dark'],
     --sgc-rail-text: #eff5ed;
     --sgc-rail-muted: #b8cdbf;
     --sgc-rail-divider: rgb(236 255 231 / 13%);
-    --sgc-accent: #d9f172;
+    --sgc-accent: #cfe866;
     --sgc-accent-hover: #c9e660;
     --sgc-on-accent: #233523;
     --sgc-on-primary: #ffffff;
@@ -316,7 +316,7 @@ html[data-theme='dark'],
     --sgc-rail-text: #f2f5f7;
     --sgc-rail-muted: #a4b0bb;
     --sgc-rail-divider: rgb(255 255 255 / 9%);
-    --sgc-accent: #d9f172;
+    --sgc-accent: #cfe866;
     --sgc-accent-hover: #e5fa98;
     --sgc-on-accent: #173c2e;
     --sgc-on-primary: #173c2e;

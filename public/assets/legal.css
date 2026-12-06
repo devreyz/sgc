@@ -477,7 +477,7 @@
 .legal-shell header .bg-brand-soft { background: #e7efde; color: #173c2e; }
 .legal-shell header img { object-fit: contain; }
 .legal-shell .legal-hero > div { padding-block: clamp(2rem, 6vw, 4rem); }
-.legal-shell .legal-hero .text-brand-light { color: #d9f172; }
+.legal-shell .legal-hero .text-brand-light { color: #cfe866; }
 .legal-shell .legal-hero :is(.text-slate-300, .text-slate-400) { color: #dce8de; }
 .legal-shell .legal-note { background: #eef3e8; border-color: #cbd8c2; color: #244737; }
 .legal-shell .legal-card { background: #fffefb; border-color: #d9e0d7; box-shadow: none; }

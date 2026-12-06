@@ -14,6 +14,7 @@ use App\Models\ProductionDelivery;
 use App\Models\ProjectAssociate;
 use App\Models\SalesProject;
 use App\Services\AssociateFinancialSummaryService;
+use App\Services\AssociatePortalActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,49 +22,44 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class AssociatePortalDataController extends Controller
 {
-    public function __construct(private readonly AssociateFinancialSummaryService $financial)
-    {}
+    public function __construct(
+        private readonly AssociateFinancialSummaryService $financial,
+        private readonly AssociatePortalActivity $activity,
+    ) {}
 
     public function dashboard(Request $request): JsonResponse
     {
         [$tenantId, $associate] = $this->context($request);
-        $financial = $this->financial->summary($tenantId, $associate->id);
-        $activeProjects = $this->allowedProjectsQuery($tenantId, $associate->id)
-            ->where('status', ProjectStatus::ACTIVE->value);
-        $projects = (clone $activeProjects)
+        $visibility = $this->activity->visibility($associate);
+        $financial = $visibility['sales'] ? $this->financial->summary($tenantId, $associate->id) : [];
+        $activeProjects = $visibility['projects'] ? $this->activity->projects($associate)->where('status', ProjectStatus::ACTIVE) : null;
+        $projects = $activeProjects ? (clone $activeProjects)
             ->with('customer:id,name')
             ->select(['id', 'tenant_id', 'title', 'customer_id', 'max_total_value_per_associate'])
             ->latest('created_at')
             ->limit(5)
-            ->get();
+            ->get() : collect();
         $limits = $this->financialLimits($tenantId, $associate->id, $projects->pluck('id')->all());
 
-        $deliveries = ProductionDelivery::query()
-            ->where('tenant_id', $tenantId)
-            ->where('associate_id', $associate->id)
-            ->whereNull('parent_delivery_id')
+        $deliveryQuery = $visibility['deliveries'] ? $this->activity->deliveries($associate) : null;
+        $deliveries = $deliveryQuery ? (clone $deliveryQuery)
             ->with(['product:id,name,unit', 'salesProject:id,title'])
             ->select(['id', 'tenant_id', 'sales_project_id', 'associate_id', 'product_id', 'delivery_date', 'quantity', 'status'])
             ->latest('delivery_date')
             ->latest('id')
             ->limit(6)
             ->get()
-            ->map(fn (ProductionDelivery $delivery) => $this->deliveryItem($delivery));
+            ->map(fn (ProductionDelivery $delivery) => $this->deliveryItem($delivery)) : collect();
 
         return response()->json([
             'summary' => [
-                'receivable' => $financial['receivable'],
-                'unbilled' => $financial['unbilled'],
-                'issued_this_month' => $financial['issued_this_month'],
-                'paid_this_month' => $financial['paid_this_month'],
-                'total_net' => $financial['total_net'],
-                'active_projects' => $activeProjects->count(),
-                'pending_deliveries' => ProductionDelivery::query()
-                    ->where('tenant_id', $tenantId)
-                    ->where('associate_id', $associate->id)
-                    ->whereNull('parent_delivery_id')
-                    ->where('status', DeliveryStatus::PENDING->value)
-                    ->count(),
+                'receivable' => $financial['receivable'] ?? 0,
+                'unbilled' => $financial['unbilled'] ?? 0,
+                'issued_this_month' => $financial['issued_this_month'] ?? 0,
+                'paid_this_month' => $financial['paid_this_month'] ?? 0,
+                'total_net' => $financial['total_net'] ?? 0,
+                'active_projects' => $activeProjects?->count() ?? 0,
+                'pending_deliveries' => $deliveryQuery?->where('status', DeliveryStatus::PENDING->value)->count() ?? 0,
             ],
             'projects' => $projects->map(function (SalesProject $project) use ($limits, $request) {
                 $limit = $limits[$project->id] ?? $this->emptyLimit($project);

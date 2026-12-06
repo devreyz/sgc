@@ -12,11 +12,13 @@ use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
 use App\Models\Tenant;
 use App\Services\AssociateFinancialSummaryService;
+use App\Services\AssociatePortalActivity;
 use App\Services\AssociateProjectLimitService;
 use App\Services\FinancialDocumentIdentityService;
 use App\Services\ProjectDemandService;
 use App\Services\ReceiptDataBuilder;
 use App\Services\TemplatedPdfService;
+use App\Support\PortalNavigation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,11 +32,12 @@ class AssociateProjectPortalController extends Controller
         private readonly ProjectDemandService $demands,
     ) {}
 
-    public function show(Request $request)
+    public function show(Request $request, AssociatePortalActivity $activity)
     {
         [$project, $associate] = $this->context($request);
+        $bentoNavigation = PortalNavigation::make('associate', 'projects', $request->route('tenant'), $activity->visibility($associate));
 
-        return view('associate.project-workspace', compact('project', 'associate'));
+        return view('associate.project-workspace', compact('project', 'associate', 'bentoNavigation'));
     }
 
     public function simulatorPage(Request $request)

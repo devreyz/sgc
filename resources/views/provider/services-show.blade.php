@@ -299,7 +299,7 @@
   --svc-muted:var(--ui-color-text-muted,#879087);
   --svc-border:var(--ui-color-border,#d9e0d7);
   --svc-border-strong:var(--ui-color-border-strong,#b9c7bc);
-  --svc-accent:var(--sgc-accent,#d9f172);
+  --svc-accent:var(--sgc-accent,#cfe866);
   --svc-on-accent:var(--sgc-on-accent,#233523);
   --svc-hero:var(--sgc-rail,#173c2e);
   --svc-hero-ink:var(--sgc-rail-text,#eff5ed);

@@ -3,9 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Associate;
-use App\Models\MemberCardCredential;
 use App\Models\Tenant;
-use App\Services\MemberCardAccess;
 use App\Services\MemberCardPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -100,36 +98,4 @@ class WalletController extends Controller
         ]);
     }
 
-    public function credential(Request $request, MemberCardAccess $cards)
-    {
-        $credential = $this->ownCredential($request);
-
-        return response()->view('wallet.credential', [
-            'tenant' => $request->route('tenant'), 'available' => $credential && $cards->hasPdf($credential),
-        ])->header('Cache-Control', 'no-store, private');
-    }
-
-    public function credentialPdf(Request $request, MemberCardAccess $cards)
-    {
-        $credential = $this->ownCredential($request);
-        abort_unless($credential && $cards->hasPdf($credential), 404, 'Nenhuma carteirinha com código de acesso está disponível.');
-
-        return response($cards->issuedPdf($credential))->withHeaders([
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="minha-carteirinha.pdf"',
-            'Cache-Control' => 'no-store, private',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
-    }
-
-    private function ownCredential(Request $request): ?MemberCardCredential
-    {
-        $tenant = $request->route('tenant');
-        $user = $request->user();
-        abort_unless($tenant instanceof Tenant && $tenant->active && $user?->status && $user->belongsToTenant($tenant->id), 403);
-        $associate = Associate::forTenant($tenant->id)->where('user_id', $user->id)->firstOrFail();
-
-        return MemberCardCredential::where('tenant_id', $tenant->id)->where('associate_id', $associate->id)
-            ->whereNull('revoked_at')->latest('id')->first();
-    }
 }

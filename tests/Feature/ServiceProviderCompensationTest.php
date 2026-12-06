@@ -987,6 +987,7 @@ class ServiceProviderCompensationTest extends TestCase
     public function test_member_service_history_is_scoped_and_shows_only_beneficiary_payments_net_of_reversals(): void
     {
         [$payable, $account, $actor] = $this->payable();
+        Schema::table('service_orders', fn (Blueprint $table) => $table->string('provider_payment_status')->default('pending'));
         Schema::create('service_order_payments', function (Blueprint $table): void {
             $this->base($table);
             $table->unsignedBigInteger('tenant_id');
@@ -1026,6 +1027,14 @@ class ServiceProviderCompensationTest extends TestCase
         $service = collect($history->paginate($associate)->items())->firstWhere('number', $order->number);
         $this->assertSame('Em aberto', $service['payment']);
         $this->assertSame(['total' => 10000, 'paid' => 0, 'due' => 10000], $service['amounts']);
+
+        $activity = app(\App\Services\AssociatePortalActivity::class);
+        $this->assertNull($activity->serviceIncome($associate));
+        $associate->user_id = 197;
+        DB::table('service_providers')->where('id', $payable->service_provider_id)->update(['user_id' => $associate->user_id]);
+        $this->assertSame(['paid' => 90000, 'due' => 0], $activity->serviceIncome($associate));
+        DB::table('service_orders')->where('id', $legacy->id)->update(['provider_payment' => 80, 'provider_payment_status' => 'billed']);
+        $this->assertSame(['paid' => 98000, 'due' => 0], $activity->serviceIncome($associate));
     }
 
     public function test_correcting_receipt_account_preserves_the_payment_and_is_atomic(): void

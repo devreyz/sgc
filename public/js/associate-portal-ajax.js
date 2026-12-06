@@ -177,8 +177,8 @@
         const projectHost = root.querySelector("[data-member-dashboard-projects]");
         const deliveryHost = root.querySelector("[data-member-dashboard-deliveries]");
         errorHost.hidden = true;
-        projectHost.innerHTML = skeleton(2);
-        deliveryHost.innerHTML = skeleton(2);
+        if (projectHost) projectHost.innerHTML = skeleton(2);
+        if (deliveryHost) deliveryHost.innerHTML = skeleton(2);
 
         try {
             const data = await request("dashboard", config.urls.dashboard);
@@ -189,14 +189,14 @@
                     ? qty(value)
                     : money(value);
             });
-            projectHost.innerHTML = (data.projects || []).slice(0, 4).map((item) => record({
+            if (projectHost) projectHost.innerHTML = (data.projects || []).slice(0, 4).map((item) => record({
                 symbol: "folder-open",
                 title: item.title,
                 subtitle: item.customer || "",
                 badge: limitBadge(item.limit),
                 action: openLink(item.url, `Abrir projeto ${item.title}`),
             })).join("") || empty("Nenhum projeto em andamento.");
-            deliveryHost.innerHTML = (data.deliveries || []).slice(0, 4).map((item) => record({
+            if (deliveryHost) deliveryHost.innerHTML = (data.deliveries || []).slice(0, 4).map((item) => record({
                 symbol: "package",
                 title: item.product,
                 subtitle: [item.date, item.project].filter(Boolean).join(" · "),
@@ -204,8 +204,8 @@
                 value: `${qty(item.quantity)} ${item.unit || ""}`.trim(),
             })).join("") || empty("Nenhuma entrega registrada.");
         } catch (error) {
-            projectHost.innerHTML = "";
-            deliveryHost.innerHTML = "";
+            if (projectHost) projectHost.innerHTML = "";
+            if (deliveryHost) deliveryHost.innerHTML = "";
             errorHost.innerHTML = errorHtml(error.message);
             errorHost.hidden = false;
             errorHost.querySelector(".portal-retry").addEventListener("click", dashboard);
@@ -420,7 +420,7 @@
                 metric("Bruto acumulado", money(limit.accumulated)) +
                 metric("Líquido distribuído", money(financial.total)) +
                 metric("Aguardando emissão", money(financial.unbilled)) +
-                metric("A receber", money(financial.billed)) +
+                (Number(financial.billed) > 0 ? metric("A receber", money(financial.billed)) : "") +
                 metric("Pago", money(financial.paid))
             ),
         });
@@ -638,11 +638,13 @@
 
     async function ledger() {
         const summary = root.querySelector(".ledger-panel");
-        const nodes = [...summary.querySelectorAll(".ledger-summary-copy strong")];
+        const nodes = summary?.querySelectorAll(".ledger-summary-copy strong") ?? [];
         const tabButtons = [...root.querySelectorAll("[data-ledger-tab]")];
         const requestedSection = new URLSearchParams(location.search).get("section");
         if (tabButtons.some((tab) => tab.dataset.ledgerTab === requestedSection)) {
             ledgerState.active = requestedSection;
+        } else {
+            ledgerState.active = tabButtons[0].dataset.ledgerTab;
         }
 
         function selectLedgerTab(section) {
@@ -680,7 +682,7 @@
                 nodes.forEach((node) => node.classList.remove("portal-loading-value"));
             }
         }
-        loadSummary();
+        if (summary) loadSummary();
     }
 
     async function loadLedgerTab(page = null) {

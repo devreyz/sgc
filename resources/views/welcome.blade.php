@@ -20,7 +20,7 @@
   --lp-canvas:#f4f4ef;--lp-surface:#fffefb;--lp-surface-soft:#f0f1eb;
   --lp-ink:#1d2922;--lp-muted:#5f6b62;--lp-faint:#8a948a;--lp-rule:#dbe2d9;
   --lp-deep:#173c2e;--lp-deep-hover:#214d3a;--lp-on-deep:#f3f5ee;
-  --lp-accent:#d9f172;--lp-on-accent:#273421;--lp-accent-hover:#c9e660;
+  --lp-accent:#cfe866;--lp-on-accent:#273421;--lp-accent-hover:#c9e660;
   --lp-success:#207346;--lp-warn:#946525;--lp-alert-bg:#f8f1df;
   --lp-shadow:0 16px 55px rgba(28,48,34,.08);
   background:var(--lp-canvas);color:var(--lp-ink);margin:0;min-width:320px;
@@ -32,7 +32,7 @@
   --lp-canvas:#111418;--lp-surface:#191e24;--lp-surface-soft:#212830;
   --lp-ink:#edf2f6;--lp-muted:#afbac6;--lp-faint:#8794a0;--lp-rule:#323c47;
   --lp-deep:#151a20;--lp-deep-hover:#222a33;--lp-on-deep:#f2f5f7;
-  --lp-accent:#d9f172;--lp-on-accent:#173c2e;--lp-accent-hover:#e5fa98;
+  --lp-accent:#cfe866;--lp-on-accent:#173c2e;--lp-accent-hover:#e5fa98;
   --lp-success:#91d2aa;--lp-warn:#e8bf79;--lp-alert-bg:#302b22;
   --lp-shadow:0 22px 60px rgba(0,0,0,.16);
 }

@@ -41,7 +41,7 @@ class AuthenticationRedirector
         $this->clearTenantSelection();
 
         if (($cardTarget['user'] ?? null) === $user->id && is_string($cardTarget['tenant'] ?? null)) {
-            return route('wallet.credential', ['tenant' => $cardTarget['tenant']]);
+            return route('wallet.show', ['tenant' => $cardTarget['tenant']]);
         }
 
         if ($notificationTarget !== null) {

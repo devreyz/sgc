@@ -60,7 +60,7 @@
         font-weight: 720;
     }
     .secretary-workspace .secretary-action[aria-current], .secretary-workspace .secretary-action--primary {
-        background: var(--sgc-accent, #d9f172);
+        background: var(--sgc-accent, #cfe866);
         border-color: transparent;
         color: #20351f;
     }

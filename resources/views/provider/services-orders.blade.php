@@ -67,7 +67,7 @@
     --ow-muted: var(--ui-color-text-muted, #879087);
     --ow-rail: var(--sgc-rail, #173c2e);
     --ow-rail-text: var(--sgc-rail-text, #eff5ed);
-    --ow-accent: var(--sgc-accent, #d9f172);
+    --ow-accent: var(--sgc-accent, #cfe866);
     --ow-on-accent: var(--sgc-on-accent, #233523);
     --ow-primary: var(--ui-color-primary-strong, #214d3a);
     --ow-primary-soft: var(--ui-color-primary-soft, #e7f0e7);
@@ -112,9 +112,9 @@
     --ow-muted: #94a2ae;
     --ow-rail: #151a20;
     --ow-rail-text: #f2f5f7;
-    --ow-accent: #d9f172;
+    --ow-accent: #cfe866;
     --ow-on-accent: #173c2e;
-    --ow-primary: #d9f172;
+    --ow-primary: #cfe866;
     --ow-primary-soft: #34352c;
     --ow-green: #69d49b;
     --ow-green-bg: #20392f;

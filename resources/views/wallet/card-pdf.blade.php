@@ -96,8 +96,8 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
     $monthlyDates = $monthlyDates ?? collect();
     $preview = $preview ?? false;
     $optical = !empty($accessCode) && \App\Support\CampoDot::valid($accessCode);
-    $markerImage = $optical || $preview ? \App\Support\CampoDot::image($optical ? $accessCode : '0000') : null;
     $legacy = !empty($accessCode) && !$optical;
+    $markerImage = $legacy ? null : \App\Support\CampoDot::image($optical ? $accessCode : \App\Support\CampoDot::DISPLAY_CODE);
     $document = \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj);
     $documentLabel = strlen(preg_replace('/\D/', '', (string) $document)) === 14 ? 'CNPJ' : 'CPF';
     $city = trim(($associate->city ?? '').($associate->state ? '/'.$associate->state : ''));
@@ -126,6 +126,9 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 @endphp
 <h1>Carteira de associado</h1>
 <p class="hint">{{ $preview ? 'Prévia de edição · sem credencial de acesso' : 'Dobre na linha central. Cada face mede 85,60 × 53,98 mm. Imprima em tamanho real (100%).' }}</p>
+@if(! $optical && ! $legacy && ! $preview)
+    <p class="hint">Via de identificação. O QR Code confirma a autenticidade da carteirinha.</p>
+@endif
 <table class="sheet"><tr>
 <td><div class="caption">Frente</div><div @class(['card', 'front', 'cut' => $cutMarks ?? false])>
     <div class="watermark front-watermark" aria-hidden="true"><span class="ring ring-a"></span><span class="ring ring-b"></span></div>

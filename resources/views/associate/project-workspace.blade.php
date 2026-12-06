@@ -6,8 +6,6 @@
 @section('user-role', 'Associado')
 
 @php
-    $bentoNavigation = \App\Support\PortalNavigation::make('associate', 'projects', request()->route('tenant'));
-
     $tenantSlug = request()->route('tenant') instanceof \App\Models\Tenant
         ? request()->route('tenant')->slug
         : request()->route('tenant');
@@ -90,7 +88,7 @@
     --surface:var(--ui-color-surface,#fffefb);
     --soft:var(--ui-color-surface-soft,#f0f0e9);
     --raised:var(--ui-color-surface-raised,#fffefb);
-    --pw-accent:var(--sgc-accent,#d9f172);
+    --pw-accent:var(--sgc-accent,#cfe866);
     --pw-on-accent:var(--sgc-on-accent,#233523);
     --pw-brand:var(--ui-color-primary,#173c2e);
     --pw-brand-soft:var(--ui-color-primary-soft,#e7f0e7);
@@ -806,7 +804,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
                         <article class="kpi purple"><span>Cota comprometida</span><strong>${money(committed)}</strong></article>
                         <article class="kpi amber"><span>Saldo da cota</span><strong>${available===null?'Sem limite':money(available)}</strong></article>
                         <article class="kpi"><span>Bruto confirmado</span><strong>${money(gross)}</strong></article>
-                        <article class="kpi green"><span>Ainda a receber</span><strong>${money(receivable)}</strong></article>
+                        ${receivable > 0 ? `<article class="kpi green"><span>Ainda a receber</span><strong>${money(receivable)}</strong></article>` : ''}
                     </div>
                     <div class="charts">
                         <article class="chart"><div class="chart-title">Uso da cota</div><div class="donut-wrap">

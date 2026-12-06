@@ -68,7 +68,7 @@ class PortalNavigation
         ]];
     }
 
-    public static function make(string $portal, ?string $active = null, mixed $tenant = null): array
+    public static function make(string $portal, ?string $active = null, mixed $tenant = null, ?array $memberActivity = null): array
     {
         $tenantSlug = is_object($tenant) ? ($tenant->slug ?? null) : $tenant;
         $items = match ($portal) {
@@ -82,10 +82,11 @@ class PortalNavigation
             ],
             'associate' => [
                 ['key' => 'dashboard', 'label' => 'Início', 'route' => 'associate.dashboard', 'icon' => 'house'],
-                ['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open'],
-                ['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package'],
+                ...(($memberActivity['projects'] ?? true) || $active === 'projects' ? [['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open']] : []),
+                ...(($memberActivity['deliveries'] ?? true) || $active === 'deliveries' ? [['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package']] : []),
                 ['key' => 'services', 'label' => 'Serviços', 'route' => 'associate.services', 'icon' => 'briefcase'],
-                ['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet'],
+                ...(($memberActivity['contributions'] ?? false) || $active === 'contributions' ? [['key' => 'contributions', 'label' => 'Mensalidades', 'route' => 'contributions.member', 'icon' => 'calendar-check']] : []),
+                ...(($memberActivity['ledger'] ?? true) || $active === 'ledger' ? [['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet']] : []),
             ],
             'delivery' => [
                 ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))

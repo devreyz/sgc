@@ -234,7 +234,7 @@
     --home-muted: var(--ui-color-text-secondary, var(--color-text-secondary, #65736a));
     --home-rail: var(--sgc-rail, #173c2e);
     --home-rail-ink: var(--sgc-rail-text, #f3f6f1);
-    --home-accent: var(--sgc-accent, #d9f172);
+    --home-accent: var(--sgc-accent, #cfe866);
     --home-on-accent: var(--sgc-on-accent, #21351c);
     display: grid;
     width: min(100%, 1340px);

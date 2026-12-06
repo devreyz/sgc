@@ -626,8 +626,8 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
     // Wallet / Digital Card Routes (Available for all authenticated users)
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet.show');
     Route::get('/wallet/print-card', [WalletController::class, 'printCard'])->name('wallet.print-card');
-    Route::get('/wallet/credential', [WalletController::class, 'credential'])->middleware('identity.recent:recent')->name('wallet.credential');
-    Route::get('/wallet/credential/pdf', [WalletController::class, 'credentialPdf'])->middleware('identity.recent:recent')->name('wallet.credential.pdf');
+    Route::get('/wallet/credential', [WalletController::class, 'show'])->middleware('identity.recent:recent')->name('wallet.credential');
+    Route::get('/wallet/credential/pdf', [WalletController::class, 'printCard'])->middleware('identity.recent:recent')->name('wallet.credential.pdf');
 
     // Explicit prefixes keep automatic requests from consuming the quota of another action.
     Route::prefix('services-management')->name('services.')->group(function () {

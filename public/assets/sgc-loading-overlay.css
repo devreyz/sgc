@@ -134,5 +134,5 @@ body.sgc-loading-lock {
   font-weight: 750;
   cursor: pointer;
 }
-.sgc-offline-card .sgc-offline-open { display:inline-grid; place-items:center; background:#d9f172; color:#173c2e; text-decoration:none; }
+.sgc-offline-card .sgc-offline-open { display:inline-grid; place-items:center; background:#cfe866; color:#173c2e; text-decoration:none; }
 .sgc-offline-card .sgc-offline-open[hidden] { display:none; }

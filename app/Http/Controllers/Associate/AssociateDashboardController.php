@@ -12,6 +12,7 @@ use App\Models\ProjectAssociateProductLimit;
 use App\Models\SalesProject;
 use App\Models\Tenant;
 use App\Services\AssociateFinancialSummaryService;
+use App\Services\AssociatePortalActivity;
 use App\Services\AssociateServiceHistory;
 use App\Services\AssociativeContributions;
 use App\Support\PortalNavigation;
@@ -124,8 +125,9 @@ class AssociateDashboardController extends Controller
         $account = $cardLogin ? $associate->user : null;
         $hasFullAccess = $account?->status && ($account->isSuperAdmin()
             || array_diff($account->getRolesForTenant($associate->tenant_id), ['associado']) !== []);
+        $serviceIncome = app(AssociatePortalActivity::class)->serviceIncome($associate);
 
-        return view('associate.dashboard', $this->portalViewData('dashboard') + compact('associate', 'contributionDue', 'monthlyStatus', 'cardLogin', 'account', 'hasFullAccess'));
+        return view('associate.dashboard', $this->portalViewData('dashboard', $associate) + compact('associate', 'contributionDue', 'monthlyStatus', 'cardLogin', 'account', 'hasFullAccess', 'serviceIncome'));
     }
 
     /**
@@ -138,7 +140,7 @@ class AssociateDashboardController extends Controller
         if (! $associate) {
             return redirect()->route('associate.dashboard', ['tenant' => $this->portalTenantSlug()]);
         }
-        return view('associate.projects', $this->portalViewData('projects'));
+        return view('associate.projects', $this->portalViewData('projects', $associate));
     }
 
     /**
@@ -280,7 +282,7 @@ class AssociateDashboardController extends Controller
         if (! $associate) {
             abort(403);
         }
-        return view('associate.deliveries', $this->portalViewData('deliveries'));
+        return view('associate.deliveries', $this->portalViewData('deliveries', $associate));
     }
 
     /**
@@ -293,9 +295,7 @@ class AssociateDashboardController extends Controller
         if (! $associate) {
             abort(403);
         }
-        return view('associate.ledger', $this->portalViewData('ledger') + [
-            'hasContributions' => app(\App\Services\AssociativeContributions::class)->visibleToMember($associate->tenant_id, $associate->id),
-        ]);
+        return view('associate.ledger', $this->portalViewData('ledger', $associate));
     }
 
     public function services(Request $request, AssociateServiceHistory $history)
@@ -306,7 +306,7 @@ class AssociateDashboardController extends Controller
         $associate = $this->currentAssociate();
         abort_unless($associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
 
-        return response()->view('associate.services', $this->portalViewData('services') + [
+        return response()->view('associate.services', $this->portalViewData('services', $associate) + [
             'services' => $history->paginate($associate),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -328,14 +328,16 @@ class AssociateDashboardController extends Controller
             ->first();
     }
 
-    private function portalViewData(string $memberPage): array
+    private function portalViewData(string $memberPage, Associate $associate): array
     {
         $tenantSlug = $this->portalTenantSlug();
+        $memberActivity = app(AssociatePortalActivity::class)->visibility($associate);
 
         return [
             'memberPage' => $memberPage,
             'portalRoute' => ['tenant' => $tenantSlug],
-            'bentoNavigation' => PortalNavigation::make('associate', $memberPage, $tenantSlug),
+            'memberActivity' => $memberActivity,
+            'bentoNavigation' => PortalNavigation::make('associate', $memberPage, $tenantSlug, $memberActivity),
         ];
     }
 

@@ -66,7 +66,7 @@
   --svc-ink: var(--ui-color-text, #1d2922);
   --svc-secondary: var(--ui-color-text-secondary, #647167);
   --svc-muted: var(--ui-color-text-muted, #879087);
-  --svc-accent: var(--sgc-accent, #d9f172);
+  --svc-accent: var(--sgc-accent, #cfe866);
   --svc-accent-text: var(--sgc-on-accent, #233523);
   --svc-rail: var(--sgc-rail, #173c2e);
   --svc-rail-text: #ffffff;
@@ -89,14 +89,14 @@
   --svc-ink: var(--ui-color-text, #edf2f6);
   --svc-secondary: var(--ui-color-text-secondary, #afbac6);
   --svc-muted: var(--ui-color-text-muted, #91a0ad);
-  --svc-accent: var(--sgc-accent, #d9f172);
+  --svc-accent: var(--sgc-accent, #cfe866);
   --svc-accent-text: var(--sgc-on-accent, #173c2e);
   --svc-rail: var(--sgc-rail, #151a20);
   --svc-rail-text: #edf2f6;
   --svc-danger: #f19c9c;
   --svc-danger-soft: #35272d;
   --svc-danger-line: #70414c;
-  --svc-focus: #d9f172;
+  --svc-focus: #cfe866;
   --svc-elevation: 0 12px 26px rgba(0, 0, 0, .10);
   color-scheme: dark;
 }

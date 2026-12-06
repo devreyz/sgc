@@ -83,7 +83,7 @@ body:has(.se-shell) .bento-container{min-width:0}
     --se-muted:var(--ui-color-text-secondary,var(--color-text-secondary,#637269));
     --se-border:var(--ui-color-border,var(--color-border,#d9e1d8));
     --se-strong:var(--ui-color-primary-strong,#173c2e);
-    --se-accent:var(--sgc-accent,var(--campo-lime,#d9f172));
+    --se-accent:var(--sgc-accent,var(--campo-lime,#cfe866));
     --se-on-accent:var(--sgc-on-accent,#20351f);
     --se-on-strong:#fff;
     --se-danger:var(--ui-color-danger,#b73b45);
@@ -95,8 +95,8 @@ body:has(.se-shell) .bento-container{min-width:0}
 html[data-theme="dark"] :is(.se-shell,.se-head,.se-sheet,.se-dialog),
 [data-theme="dark"] :is(.se-shell,.se-head,.se-sheet,.se-dialog){
     --se-bg:var(--ui-color-canvas,#111418);--se-surface:var(--ui-color-surface,#191e24);--se-subtle:var(--ui-color-surface-soft,#212830);--se-text:var(--ui-color-text,#edf2f6);
-    --se-muted:var(--ui-color-text-secondary,#afbac6);--se-border:var(--ui-color-border,#323c47);--se-strong:var(--sgc-accent,#d9f172);
-    --se-accent:var(--sgc-accent,#d9f172);--se-on-accent:var(--sgc-on-accent,#173c2e);--se-on-strong:var(--se-on-accent);
+    --se-muted:var(--ui-color-text-secondary,#afbac6);--se-border:var(--ui-color-border,#323c47);--se-strong:var(--sgc-accent,#cfe866);
+    --se-accent:var(--sgc-accent,#cfe866);--se-on-accent:var(--sgc-on-accent,#173c2e);--se-on-strong:var(--se-on-accent);
     --se-danger:#f19c9c;--se-danger-soft:#35272d;--se-warning:#e7bc72;--se-focus:var(--se-accent);
     color-scheme:dark;
 }

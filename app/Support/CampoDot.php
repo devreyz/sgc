@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 final class CampoDot
 {
     public const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    public const DISPLAY_CODE = '0000';
 
     public const PREFIX = 'cd1:';
     public const REPRINTABLE_PREFIX = 'cd2:';
@@ -19,7 +20,7 @@ final class CampoDot
             $code .= self::ALPHABET[ord($byte) & 31];
         }
 
-        return $code;
+        return $code === self::DISPLAY_CODE ? self::generate() : $code;
     }
 
     public static function valid(string $code): bool

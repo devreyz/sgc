@@ -12,7 +12,7 @@ final class MemberCardPalette
     {
         $enabled = (bool) data_get($tenant->settings, self::SETTING, false);
         $primary = self::color($enabled ? $tenant->primary_color : null, '#173c2e');
-        $accent = self::color($enabled ? $tenant->accent_color : null, '#d9f172');
+        $accent = self::color($enabled ? $tenant->accent_color : null, '#cfe866');
 
         return ['primary' => $primary, 'onPrimary' => self::ink($primary), 'accent' => $accent, 'onAccent' => self::ink($accent)];
     }

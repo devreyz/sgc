@@ -609,7 +609,9 @@ class AccessInvitationSecurityTest extends TestCase
 
         DB::table('associates')->where('id', $associate->id)->update(['user_id' => $user->id, 'cpf_cnpj' => '52998224725']);
         $this->get(route('wallet.show', $tenant))->assertOk()->assertSee('529.982.247-25')->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSee('Prévia frente e verso sem código de acesso')->assertSee('data-sgc-pdf-browser', false)
+            ->assertSee('Prévia da carteirinha')->assertSee('data-sgc-pdf-browser', false)
+            ->assertSee(\App\Support\CampoDot::image(\App\Support\CampoDot::DISPLAY_CODE), false)
+            ->assertDontSee(route('wallet.credential.pdf', $tenant))
             ->assertDontSee('Resumo financeiro')->assertDontSee('Transações recentes');
         $response = $this->get(route('wallet.print-card', $tenant))->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
@@ -1781,9 +1783,15 @@ class AccessInvitationSecurityTest extends TestCase
         (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
         $access = app(\App\Services\MemberCardAccess::class);
         [$credential, $code] = $access->issue($associate, $admin->id);
+        $this->assertNotSame(\App\Support\CampoDot::DISPLAY_CODE, $code);
+        $originalHash = $credential->code_hash;
+        $credential->update(['code_hash' => \App\Support\CampoDot::hash($credential->identifier, \App\Support\CampoDot::DISPLAY_CODE)]);
+        $this->assertNull($access->authenticate(Request::create('/'), $credential->identifier, \App\Support\CampoDot::DISPLAY_CODE, \App\Support\CampoDot::urlHash($credential->identifier)));
+        $credential->update(['code_hash' => $originalHash]);
+        $incorrectCode = $code === '0001' ? '0002' : '0001';
         for ($attempt = 1; $attempt <= 5; $attempt++) {
             $request = Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.1.0.'.$attempt]);
-            $this->assertNull($access->authenticate($request, $credential->identifier, $code === '0000' ? '0001' : '0000', \App\Support\CampoDot::urlHash($credential->identifier)));
+            $this->assertNull($access->authenticate($request, $credential->identifier, $incorrectCode, \App\Support\CampoDot::urlHash($credential->identifier)));
         }
         $this->assertTrue($credential->fresh()->blocked_until->isFuture());
         $request = Request::create('/member-access', 'POST', [], [], [], ['REMOTE_ADDR' => '10.1.0.50']);
@@ -1792,9 +1800,35 @@ class AccessInvitationSecurityTest extends TestCase
 
     public function test_card_login_drops_linked_admin_web_access_and_scopes_the_digital_card(): void
     {
-        [$admin, , $associate] = $this->fixture();
+        [$admin, $tenantId, $associate] = $this->fixture();
         Schema::table('associates', fn (Blueprint $table) => $table->string('validation_token')->nullable());
         (require database_path('migrations/2026_12_05_000001_create_member_card_credentials.php'))->up();
+        (require database_path('migrations/2026_08_01_000001_create_financial_receipts_table.php'))->up();
+        (require database_path('migrations/2026_12_05_000002_create_associative_contributions.php'))->up();
+        DB::table('contribution_settings')->insert(['tenant_id' => $tenantId, 'enabled' => true]);
+        Schema::create('sales_projects', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('status');
+            $table->boolean('restrict_participants')->default(false);
+            $table->softDeletes();
+        });
+        Schema::create('project_associates', function (Blueprint $table): void {
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('sales_project_id');
+            $table->unsignedBigInteger('associate_id');
+            $table->string('status');
+        });
+        Schema::create('production_deliveries', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('sales_project_id');
+            $table->unsignedBigInteger('associate_id');
+            $table->unsignedBigInteger('parent_delivery_id')->nullable();
+            $table->string('status');
+            $table->softDeletes();
+        });
+        $projectId = DB::table('sales_projects')->insertGetId(['tenant_id' => $tenantId, 'status' => 'active']);
         $associate->forceFill(['user_id' => $admin->id])->saveQuietly();
         $dashboard = route('associate.dashboard', ['tenant' => 'tenant-a']);
         [$credential, $code] = app(\App\Services\MemberCardAccess::class)->issue($associate, $admin->id);
@@ -1809,8 +1843,30 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertSee('<h3>'.e($associate->display_name).'</h3>', false)
             ->assertSee('Acesso por carteirinha')->assertSee('<p>Tenant A</p>', false)
             ->assertSee('action="'.route('member-card.logout').'"', false)
-            ->assertSee(route('associate.ledger', ['tenant' => 'tenant-a']))
+            ->assertSee(route('contributions.member', ['tenant' => 'tenant-a']))
+            ->assertSee(route('associate.services', ['tenant' => 'tenant-a']))
+            ->assertDontSee(route('associate.projects', ['tenant' => 'tenant-a']))
+            ->assertDontSee(route('associate.ledger', ['tenant' => 'tenant-a']))
+            ->assertDontSee('data-member-summary="receivable"', false)
             ->assertDontSee($admin->email)->assertDontSee('Membro não identificado');
+        $this->get(route('associate.data.dashboard', ['tenant' => 'tenant-a']), ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('projects', [])->assertJsonPath('summary.active_projects', 0);
+        $this->get(route('associate.ledger', ['tenant' => 'tenant-a']))
+            ->assertOk()->assertSee('Nenhuma movimentação registrada')->assertDontSee('A receber');
+
+        DB::table('project_associates')->insert([
+            'tenant_id' => $tenantId, 'sales_project_id' => $projectId, 'associate_id' => $associate->id, 'status' => 'active',
+        ]);
+        $this->get($dashboard)->assertOk()->assertSee(route('associate.projects', ['tenant' => 'tenant-a']))
+            ->assertSee(route('associate.deliveries', ['tenant' => 'tenant-a']))
+            ->assertDontSee('data-member-summary="receivable"', false);
+
+        $delivery = ['tenant_id' => $tenantId, 'sales_project_id' => $projectId, 'associate_id' => $associate->id, 'status' => 'approved'];
+        $parentId = DB::table('production_deliveries')->insertGetId($delivery);
+        DB::table('production_deliveries')->insert($delivery + ['parent_delivery_id' => $parentId]);
+        $this->get($dashboard)->assertOk()->assertSee('data-member-summary="receivable"', false)
+            ->assertSee(route('associate.ledger', ['tenant' => 'tenant-a']));
+
         $this->get(route('associate.dashboard', ['tenant' => 'tenant-b']))->assertForbidden();
         $this->get(route('wallet.credential.pdf', ['tenant' => 'tenant-a']))->assertRedirect(route('login'));
         $this->get(route('member-card.confirm-own'))->assertRedirect(route('login'))

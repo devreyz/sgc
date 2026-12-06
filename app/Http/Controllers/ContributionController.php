@@ -206,7 +206,8 @@ final class ContributionController extends Controller
         $associate = $request->attributes->get('member_associate')
             ?? Associate::forTenant($tenant->id)->where('user_id', $request->user()->id)->firstOrFail();
         return response()->view('associate.contributions', ['charges' => $service->memberCharges($tenant->id, $associate->id)->paginate(15),
-            'portalRoute' => ['tenant' => $tenant->slug], 'bentoNavigation' => \App\Support\PortalNavigation::make('associate', 'ledger', $tenant)])
+            'portalRoute' => ['tenant' => $tenant->slug], 'bentoNavigation' => \App\Support\PortalNavigation::make('associate', 'contributions', $tenant,
+                app(\App\Services\AssociatePortalActivity::class)->visibility($associate))])
             ->header('Cache-Control', 'no-store, private');
     }
 }

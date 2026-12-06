@@ -57,7 +57,7 @@
     .sg-entry summary { cursor:pointer; font-weight:700; }
     .sg-entry .entry-extra > .entry-fields { margin-top:.7rem; }
     .sg-entry .entry-footer { padding-top:.7rem; border-top:1px solid var(--ui-color-border); }
-    .sg-entry .entry-footer .sg-primary { background:var(--sgc-accent,#d9f172); color:var(--sgc-on-accent,#173c2e); }
+    .sg-entry .entry-footer .sg-primary { background:var(--sgc-accent,#cfe866); color:var(--sgc-on-accent,#173c2e); }
     .sg-entry .entry-footer .sg-primary:disabled { opacity:.7; cursor:wait; }
     @media (max-width: 640px) {
         .sg-entry .entry-fields, .sg-entry .entry-beneficiary { grid-template-columns:minmax(0,1fr); }

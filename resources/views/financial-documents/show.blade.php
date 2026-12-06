@@ -979,10 +979,10 @@
         }
         .topbar { padding: .65rem .8rem; margin-bottom: .7rem; border-radius: 15px; background: #173c2e; color: #f6faef; }
         .topbar .brand, .topbar .reference-top { color: inherit; }
-        .topbar .brand i { color: #d9f172; }
+        .topbar .brand i { color: #cfe866; }
         .topbar .receipt-theme { min-width: 38px; min-height: 38px; border: 1px solid #ffffff45; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
         .dialog-head { background: var(--hero); }
-        .btn.primary { border-color: transparent; background: #d9f172; color: #173c2e; }
+        .btn.primary { border-color: transparent; background: #cfe866; color: #173c2e; }
     </style>
 </head>
 

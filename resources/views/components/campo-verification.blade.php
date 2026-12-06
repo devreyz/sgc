@@ -3,8 +3,8 @@
 @once
     @push('head')
         <style>
-            .campo-verification { display: grid; justify-items: start; gap: .55rem; padding: 1rem 1.1rem; color: #f6faef; border-radius: 19px; background: repeating-radial-gradient(circle at 100% 112%, transparent 0 23px, #d9f17230 24px, transparent 25px), #173c2e; }
-            .campo-verification .campo-verification-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #d9f172; color: #173c2e; font-size: 1.45rem; font-weight: 800; }
+            .campo-verification { display: grid; justify-items: start; gap: .55rem; padding: 1rem 1.1rem; color: #f6faef; border-radius: 19px; background: repeating-radial-gradient(circle at 100% 112%, transparent 0 23px, #cfe86630 24px, transparent 25px), #173c2e; }
+            .campo-verification .campo-verification-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #cfe866; color: #173c2e; font-size: 1.45rem; font-weight: 800; }
             .campo-verification[data-valid="0"] .campo-verification-mark { background: #ffeddb; color: #824323; }
             .campo-verification h1, .campo-verification p { margin: 0; color: inherit; }
             .campo-verification h1 { font-size: clamp(1.3rem, 4.5vw, 1.65rem); line-height: 1.2; }

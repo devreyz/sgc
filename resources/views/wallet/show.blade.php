@@ -2,97 +2,88 @@
 
 @section('title', 'Minha carteirinha')
 @section('page-title', 'Minha carteirinha')
-
-@php
-    $avatarUrl = $user->avatar ? (\Illuminate\Support\Str::startsWith($user->avatar, ['http://', 'https://']) ? $user->avatar : Storage::url($user->avatar)) : null;
-    if ($associate?->card_photo_path) $avatarUrl = app(\App\Services\MemberCardPdf::class)->photo($associate, $user);
-    $logoUrl = $tenant->logo ? (\Illuminate\Support\Str::startsWith($tenant->logo, ['http://', 'https://']) ? $tenant->logo : Storage::url($tenant->logo)) : null;
-    $palette = \App\Support\MemberCardPalette::for($tenant);
-    $memberDocument = \App\Support\DocumentMask::forCardOwner($associate?->cpf_cnpj);
-    $memberCity = implode(' / ', array_filter([$associate?->city, $associate?->state]));
-@endphp
-
-@push('styles')
-<style>
-    .wallet-page { grid-column: 1 / -1; width: min(100%, 600px); min-width: 0; margin-inline: auto; }
-    .wallet-panel { min-width: 0; padding: clamp(.85rem, 2.5vw, 1.35rem); border: 1px solid var(--ui-color-border); border-radius: 16px; background: var(--ui-color-surface); }
-    .wallet-panel h2 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .85rem; font-size: 1rem; font-weight: 750; }
-    .wallet-panel h2 i { color: var(--ui-color-success-strong); font-size: 1.2rem; }
-    .wallet-card { overflow: hidden; position: relative; isolation: isolate; border-radius: 28px; background: var(--card-primary); color: var(--card-on-primary); box-shadow: var(--ui-shadow-sm); }
-    .wallet-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .22; background: repeating-radial-gradient(circle at 100% 85%, transparent 0 26px, var(--card-accent) 27px, transparent 28px); }
-    .wallet-card-header { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: .65rem; padding: 1.05rem 1.15rem .65rem; overflow-wrap: anywhere; }
-    .wallet-card-header small { display: block; margin-bottom: .2rem; font-size: .62rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-    .wallet-logo { width: 2.4rem; height: 2.4rem; padding: .24rem; object-fit: contain; background: #fff; border-radius: .5rem; }
-    .wallet-logo-fallback { display: grid; place-items: center; background: var(--card-accent); color: var(--card-on-accent); font-size: 1.35rem; }
-    .wallet-member { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .85rem; align-items: center; padding: 1rem; }
-    .wallet-photo { width: clamp(3.6rem,14vw,5rem); aspect-ratio: 3 / 4; display: grid; place-items: center; object-fit: contain; border-radius: .6rem; border: 2px solid var(--card-accent); background: var(--card-accent); color: var(--card-on-accent); font-weight: 750; }
-    .wallet-member h3 { margin: .18rem 0 0; font-size: clamp(.95rem, 4.5vw, 1.45rem); font-weight: 780; line-height: 1.15; overflow-wrap: anywhere; }
-    .wallet-member small { font-size: .7rem; }
-    .wallet-card dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr)); gap: .65rem 1rem; margin: 0 .55rem .55rem; padding: .85rem .95rem; border-radius: 19px; background: var(--ui-color-surface); color: var(--ui-color-text); }
-    .wallet-card .wallet-card-number { font-variant-numeric: tabular-nums; }
-    .wallet-card dt { font-size: .68rem; }
-    .wallet-card dd { margin: 0; font-size: .86rem; font-weight: 760; overflow-wrap: anywhere; }
-    .wallet-card-actions { display: grid; gap: .5rem; margin-top: .75rem; }
-    .wallet-export { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: .55rem .75rem; border-radius: .65rem; background: var(--sgc-accent); color: var(--sgc-on-accent); font-weight: 750; text-decoration: none; }
-    .wallet-export:hover { background: var(--sgc-accent-hover); }
-    .wallet-export-options { padding: .25rem 0; color: var(--ui-color-text-secondary); font-size: .83rem; }
-    .wallet-export-options summary { cursor: pointer; margin-bottom: .3rem; }
-    .wallet-export-options a { text-decoration: underline; color: inherit; }
-</style>
-@endpush
+@section('user-role', 'Associado')
 
 @section('content')
-<div class="wallet-page">
+<div class="col-span-full"><div class="ui-page mx-auto grid w-full max-w-5xl gap-4">
+    <x-member-card.header title="Minha carteirinha" :subtitle="$tenant->name" />
+
     @if($associate)
-        <section class="wallet-panel" aria-labelledby="wallet-card-title">
-            <h2 id="wallet-card-title"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i>Carteirinha digital</h2>
-            <article class="wallet-card" style="--card-primary: {{ $palette['primary'] }}; --card-on-primary: {{ $palette['onPrimary'] }}; --card-accent: {{ $palette['accent'] }}; --card-on-accent: {{ $palette['onAccent'] }}">
-                <div class="wallet-card-header">
-                    @if($logoUrl)
-                        <img class="wallet-logo" src="{{ $logoUrl }}" alt="">
-                    @else
-                        <span class="wallet-logo wallet-logo-fallback"><i class="ph-duotone ph-plant" aria-hidden="true"></i></span>
-                    @endif
-                    <div><small>Carteira de identificação</small><strong>{{ $tenant->name }}</strong></div>
+        @php
+            $params = ['tenant' => $tenant->slug];
+            $photo = app(\App\Services\MemberCardPdf::class)->photo($associate, $user);
+            if (! $photo && $user->avatar) {
+                $photo = \Illuminate\Support\Str::startsWith($user->avatar, ['http://', 'https://']) ? $user->avatar : Storage::url($user->avatar);
+            }
+            $document = \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj);
+            $documentLabel = strlen(preg_replace('/\D/', '', $document)) === 14 ? 'CNPJ' : 'CPF';
+        @endphp
+        <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
+            <section class="ui-section" aria-labelledby="member-card-preview">
+                <header class="ui-section__header">
+                    <div class="ui-section__heading">
+                        <span class="ui-icon-box" data-tone="success"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i></span>
+                        <div class="ui-section__copy"><h2 id="member-card-preview">Prévia da carteirinha</h2><p>Cópia para identificação</p></div>
+                    </div>
+                </header>
+                <div class="ui-section__body bg-[var(--ui-color-surface-soft)]">
+                    <article class="relative isolate mx-auto grid min-w-0 max-w-md overflow-hidden rounded-2xl border border-[var(--ui-color-border)] bg-[#fffefa] text-[#20382c] shadow-sm">
+                        <div class="bg-[#173c2e] px-4 py-3 text-sm leading-tight font-bold text-white">{{ $tenant->name }}</div>
+                        <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 p-4">
+                            @if($photo)
+                                <img src="{{ $photo }}" alt="" class="aspect-[3/4] w-14 rounded-md object-cover sm:w-20">
+                            @else
+                                <span class="grid aspect-[3/4] w-14 place-items-center rounded-md bg-[#eaf0e7] text-xl text-[#315844] sm:w-20"><i class="ph-duotone ph-user" aria-hidden="true"></i></span>
+                            @endif
+                            <div class="min-w-0">
+                                <p class="m-0 text-xs text-[#526958]">Nome do associado</p>
+                                <h3 class="m-0 break-words text-base leading-tight font-bold">{{ $memberDisplayName }}</h3>
+                                <div class="mt-3 grid grid-cols-[minmax(0,1fr)_clamp(3rem,16vw,5rem)] items-end gap-2">
+                                    <dl class="m-0 min-w-0"><dt class="text-xs text-[#526958]">Matrícula</dt><dd class="m-0 break-words text-sm font-semibold">{{ $membershipCard['member_number'] }}</dd></dl>
+                                    <img src="{{ \App\Support\CampoDot::image(\App\Support\CampoDot::DISPLAY_CODE) }}" alt="" class="w-full">
+                                </div>
+                            </div>
+                        </div>
+                    </article>
                 </div>
-                <div class="wallet-member">
-                    @if($avatarUrl)
-                        <img class="wallet-photo" src="{{ $avatarUrl }}" alt="">
-                    @else
-                        <span class="wallet-photo" aria-hidden="true">{{ mb_strtoupper(mb_substr($memberDisplayName, 0, 2)) }}</span>
-                    @endif
-                    <div><small>Nome do membro</small><h3>{{ $memberDisplayName }}</h3></div>
+                <footer class="ui-section__footer flex flex-wrap items-center gap-2">
+                    <a class="ui-btn ui-btn--primary" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', $params) }}">
+                        <i class="ph ph-printer" aria-hidden="true"></i> Abrir PDF para impressão
+                    </a>
+                    <a class="ui-btn ui-btn--ghost" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', $params + ['cut_marks' => 0]) }}">Sem marcas de recorte</a>
+                </footer>
+            </section>
+
+            <section class="ui-section" aria-labelledby="member-card-details">
+                <header class="ui-section__header">
+                    <div class="ui-section__heading">
+                        <span class="ui-icon-box" data-tone="info"><i class="ph-duotone ph-user-circle" aria-hidden="true"></i></span>
+                        <div class="ui-section__copy"><h2 id="member-card-details">Dados de identificação</h2></div>
+                    </div>
+                </header>
+                <div class="ui-section__body">
+                    <dl class="m-0 grid grid-cols-2 gap-x-3 gap-y-4 text-sm">
+                        @foreach(array_filter([
+                            'Matrícula' => $membershipCard['member_number'],
+                            $documentLabel => $document,
+                            'Admissão' => $membershipCard['member_since'] ? \Illuminate\Support\Carbon::parse($membershipCard['member_since'])->format('d/m/Y') : null,
+                            'Nascimento' => $associate->birth_date?->format('d/m/Y'),
+                            'RG' => $associate->rg,
+                            'Município' => implode(' / ', array_filter([$associate->city, $associate->state])),
+                            'CAF / DAP' => $associate->dap_caf,
+                            'Propriedade' => $associate->property_name,
+                        ]) as $label => $value)
+                            <div class="min-w-0"><dt class="text-xs text-[var(--ui-color-text-secondary)]">{{ $label }}</dt><dd class="m-0 break-words font-semibold">{{ $value }}</dd></div>
+                        @endforeach
+                    </dl>
+                    <p class="mt-4 mb-0 flex gap-2 rounded-xl bg-[var(--ui-color-surface-soft)] p-3 text-sm text-[var(--ui-color-text-secondary)]">
+                        <i class="ph ph-info mt-0.5" aria-hidden="true"></i> Esta via serve para identificação. Para entrar pela carteirinha, use a via emitida pela organização.
+                    </p>
                 </div>
-                <dl>
-                    <div><dt>Matrícula</dt><dd class="wallet-card-number">{{ $membershipCard['member_number'] }}</dd></div>
-                    @if($memberDocument !== '')
-                        <div><dt>{{ strlen(preg_replace('/\D/', '', $memberDocument)) === 14 ? 'CNPJ' : 'CPF' }}</dt><dd class="wallet-card-number">{{ $memberDocument }}</dd></div>
-                    @endif
-                    @if($membershipCard['member_since'])
-                        <div><dt>Admissão</dt><dd>{{ \Illuminate\Support\Carbon::parse($membershipCard['member_since'])->format('d/m/Y') }}</dd></div>
-                    @endif
-                    @if($associate->rg)<div><dt>RG</dt><dd>{{ $associate->rg }}</dd></div>@endif
-                    @if($associate->birth_date)<div><dt>Nascimento</dt><dd>{{ $associate->birth_date->format('d/m/Y') }}</dd></div>@endif
-                    @if($memberCity !== '')<div><dt>Município</dt><dd>{{ $memberCity }}</dd></div>@endif
-                    @if($associate->dap_caf)<div><dt>CAF / DAP</dt><dd>{{ $associate->dap_caf }}</dd></div>@endif
-                    @if($associate->property_name)<div><dt>Propriedade</dt><dd>{{ $associate->property_name }}</dd></div>@endif
-                </dl>
-            </article>
-            <div class="wallet-card-actions">
-                <a class="wallet-export" href="{{ route('wallet.credential', ['tenant' => $tenant->slug]) }}">
-                    <i class="ph ph-identification-card" aria-hidden="true"></i> Carteirinha com acesso
-                </a>
-                <a class="wallet-export" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'preview' => 1]) }}" title="Carteirinha digital">
-                    <i class="ph ph-identification-card" aria-hidden="true"></i> Prévia frente e verso sem código de acesso
-                </a>
-                <details class="wallet-export-options">
-                    <summary>Opções de impressão</summary>
-                    <a data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', ['tenant' => $tenant->slug, 'cut_marks' => 0, 'preview' => 1]) }}">Abrir PDF sem marcas de recorte</a>
-                </details>
-            </div>
-        </section>
+            </section>
+        </div>
     @else
-        <p class="wallet-panel">Nenhuma carteirinha vinculada a esta conta nesta organização.</p>
+        <section class="ui-section ui-section__body">Nenhuma carteirinha vinculada a esta conta nesta organização.</section>
     @endif
-</div>
+</div></div>
 @endsection

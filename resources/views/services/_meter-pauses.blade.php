@@ -35,7 +35,7 @@
                 font-weight: 700;
             }
             .sgc-meter-pauses button[data-add] {
-                background: var(--sgc-accent, #d9f172);
+                background: var(--sgc-accent, #cfe866);
                 color: var(--sgc-on-accent, #173c2e);
             }
             .sgc-meter-pauses button[data-add]:hover { background: var(--sgc-accent-hover, #e5fa98); }

@@ -11,7 +11,7 @@
     /* CampoDot visual language, scoped to the member dashboard. */
     .member-home {
         --home-green: #17392c;
-        --home-lime: #d6f477;
+        --home-lime: var(--sgc-accent);
         --home-paper: var(--ui-color-surface, #fafbf6);
         --home-soft: var(--ui-color-surface-soft, #f0f3ec);
         --home-line: var(--ui-color-border, #dce4d8);
@@ -100,7 +100,9 @@
     .member-home .home-section-heading h2 { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .member-home .home-link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: var(--home-positive); font-size: .76rem; font-weight: 700; }
     .member-home .home-link i { font-size: 14px; }
-    .member-home .home-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    .member-home .home-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr)); gap: 5px; }
+    .member-home .home-hero.home-hero--identity { min-height: 0; }
+    .member-home .home-top > :only-child { grid-column: 1 / -1; }
     .member-home .home-shortcut { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; min-height: 83px; gap: 8px; padding: 5px 1px; color: var(--home-ink); text-align: center; border-radius: 12px; }
     .member-home .home-shortcut-icon { display: grid; place-items: center; width: 49px; height: 49px; border: 1px solid var(--home-line); border-radius: 16px; background: var(--home-soft); color: var(--home-positive); font-size: 25px; transition: background 150ms ease, transform 150ms ease; }
     .member-home .home-shortcut > span:last-child { font-size: .7rem; font-weight: 670; line-height: 1.2; overflow-wrap: anywhere; }
@@ -192,15 +194,16 @@
 @php
     $firstName = \Illuminate\Support\Str::of($associate->display_name ?: 'Associado')->trim()->before(' ');
     $shortcuts = [
-        ['label' => 'Projetos', 'icon' => 'ph-folder-open', 'url' => route('associate.projects', $portalRoute)],
-        ['label' => 'Entregas', 'icon' => 'ph-package', 'url' => route('associate.deliveries', $portalRoute)],
-        ['label' => 'Serviços', 'icon' => 'ph-briefcase', 'url' => route('associate.services', $portalRoute)],
-        ['label' => 'Comprovantes', 'icon' => 'ph-receipt', 'url' => route('associate.ledger', $portalRoute + ['section' => 'receipts'])],
+        ...($memberActivity['projects'] ? [['label' => 'Projetos', 'icon' => 'ph-folder-open', 'url' => route('associate.projects', $portalRoute)]] : []),
+        ...($memberActivity['deliveries'] ? [['label' => 'Entregas', 'icon' => 'ph-package', 'url' => route('associate.deliveries', $portalRoute)]] : []),
+        ['label' => 'Serviços utilizados', 'icon' => 'ph-briefcase', 'url' => route('associate.services', $portalRoute)],
+        ...($memberActivity['contributions'] ? [['label' => 'Mensalidades', 'icon' => 'ph-calendar-check', 'url' => route('contributions.member', $portalRoute)]] : []),
+        ...($memberActivity['ledger'] ? [['label' => 'Extrato', 'icon' => 'ph-wallet', 'url' => route('associate.ledger', $portalRoute)]] : []),
     ];
 @endphp
 <main class="associate-dashboard ui-page member-page member-home" data-associate-page="dashboard">
     <div class="home-top member-dashboard-top">
-        <section class="home-hero" aria-labelledby="member-greeting">
+        <section @class(['home-hero', 'home-hero--identity' => ! $memberActivity['sales']]) aria-labelledby="member-greeting">
             <svg class="home-rings" viewBox="0 0 280 280" fill="none" aria-hidden="true" focusable="false">
                 <circle cx="183" cy="100" r="49" stroke="currentColor" stroke-width=".85"/>
                 <circle cx="183" cy="100" r="70" stroke="currentColor" stroke-width=".85"/>
@@ -215,6 +218,7 @@
                     <p>Seu portal de associado</p>
                 </div>
             </div>
+            @if($memberActivity['sales'])
             <div class="home-balance-row">
                 <div class="home-balance">
                     <span class="home-balance-label">A receber</span>
@@ -224,10 +228,13 @@
                     Ver extrato <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
                 </a>
             </div>
-            <div class="home-caption"><i class="ph ph-wallet" aria-hidden="true"></i> Valores a receber da organização</div>
+            <div class="home-caption"><i class="ph ph-wallet" aria-hidden="true"></i> Recebimentos de vendas</div>
+            @endif
         </section>
 
+        @if($memberActivity['deliveries'] || $memberActivity['sales'])
         <div class="home-metrics member-metrics" aria-label="Resumo das atividades">
+            @if($memberActivity['deliveries'])
             <a class="home-metric member-metric" href="{{ route('associate.deliveries', $portalRoute + ['status' => 'pending']) }}">
                 <div class="home-metric-top">
                     <span class="home-metric-icon is-pending"><i class="ph-duotone ph-clock" aria-hidden="true"></i></span>
@@ -238,17 +245,21 @@
                     <strong data-member-summary="pending_deliveries">—</strong>
                 </div>
             </a>
+            @endif
+            @if($memberActivity['sales'])
             <a class="home-metric member-metric" href="{{ route('associate.ledger', $portalRoute + ['section' => 'payments']) }}">
                 <div class="home-metric-top">
                     <span class="home-metric-icon"><i class="ph-duotone ph-hand-coins" aria-hidden="true"></i></span>
                     <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
                 </div>
                 <div class="home-metric-copy">
-                    <span>Pago neste mês</span>
+                    <span>Recebido neste mês</span>
                     <strong data-member-summary="paid_this_month">—</strong>
                 </div>
             </a>
+            @endif
         </div>
+        @endif
     </div>
 
     <div data-member-dashboard-error hidden></div>
@@ -269,11 +280,15 @@
                 </nav>
             </section>
 
+            @if($memberActivity['contributions'])
             <div class="home-contributions">
                 <x-contributions.upcoming :charges="$contributionDue" :monthly-status="$monthlyStatus" :url="route('contributions.member', $portalRoute)" />
             </div>
+            @endif
 
+            @if($memberActivity['projects'] || $memberActivity['deliveries'])
             <div class="home-activity-grid">
+                @if($memberActivity['projects'])
                 <section class="home-panel home-feed dash-section ui-section" aria-labelledby="member-projects-title">
                     <header class="home-section-heading">
                         <h2 class="home-section-title" id="member-projects-title">
@@ -295,7 +310,9 @@
                         <span class="sr-only">Carregando projetos.</span>
                     </div>
                 </section>
+                @endif
 
+                @if($memberActivity['deliveries'])
                 <section class="home-panel home-feed dash-section ui-section" aria-labelledby="member-deliveries-title">
                     <header class="home-section-heading">
                         <h2 class="home-section-title" id="member-deliveries-title">Entregas recentes</h2>
@@ -314,10 +331,12 @@
                         <span class="sr-only">Carregando entregas.</span>
                     </div>
                 </section>
+                @endif
             </div>
+            @endif
         </div>
 
-        <aside class="home-side-column" aria-label="Identidade e informações financeiras">
+        <aside class="home-side-column" aria-label="Informações do associado">
             <section class="home-panel home-identity" aria-label="Minha conta">
                 @if($cardLogin)
                     @if($account?->status)
@@ -343,14 +362,31 @@
                         </button>
                     </form>
                 @else
-                    <a class="home-identity-row" href="{{ route('wallet.credential', $portalRoute) }}">
+                    <a class="home-identity-row" href="{{ route('wallet.show', $portalRoute) }}">
                         <span class="home-identity-icon"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i></span>
-                        <span class="home-identity-copy"><strong>Minha carteirinha</strong><small>Identificação e acesso do associado</small></span>
+                        <span class="home-identity-copy"><strong>Minha carteirinha</strong><small>Identificação e impressão</small></span>
                         <i class="ph ph-caret-right" aria-hidden="true"></i>
                     </a>
                 @endif
             </section>
 
+            @if($serviceIncome)
+                <section class="home-panel" aria-labelledby="member-service-income">
+                    <header class="home-section-heading">
+                        <h2 class="home-section-title" id="member-service-income"><i class="ph-duotone ph-wrench" aria-hidden="true"></i> Serviços prestados</h2>
+                    </header>
+                    <dl class="member-metrics member-metrics--wide">
+                        @if($serviceIncome['due'] > 0)
+                            <div class="member-metric"><dt>A receber por serviços</dt><dd>R$ {{ number_format($serviceIncome['due'] / 100, 2, ',', '.') }}</dd></div>
+                        @endif
+                        @if($serviceIncome['paid'] > 0)
+                            <div class="member-metric"><dt>Recebido por serviços</dt><dd>R$ {{ number_format($serviceIncome['paid'] / 100, 2, ',', '.') }}</dd></div>
+                        @endif
+                    </dl>
+                </section>
+            @endif
+
+            @if($memberActivity['sales'])
             <details class="home-panel home-financial member-details">
                 <summary>
                     <span class="home-identity-icon"><i class="ph-duotone ph-chart-bar" aria-hidden="true"></i></span>
@@ -362,8 +398,11 @@
                     <div class="member-metric"><dt>Total líquido</dt><dd data-member-summary="total_net">—</dd></div>
                 </dl>
             </details>
+            @endif
         </aside>
     </div>
 </main>
-@include('associate._ajax', ['dataUrl' => route('associate.data.dashboard', $portalRoute)])
+@if($memberActivity['projects'] || $memberActivity['deliveries'] || $memberActivity['sales'])
+    @include('associate._ajax', ['dataUrl' => route('associate.data.dashboard', $portalRoute)])
+@endif
 @endsection
