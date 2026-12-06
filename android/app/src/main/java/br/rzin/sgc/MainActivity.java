@@ -1,9 +1,5 @@
 package br.rzin.sgc;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -101,7 +97,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeQrScannerPlugin.class);
         registerPlugin(NotificationSoundsPlugin.class);
         super.onCreate(savedInstanceState);
-        createHighPriorityNotificationChannels();
         NotificationSoundsPlugin.createChannels(this);
         installSystemBarInsets();
 
@@ -288,29 +283,6 @@ public class MainActivity extends BridgeActivity {
         webView.loadUrl(APP_ORIGIN + route);
 
         return true;
-    }
-
-    private void createHighPriorityNotificationChannels() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-
-        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) return;
-
-        createHighPriorityChannel(manager, "general_high_v2", "Geral", "Avisos gerais do SGC");
-        createHighPriorityChannel(manager, "operations_high_v2", "Operações", "Entregas, estoque e operações");
-        createHighPriorityChannel(manager, "documents_high_v2", "Documentos", "Comprovantes e documentos");
-        createHighPriorityChannel(manager, "financial_high_v2", "Financeiro", "Atualizações financeiras importantes");
-    }
-
-    private void createHighPriorityChannel(NotificationManager manager, String id, String name, String description) {
-        NotificationChannel channel = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription(description);
-        channel.enableVibration(true);
-        channel.enableLights(true);
-        channel.setLightColor(Color.rgb(17, 92, 66));
-        channel.setShowBadge(true);
-        channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-        manager.createNotificationChannel(channel);
     }
 
     private boolean isOnboardingComplete() {

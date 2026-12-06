@@ -1,35 +1,50 @@
 @extends('layouts.campo')
-@section('title', 'Contribuições associativas')
-@section('page-title', 'Contribuições associativas')
+@section('title', 'Contribuições da organização')
+@section('page-title', 'Contribuições da organização')
 @include('associate._campo')
 @push('styles')
 <style>
-    .contributions-page label { display:grid; gap:.3rem; font-size:.85rem; }
+    .contributions-page { width:min(100%,72rem); margin-inline:auto; }
+    .contribution-hero { padding:1.25rem; border-radius:var(--ui-radius-xl); background:var(--sgc-rail); color:var(--sgc-rail-text); }
+    .contribution-hero h1 { margin:0; font-size:clamp(1.35rem,4vw,2rem); line-height:1.2; }
+    .contribution-hero p { margin:.45rem 0 0; color:var(--sgc-rail-muted); font-size:.85rem; }
+    .contribution-nav { display:flex; gap:.45rem; overflow-x:auto; padding-block:.2rem; }
+    .contribution-nav a { flex:none; }
+    .contribution-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
+    .contributions-page label { display:grid; gap:.3rem; font-size:.85rem; font-weight:650; }
     .contributions-page :is(input,select) { width:100%; min-width:0; }
+    .contributions-page :is(input:not([type=hidden]),select) { min-height:2.75rem; padding:.45rem .65rem; border:1px solid var(--ui-color-border); border-radius:var(--ui-radius-sm); background:var(--ui-color-surface-soft); color:var(--ui-color-text); }
+    .contributions-page :is(input,select,summary):focus-visible { outline:2px solid var(--ui-color-focus); outline-offset:2px; }
     .contributions-page dialog { width:min(95vw,540px); max-height:85dvh; overflow-y:auto; padding:1.2rem; border:1px solid var(--ui-color-border); border-radius:18px; background:var(--ui-color-surface); color:var(--ui-color-text); }
     .contributions-page dialog::backdrop { background:rgb(0 0 0 / .45); }
     .contributions-page dialog > form { display:grid; gap:.8rem; }
-    .contributions-page .contribution-row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.75rem; padding-block:.8rem; border-bottom:1px solid var(--ui-color-border); }
+    .contributions-page .contribution-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; padding-block:.85rem; border-bottom:1px solid var(--ui-color-border); }
+    .contribution-row p { margin:.25rem 0 0; color:var(--ui-color-text-secondary); font-size:.82rem; }
+    .contribution-amounts { display:flex; flex-wrap:wrap; gap:.3rem .85rem; }
+    .contribution-amounts strong { color:var(--ui-color-text); font-variant-numeric:tabular-nums; }
     .contributions-page section[id] { scroll-margin-block-start:5rem; }
     .contributions-page summary { cursor:pointer; }
 </style>
 @endpush
 @section('content')
 @php($params = ['tenant' => $tenant->slug])
-<main class="member-page contributions-page">
-    @include('associate._heading', ['headingTitle' => 'Contribuições associativas', 'headingIcon' => 'ph-hand-coins', 'headingDescription' => 'Mensalidades recorrentes e contribuições com número definido de parcelas.'])
+<div class="member-page contributions-page col-span-full">
+    <header class="contribution-hero">
+        <h1>Contribuições da organização</h1>
+        <p>{{ $tenant->name }}</p>
+    </header>
     @if(session('status'))<p role="status" class="member-panel">{{ session('status') }}</p>@endif
     @if($errors->any())<div role="alert" class="member-panel">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-    <nav class="member-actions" aria-label="Seções de contribuições">
-        <a class="member-button member-button--quiet" href="#cobrancas">Cobranças</a>
-        <a class="member-button member-button--quiet" href="#adesoes">Adesões</a>
-        <a class="member-button member-button--quiet" href="#planos">Planos</a>
-        <a class="member-button member-button--quiet" href="#encartes">Encartes</a>
-        @if($canManageCards)<a class="member-button member-button--quiet" href="{{ route('member-card.index', $params) }}">Lista de sócios e carteiras</a>@endif
+    <nav class="contribution-nav" aria-label="Seções de contribuições">
+        <a class="ui-btn ui-btn--secondary" href="#cobrancas"><i class="ph-duotone ph-receipt" aria-hidden="true"></i> Cobranças</a>
+        <a class="ui-btn ui-btn--secondary" href="#adesoes"><i class="ph-duotone ph-users" aria-hidden="true"></i> Adesões</a>
+        <a class="ui-btn ui-btn--secondary" href="#planos"><i class="ph-duotone ph-list-bullets" aria-hidden="true"></i> Planos</a>
+        <a class="ui-btn ui-btn--secondary" href="#encartes"><i class="ph-duotone ph-printer" aria-hidden="true"></i> Encartes</a>
+        @if($canManageCards)<a class="ui-btn ui-btn--secondary" href="{{ route('member-card.index', $params) }}"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i> Sócios e carteiras</a>@endif
     </nav>
-    <section class="member-panel flex flex-wrap items-center justify-between gap-3">
-        <p>{{ $enabled ? 'Contribuições ativadas nesta organização.' : 'Esta organização está com as contribuições desativadas.' }}</p>
-        <form method="post" action="{{ route('contributions.settings', $params) }}">@csrf<input type="hidden" name="enabled" value="{{ $enabled ? 0 : 1 }}"><button class="member-button">{{ $enabled ? 'Desativar novas cobranças' : 'Ativar contribuições' }}</button></form>
+    <section class="member-panel contribution-tools">
+        <span class="ui-badge ui-badge--dot" data-tone="{{ $enabled ? 'success' : 'neutral' }}">{{ $enabled ? 'Cobranças ativas' : 'Cobranças desativadas' }}</span>
+        <form method="post" action="{{ route('contributions.settings', $params) }}">@csrf<input type="hidden" name="enabled" value="{{ $enabled ? 0 : 1 }}"><button class="ui-btn {{ $enabled ? 'ui-btn--ghost' : 'ui-btn--primary' }}">{{ $enabled ? 'Desativar novas cobranças' : 'Ativar contribuições' }}</button></form>
     </section>
     @if($enabled)
         <nav class="member-actions" aria-label="Gestão de contribuições">
@@ -89,7 +104,15 @@
         </form>
         @forelse($charges as $charge)
             <article class="contribution-row">
-                <div><h3 class="font-bold">{{ $charge->enrollment->associate?->display_name }} · {{ $charge->description }}</h3><p>{{ $charge->due_on->format('d/m/Y') }} · {{ $charge->status_label }}</p><p>Valor R$ {{ number_format($charge->amount_cents/100,2,',','.') }} · Pago R$ {{ number_format($charge->paidCents()/100,2,',','.') }} · Em aberto R$ {{ number_format($charge->balanceCents()/100,2,',','.') }}</p></div>
+                <div>
+                    <h3 class="font-bold">{{ $charge->enrollment->associate?->display_name }} · {{ $charge->description }}</h3>
+                    <p>{{ $charge->due_on->format('d/m/Y') }} · {{ $charge->status_label }}</p>
+                    <p class="contribution-amounts">
+                        <span>Valor <strong>R$ {{ number_format($charge->amount_cents/100,2,',','.') }}</strong></span>
+                        <span>Pago <strong>R$ {{ number_format($charge->paidCents()/100,2,',','.') }}</strong></span>
+                        <span>Em aberto <strong>R$ {{ number_format($charge->balanceCents()/100,2,',','.') }}</strong></span>
+                    </p>
+                </div>
                 <button type="button" class="member-button member-button--quiet" data-contribution-dialog="charge-{{ $charge->id }}">Ver cobrança</button>
             </article>
             <dialog id="charge-{{ $charge->id }}" aria-label="Cobrança {{ $charge->description }}">
@@ -169,7 +192,7 @@
         @endforeach
         {{ $enrollments->withQueryString()->links() }}
     </section>
-</main>
+</div>
 @endsection
 @push('scripts')
 <script>

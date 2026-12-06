@@ -111,5 +111,6 @@
                 Enviar mensagem
             </x-filament::button>
         </div>
+        <p role="status" class="text-sm text-gray-600 dark:text-gray-300">{{ $testFeedback }}</p>
     </x-filament-panels::form>
 </x-filament-panels::page>

@@ -11,6 +11,7 @@ use App\Services\MemberCardPdf;
 use App\Services\TenantSecurityAuthorization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -84,7 +85,12 @@ final class MemberCardAdminController extends Controller
     public function update(Request $request)
     {
         $associate = $this->associate($request);
-        $associate->update($request->validate([
+        $editUrl = route('member-card.admin', [
+            'tenant' => $request->route('tenant')->slug,
+            'associate' => $associate->id,
+            'tab' => 'edit',
+        ]);
+        $validator = Validator::make($request->all(), [
             'member_code' => ['nullable', 'string', 'max:50', Rule::unique('associates', 'member_code')->ignore($associate->id)],
             'admission_date' => 'nullable|date_format:Y-m-d',
             'birth_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
@@ -93,9 +99,13 @@ final class MemberCardAdminController extends Controller
             'city' => 'nullable|string|max:255',
             'state' => 'nullable|string|size:2',
             'zip_code' => 'nullable|regex:/^\d{5}-?\d{3}$/',
-        ]));
+        ]);
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo($editUrl);
+        }
+        $associate->update($validator->validated());
 
-        return back()->with('status', 'Dados da carteira atualizados.');
+        return redirect()->to($editUrl)->with('status', 'Dados da carteira atualizados.');
     }
 
     public function preview(Request $request, MemberCardPdf $pdf)

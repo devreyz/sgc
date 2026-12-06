@@ -53,7 +53,7 @@ async function checkAppUpdate() {
 async function jsonRequest(url, options = {}) {
     const response = await fetch(url, {
         credentials: 'same-origin',
-        headers: {'Accept':'application/json','Content-Type':'application/json',...(csrf ? {'X-CSRF-TOKEN':csrf} : {})},
+        headers: {'Accept':'application/json','Content-Type':'application/json','X-Requested-With':'XMLHttpRequest',...(csrf ? {'X-CSRF-TOKEN':csrf} : {})},
         globalLoader: false,
         ...options,
     });
@@ -109,13 +109,32 @@ function safeNativeNotificationRoute(value) {
     return target.origin === window.location.origin ? target.href : null;
 }
 
+const noticeQueue = [];
+const noticeHistoryKey = config.nativePushBindingScope && `sgc.foreground-notices.${config.nativePushBindingScope}`;
 const seenNotices = new Set();
+let noticeVisible = false;
+try {
+    const saved = noticeHistoryKey && JSON.parse(sessionStorage.getItem(noticeHistoryKey) || '[]');
+    if (Array.isArray(saved)) saved.slice(-100).forEach(id => seenNotices.add(id));
+} catch {}
 
 function showForegroundNotification(notification, destination) {
-    const id = notification.data?.notification_id || notification.id || destination;
-    if (id && seenNotices.has(id)) return;
+    const id = notification.data?.notification_id || destination?.split('/').at(-2) || notification.id;
+    if (id && (seenNotices.has(id) || noticeQueue.some(notice => notice.id === id))) return;
+    if (noticeQueue.length >= 20) return;
+    noticeQueue.push({ id, notification, destination });
+    showNextNotice();
+}
+
+function showNextNotice() {
+    if (noticeVisible || document.hidden || !noticeQueue.length) return;
+    const { id, notification, destination } = noticeQueue.shift();
     if (id) seenNotices.add(id);
     if (seenNotices.size > 100) seenNotices.delete(seenNotices.values().next().value);
+    try {
+        if (noticeHistoryKey) sessionStorage.setItem(noticeHistoryKey, JSON.stringify([...seenNotices]));
+    } catch {}
+    noticeVisible = true;
 
     let region = document.getElementById('sgc-foreground-notices');
     if (!region) {
@@ -125,14 +144,22 @@ function showForegroundNotification(notification, destination) {
         region.setAttribute('aria-live', 'polite');
         document.body.append(region);
     }
-    while (region.children.length >= 3) region.firstElementChild.dispatchEvent(new Event('sgc:dismiss'));
-
     const banner = document.createElement('article');
     banner.className = 'sgc-foreground-notice';
     banner.innerHTML = `
         <span class="sgc-notice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div class="sgc-notice-message"><strong></strong><span></span></div>
         <button class="sgc-notice-close" type="button" aria-label="Fechar notificação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg></button>`;
+    const type = notification.data?.event_type || notification.event_type || 'notification';
+    const tones = {
+        payment: 'M12 6v12m4-9H9a2 2 0 0 0 0 4h6a2 2 0 0 1 0 4H8',
+        warning: 'M12 4 2 21h20L12 4zm0 6v4m0 3h.01',
+        delivery: 'm3 7 9-4 9 4v10l-9 4-9-4V7zm0 0 9 4 9-4m-9 4v10',
+        message: 'M4 5h16v11H9l-5 4V5zm4 4h8m-8 3h5',
+        reminder: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    };
+    if (Object.hasOwn(tones, type)) banner.querySelector('.sgc-notice-icon path').setAttribute('d', tones[type]);
+    if (type === 'warning') banner.dataset.tone = 'warning';
     banner.querySelector('strong').textContent = notification.title || 'Nova notificação';
     const message = banner.querySelector('.sgc-notice-message');
     message.querySelector('span').textContent = notification.body || 'Há uma nova atualização no SGC.';
@@ -153,11 +180,16 @@ function showForegroundNotification(notification, destination) {
         if (!gesture && !banner.matches(':hover, :focus-within')) timer = window.setTimeout(dismiss, 10000);
     };
     function dismiss() {
+        if (!banner.isConnected) return;
         pause();
         banner.remove();
+        noticeVisible = false;
+        showNextNotice();
     }
-    banner.addEventListener('sgc:dismiss', dismiss);
     banner.querySelector('button').addEventListener('click', dismiss);
+    banner.addEventListener('keydown', event => {
+        if (event.key === 'Escape') dismiss();
+    });
     banner.addEventListener('mouseenter', pause);
     banner.addEventListener('mouseleave', resume);
     banner.addEventListener('focusin', pause);
@@ -201,8 +233,10 @@ function showForegroundNotification(notification, destination) {
     banner.addEventListener('pointerleave', event => { if (!gesture?.dragging) finishGesture(event); });
     region.append(banner);
     resume();
-    void playSound(notification.data?.event_type || notification.event_type || 'notification');
+    void playSound(type);
 }
+
+document.addEventListener('visibilitychange', showNextNotice);
 
 async function registerNativePush() {
     await PushNotifications.register();

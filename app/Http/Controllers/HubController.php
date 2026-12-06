@@ -109,7 +109,7 @@ class HubController extends Controller
         }
 
         if ($user->status && $tenantAccess->allows($user, $currentTenant->id, 'manage_associative_contributions')) {
-            $roles[] = ['name' => 'Contribuições associativas', 'description' => 'Mensalidades, adesões e contribuições temporárias',
+            $roles[] = ['name' => 'Contribuições da organização', 'description' => 'Mensalidades, adesões e contribuições temporárias',
                 'icon' => 'currency', 'key' => 'contributions', 'url' => route('contributions.index', ['tenant' => $currentTenant->slug])];
         }
 

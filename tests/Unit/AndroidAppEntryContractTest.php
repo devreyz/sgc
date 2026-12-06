@@ -131,7 +131,7 @@ class AndroidAppEntryContractTest extends TestCase
         $sounds = file_get_contents(base_path('android/app/src/main/java/br/rzin/sgc/NotificationSoundsPlugin.java'));
 
         foreach (['general_high_v2', 'operations_high_v2', 'documents_high_v2', 'financial_high_v2'] as $channel) {
-            self::assertStringContainsString($channel, $activity);
+            self::assertStringContainsString($channel, $sounds);
             self::assertStringContainsString($channel, $catalog);
         }
 
@@ -144,7 +144,9 @@ class AndroidAppEntryContractTest extends TestCase
         self::assertStringContainsString('sinorb_notification_v1', $manifest);
         self::assertStringContainsString('NotificationSoundsPlugin.createChannels(this)', $activity);
         self::assertStringNotContainsString('PushNotifications.createChannel', $pushRuntime);
-        self::assertStringContainsString('NotificationManager.IMPORTANCE_HIGH', $activity);
+        self::assertStringContainsString('NotificationManager.IMPORTANCE_HIGH', $sounds);
+        self::assertStringContainsString('manager::deleteNotificationChannel', $sounds);
+        self::assertStringNotContainsString('createHighPriorityNotificationChannels', $activity);
         self::assertStringContainsString('version_compare($appVersion', $fcmJob);
         self::assertStringContainsString('NotificationManager.IMPORTANCE_DEFAULT', $sounds);
         self::assertStringContainsString('openNotificationRoute(webView, getIntent())', $activity);

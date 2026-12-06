@@ -32,8 +32,8 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .back-watermark .ring-a { left: 3mm; top: 1mm; width: 32mm; height: 32mm; }
 .back-watermark .ring-b { left: 7.5mm; top: 5.5mm; width: 23mm; height: 23mm; }
 .back-watermark .ring-c { left: 12mm; top: 10mm; width: 14mm; height: 14mm; }
-.back-logo { position: absolute; left: 6mm; top: 25mm; width: 32mm; height: 22mm; overflow: hidden; }
-.back-logo img { display: block; max-width: 32mm; max-height: 22mm; margin: 0 auto; opacity: .065; }
+.back-logo { position: absolute; left: 3mm; top: 26.5mm; width: 49.1mm; height: 19mm; overflow: hidden; }
+.back-logo img { position: absolute; display: block; max-width: 25mm; max-height: 18mm; opacity: .065; }
 .header { position: absolute; top: 0; left: 0; width: 85.1mm; height: 12mm; overflow: hidden; background: {{ $palette['primary'] }}; color: {{ $palette['onPrimary'] }}; }
 .header .ring { border-color: {{ $palette['accent'] }}; opacity: .23; }
 .header .ring-a { width: 31mm; height: 31mm; right: -9mm; top: -19mm; }
@@ -87,7 +87,7 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .president-signature .sign-line { height: 3mm; border-bottom: .2mm solid #415747; }
 .president-signature .sign-caption { font-size: 1.7mm; line-height: 1.9mm; }
 .finger { position: absolute; left: 55.1mm; top: 32mm; width: 27mm; height: 20mm; border: .2mm solid #9fb09d; border-radius: 2.6mm; background: #fffefa; text-align: center; }
-.finger img { position: absolute; top: 3.9mm; left: 3.9mm; width: 19mm; height: 12mm; display: block; }
+.finger img { position: absolute; top: 2.9mm; left: 5.3mm; width: 16mm; height: 14mm; display: block; }
 @include('wallet._booklet-style')
 .access .address-value { font-size:1.9mm; line-height:2.1mm; }
 </style>
@@ -109,19 +109,27 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
     ])));
     $presidentName = $tenant->legal_representative_name && str_contains(mb_strtolower((string) $tenant->legal_representative_role), 'presid') ? $tenant->legal_representative_name : null;
     $logoStyle = '';
+    $backLogoStyle = '';
     if (!empty($logo) && str_starts_with($logo, 'data:image/') && ($logoSize = @getimagesize($logo))) {
         $logoScale = 9 / max($logoSize[0], $logoSize[1]);
         $logoWidth = $logoSize[0] * $logoScale;
         $logoHeight = $logoSize[1] * $logoScale;
         $logoStyle = sprintf('width:%.4Fmm;height:%.4Fmm;left:%.4Fmm;top:%.4Fmm;', $logoWidth, $logoHeight, (10 - $logoWidth) / 2, (10 - $logoHeight) / 2);
+        $backScale = min(25 / $logoSize[0], 18 / $logoSize[1]);
+        $backWidth = $logoSize[0] * $backScale;
+        $backHeight = $logoSize[1] * $backScale;
+        $backLogoStyle = sprintf('width:%.4Fmm;height:%.4Fmm;left:%.4Fmm;top:%.4Fmm;', $backWidth, $backHeight, (49.1 - $backWidth) / 2, (19 - $backHeight) / 2);
     }
     $fingerprintSvg = <<<'SVG'
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 48" fill="none" stroke="#dfe8e1" stroke-width="1.2" stroke-linecap="round">
-        <path d="M66 5C55 3 44 4 32 6 14 9 5 16 5 24s10 16 27 18c13 2 25 2 35 0"/>
-        <path d="M69 11c-10-2-24-2-36 0-14 2-23 7-23 13s9 11 23 13c13 2 25 2 36 0"/>
-        <path d="M70 17c-12-2-25-2-36-1-11 1-18 4-18 8s7 7 18 8c11 1 24 1 36-1"/>
-        <path d="M69 22c-12-2-24-2-34-1-8 1-12 2-12 3s4 3 12 3c6 1 14 1 21 0"/>
-        <path d="m61 27 8-1"/>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 48" fill="none" stroke="#dce5dc" stroke-width="1.2" stroke-linecap="round">
+        <g transform="translate(0 48) rotate(-90)">
+        <path d="M6 18C9 9 16 4 24 4s15 5 18 14"/>
+        <path d="M5 29c0-11 8-20 19-20s19 9 19 20v7"/>
+        <path d="M7 38c2-4 2-8 2-11 0-8 6-14 15-14s15 6 15 14c0 7 1 12 3 16"/>
+        <path d="M11 43c3-5 3-11 3-16 0-6 4-10 10-10s10 4 10 10c0 9 1 15 4 21"/>
+        <path d="M16 47c2-5 3-13 3-19 0-4 2-6 5-6s5 2 5 6c0 10 1 17 4 23"/>
+        <path d="M22 52c2-6 3-14 2-24m3 18 1 6"/>
+        </g>
     </svg>
     SVG;
     // Explicit cover geometry for embedded images, including PDF engines without object-fit.
@@ -170,7 +178,7 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 </div></td>
 <td><div class="caption">Verso</div><div @class(['card', 'back', 'cut' => $cutMarks ?? false])>
     <div class="watermark back-watermark" aria-hidden="true"><span class="ring ring-a"></span><span class="ring ring-b"></span><span class="ring ring-c"></span></div>
-    @if(!empty($logo))<div class="back-logo" aria-hidden="true"><img src="{{ $logo }}" alt=""></div>@endif
+    @if(!empty($logo))<div class="back-logo" aria-hidden="true"><img src="{{ $logo }}" style="{{ $backLogoStyle }}" alt=""></div>@endif
     <div class="header"><span class="ring ring-a"></span><span class="ring ring-b"></span><div @class(['back-heading', 'compact' => mb_strlen((string) $number) > 18, 'long' => mb_strlen((string) $number) > 30])><span class="back-heading-label">Matrícula</span><strong class="back-heading-number">{{ $number }}</strong></div></div>
     <div class="organization-address"><span class="label">Endereço da sede</span><span class="address-value" style="font-size:{{ $organizationAddressSize }}">{{ $organizationAddress ?: 'Não informado' }}</span></div>
     <div class="foundation"><span class="label">Fundação</span><strong class="value">{{ $tenant->foundation_date?->format('d/m/Y') ?? '—' }}</strong></div>

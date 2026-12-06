@@ -17,6 +17,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.util.Map;
+import java.util.List;
 
 @CapacitorPlugin(name = "NotificationSounds")
 public class NotificationSoundsPlugin extends Plugin {
@@ -35,6 +36,10 @@ public class NotificationSoundsPlugin extends Plugin {
     private static final Map<String, Integer> EFFECTS = Map.of(
         "scan", R.raw.sinorb_scan, "error", R.raw.sinorb_error, "sync", R.raw.sinorb_sync
     );
+    private static final List<String> LEGACY_CHANNELS = List.of(
+        "general", "general_high_v2", "operations", "operations_high_v2",
+        "documents", "documents_high_v2", "financial", "financial_high_v2"
+    );
     private static final AudioAttributes ATTRIBUTES = new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -48,12 +53,29 @@ public class NotificationSoundsPlugin extends Plugin {
         if (manager == null) return;
 
         NOTICES.forEach((type, sound) -> {
+            if (manager.getNotificationChannel(channelId(type)) != null) return;
+            String legacy = switch (type) {
+                case "payment", "reminder" -> "financial";
+                case "delivery", "warning" -> "operations";
+                case "update" -> "documents";
+                default -> "general";
+            };
+            NotificationChannel previous = manager.getNotificationChannel(legacy + "_high_v2");
+            if (previous == null) previous = manager.getNotificationChannel(legacy);
+            int importance = "warning".equals(type) ? NotificationManager.IMPORTANCE_HIGH : NotificationManager.IMPORTANCE_DEFAULT;
+            if (previous != null && previous.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) {
+                importance = previous.getImportance();
+            }
             NotificationChannel channel = new NotificationChannel(channelId(type), sound.label(),
-                "warning".equals(type) ? NotificationManager.IMPORTANCE_HIGH : NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setSound(resourceUri(context, sound.resource()), ATTRIBUTES);
+                importance);
+            channel.setSound(previous != null && previous.getSound() == null ? null : resourceUri(context, sound.resource()), ATTRIBUTES);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             manager.createNotificationChannel(channel);
         });
+        if (NOTICES.keySet().stream().allMatch(type -> manager.getNotificationChannel(channelId(type)) != null)) {
+            LEGACY_CHANNELS.stream().filter(id -> manager.getNotificationChannel(id) != null)
+                .forEach(manager::deleteNotificationChannel);
+        }
     }
 
     private static String channelId(String type) {

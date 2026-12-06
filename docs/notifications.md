@@ -116,7 +116,9 @@ O conteudo exibido na tela bloqueada e propositalmente generico. Valores, nomes 
 
 ### Cantos da Terra
 
-O APK 1.2 cria oito canais sonoros nativos `sinorb_*_v1`. O Laravel escolhe o canal por categoria e usa os canais anteriores para aparelhos com APK antigo. Reabra o APK atualizado em uma sessão autenticada para renovar o registro do dispositivo.
+O APK 1.2 introduziu oito canais sonoros nativos `sinorb_*_v1`. A partir do APK 1.3, o app retira do aparelho os canais legados depois de confirmar que as novas categorias existem. O Laravel continua usando os canais anteriores para aparelhos com APK anterior ao 1.2. Reabra o APK atualizado em uma sessão autenticada para renovar o registro do dispositivo.
+
+Os avisos dentro do SGC aparecem de um em um. Deslize para cima ou para os lados, toque em **Fechar** ou pressione **Esc** para avançar a fila. Fechar o aviso preserva a notificação na Central.
 
 Na Central, use **Ativar sons no SGC** ou **Silenciar sons no SGC**. No navegador, um gesto do usuário libera a reprodução dos OGG quando suportados. Em segundo plano, navegador e sistema operacional controlam o som do Web Push. No Android nativo, o som de segundo plano segue as preferências de cada canal.
 

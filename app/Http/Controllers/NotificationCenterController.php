@@ -35,6 +35,9 @@ class NotificationCenterController extends Controller
             return redirect()->route('notifications.index', ['tenant' => $tenant->slug]);
         }
 
+        // Older clients only send Accept. Keep this background GET out of Laravel's previous-page history.
+        $request->headers->set('X-Requested-With', 'XMLHttpRequest');
+
         $unread = $this->tenantNotifications($request, $tenant)->whereNull('read_at');
         $now = now();
         $since = max($now->copy()->subMinutes(2)->timestamp, min($now->timestamp, $request->integer('since', $now->timestamp)));

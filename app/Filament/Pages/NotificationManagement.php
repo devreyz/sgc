@@ -42,6 +42,8 @@ class NotificationManagement extends Page implements HasForms
 
     public ?array $data = [];
 
+    public ?string $testFeedback = null;
+
     /**
      * Preferências são da organização, não do administrador que abriu a tela.
      * Mantemos o tenant da montagem para que todas as requisições Livewire da
@@ -324,6 +326,13 @@ class NotificationManagement extends Page implements HasForms
 
         $tenantId = (int) session('tenant_id');
         $user = Filament::auth()->user();
+        $testLock = "notifications:test:{$tenantId}:{$user->id}";
+        if (! Cache::add($testLock, true, now()->addSeconds(12))) {
+            $this->testFeedback = 'O teste anterior já foi enviado. Aguarde alguns segundos para tentar de novo.';
+
+            return;
+        }
+
         $hasDevice = PushDevice::query()->where('user_id', $user->id)
             ->where('platform', 'android')
             ->where('notifications_enabled', true)->whereNull('revoked_at')->exists();
@@ -337,13 +346,9 @@ class NotificationManagement extends Page implements HasForms
             'action_icon' => 'bell',
         ]);
 
-        Notification::make()
-            ->title('Teste registrado na central')
-            ->body($this->pushConfigured && $hasDevice
-                ? 'O envio Android foi colocado na fila. Verifique o aparelho e Tarefas do sistema.'
-                : 'Este usuário ainda não possui um dispositivo Android ativo ou o Firebase não está configurado.')
-            ->color($this->pushConfigured && $hasDevice ? 'success' : 'warning')
-            ->send();
+        $this->testFeedback = $this->pushConfigured && $hasDevice
+            ? 'Teste registrado na Central. Confira a entrega Android em Tarefas do sistema.'
+            : 'Teste registrado na Central. O envio Android precisa de um aparelho ativo e do Firebase configurado.';
     }
 
     public function getPushConfiguredProperty(): bool

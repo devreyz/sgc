@@ -62,3 +62,8 @@ Schedule::command('queue:prune-failed', [
 Schedule::command('notifications:prune-history')
     ->dailyAt('03:45')
     ->withoutOverlapping();
+
+Schedule::command('model:prune', ['--model' => [\App\Models\SecurityEvent::class]])
+    ->dailyAt('04:05')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping();
