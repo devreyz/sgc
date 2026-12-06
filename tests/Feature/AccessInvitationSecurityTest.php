@@ -1619,7 +1619,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertStringContainsString('85.6mm', $view);
         $this->assertStringContainsString('Assinatura do membro', $view);
         $this->assertStringContainsString('Assinatura da presidência', $view);
-        $this->assertStringContainsString('Digital · polegar', $view);
+        $this->assertStringContainsString('<div class="finger">', $view);
         $this->assertStringContainsString('width: 171.2mm', $view);
         $this->assertStringContainsString(\App\Support\CampoDot::image($code), $view);
         $this->assertStringNotContainsString('>'.$code.'<', $view);
@@ -1657,6 +1657,8 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertOk()
             ->assertHeader('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(self), microphone=(), geolocation=()')
             ->assertSee('data-mode="optical"', false)
+            ->assertSee('Frente do cartão')
+            ->assertSee('campo-auth-flow--scanner', false)
             ->assertSee(\App\Support\CampoDot::urlHash($credential->identifier));
         $public = $this->get(route('member-card.validate', ['token' => $associate->fresh()->validation_token]))->assertOk();
         $public->assertDontSee($credential->identifier);
@@ -1872,7 +1874,9 @@ class AccessInvitationSecurityTest extends TestCase
         $this->get(route('member-card.confirm-own'))->assertRedirect(route('login'))
             ->assertSessionHas('identity.card_target.user', $admin->id);
         $this->get(route('member-card.portal'))->assertRedirect($dashboard);
-        $this->post(route('member-card.logout'))->assertRedirect(route('member-card.access'));
+        $this->post(route('member-card.logout'))->assertStatus(303)->assertRedirect(route('login'))
+            ->assertCookieExpired(\App\Services\MemberCardIdentity::COOKIE);
+        $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolveToken($token));
         $this->get(route('member-card.portal', ['section' => 'card']))->assertRedirect(route('member-card.access'));
     }
 
@@ -1905,7 +1909,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->be($admin)->withHeader('User-Agent', 'Mozilla/5.0');
         $this->get('/test-admin-entry?section=reports')->assertRedirect(route('identity.confirm'))
             ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
-        $this->get(route('identity.confirm'))->assertOk()->assertSee('Confirme sua identidade');
+        $this->get(route('identity.confirm'))->assertOk()->assertSee('Confirme sua identidade')->assertSee('Sair da conta');
         $this->getJson(route('identity.status'))->assertOk()->assertJsonPath('confirmation_required', true);
         $this->get(route('offline'))->assertOk()->assertSee('Voltar ao SGC')
             ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');

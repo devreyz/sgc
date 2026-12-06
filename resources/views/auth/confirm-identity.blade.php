@@ -1,21 +1,44 @@
-@extends('layouts.security-public', ['redirectAuthenticatedUsers' => false])
+@extends('layouts.security-public', ['redirectAuthenticatedUsers' => false, 'campoAuthFlow' => 'identity'])
 @section('title', 'Confirmar identidade')
+@section('brand-description', 'Segurança da conta')
 @section('heading')
     <h1>Confirme sua identidade</h1>
-    <p>Seu acesso continua nesta sessão.</p>
+    <p>Confirme com um método já vinculado à sua conta para continuar de onde parou.</p>
 @endsection
 @section('content')
-    <div class="grid gap-3">
-        @if(session('error'))<p role="alert">{{ session('error') }}</p>@endif
+    @if(session('error'))
+        <p class="campo-auth-notice is-error" role="alert">{{ session('error') }}</p>
+    @endif
+    <div class="campo-auth-options" role="group" aria-label="Métodos de confirmação">
         @if($hasPasskey)
-            <button type="button" class="btn" id="identity-passkey" data-options="{{ route('security.reauth.passkey.options') }}" data-submit="{{ route('security.reauth.passkey.store') }}">Confirmar com passkey</button>
+            <button type="button" class="campo-auth-option is-primary" id="identity-passkey" data-options="{{ route('security.reauth.passkey.options') }}" data-submit="{{ route('security.reauth.passkey.store') }}">
+                <span class="campo-auth-option-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="10" r="4"/><path d="m11 13 8 8 2-2-2-2 2-2-2-2-2 2-4-4"/></svg>
+                </span>
+                <span><strong>Confirmar com passkey</strong><small>Biometria ou PIN do dispositivo</small></span>
+            </button>
         @endif
-        @if($hasGoogle)<a class="btn secondary" id="identity-google" href="{{ route('auth.google', ['intent' => 'reauth']) }}" data-options="{{ route('identity.google.native.challenge') }}" data-submit="{{ route('identity.google.native.verify') }}">Confirmar com Google</a>@endif
-        @if($hasYahoo)<a class="btn secondary" href="{{ route('identity.yahoo') }}">Confirmar com Yahoo</a>@endif
-        @if(!$hasPasskey && !$hasGoogle && !$hasYahoo)<p>Esta conta não tem um método de confirmação vinculado.</p>@endif
-        <p role="status" id="identity-status" hidden></p>
-        <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="btn secondary">Sair</button></form>
+        @if($hasGoogle)
+            <a class="campo-auth-option" id="identity-google" href="{{ route('auth.google', ['intent' => 'reauth']) }}" data-options="{{ route('identity.google.native.challenge') }}" data-submit="{{ route('identity.google.native.verify') }}">
+                <span class="campo-auth-option-icon" aria-hidden="true">@include('auth._provider-icon', ['provider' => 'google'])</span>
+                <span><strong>Confirmar com Google</strong></span>
+            </a>
+        @endif
+        @if($hasYahoo)
+            <a class="campo-auth-option" href="{{ route('identity.yahoo') }}">
+                <span class="campo-auth-option-icon" aria-hidden="true">@include('auth._provider-icon', ['provider' => 'yahoo'])</span>
+                <span><strong>Confirmar com Yahoo</strong></span>
+            </a>
+        @endif
+        @if(!$hasPasskey && !$hasGoogle && !$hasYahoo)
+            <p class="campo-auth-notice">Esta conta não tem um método de confirmação vinculado.</p>
+        @endif
     </div>
+    <p class="campo-auth-notice" role="status" id="identity-status" hidden></p>
+    <form class="campo-auth-actions" method="post" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit">Sair da conta</button>
+    </form>
 @endsection
 @push('scripts')
     @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=2" defer></script>@endif

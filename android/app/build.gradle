@@ -1,15 +1,41 @@
+import javax.inject.Inject
+import org.gradle.api.file.FileSystemOperations
+
 apply plugin: 'com.android.application'
 
-def providerOfflineAssets = layout.buildDirectory.dir('generated/providerOfflineAssets')
-def packageProviderOffline = tasks.register('packageProviderOffline', Sync) {
-    from(rootProject.file('../public')) {
-        include 'provider-offline.html', 'assets/provider-offline.css', 'assets/provider-offline*.js',
-            'assets/icons/campo-dark-192.png'
+abstract class PackageProviderOffline extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getOfflineSources()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    abstract FileSystemOperations getFileSystemOperations()
+
+    @TaskAction
+    void packageAssets() {
+        fileSystemOperations.sync { copy ->
+            copy.into(outputDirectory)
+            copy.from(offlineSources) { files ->
+                files.into('provider-offline')
+            }
+        }
     }
-    into(providerOfflineAssets.map { it.dir('provider-offline') })
 }
-android.sourceSets.main.assets.srcDir(providerOfflineAssets)
-tasks.named('preBuild').configure { dependsOn(packageProviderOffline) }
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def packageProviderOffline = tasks.register("package${variant.name.capitalize()}ProviderOffline", PackageProviderOffline) {
+            offlineSources.from(rootProject.fileTree('../public') {
+                include 'provider-offline.html', 'assets/provider-offline.css', 'assets/provider-offline*.js',
+                    'assets/icons/campo-dark-192.png'
+            })
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(packageProviderOffline) { it.outputDirectory }
+    }
+}
 
 def googleWebClientId = (project.findProperty('GOOGLE_WEB_CLIENT_ID')
         ?: System.getenv('GOOGLE_WEB_CLIENT_ID')
@@ -35,7 +61,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

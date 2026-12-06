@@ -699,10 +699,13 @@
 
     @include('components.campo-public-style')
     @stack('head')
+    @if(isset($campoAuthFlow))
+        <link rel="stylesheet" href="{{ asset('css/campo-auth-flow.css') }}?v=1">
+    @endif
 </head>
 
 <body>
-    <main class="security-layout">
+    <main @class(['security-layout', 'campo-auth-flow' => isset($campoAuthFlow), 'campo-auth-flow--scanner' => ($campoAuthFlow ?? null) === 'scanner'])>
 
 
         <div class="security-container">
@@ -731,7 +734,9 @@
                             </span>
                         </div>
 
-                        @include('components.campo-public-toggle')
+                        @unless(isset($campoAuthFlow))
+                            @include('components.campo-public-toggle')
+                        @endunless
                     </div>
 
                     <div class="security-heading">
@@ -744,6 +749,7 @@
                 </div>
             </section>
 
+            @unless(isset($campoAuthFlow))
             <footer class="security-footer">
                 <svg
                     viewBox="0 0 24 24"
@@ -762,6 +768,7 @@
                     Conexão protegida e acesso restrito
                 </span>
             </footer>
+            @endunless
         </div>
     </main>
 

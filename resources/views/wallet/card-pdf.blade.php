@@ -6,9 +6,9 @@
 <style>
 @page { size: A4; margin: 12mm; }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: DejaVu Sans, sans-serif; font-size: 2.7mm; line-height: 3.6mm; color: #20372b; }
+body { margin: 0; font-family: DejaVu Sans, sans-serif; font-size: 2.7mm; line-height: 3.6mm; color: #142119; }
 h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
-.hint { margin: 0 0 5mm; font-size: 2.6mm; color: #596a5b; }
+.hint { margin: 0 0 5mm; font-size: 2.6mm; color: #35443a; }
 .sheet { width: 171.2mm; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .sheet td { width: 85.6mm; padding: 0; vertical-align: top; }
 .caption { margin: 0 0 1.5mm; font-size: 2.7mm; line-height: 3.5mm; font-weight: bold; }
@@ -43,17 +43,17 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .issuer-block.with-logo { left: 13mm; }
 .header-label { font-size: 1.85mm; line-height: 2.4mm; text-transform: uppercase; letter-spacing: .12mm; }
 .issuer { font-size: 2.85mm; line-height: 3.2mm; font-weight: bold; overflow-wrap: break-word; }
-.label { display: block; font-size: 1.8mm; line-height: 2.2mm; text-transform: uppercase; letter-spacing: .08mm; color: #526958; font-weight: normal; }
+.label { display: block; font-size: 1.8mm; line-height: 2.2mm; text-transform: uppercase; letter-spacing: .04mm; color: #293b30; font-weight: bold; }
 .value { display: block; font-size: 2.45mm; line-height: 2.9mm; font-weight: bold; overflow-wrap: break-word; }
-.photo { position: absolute; left: 3mm; top: 14.5mm; width: 18mm; height: 24mm; overflow: hidden; border-radius: 1.2mm; background: #e9eee5; color: #315844; text-align: center; }
+.photo { position: absolute; left: 3mm; top: 14.5mm; width: 18mm; height: 24mm; overflow: hidden; border-radius: 1.2mm; background: #e9eee5; color: #233c2e; text-align: center; }
 .photo img { position: absolute; display: block; width: 18mm; height: 24mm; object-fit: cover; }
 .initials { font-size: 5mm; font-weight: bold; line-height: 24mm; }
 .member { position: absolute; left: 24mm; top: 14.5mm; width: 58mm; height: 10mm; overflow: hidden; }
 .member-name { display: block; font-size: 3.4mm; line-height: 3.5mm; font-weight: bold; overflow-wrap: break-word; }
 .address-value { display: block; font-size: 2.15mm; line-height: 2.2mm; overflow-wrap: break-word; }
 .member-signature { position: absolute; left: 3mm; top: 43mm; width: 50mm; height: 8mm; text-align: center; }
-.member-signature .sign-line { height: 4mm; border-bottom: .2mm solid #587461; }
-.sign-caption { font-size: 1.85mm; line-height: 2.3mm; color: #526958; text-align: center; }
+.member-signature .sign-line { height: 4mm; border-bottom: .2mm solid #415747; }
+.sign-caption { font-size: 1.85mm; line-height: 2.3mm; color: #293b30; text-align: center; }
 .personal-data { position: absolute; left: 24mm; top: 26mm; width: 29mm; height: 15mm; }
 .personal-field { position: absolute; height: 5.6mm; }
 .personal-field .value { font-size: 2.25mm; line-height: 2.7mm; }
@@ -65,7 +65,7 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 /* Reverse: a single institutional section, a reserved QR column, and signature area. */
 .back .header { height: 7mm; }
 .back-heading { position: absolute; top: .45mm; left: 3mm; width: 49mm; height: 6.1mm; overflow: hidden; }
-.back-heading-label { display: block; font-size: 1.55mm; line-height: 1.65mm; }
+.back-heading-label { display: block; font-size: 1.55mm; line-height: 1.65mm; font-weight: bold; }
 .back-heading-number { display: block; font-size: 3.4mm; line-height: 3.6mm; font-weight: bold; white-space: nowrap; }
 .back-heading.compact .back-heading-number { font-size: 2.65mm; }
 .back-heading.long .back-heading-number { font-size: 1.9mm; }
@@ -76,17 +76,17 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
 .organization-document .value { font-size: 2.4mm; }
 .access { position: absolute; left: 3mm; top: 26.5mm; width: 49.1mm; height: 12.5mm; border-top: .2mm solid #d7e0d5; padding-top: 1.2mm; overflow: hidden; }
 .access.legacy { height: 18mm; }
-.access-code { font-size: 3.6mm; line-height: 4.2mm; letter-spacing: .35mm; font-weight: bold; color: {{ $palette['primary'] }}; }
+.access-code { font-size: 3.6mm; line-height: 4.2mm; letter-spacing: .35mm; font-weight: bold; }
 .identifier-label { margin-top: 1mm; }
 .identifier { display: block; font-family: DejaVu Sans Mono, monospace; font-size: 1.65mm; line-height: 1.9mm; overflow-wrap: break-word; word-wrap: break-word; }
 .qr { position: absolute; left: 55.1mm; top: 4mm; width: 27mm; height: 27mm; text-align: center; background: #fffefa; }
 .qr img { display: block; width: 27mm; height: 27mm; margin: 0; background: #fff; }
 .qr-placeholder { border: .25mm dashed #8da593; }
 .president-signature { position: absolute; left: 3mm; top: 45.5mm; width: 49.1mm; height: 6.5mm; }
-.president-signature .sign-line { height: 3mm; border-bottom: .2mm solid #587461; }
+.president-signature .sign-line { height: 3mm; border-bottom: .2mm solid #415747; }
 .president-signature .sign-caption { font-size: 1.7mm; line-height: 1.9mm; }
 .finger { position: absolute; left: 55.1mm; top: 32mm; width: 27mm; height: 20mm; border: .2mm solid #9fb09d; border-radius: 2.6mm; background: #fffefa; text-align: center; }
-.finger span { position: absolute; bottom: .5mm; left: 0; right: 0; font-size: 1.7mm; line-height: 2mm; color: #526958; }
+.finger span { position: absolute; bottom: .5mm; left: 0; right: 0; font-size: 1.7mm; line-height: 2mm; color: #293b30; font-weight: bold; }
 @include('wallet._booklet-style')
 .access .address-value { font-size:1.9mm; line-height:2.1mm; }
 </style>
@@ -181,7 +181,7 @@ h1 { margin: 0 0 1.5mm; font-size: 4.4mm; line-height: 5.2mm; }
             @if($presidentName)<br>{{ $presidentName }}@endif
         </div>
     </div>
-    <div class="finger"><span>Digital · polegar</span></div>
+    <div class="finger"><span>Digital</span></div>
 </div></td>
 </tr></table>
 @if($monthlyDates->isNotEmpty())

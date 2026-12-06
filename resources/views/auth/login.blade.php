@@ -114,13 +114,14 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
 .member-card-details .brand-mark img{width:32px;height:32px}
 .member-card-details .brand-copy strong{font-size:20px}
 .member-card-details .heading{font-size:clamp(20px,5vw,27px);margin:0}
-.member-card-details .card-summary{min-width:0;border:1px solid var(--border);background:var(--surface-soft);border-radius:14px;padding:12px}
-.member-card-details .card-summary p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.member-card-details .card-summary{--card-panel:#173c2e;--card-panel-text:#eff5ed;--card-panel-muted:#c6d9c9;min-width:0;background:repeating-radial-gradient(circle at 100% 100%,transparent 0 27px,#ffffff15 27px 28px,transparent 28px 41px) var(--card-panel);color:var(--card-panel-text);border-radius:14px;padding:14px}
+html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
+.member-card-details .card-summary p{margin:4px 0 0;color:var(--card-panel-muted);font-size:13px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .member-card-details .card-summary dl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:9px 0 0}
-.member-card-details .card-summary dt{color:var(--muted);font-size:11px}
+.member-card-details .card-summary dt{color:var(--card-panel-muted);font-size:11px}
 .member-card-details .card-summary dd{margin:0;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.member-card-details .card-monthly{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;color:var(--muted)}
-.member-card-details .card-monthly strong{display:grid;place-items:center;min-width:22px;padding:2px 6px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-variant-numeric:tabular-nums}
+.member-card-details .card-monthly{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;color:var(--card-panel-muted)}
+.member-card-details .card-monthly strong{display:grid;place-items:center;min-width:22px;padding:2px 6px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-variant-numeric:tabular-nums}
 .member-card-details .login-status.show,.member-card-details .server-feedback{position:fixed;z-index:2;inset-inline:12px;bottom:max(10px,env(safe-area-inset-bottom));width:min(calc(100% - 24px),420px);margin:0 auto;background:var(--surface)}
 @media(max-width:520px){
   .member-card-details .login-shell{width:100%;height:100%;border:none;border-radius:0}
@@ -144,6 +145,12 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
   .member-card-details .login-shell{width:min(100% - 24px,640px)}
   .member-card-details .login-content{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
   .member-card-details .login-brand{grid-column:1/-1}
+}
+@media(min-width:760px) and (min-height:461px){
+  .member-card-details .login-shell{width:min(100% - 32px,780px)}
+  .member-card-details .login-content{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+  .member-card-details .login-brand{grid-column:1/-1}
+  .member-card-details .card-summary{display:flex;flex-direction:column;justify-content:center;padding:20px}
 }
 @endif
 </style>
@@ -227,16 +234,14 @@ body.member-card-details{overflow:hidden;overscroll-behavior:none}
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </button>
         <a class="auth-option" id="google-login" href="{{ $googleLoginUrl }}">
-          <span class="auth-option-icon"><svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg></span>
+          <span class="auth-option-icon">@include('auth._provider-icon', ['provider' => 'google'])</span>
           <span class="auth-option-copy"><strong>Continuar com Google</strong></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
         @if (filled(config('services.yahoo.client_id')) && filled(config('services.yahoo.client_secret')) && filled(config('services.yahoo.redirect')))
           <a class="auth-option" id="yahoo-login" href="{{ route($confirmingSession ? 'identity.yahoo' : 'auth.yahoo.redirect') }}">
             <span class="auth-option-icon is-yahoo" aria-hidden="true">
-              <svg class="yahoo-icon" viewBox="0 0 24 24" focusable="false">
-                <path fill="#6001D2" d="m18.86 1.56l-4.59 10.31h5.13L24 1.56h-5.14M0 6.71l5.15 11.56l-1.85 4.17h4.53l6.86-15.73h-4.5l-2.8 6.73l-2.77-6.73H0m15.62 6.16c-1.67 0-2.91 1.25-2.91 2.71c0 1.42 1.2 2.61 2.79 2.61c1.68 0 2.93-1.23 2.93-2.69c0-1.47-1.2-2.63-2.81-2.63Z"/>
-              </svg>
+              @include('auth._provider-icon', ['provider' => 'yahoo'])
             </span>
             <span class="auth-option-copy"><strong>Entrar com Yahoo</strong></span>
             <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>

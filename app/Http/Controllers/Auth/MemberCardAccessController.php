@@ -123,7 +123,7 @@ final class MemberCardAccessController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('member-card.access')->withoutCookie(MemberCardIdentity::COOKIE)
+        return redirect()->route('login', status: 303)->withoutCookie(MemberCardIdentity::COOKIE)
             ->header('Clear-Site-Data','"cache", "storage"')->header('Cache-Control','no-store, private');
     }
 }
