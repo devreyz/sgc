@@ -82,14 +82,19 @@ final class MemberCardAdminController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function update(Request $request)
+    private function editUrl(Request $request, Associate $associate): string
     {
-        $associate = $this->associate($request);
-        $editUrl = route('member-card.admin', [
+        return route('member-card.admin', [
             'tenant' => $request->route('tenant')->slug,
             'associate' => $associate->id,
             'tab' => 'edit',
         ]);
+    }
+
+    public function update(Request $request)
+    {
+        $associate = $this->associate($request);
+        $editUrl = $this->editUrl($request, $associate);
         $validator = Validator::make($request->all(), [
             'member_code' => ['nullable', 'string', 'max:50', Rule::unique('associates', 'member_code')->ignore($associate->id)],
             'admission_date' => 'nullable|date_format:Y-m-d',
@@ -186,21 +191,27 @@ final class MemberCardAdminController extends Controller
     public function photo(Request $request)
     {
         $associate = $this->associate($request);
-        $request->validate(['photo' => ['required', 'file', 'image', 'mimes:jpeg,png', 'max:2048', 'dimensions:width=600,height=800']]);
+        $editUrl = $this->editUrl($request, $associate);
+        $validator = Validator::make($request->all(), [
+            'photo' => ['required', 'file', 'image', 'mimes:jpeg,png', 'max:2048', 'dimensions:width=600,height=800'],
+        ]);
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo($editUrl);
+        }
         $image = imagecreatefromstring($request->file('photo')->get());
-        if (! $image) throw ValidationException::withMessages(['photo' => 'Imagem inválida.']);
+        if (! $image) throw ValidationException::withMessages(['photo' => 'Imagem inválida.'])->redirectTo($editUrl);
         ob_start();
         imagejpeg($image, null, 90);
         $bytes = ob_get_clean();
         imagedestroy($image);
         $path = 'member-photos/'.$associate->tenant_id.'/'.bin2hex(random_bytes(20)).'.jpg';
         if (! Storage::disk('local')->put($path, $bytes)) {
-            throw ValidationException::withMessages(['photo' => 'Não foi possível armazenar a fotografia.']);
+            throw ValidationException::withMessages(['photo' => 'Não foi possível armazenar a fotografia.'])->redirectTo($editUrl);
         }
         $old = $associate->card_photo_path;
         $associate->forceFill(['card_photo_path' => $path])->save();
         if ($old) Storage::disk('local')->delete($old);
         if ($request->expectsJson()) return response()->json(['saved' => true])->header('Cache-Control', 'no-store, private');
-        return back()->with('status', 'Fotografia atualizada.');
+        return redirect()->to($editUrl)->with('status', 'Fotografia atualizada.');
     }
 }

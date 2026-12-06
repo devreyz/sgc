@@ -471,7 +471,7 @@ class FinancialReceiptServiceTest extends TestCase
         Role::where('name', 'tesoureiro')->firstOrFail()->givePermissionTo($permission);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $url = route('contributions.index', ['tenant' => $tenant->slug]);
-        $this->get($url)->assertOk()->assertSee('Contribuições associativas');
+        $this->get($url)->assertOk()->assertSee('Contribuições da organização');
         $this->get($url.'?month=2026-02')->assertOk()->assertSee('Mês de vencimento')->assertSee('Nenhuma cobrança encontrada.');
         $other = Tenant::create(['name' => 'Outra', 'slug' => 'outra', 'active' => true]);
         $this->get(route('contributions.index', ['tenant' => $other->slug]))->assertForbidden();

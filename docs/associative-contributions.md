@@ -3,7 +3,7 @@
 ## Modelagem e operação
 
 O módulo é opcional por organização e começa desativado. Ativar o recurso não vincula
-membros automaticamente. A gestão fica em “Contribuições associativas” no Hub e em
+membros automaticamente. A gestão fica em “Contribuições da organização” no Hub e em
 “Contribuições” na ficha administrativa do associado.
 
 Um plano define nome, valor por parcela em reais, periodicidade em meses e quantidade

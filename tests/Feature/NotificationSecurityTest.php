@@ -246,8 +246,10 @@ class NotificationSecurityTest extends TestCase
             ->assertRedirect('/tenant-a/notifications');
 
         $this->actingAs($user)->withSession($session)
+            ->from(url('/tenant-a/previous-page'))
             ->getJson('/tenant-a/notifications/unread-count')
             ->assertOk()
+            ->assertSessionHas('_previous.url', url('/tenant-a/previous-page'))
             ->assertExactJson(['count' => 0]);
 
         $user->notify(new TenantEventNotification(['tenant_id' => $tenant->id, 'title' => 'Aviso do tenant']));

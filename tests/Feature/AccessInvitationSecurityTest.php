@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Passkeys\Actions\GenerateVerificationOptions;
 use Laravel\Passkeys\Support\WebAuthn;
 use Laravel\Socialite\Facades\Socialite;
@@ -1689,6 +1690,27 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertStringNotContainsString(json_encode($code), DB::table('security_events')->get()->toJson());
     }
 
+    public function test_security_event_retention_keeps_the_three_month_boundary(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-06 12:00:00'));
+        $cutoff = now()->subMonthsNoOverflow(3);
+
+        $makeEvent = fn ($createdAt) => \App\Models\SecurityEvent::create([
+            'event_type' => 'member_card.session_revoked',
+            'result' => 'success',
+            'correlation_id' => (string) Str::uuid(),
+            'created_at' => $createdAt,
+        ]);
+        $old = $makeEvent($cutoff->copy()->subSecond());
+        $boundary = $makeEvent($cutoff);
+        $recent = $makeEvent(now());
+
+        $this->artisan('model:prune', ['--model' => [\App\Models\SecurityEvent::class]])->assertSuccessful();
+        $this->assertNull($old->fresh());
+        $this->assertNotNull($boundary->fresh());
+        $this->assertNotNull($recent->fresh());
+    }
+
     public function test_member_card_reprint_keeps_the_credential_until_manual_revocation(): void
     {
         [$admin, $tenantId, $associate] = $this->fixture();
@@ -1707,8 +1729,11 @@ class AccessInvitationSecurityTest extends TestCase
         $this->get($directory.'?q=Protegida&status=pending')->assertOk()->assertSee('Pessoa Protegida')->assertSee($index);
         $this->get($index)->assertOk()->assertSee('Nenhuma carteira emitida');
         $this->get($index.'?tab=edit')->assertOk()->assertSee('Fotografia');
-        $this->patch(route('member-card.update', $params), ['member_code' => 'SGC-452', 'admission_date' => '2024-03-12'])
-            ->assertRedirect()->assertSessionHasNoErrors();
+        $notificationsUrl = route('notifications.unread-count', ['tenant' => 'tenant-a']);
+        $this->from($notificationsUrl)->patch(route('member-card.update', $params), ['member_code' => 'SGC-452', 'admission_date' => '2024-03-12'])
+            ->assertRedirect($index.'?tab=edit')->assertSessionHasNoErrors();
+        $this->from($notificationsUrl)->patch(route('member-card.update', $params), ['state' => 'Minas Gerais'])
+            ->assertRedirect($index.'?tab=edit')->assertSessionHasErrors('state');
         $this->assertSame('SGC-452', $associate->fresh()->member_code);
         $this->get(route('member-card.preview', $params))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertNull($associate->fresh()->validation_token);
@@ -1717,8 +1742,10 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertDatabaseCount('member_card_credentials', 0);
         $this->post(route('member-card.photo', $params), [
             'photo' => UploadedFile::fake()->image('foto.jpg', 600, 800),
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect($index.'?tab=edit')->assertSessionHasNoErrors();
         $storage->assertExists($associate->fresh()->card_photo_path);
+        $this->from($notificationsUrl)->post(route('member-card.photo', $params))
+            ->assertRedirect($index.'?tab=edit')->assertSessionHasErrors('photo');
         $this->post($issue, ['year' => 2026])->assertRedirect($index);
         $first = \App\Models\MemberCardCredential::query()->sole();
         $pdfUrl = route('member-card.issued.pdf', [...$params, 'credential' => $first->id]);

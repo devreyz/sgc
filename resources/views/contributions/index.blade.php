@@ -36,11 +36,11 @@
     @if(session('status'))<p role="status" class="member-panel">{{ session('status') }}</p>@endif
     @if($errors->any())<div role="alert" class="member-panel">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
     <nav class="contribution-nav" aria-label="Seções de contribuições">
-        <a class="ui-btn ui-btn--secondary" href="#cobrancas"><i class="ph-duotone ph-receipt" aria-hidden="true"></i> Cobranças</a>
-        <a class="ui-btn ui-btn--secondary" href="#adesoes"><i class="ph-duotone ph-users" aria-hidden="true"></i> Adesões</a>
-        <a class="ui-btn ui-btn--secondary" href="#planos"><i class="ph-duotone ph-list-bullets" aria-hidden="true"></i> Planos</a>
-        <a class="ui-btn ui-btn--secondary" href="#encartes"><i class="ph-duotone ph-printer" aria-hidden="true"></i> Encartes</a>
-        @if($canManageCards)<a class="ui-btn ui-btn--secondary" href="{{ route('member-card.index', $params) }}"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i> Sócios e carteiras</a>@endif
+        <a class="ui-btn ui-btn--soft" href="#cobrancas"><i class="ph-duotone ph-receipt" aria-hidden="true"></i> Cobranças</a>
+        <a class="ui-btn ui-btn--soft" href="#adesoes"><i class="ph-duotone ph-users" aria-hidden="true"></i> Adesões</a>
+        <a class="ui-btn ui-btn--soft" href="#planos"><i class="ph-duotone ph-list-bullets" aria-hidden="true"></i> Planos</a>
+        <a class="ui-btn ui-btn--soft" href="#encartes"><i class="ph-duotone ph-printer" aria-hidden="true"></i> Encartes</a>
+        @if($canManageCards)<a class="ui-btn ui-btn--soft" href="{{ route('member-card.index', $params) }}"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i> Sócios e carteiras</a>@endif
     </nav>
     <section class="member-panel contribution-tools">
         <span class="ui-badge ui-badge--dot" data-tone="{{ $enabled ? 'success' : 'neutral' }}">{{ $enabled ? 'Cobranças ativas' : 'Cobranças desativadas' }}</span>
