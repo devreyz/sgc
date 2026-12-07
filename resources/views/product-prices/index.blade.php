@@ -1,11 +1,20 @@
 @extends('layouts.campo')
 @section('title', 'Produtos e preços')
 @section('page-title', 'Produtos e preços')
+@include('product-prices.appearance')
 @section('content')
-<div class="col-span-full mx-auto grid w-full max-w-5xl gap-5">
+<div class="price-portal">
+    <header class="price-hero">
+        <div><p>{{ $tenant->name }}</p><h1>Produtos e preços</h1><p>Gerencie o catálogo e prepare pesquisas para envio.</p></div>
+        @if($products)
+            @can('create', \App\Models\Product::class)
+                <button type="button" class="ui-btn ui-btn--primary" data-price-dialog="new-product"><i class="ph ph-plus" aria-hidden="true"></i> Novo produto</button>
+            @endcan
+        @endif
+    </header>
     @include('product-prices.feedback')
     @if($tables)
-        <section class="ui-card grid min-w-0 gap-4 p-4 sm:p-6">
+        <section class="price-panel grid gap-4">
             <h1 class="text-xl font-bold">Pesquisas de preço</h1>
             @can('create', \App\Models\PriceTable::class)
                 <form method="post" action="{{ route('product-prices.table', $tenant) }}" class="flex flex-wrap items-end gap-2">
@@ -16,13 +25,13 @@
                     <button class="ui-btn ui-btn--primary">Criar tabela</button>
                 </form>
             @endcan
-            <ul class="grid divide-y divide-[var(--ui-color-border)]">
+            <ul class="grid gap-2 sm:grid-cols-2">
                 @forelse($tables as $table)
                     <li>
                         @can('view', $table)
-                            <a class="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2" href="{{ route('product-prices.show', [$tenant, $table]) }}">
-                                <strong class="break-words">{{ $table->name }}</strong>
-                                <span class="text-sm">{{ $table->items_count }} itens · {{ $table->active ? 'Ativa' : 'Inativa' }}</span>
+                            <a class="price-tile" href="{{ route('product-prices.show', [$tenant, $table]) }}">
+                                <span><strong>{{ $table->name }}</strong><small>{{ $table->items_count }} itens · {{ $table->active ? 'Ativa' : 'Inativa' }}</small></span>
+                                <i class="ph ph-arrow-right" aria-hidden="true"></i>
                             </a>
                         @else
                             <div class="py-2">{{ $table->name }}</div>
@@ -36,7 +45,7 @@
         </section>
     @endif
     @if($products)
-        <section class="ui-card grid min-w-0 gap-4 p-4 sm:p-6">
+        <section class="price-panel grid gap-4">
             <h2 class="text-xl font-bold">Produtos</h2>
             <form method="get" action="{{ route('product-prices.index', $tenant) }}" class="flex flex-wrap items-end gap-2">
                 <label class="grid min-w-0 flex-1 gap-1 text-sm">Buscar por nome
@@ -45,21 +54,21 @@
                 <button class="ui-btn ui-btn--soft">Buscar</button>
             </form>
             @can('create', \App\Models\Product::class)
-                <details class="rounded-lg border border-[var(--ui-color-border)] p-3">
-                    <summary class="cursor-pointer font-semibold">Adicionar produto</summary>
+                <dialog class="price-dialog" id="new-product" aria-labelledby="new-product-title">
+                    <div class="flex items-center justify-between gap-2"><h3 class="font-bold" id="new-product-title">Novo produto</h3><button type="button" class="ui-btn ui-btn--ghost" data-price-close>Fechar</button></div>
                     @include('product-prices.product-form', ['product' => null])
-                </details>
+                </dialog>
             @endcan
-            <ul class="grid divide-y divide-[var(--ui-color-border)]">
+            <ul class="grid gap-2 sm:grid-cols-2">
                 @forelse($products as $product)
-                    <li class="min-w-0 py-3">
+                    <li class="price-tile">
+                        <span><strong>{{ $product->name }}</strong><small>{{ $product->unit }} · {{ $product->status ? 'Ativo' : 'Inativo' }}</small></span>
                         @can('update', $product)
-                            <details>
-                                <summary class="cursor-pointer break-words font-semibold">{{ $product->name }} · {{ $product->unit }}{{ $product->status ? '' : ' · Inativo' }}</summary>
+                            <button type="button" class="ui-btn ui-btn--ghost" data-price-dialog="edit-product-{{ $product->id }}" aria-label="Editar {{ $product->name }}">Editar</button>
+                            <dialog class="price-dialog" id="edit-product-{{ $product->id }}" aria-labelledby="product-title-{{ $product->id }}">
+                                <div class="flex items-center justify-between gap-2"><h3 class="font-bold" id="product-title-{{ $product->id }}">Editar produto</h3><button type="button" class="ui-btn ui-btn--ghost" data-price-close>Fechar</button></div>
                                 @include('product-prices.product-form')
-                            </details>
-                        @else
-                            {{ $product->name }} · {{ $product->unit }}
+                            </dialog>
                         @endcan
                     </li>
                 @empty

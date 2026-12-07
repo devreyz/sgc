@@ -112,18 +112,66 @@ class ProductPriceController extends Controller
         return back()->with('status', 'Produto retirado da tabela.');
     }
 
+    public function research(Tenant $tenant, int $table)
+    {
+        $record = $this->table($tenant, $table);
+        Gate::authorize('view', $record);
+        $items = $this->exportItems($record);
+
+        return view('product-prices.research', compact('tenant', 'record', 'items'));
+    }
+
+    public function downloadResearch(Request $request, Tenant $tenant, int $table)
+    {
+        $record = $this->table($tenant, $table);
+        Gate::authorize('view', $record);
+        $items = $this->exportItems($record);
+        $prices = $request->input('prices');
+        if (is_array($prices)) {
+            $request->merge(['prices' => array_map(fn ($price) => is_string($price) ? str_replace(',', '.', $price) : $price, $prices)]);
+        }
+        $document = $request->validate([
+            'title' => 'required|string|max:255', 'subtitle' => 'nullable|string|max:180',
+            'introduction' => 'nullable|string|max:1500',
+            'product_label' => 'required|string|max:45', 'unit_label' => 'required|string|max:45',
+            'price_label' => 'required|string|max:45',
+            'prices' => 'sometimes|array|max:'.$items->count(),
+            'prices.*' => ['required', 'regex:/\A\d{1,6}(?:\.\d{1,4})?\z/'],
+        ], ['prices.*.regex' => 'Use preços entre 0 e 999999,9999, com até quatro casas decimais.']);
+        $overrides = $document['prices'] ?? [];
+        abort_if(array_diff_key($overrides, $items->keyBy('id')->all()), 422);
+
+        return $this->downloadPdf($tenant, $record, $this->exportRows($items, $overrides), $document);
+    }
+
+    private function exportItems(PriceTable $record): \Illuminate\Support\Collection
+    {
+        return $record->items()->with(['product' => fn ($query) => $query->withTrashed()])->get()
+            ->filter(fn ($item) => $item->product !== null)->sortBy(fn ($item) => $item->product->name);
+    }
+
+    private function exportRows(\Illuminate\Support\Collection $items, array $overrides = []): array
+    {
+        return $items->map(fn ($item) => [
+            $item->product->name, $item->product->unit, (float) ($overrides[$item->id] ?? $item->sale_price),
+        ])->values()->all();
+    }
+
+    private function downloadPdf(Tenant $tenant, PriceTable $record, array $rows, array $document = [])
+    {
+        return Pdf::loadView('product-prices.pdf', compact('tenant', 'record', 'rows', 'document'))
+            ->download('pesquisa-de-precos-'.$record->id.'.pdf');
+    }
+
     public function export(Tenant $tenant, int $table, string $format)
     {
         $record = $this->table($tenant, $table);
         Gate::authorize('view', $record);
-        $rows = $record->items()->with(['product' => fn ($query) => $query->withTrashed()])->get()->filter(fn ($item) => $item->product !== null)
-            ->sortBy(fn ($item) => $item->product->name)->map(fn ($item) => [
-                $item->product->name, $item->product->unit, (float) $item->sale_price,
-            ])->values()->all();
+        $rows = $this->exportRows($this->exportItems($record));
         $filename = 'pesquisa-de-precos-'.$record->id;
 
         if ($format === 'pdf') {
-            return Pdf::loadView('product-prices.pdf', compact('tenant', 'record', 'rows'))->download($filename.'.pdf');
+            return $this->downloadPdf($tenant, $record, $rows);
         }
 
         $export = new class($tenant->name, $record->name, $rows) extends DefaultValueBinder implements FromArray, WithColumnFormatting, WithColumnWidths, WithCustomValueBinder, WithStrictNullComparison {
