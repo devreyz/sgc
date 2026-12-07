@@ -147,6 +147,21 @@ class PriceTableResource extends Resource
                     ->color('primary')
                     ->url(fn (PriceTable $record) => static::getUrl('manage-items', ['record' => $record])),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('duplicate')
+                    ->label('Duplicar')
+                    ->icon('heroicon-o-document-duplicate')
+                    ->visible(fn (PriceTable $record) => static::canView($record) && static::canCreate())
+                    ->requiresConfirmation()
+                    ->modalDescription('A cópia começa inativa e pode ser editada separadamente.')
+                    ->action(function (PriceTable $record) {
+                        \Illuminate\Support\Facades\Gate::authorize('view', $record);
+                        \Illuminate\Support\Facades\Gate::authorize('create', PriceTable::class);
+                        $copy = $record->duplicateForEditing(auth()->id());
+
+                        return redirect(static::canEdit($copy)
+                            ? static::getUrl('manage-items', ['record' => $copy])
+                            : static::getUrl('index'));
+                    }),
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([

@@ -376,6 +376,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::post('/products/{product?}', 'saveProduct')->whereNumber('product')->name('product');
         Route::post('/tables/{table?}', 'saveTable')->whereNumber('table')->name('table');
         Route::get('/tables/{table}', 'show')->whereNumber('table')->name('show');
+        Route::post('/tables/{table}/duplicate', 'duplicate')->whereNumber('table')->name('duplicate');
         Route::get('/tables/{table}/research-pdf', 'research')->whereNumber('table')->name('research');
         Route::post('/tables/{table}/research-pdf', 'downloadResearch')->whereNumber('table')->name('research.download');
         Route::post('/tables/{table}/price', 'savePrice')->whereNumber('table')->name('price');

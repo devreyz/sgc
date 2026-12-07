@@ -11,6 +11,12 @@
         <div class="flex flex-wrap items-center gap-2">
             <a class="ui-btn ui-btn--primary" href="{{ route('product-prices.research', [$tenant, $record]) }}"><i class="ph ph-file-pdf" aria-hidden="true"></i> Personalizar PDF</a>
             <a class="ui-btn ui-btn--soft" href="{{ route('product-prices.export', [$tenant, $record, 'xlsx']) }}" download>Baixar Excel</a>
+            @can('create', \App\Models\PriceTable::class)
+                <form method="post" action="{{ route('product-prices.duplicate', [$tenant, $record]) }}">
+                    @csrf
+                    <button class="ui-btn ui-btn--soft"><i class="ph ph-copy" aria-hidden="true"></i> Duplicar tabela</button>
+                </form>
+            @endcan
         </div>
     </header>
     <section class="price-panel grid min-w-0 gap-4">

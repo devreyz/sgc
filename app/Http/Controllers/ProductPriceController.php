@@ -112,6 +112,16 @@ class ProductPriceController extends Controller
         return back()->with('status', 'Produto retirado da tabela.');
     }
 
+    public function duplicate(Request $request, Tenant $tenant, int $table)
+    {
+        $source = $this->table($tenant, $table);
+        Gate::authorize('view', $source);
+        Gate::authorize('create', PriceTable::class);
+        $copy = $source->duplicateForEditing($request->user()->id);
+
+        return redirect()->route('product-prices.show', [$tenant, $copy])->with('status', 'Cópia criada. Você já pode editar os preços.');
+    }
+
     public function research(Tenant $tenant, int $table)
     {
         $record = $this->table($tenant, $table);
