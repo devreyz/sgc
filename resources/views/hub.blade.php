@@ -13,7 +13,7 @@
     $isSystemContext = $hasSuperAdmin && ! $currentTenant;
     $portalIcons = [
         'shield' => 'ph-shield-check', 'crown' => 'ph-crown-simple', 'currency' => 'ph-wallet',
-        'briefcase' => 'ph-briefcase', 'calculator' => 'ph-calculator', 'folder-open' => 'ph-folder-open',
+        'briefcase' => 'ph-briefcase', 'calculator' => 'ph-calculator', 'folder-open' => 'ph-folder-open', 'tag' => 'ph-tag',
         'file-text' => 'ph-file-text', 'users' => 'ph-users-three', 'package' => 'ph-package',
         'eye' => 'ph-eye', 'monitor' => 'ph-monitor', 'building' => 'ph-buildings', 'identification-card' => 'ph-identification-card',
     ];

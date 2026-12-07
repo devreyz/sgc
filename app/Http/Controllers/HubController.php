@@ -103,6 +103,10 @@ class HubController extends Controller
         }
 
         $tenantAccess = app(TenantSecurityAuthorization::class);
+        if ($user->can('viewAny', \App\Models\PriceTable::class) || $user->can('viewAny', \App\Models\Product::class)) {
+            $roles[] = ['name' => 'Produtos e preços', 'description' => 'Cadastro, pesquisas de preço e exportações',
+                'icon' => 'tag', 'key' => 'product-prices', 'url' => route('product-prices.index', ['tenant' => $currentTenant->slug])];
+        }
         if ($user->status && $tenantAccess->allows($user, $currentTenant->id, 'access-links.create')) {
             $roles[] = ['name' => 'Carteirinhas', 'description' => 'Sócios, emissão e reimpressão',
                 'icon' => 'identification-card', 'key' => 'member-cards', 'url' => route('member-card.index', ['tenant' => $currentTenant->slug])];

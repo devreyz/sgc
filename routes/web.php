@@ -371,6 +371,15 @@ Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associ
 });
 
 Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(function () {
+    Route::prefix('product-prices')->name('product-prices.')->controller(\App\Http\Controllers\ProductPriceController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/products/{product?}', 'saveProduct')->whereNumber('product')->name('product');
+        Route::post('/tables/{table?}', 'saveTable')->whereNumber('table')->name('table');
+        Route::get('/tables/{table}', 'show')->whereNumber('table')->name('show');
+        Route::post('/tables/{table}/price', 'savePrice')->whereNumber('table')->name('price');
+        Route::delete('/tables/{table}/items/{item}', 'removePrice')->whereNumber(['table', 'item'])->name('remove');
+        Route::get('/tables/{table}/export/{format}', 'export')->whereNumber('table')->whereIn('format', ['pdf', 'xlsx'])->name('export');
+    });
 
     // Isolated operational API. Services fail closed while the rollout flag is disabled.
     Route::prefix('pre-distributions')->name('pre-distributions.')->middleware(\App\Http\Middleware\AuditPreDistributionFailures::class)->group(function () {
