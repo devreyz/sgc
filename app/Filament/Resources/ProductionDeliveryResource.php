@@ -16,6 +16,7 @@ use App\Models\ProductionDelivery;
 use App\Models\ProjectDemand;
 use App\Models\SalesProject;
 use App\Models\Tenant;
+use App\Models\TenantUser;
 use App\Services\DeletedDistributionService;
 use App\Services\DistributionBillingService;
 use App\Services\PricingService;
@@ -489,10 +490,23 @@ class ProductionDeliveryResource extends Resource
                     ->placeholder('Projeto não identificado')
                     ->tooltip(fn ($record) => $record->salesProject?->title ?? 'Registro legado sem projeto'),
 
-                Tables\Columns\TextColumn::make('associate.user.display_name')
+                Tables\Columns\TextColumn::make('associate.display_name')
                     ->label('Produtor')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(query: static function (Builder $query, string $search): Builder {
+                        $tenantId = (int) session('tenant_id');
+
+                        return $query->whereHas('associate', static function (Builder $associateQuery) use ($tenantId, $search): void {
+                            $associateQuery->where('tenant_id', $tenantId)
+                                ->where(function (Builder $names) use ($tenantId, $search): void {
+                                    $names->whereIn('user_id', TenantUser::query()
+                                        ->where('tenant_id', $tenantId)
+                                        ->where('tenant_name', 'like', '%'.$search.'%')
+                                        ->select('user_id'))
+                                        ->orWhere(fn (Builder $fallback) => $fallback->whereNull('user_id')
+                                            ->where('nickname', 'like', '%'.$search.'%'));
+                                });
+                        });
+                    }),
 
                 Tables\Columns\TextColumn::make('product.name')
                     ->label('Produto')
