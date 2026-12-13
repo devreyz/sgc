@@ -10,6 +10,7 @@ use App\Models\CustomerBillingReceipt;
 use App\Models\CustomerReceiptPayment;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
+use App\Models\User;
 use App\Services\Accounting\BillingAuthorizationValidityService;
 use App\Support\FinancialAmount;
 use App\Support\FinancialPrecisionPolicy;
@@ -109,6 +110,73 @@ class CustomerBillingReceiptService
             if (! $lockedReceipt->delete()) {
                 throw new \RuntimeException('Não foi possível excluir a cobrança em rascunho.');
             }
+        }, 5);
+    }
+
+    /**
+     * Cancela a emissão ainda não recebida para permitir corrigir as entregas.
+     * A seleção antiga não pode continuar reservando distribuições incorretas.
+     */
+    public function reopenForCorrection(CustomerBillingReceipt $receipt, User $actor): CustomerBillingReceipt
+    {
+        return DB::transaction(function () use ($receipt, $actor): CustomerBillingReceipt {
+            $locked = CustomerBillingReceipt::withoutGlobalScopes()
+                ->where('tenant_id', $receipt->tenant_id)
+                ->lockForUpdate()->findOrFail($receipt->id);
+
+            if ($locked->status !== CustomerReceiptStatus::PENDING_PAYMENT) {
+                throw new \DomainException('Somente faturamentos emitidos e ainda não recebidos podem voltar a rascunho.');
+            }
+            if (bccomp((string) ($locked->amount_paid ?? '0'), '0', 2) !== 0
+                || (Schema::hasTable('customer_receipt_payments')
+                    && DB::table('customer_receipt_payments')
+                        ->where('customer_billing_receipt_id', $locked->id)->exists())) {
+                throw new \DomainException('Esta cobrança possui recebimentos. Estorne-os pelo fluxo financeiro antes de corrigir o faturamento.');
+            }
+
+            $distributions = ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $locked->tenant_id)
+                ->where('billing_receipt_id', $locked->id)
+                ->orderBy('id')->lockForUpdate()->get(['id']);
+
+            app(FinancialDocumentIdentityService::class)->invalidateDocument(
+                $locked,
+                'Faturamento reaberto para correção de entregas e distribuições.',
+                $actor,
+            );
+            if (Schema::hasTable('cloud_documents')) {
+                DB::table('cloud_documents')
+                    ->where('tenant_id', $locked->tenant_id)
+                    ->where('documentable_type', $locked->getMorphClass())
+                    ->where('documentable_id', $locked->id)
+                    ->where('document_type', 'customer_billing_receipt')
+                    ->update(['status' => 'obsolete', 'updated_at' => now()]);
+            }
+
+            ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $locked->tenant_id)
+                ->whereIn('id', $distributions->pluck('id'))
+                ->where('billing_receipt_id', $locked->id)
+                ->update(['billing_receipt_id' => null]);
+
+            $locked->forceFill([
+                'status' => CustomerReceiptStatus::DRAFT,
+                'delivery_ids' => [],
+                'total_gross' => 0,
+                'total_fees' => 0,
+                'total_net' => 0,
+                'fee_snapshot' => null,
+            ])->save();
+
+            app(BillingAuthorizationValidityService::class)->invalidateIfChanged(
+                $locked, $actor, 'O faturamento voltou a rascunho para correção.'
+            );
+            activity()->performedOn($locked)->causedBy($actor)->withProperties([
+                'tenant_id' => $locked->tenant_id,
+                'released_distribution_ids' => $distributions->pluck('id')->all(),
+            ])->log('Faturamento reaberto para correção');
+
+            return $locked->fresh();
         }, 5);
     }
 

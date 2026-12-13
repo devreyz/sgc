@@ -327,12 +327,16 @@ class CustomerBillingReceiptResource extends Resource
                             if ($ids->isEmpty()) {
                                 return 'Carregue um período, leia comprovantes ou selecione itens manualmente.';
                             }
+                            $projectIds = static::normalizeProjectIds($get('project_ids'));
+                            if ($projectIds === []) {
+                                return 'Selecione ao menos um projeto antes de conferir as distribuições.';
+                            }
                             $tenantId = (int) session('tenant_id');
                             $rows = ProductionDelivery::withoutGlobalScopes()
                                 ->where('tenant_id', $tenantId)->whereIn('id', $ids)
                                 ->get(['id', 'tenant_id', 'sales_project_id', 'associate_id', 'customer_id', 'product_id', 'quantity', 'unit_price', 'gross_value', 'delivery_date']);
                             $projects = app(CustomerBillingProjectContextService::class)
-                                ->projects($tenantId, static::normalizeProjectIds($get('project_ids')));
+                                ->projects($tenantId, $projectIds);
                             $snapshot = app(CustomerBillingReceiptService::class)->computeSnapshotForProjects($rows, $projects);
                             $originReceipts = ProductionDelivery::withoutGlobalScopes()
                                 ->where('tenant_id', $tenantId)->whereIn('id', $ids)
@@ -793,6 +797,26 @@ class CustomerBillingReceiptResource extends Resource
                 Tables\Actions\EditAction::make()
                     ->visible(fn (CustomerBillingReceipt $r) => $r->isEditable()),
 
+                Tables\Actions\Action::make('reopenForCorrection')
+                    ->label('Voltar a rascunho')
+                    ->icon('heroicon-o-arrow-uturn-left')->color('warning')
+                    ->visible(fn (CustomerBillingReceipt $r): bool => auth()->user()?->can('reopen', $r) ?? false)
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (CustomerBillingReceipt $r): string => 'Corrigir faturamento '.$r->formatted_number)
+                    ->modalDescription('As distribuições serão liberadas para corrigir entregas e destinatários. A seleção e os valores do faturamento serão apagados. O comprovante emitido e seu QR Code deixarão de ser válidos. Depois das correções, edite o rascunho, selecione novamente as distribuições, emita o faturamento e atualize o PDF no Google Drive, se utilizado.')
+                    ->modalSubmitActionLabel('Voltar a rascunho')
+                    ->action(function (CustomerBillingReceipt $record): void {
+                        abort_unless(auth()->user()?->can('reopen', $record), 403);
+                        try {
+                            app(CustomerBillingReceiptService::class)->reopenForCorrection($record, auth()->user());
+                            Notification::make()->success()->title('Faturamento voltou a rascunho')
+                                ->body('Corrija as entregas e selecione novamente as distribuições antes de emitir.')->send();
+                        } catch (\DomainException $exception) {
+                            Notification::make()->danger()->title('Não foi possível reabrir')
+                                ->body($exception->getMessage())->send();
+                        }
+                    }),
+
                 // ── Excluir (somente DRAFT) ───────────────────────────────────
                 Tables\Actions\DeleteAction::make()
                     ->visible(fn (CustomerBillingReceipt $r) => $r->isEditable())
@@ -842,6 +866,7 @@ class CustomerBillingReceiptResource extends Resource
                     ->label('Abrir comprovante e QR')
                     ->icon('heroicon-o-qr-code')
                     ->color('info')
+                    ->visible(fn (CustomerBillingReceipt $r): bool => ! $r->isEditable())
                     ->url(function (CustomerBillingReceipt $record): string {
                         $identity = app(FinancialDocumentIdentityService::class)
                             ->ensure($record, auth()->user());
@@ -854,6 +879,7 @@ class CustomerBillingReceiptResource extends Resource
                     ->label('Atualizar comprovante')
                     ->icon('heroicon-o-arrow-path')
                     ->color('gray')
+                    ->visible(fn (CustomerBillingReceipt $r): bool => ! $r->isEditable())
                     ->requiresConfirmation()
                     ->modalHeading('Atualizar o PDF no Google Drive?')
                     ->modalDescription('Um novo PDF será gerado com as distribuições e valores atualmente salvos. O arquivo existente será atualizado no Google Drive, preservando o mesmo QR Code.')

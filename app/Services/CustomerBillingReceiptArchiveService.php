@@ -14,6 +14,10 @@ class CustomerBillingReceiptArchiveService
 
     public function sync(CustomerBillingReceipt $receipt): void
     {
+        if ($receipt->isEditable()) {
+            throw new RuntimeException('Emita o faturamento antes de atualizar o comprovante no Drive.');
+        }
+
         $receipt->loadMissing(['tenant', 'project', 'projects', 'customer', 'organization']);
 
         if (! $receipt->tenant || ! $receipt->project || (! $receipt->customer && ! $receipt->organization)) {

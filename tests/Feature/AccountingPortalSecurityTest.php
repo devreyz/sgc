@@ -15,6 +15,8 @@ use App\Services\Accounting\BillingAuthorizationSnapshotService;
 use App\Services\Accounting\BillingAuthorizationValidityService;
 use App\Services\Accounting\FiscalGateService;
 use App\Services\Accounting\FiscalProfileService;
+use App\Services\CustomerBillingReceiptService;
+use App\Services\FinancialDocumentIdentityService;
 use App\Services\DeletedDistributionService;
 use App\Services\DeliveryParentRecoveryService;
 use App\Services\TenantNotificationDispatcher;
@@ -849,6 +851,7 @@ class AccountingPortalSecurityTest extends TestCase
 
     public function test_snapshot_change_can_reopen_unpaid_billing_using_current_links(): void
     {
+        DB::table('customer_billing_receipts')->where('id', 10)->update(['delivery_ids' => json_encode([301])]);
         DB::table('production_deliveries')->where('id', 301)->update(['billing_receipt_id' => null]);
         $receipt = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
 
@@ -857,6 +860,90 @@ class AccountingPortalSecurityTest extends TestCase
 
         self::assertSame(CustomerReceiptStatus::DRAFT, $draft->status);
         self::assertSame([], $draft->delivery_ids);
+    }
+
+    public function test_emitted_customer_billing_can_return_to_draft_for_delivery_correction(): void
+    {
+        Schema::table('financial_document_identities', function (Blueprint $table): void {
+            $table->unsignedInteger('revision')->default(1);
+            $table->timestamp('invalidated_at')->nullable();
+            $table->unsignedBigInteger('invalidated_by')->nullable();
+            $table->string('invalidation_reason')->nullable();
+        });
+        Schema::create('cloud_documents', function (Blueprint $table): void {
+            $table->string('id')->primary();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('provider');
+            $table->string('document_type');
+            $table->string('documentable_type');
+            $table->unsignedBigInteger('documentable_id');
+            $table->string('status');
+            $table->timestamps();
+        });
+        DB::table('customer_billing_receipts')->where('id', 10)->update(['delivery_ids' => json_encode([301])]);
+        $receipt = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
+        $actor = User::query()->findOrFail(1);
+        $identity = app(FinancialDocumentIdentityService::class)->ensure($receipt, $actor);
+        DB::table('cloud_documents')->insert([
+            'id' => 'customer-billing-10', 'tenant_id' => 1,
+            'provider' => 'google_drive', 'document_type' => 'customer_billing_receipt',
+            'documentable_type' => $receipt->getMorphClass(), 'documentable_id' => 10,
+            'status' => 'synced', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $draft = app(CustomerBillingReceiptService::class)->reopenForCorrection($receipt, $actor);
+
+        self::assertSame(CustomerReceiptStatus::DRAFT, $draft->status);
+        self::assertSame([], $draft->delivery_ids);
+        self::assertSame('0.0000', $draft->total_net);
+        self::assertNull($draft->fee_snapshot);
+        self::assertNull(ProductionDelivery::withoutGlobalScopes()->findOrFail(301)->billing_receipt_id);
+        self::assertNotNull($identity->fresh()->invalidated_at);
+        $this->assertDatabaseHas('cloud_documents', ['id' => 'customer-billing-10', 'status' => 'obsolete']);
+        $this->assertDatabaseHas('activity_log', [
+            'subject_id' => 10, 'description' => 'Faturamento reaberto para correção',
+        ]);
+    }
+
+    public function test_customer_billing_with_payment_history_cannot_return_to_draft(): void
+    {
+        DB::table('customer_receipt_payments')->insert([
+            'tenant_id' => 1, 'customer_billing_receipt_id' => 10,
+            'amount' => 1, 'payment_date' => '2026-08-21',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(CustomerBillingReceiptService::class)->reopenForCorrection(
+                CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10),
+                User::query()->findOrFail(1),
+            );
+            self::fail('Uma cobrança com recebimento não pode ser reaberta.');
+        } catch (\DomainException $exception) {
+            self::assertStringContainsString('recebimentos', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('customer_billing_receipts', ['id' => 10, 'status' => 'pending_payment']);
+        $this->assertDatabaseHas('production_deliveries', ['id' => 301, 'billing_receipt_id' => 10]);
+    }
+
+    public function test_reopening_customer_billing_invalidates_buyer_authorization(): void
+    {
+        DB::table('billing_authorizations')->insert([
+            'tenant_id' => 1, 'customer_billing_receipt_id' => 10, 'organization_id' => 1,
+            'sequence' => 1, 'status' => 'authorized', 'active_marker' => true,
+            'snapshot' => json_encode([]), 'snapshot_hash' => str_repeat('a', 64),
+            'operation_key' => (string) Str::uuid(), 'sent_at' => now(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $round = BillingAuthorization::withoutGlobalScopes()->firstOrFail();
+        app(CustomerBillingReceiptService::class)->reopenForCorrection(
+            CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10),
+            User::query()->findOrFail(1),
+        );
+
+        self::assertSame(BillingAuthorizationStatus::INVALIDATED, $round->fresh()->status);
+        self::assertNull($round->fresh()->active_marker);
     }
 
     public function test_filters_cannot_expand_results_to_another_tenant(): void
