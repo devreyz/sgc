@@ -851,6 +851,7 @@ class AccountingPortalSecurityTest extends TestCase
 
     public function test_snapshot_change_can_reopen_unpaid_billing_using_current_links(): void
     {
+        DB::table('customer_billing_receipts')->where('id', 10)->update(['delivery_ids' => json_encode([301])]);
         DB::table('production_deliveries')->where('id', 301)->update(['billing_receipt_id' => null]);
         $receipt = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
 
