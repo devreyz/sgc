@@ -312,7 +312,23 @@ class AssociateProjectLimitServiceTest extends TestCase
         Schema::table('production_deliveries', function (Blueprint $table): void {
             $table->string('billing_status')->default('unbilled');
             $table->unsignedBigInteger('billing_receipt_id')->nullable();
+            $table->unsignedBigInteger('associate_receipt_id')->nullable();
+            $table->boolean('paid')->default(false);
+            $table->unsignedBigInteger('distribution_billing_id')->nullable();
+            $table->unsignedBigInteger('project_payment_id')->nullable();
         });
+        Schema::create('associate_receipts', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('sales_project_id');
+            $table->unsignedBigInteger('associate_id');
+            $table->string('status');
+            $table->timestamp('obsolete_at')->nullable();
+            $table->unsignedBigInteger('obsolete_by')->nullable();
+            $table->string('obsolete_reason')->nullable();
+            $table->timestamps();
+        });
+        \Illuminate\Support\Facades\Event::fake(['eloquent.saved: '.\App\Models\AssociateReceipt::class]);
         $actor = \Mockery::mock(\App\Models\User::class)->makePartial();
         $actor->id = 99;
         $actor->shouldReceive('can')->with('update', \Mockery::type(SalesProject::class))->andReturn(true);
@@ -325,13 +341,24 @@ class AssociateProjectLimitServiceTest extends TestCase
         ];
         $eligible = DB::table('production_deliveries')->insertGetId($base);
         $billed = DB::table('production_deliveries')->insertGetId($base + ['billing_receipt_id' => 50]);
+        $receipt = DB::table('associate_receipts')->insertGetId([
+            'tenant_id' => 1, 'sales_project_id' => $project->id, 'associate_id' => $associate->id,
+            'status' => 'pending_payment',
+        ]);
+        DB::table('production_deliveries')->where('id', $eligible)->update(['associate_receipt_id' => $receipt]);
+        $paidReceipt = DB::table('associate_receipts')->insertGetId([
+            'tenant_id' => 1, 'sales_project_id' => $project->id, 'associate_id' => $associate->id,
+            'status' => 'paid',
+        ]);
+        $paid = DB::table('production_deliveries')->insertGetId($base + ['associate_receipt_id' => $paidReceipt]);
         $otherProject = DB::table('production_deliveries')->insertGetId(array_replace($base, ['sales_project_id' => 91]));
         $otherTable = DB::table('production_deliveries')->insertGetId(array_replace($base, ['price_table_id' => 92]));
         $otherTenant = DB::table('production_deliveries')->insertGetId(array_replace($base, ['tenant_id' => 2]));
         $service = app(\App\Services\ProjectDistributionPriceCorrection::class);
 
         $report = $service->report($project, '1:1');
-        $this->assertSame([$eligible, $billed], $report['rows']->pluck('delivery.id')->all());
+        $this->assertSame([$eligible, $billed, $paid], $report['rows']->pluck('delivery.id')->all());
+        $this->assertSame([$receipt], $report['receipts']->pluck('id')->all());
         $this->assertSame('16.00000000', $report['before']);
         $this->assertSame('10.00000000', $report['after']);
         DB::table('price_table_items')->where('price_table_id', 1)->update(['sale_price' => 6]);
@@ -344,10 +371,12 @@ class AssociateProjectLimitServiceTest extends TestCase
 
         $this->assertSame(1, $service->correct($project, '1:1', $service->report($project, '1:1')['fingerprint']));
         $this->assertDatabaseHas('production_deliveries', ['id' => $eligible, 'unit_price' => 6, 'net_value' => 12]);
-        foreach ([$billed, $otherProject, $otherTable, $otherTenant] as $id) {
+        foreach ([$billed, $paid, $otherProject, $otherTable, $otherTenant] as $id) {
             $this->assertDatabaseHas('production_deliveries', ['id' => $id, 'unit_price' => 8]);
         }
-        $this->assertSame([$billed], $service->report($project, '1:1')['rows']->pluck('delivery.id')->all());
+        $this->assertDatabaseHas('associate_receipts', ['id' => $receipt, 'status' => 'obsolete', 'obsolete_by' => 99]);
+        $this->assertDatabaseHas('associate_receipts', ['id' => $paidReceipt, 'status' => 'paid']);
+        $this->assertSame([$billed, $paid], $service->report($project, '1:1')['rows']->pluck('delivery.id')->all());
     }
 
     public function test_multiple_customers_disable_product_limits_and_financial_limit_uses_distributions(): void

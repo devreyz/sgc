@@ -126,6 +126,29 @@ class FinancialDocumentIdentityVersioningTest extends TestCase
         self::assertTrue($service->isCurrent($reprinted->setRelation('documentable', $receipt)));
     }
 
+    public function test_first_qr_uses_persisted_values_and_accepts_the_legacy_empty_annotation_default(): void
+    {
+        $service = app(FinancialDocumentIdentityService::class);
+        $receipt = AssociateReceipt::withoutGlobalScopes()->findOrFail(10);
+        $receipt->offsetUnset('report_annotations_position');
+        $printed = $service->ensure($receipt);
+        $stored = $receipt->fresh();
+
+        self::assertSame('after', $printed->document_snapshot['fields']['report_annotations_position']);
+        self::assertTrue($service->isCurrent($printed->setRelation('documentable', $stored)));
+
+        $snapshot = $printed->document_snapshot;
+        $snapshot['fields']['report_annotations_position'] = null;
+        $printed->forceFill([
+            'document_snapshot' => $snapshot,
+            'document_hash' => hash('sha256', json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)),
+        ])->save();
+
+        self::assertTrue($service->isCurrent($printed));
+        self::assertSame($printed->public_id, $service->ensure($stored)->public_id);
+        self::assertDatabaseCount('financial_document_identities', 1);
+    }
+
     public function test_distribution_change_is_material_and_creates_a_new_qr(): void
     {
         $service = app(FinancialDocumentIdentityService::class);

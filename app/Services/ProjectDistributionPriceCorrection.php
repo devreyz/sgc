@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Enums\BillingStatus;
 use App\Enums\DeliveryStatus;
 use App\Models\Associate;
+use App\Models\AssociateReceipt;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class ProjectDistributionPriceCorrection
@@ -77,13 +79,43 @@ class ProjectDistributionPriceCorrection
             'production_deliveries.*', 'tariff.id as current_table_id',
             'rate.sale_price as current_price', 'destination.name as destination_name',
         ]);
-        $reserved = app(CustomerBillingSelectionService::class)->lockedDistributionMap((int) $project->tenant_id);
-        $rows = $rows->map(function (ProductionDelivery $delivery) use ($reserved): array {
+        $selectionService = $lock ? new CustomerBillingSelectionService : app(CustomerBillingSelectionService::class);
+        $reserved = $selectionService->lockedDistributionMap((int) $project->tenant_id);
+        $receiptIds = $rows->pluck('associate_receipt_id')->filter()->unique();
+        $receipts = collect();
+        if ($receiptIds->isNotEmpty()) {
+            $receiptQuery = AssociateReceipt::query()->where('tenant_id', $project->tenant_id)
+                ->where('sales_project_id', $project->id)->whereKey($receiptIds->all())->orderBy('id');
+            $receipts = ($lock ? $receiptQuery->lockForUpdate() : $receiptQuery)->get()->keyBy('id');
+        }
+        $receiptsWithChecks = collect();
+        if ($receipts->isNotEmpty() && Schema::hasTable('financial_check_instruments')) {
+            $receiptsWithChecks = DB::table('financial_document_identities as identity')
+                ->join('financial_check_instruments as cheque', 'cheque.financial_document_identity_id', '=', 'identity.id')
+                ->where('identity.tenant_id', $project->tenant_id)
+                ->whereColumn('cheque.tenant_id', 'identity.tenant_id')
+                ->where('identity.documentable_type', (new AssociateReceipt)->getMorphClass())
+                ->whereIn('identity.documentable_id', $receipts->keys())
+                ->where('cheque.status', 'issued')
+                ->pluck('identity.documentable_id');
+        }
+        $receiptCanChange = $receipts->map(fn (AssociateReceipt $receipt): bool => $receipt->canBeOperationallyUpdated()
+            && ! $receiptsWithChecks->contains($receipt->id)
+            && ! ProductionDelivery::query()->where('tenant_id', $project->tenant_id)
+                ->where('associate_receipt_id', $receipt->id)
+                ->where(fn ($query) => $query->where('billing_status', '<>', BillingStatus::UNBILLED->value)
+                    ->orWhereNotNull('billing_receipt_id')
+                    ->orWhereIntegerInRaw('id', array_keys($reserved)))
+                ->exists());
+        $rows = $rows->map(function (ProductionDelivery $delivery) use ($reserved, $receipts, $receiptCanChange): array {
+            $receipt = $receipts->get($delivery->associate_receipt_id);
             $blocked = match (true) {
                 $delivery->paid || $delivery->paid_date || $delivery->project_payment_id => 'Pagamento vinculado',
                 $delivery->billing_status !== BillingStatus::UNBILLED || $delivery->distribution_billing_id
                     || $delivery->billing_receipt_id || isset($reserved[$delivery->id]) => 'Faturamento vinculado',
-                (bool) $delivery->associate_receipt_id => 'Comprovante do associado vinculado',
+                $delivery->associate_receipt_id && (! $receipt
+                    || (int) $receipt->associate_id !== (int) $delivery->associate_id
+                    || ! $receiptCanChange->get($receipt->id)) => 'Comprovante vinculado indisponível para regeneração',
                 default => null,
             };
             $price = (string) $delivery->current_price;
@@ -91,6 +123,7 @@ class ProjectDistributionPriceCorrection
             return [
                 'delivery' => $delivery,
                 'blocked' => $blocked,
+                'receipt' => $receipt,
                 'before' => $delivery->exactGrossValue(),
                 'after' => bcmul($delivery->quantity, $price, 8),
             ];
@@ -100,11 +133,13 @@ class ProjectDistributionPriceCorrection
         return [
             'rows' => $rows,
             'eligible' => $eligible,
+            'receipts' => $eligible->pluck('receipt')->filter()->unique('id')->values(),
             'before' => $this->sum($eligible, 'before'),
             'after' => $this->sum($eligible, 'after'),
             'fingerprint' => hash('sha256', json_encode($rows->map(fn (array $row) => [
                 $row['delivery']->id, $row['delivery']->customer_id, $row['delivery']->associate_id,
-                $row['delivery']->quantity, $row['delivery']->unit_price, $row['delivery']->current_price, $row['blocked'],
+                $row['delivery']->quantity, $row['delivery']->unit_price, $row['delivery']->current_price,
+                $row['delivery']->associate_receipt_id, $row['blocked'],
             ])->all(), JSON_THROW_ON_ERROR)),
         ];
     }
@@ -146,6 +181,13 @@ class ProjectDistributionPriceCorrection
                     'price_table_id' => (int) $delivery->current_table_id,
                     'price_source' => 'price_table',
                 ]);
+            }
+
+            foreach ($report['receipts'] as $receipt) {
+                $receipt->markObsolete(
+                    'O preço de uma distribuição deste comprovante foi corrigido. Regenere a via antes de imprimir.',
+                    auth()->id(),
+                );
             }
 
             return $report['eligible']->count();
