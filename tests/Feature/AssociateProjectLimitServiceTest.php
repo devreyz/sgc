@@ -302,6 +302,54 @@ class AssociateProjectLimitServiceTest extends TestCase
         $this->assertEqualsWithDelta(2083.05, (float) $distribution->net_value, 0.0001);
     }
 
+    public function test_price_correction_is_scoped_and_leaves_billed_rows_untouched(): void
+    {
+        [$project, $associate, $product] = $this->fixture(false);
+        Schema::table('price_tables', function (Blueprint $table): void {
+            $table->date('valid_from')->nullable();
+            $table->date('valid_until')->nullable();
+        });
+        Schema::table('production_deliveries', function (Blueprint $table): void {
+            $table->string('billing_status')->default('unbilled');
+            $table->unsignedBigInteger('billing_receipt_id')->nullable();
+        });
+        $actor = \Mockery::mock(\App\Models\User::class)->makePartial();
+        $actor->id = 99;
+        $actor->shouldReceive('can')->with('update', \Mockery::type(SalesProject::class))->andReturn(true);
+        $this->actingAs($actor);
+        $base = [
+            'tenant_id' => 1, 'sales_project_id' => $project->id, 'associate_id' => $associate->id,
+            'product_id' => $product, 'delivery_date' => today(), 'quantity' => 2,
+            'unit_price' => 8, 'status' => 'approved', 'customer_id' => 1, 'parent_delivery_id' => 100,
+            'price_table_id' => 1,
+        ];
+        $eligible = DB::table('production_deliveries')->insertGetId($base);
+        $billed = DB::table('production_deliveries')->insertGetId($base + ['billing_receipt_id' => 50]);
+        $otherProject = DB::table('production_deliveries')->insertGetId(array_replace($base, ['sales_project_id' => 91]));
+        $otherTable = DB::table('production_deliveries')->insertGetId(array_replace($base, ['price_table_id' => 92]));
+        $otherTenant = DB::table('production_deliveries')->insertGetId(array_replace($base, ['tenant_id' => 2]));
+        $service = app(\App\Services\ProjectDistributionPriceCorrection::class);
+
+        $report = $service->report($project, '1:1');
+        $this->assertSame([$eligible, $billed], $report['rows']->pluck('delivery.id')->all());
+        $this->assertSame('16.00000000', $report['before']);
+        $this->assertSame('10.00000000', $report['after']);
+        DB::table('price_table_items')->where('price_table_id', 1)->update(['sale_price' => 6]);
+        try {
+            $service->correct($project, '1:1', $report['fingerprint']);
+            $this->fail('O preço foi alterado depois da conferência.');
+        } catch (ValidationException) {
+            $this->assertDatabaseHas('production_deliveries', ['id' => $eligible, 'unit_price' => 8]);
+        }
+
+        $this->assertSame(1, $service->correct($project, '1:1', $service->report($project, '1:1')['fingerprint']));
+        $this->assertDatabaseHas('production_deliveries', ['id' => $eligible, 'unit_price' => 6, 'net_value' => 12]);
+        foreach ([$billed, $otherProject, $otherTable, $otherTenant] as $id) {
+            $this->assertDatabaseHas('production_deliveries', ['id' => $id, 'unit_price' => 8]);
+        }
+        $this->assertSame([$billed], $service->report($project, '1:1')['rows']->pluck('delivery.id')->all());
+    }
+
     public function test_multiple_customers_disable_product_limits_and_financial_limit_uses_distributions(): void
     {
         [$project, $associate, $product] = $this->fixture(true);

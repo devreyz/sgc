@@ -19,6 +19,7 @@ use App\Models\Tenant;
 use App\Services\AssociateReceiptPresentation;
 use App\Services\AssociateReceiptService;
 use App\Services\DeliveryReportService;
+use App\Services\ProjectDistributionPriceCorrection;
 use App\Services\ReceiptDataBuilder;
 use App\Services\ReceiptFeeColumnService;
 use App\Services\StockService;
@@ -34,6 +35,7 @@ use Filament\Support\Enums\FontWeight;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ViewSalesProject extends ViewRecord
@@ -43,6 +45,61 @@ class ViewSalesProject extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('correctDistributionPrices')
+                ->label('Revisar preços das distribuições')
+                ->icon('heroicon-o-currency-dollar')
+                ->color('warning')
+                ->visible(fn (SalesProject $record): bool => (int) session('tenant_id') === (int) $record->tenant_id
+                    && auth()->user()?->can('update', $record)
+                    && app(ProjectDistributionPriceCorrection::class)->hasDivergences($record))
+                ->modalWidth('5xl')
+                ->modalDescription('Compare os valores com a tabela vigente. Para alterar o preço de referência, salve primeiro o valor correto na tabela de preços.')
+                ->modalSubmitActionLabel('Corrigir distribuições elegíveis')
+                ->form([
+                    Forms\Components\Select::make('selection')
+                        ->label('Produto e tabela de preços')
+                        ->options(fn (SalesProject $record) => app(ProjectDistributionPriceCorrection::class)->options($record))
+                        ->searchable()
+                        ->required()
+                        ->live()
+                        ->afterStateUpdated(function (SalesProject $record, Forms\Set $set, ?string $state): void {
+                            $set('confirmed', false);
+                            $report = $state ? app(ProjectDistributionPriceCorrection::class)->report($record, $state) : null;
+                            $set('fingerprint', $report['fingerprint'] ?? null);
+                            $set('hasEligibleRows', $report && $report['eligible']->isNotEmpty());
+                        }),
+                    Forms\Components\Hidden::make('fingerprint'),
+                    Forms\Components\Hidden::make('hasEligibleRows')->dehydrated(false),
+                    Forms\Components\Placeholder::make('price_report')
+                        ->label('Relatório de divergências')
+                        ->visible(fn (Forms\Get $get): bool => filled($get('selection')))
+                        ->content(fn (SalesProject $record, Forms\Get $get) => $get('selection')
+                            ? view('filament.sales-project-distribution-price-report', [
+                                'report' => app(ProjectDistributionPriceCorrection::class)->report($record, $get('selection')),
+                                'canCorrect' => $record->status?->allowsFinancial(),
+                            ])
+                            : null),
+                    Forms\Components\Checkbox::make('confirmed')
+                        ->label('Conferi o relatório e autorizo a correção das distribuições elegíveis.')
+                        ->visible(fn (SalesProject $record, Forms\Get $get): bool => $record->status?->allowsFinancial()
+                            && (bool) $get('hasEligibleRows'))
+                        ->accepted(),
+                ])
+                ->action(function (SalesProject $record, array $data): void {
+                    try {
+                        if (! ($data['confirmed'] ?? false)) {
+                            throw ValidationException::withMessages(['selection' => 'Confira o relatório e marque a confirmação para aplicar a correção.']);
+                        }
+                        $count = app(ProjectDistributionPriceCorrection::class)
+                            ->correct($record, $data['selection'], (string) ($data['fingerprint'] ?? ''));
+                    } catch (ValidationException $exception) {
+                        Notification::make()->danger()->title('Correção não aplicada')
+                            ->body(collect($exception->errors())->flatten()->first())->send();
+                        throw $exception;
+                    }
+
+                    Notification::make()->success()->title("{$count} distribuição(ões) corrigida(s)")->send();
+                }),
             // ── Ação principal do projeto ──
             Actions\Action::make('closeDeliveries')
                 ->label('Encerrar Entregas')
