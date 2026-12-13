@@ -210,17 +210,15 @@ public class MainActivity extends BridgeActivity {
             FrameLayout overlay = new FrameLayout(this);
             overlay.setClickable(true);
             overlay.setBackgroundColor(Color.argb(28, 6, 37, 25));
-            boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-            int surface = Color.parseColor(dark ? "#14251e" : "#fffefa");
-            int ink = Color.parseColor(dark ? "#eff5ed" : "#173c2e");
+            int surface = Color.parseColor("#14251e");
+            int ink = Color.parseColor("#eff5ed");
             LinearLayout indicator = new LinearLayout(this);
             indicator.setOrientation(LinearLayout.VERTICAL);
             indicator.setPadding(dp(16), dp(10), dp(16), dp(10));
             GradientDrawable background = new GradientDrawable();
             background.setColor(surface);
             background.setCornerRadius(dp(12));
-            background.setStroke(dp(1), Color.parseColor(dark ? "#345548" : "#d8e2da"));
+            background.setStroke(dp(1), Color.parseColor("#345548"));
             indicator.setBackground(background);
             indicator.setElevation(dp(5));
 
@@ -233,9 +231,9 @@ public class MainActivity extends BridgeActivity {
             indicator.addView(label);
             ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
             progress.setIndeterminate(true);
-            progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.parseColor(dark ? "#cfe866" : "#398358")));
+            progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#cfe866")));
             progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4));
+            LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2));
             progressParams.topMargin = dp(6);
             indicator.addView(progress, progressParams);
 

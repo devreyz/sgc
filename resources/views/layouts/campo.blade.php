@@ -2572,10 +2572,10 @@
             width: min(100%, 235px);
             gap: .375rem;
             padding: .625rem 1rem;
-            border: 1px solid var(--app-border);
+            border: 1px solid #345548;
             border-radius: 12px;
-            background: var(--app-surface);
-            color: var(--app-text);
+            background: #14251e;
+            color: #eff5ed;
             box-shadow: 0 5px 18px #06251926;
         }
 
@@ -2589,7 +2589,7 @@
         }
 
         .global-request-loader-copy strong {
-            color: var(--app-text);
+            color: inherit;
             font-size: .78rem;
             font-weight: 800;
             line-height: 1.3;
@@ -2605,10 +2605,10 @@
         .request-loader-progress {
             grid-column: 1 / -1;
             width: 100%;
-            height: 4px;
+            height: 2px;
             overflow: hidden;
             border-radius: 999px;
-            background: var(--app-surface-muted);
+            background: #49613b;
         }
 
         .request-loader-progress::after {
@@ -2616,18 +2616,11 @@
             width: 46%;
             height: 100%;
             border-radius: inherit;
-            background: var(--app-primary);
+            background: #cfe866;
             content: "";
             animation: request-progress 1s ease-in-out infinite;
         }
 
-        html[data-theme="dark"] .global-request-loader .global-request-loader-card {
-            background: #14251e;
-            border-color: #345548;
-        }
-        html[data-theme="dark"] .global-request-loader-copy strong { color: #eff5ed; }
-        html[data-theme="dark"] .request-loader-progress { background: #49613b; }
-        html[data-theme="dark"] .request-loader-progress::after { background: #cfe866; }
         @media (prefers-reduced-motion: reduce) {
             .request-loader-progress::after { animation: none; transform: translateX(60%); }
         }
@@ -3137,7 +3130,6 @@
         .user-menu-section, .user-menu-section-head { border-color: var(--app-border); }
         .user-menu-section-head { background: var(--app-surface-soft); }
         .user-menu-section-count { background: var(--app-primary-soft); color: var(--app-primary-600); }
-        .global-request-loader-card { background: var(--app-surface); color: var(--app-text); border-color: var(--app-border); }
         .app-alert-success p, .app-alert-error p { color: inherit; }
 
         .app-sidebar-toggle { display: none; }
