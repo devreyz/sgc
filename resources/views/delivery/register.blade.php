@@ -7772,12 +7772,15 @@ function applyProject(proj) {
     loadProjectDeliveries(proj.id);
 }
 
+let registerDeliveryRevision = 0;
+
 async function loadProjectDeliveries(projectId, force = false) {
     if (S.loadingDeliveries) {
         if (force || String(S.project?.id) === String(projectId)) S.deliveryReloadPending = projectId;
         return;
     }
     S.loadingDeliveries = true;
+    const requestRevision = registerDeliveryRevision;
     const empty = $('session-empty');
     if (empty) { empty.textContent = 'Carregando histórico…'; empty.style.display = 'block'; }
     try {
@@ -7791,7 +7794,7 @@ async function loadProjectDeliveries(projectId, force = false) {
         });
         if (!res.ok) throw new Error('Erro ' + res.status);
         const items = await res.json();
-        if (String(S.project?.id) !== String(projectId)) return;
+        if (String(S.project?.id) !== String(projectId) || requestRevision !== registerDeliveryRevision) return;
         S.items = items.map(item => ({
             ...item,
             customerIds: item.customerIds || S.project?.customerIds || [],
@@ -10070,7 +10073,13 @@ window._DistModalReload = async function() {
 
 /* ─── Modals ─────────────────────────────────────── */
 window._DistModalOnDelete = function(receptionId, data) {
+    registerDeliveryRevision++;
     const id = receptionId || data?.parent_delivery_id;
+    if (String(registerLastDistModalConfig?.id) === String(id)) {
+        registerLastDistModalConfig.existing = (registerLastDistModalConfig.existing || [])
+            .filter(d => String(d.id) !== String(data.deleted_id));
+        registerLastDistModalConfig.distributed = data.dist_total_qty ?? 0;
+    }
     const item = S.items.find(i => i.id === id);
     if (!item) return;
 
@@ -10089,7 +10098,13 @@ window._DistModalOnDelete = function(receptionId, data) {
 };
 
 window._DistModalOnUpdate = function(receptionId, data) {
+    registerDeliveryRevision++;
     const id = receptionId || data?.parent_delivery_id;
+    if (String(registerLastDistModalConfig?.id) === String(id) && data.distribution) {
+        registerLastDistModalConfig.existing = (registerLastDistModalConfig.existing || [])
+            .map(d => String(d.id) === String(data.distribution.id) ? data.distribution : d);
+        registerLastDistModalConfig.distributed = data.dist_total_qty ?? 0;
+    }
     const item = S.items.find(i => i.id === id);
     if (!item) return;
 

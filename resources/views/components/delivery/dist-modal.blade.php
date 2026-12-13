@@ -3081,6 +3081,9 @@ window.DistModal = {
     },
 
     async performDelete(distributionId, payload = {}) {
+        if (this._deletingDistribution) return;
+        this._deletingDistribution = true;
+        const receptionId = _id;
         const saveBtn = $('dm-save-btn');
         saveBtn.disabled = true;
         try {
@@ -3094,6 +3097,10 @@ window.DistModal = {
             });
             const data = await res.json();
             if (data.success) {
+                if (String(_id) !== String(receptionId)) {
+                    if (typeof window._DistModalOnDelete === 'function') window._DistModalOnDelete(receptionId, data);
+                    return;
+                }
                 // Remove row from UI
                 _existing = _existing.filter(item => String(item.id) !== String(distributionId));
                 document.getElementById('dmex-' + distributionId)?.remove();
@@ -3116,7 +3123,10 @@ window.DistModal = {
                         data.message || 'Confirme a exclusão desta distribuição.',
                         data.confirmation_url || null
                     );
-                    if (confirmation) return this.performDelete(distributionId, confirmation);
+                    if (confirmation) {
+                        this._deletingDistribution = false;
+                        return this.performDelete(distributionId, confirmation);
+                    }
                     return;
                 }
                 this.handleError(data, 'Erro ao remover.');
@@ -3124,6 +3134,7 @@ window.DistModal = {
         } catch (e) {
             showNotice(e.message, { type: 'error', title: 'Erro de comunicacao' });
         } finally {
+            this._deletingDistribution = false;
             saveBtn.disabled = false;
         }
     },
