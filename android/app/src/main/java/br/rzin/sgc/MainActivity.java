@@ -246,6 +246,9 @@ public class MainActivity extends BridgeActivity {
             host.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             navigationLoading = overlay;
             navigationLoadingLabel = label;
+            overlay.postDelayed(() -> {
+                if (navigationLoading == overlay) hideNavigationLoading();
+            }, 20000);
         });
     }
 

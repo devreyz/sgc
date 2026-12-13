@@ -2558,10 +2558,9 @@
             z-index: var(--app-layer-loading);
             inset: 0;
             display: none;
-            place-items: center;
-            padding: 1rem;
-            background: color-mix(in srgb, var(--app-surface) 40%, transparent);
-            backdrop-filter: blur(4px);
+            place-items: end center;
+            padding: 0 .75rem calc(1.375rem + env(safe-area-inset-bottom));
+            background: rgb(6 25 19 / .26);
         }
 
         .global-request-loader.active {
@@ -2570,114 +2569,14 @@
 
         .global-request-loader-card {
             display: grid;
-            width: min(100%, 310px);
-            grid-template-columns: 2rem minmax(0, 1fr);
-            align-items: center;
-            gap: .72rem;
-            padding: .8rem .9rem;
+            width: min(100%, 235px);
+            gap: .375rem;
+            padding: .625rem 1rem;
             border: 1px solid var(--app-border);
-            border-radius: 14px;
+            border-radius: 12px;
             background: var(--app-surface);
             color: var(--app-text);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
-        }
-
-        .request-loader-mark {
-            position: relative;
-            display: grid;
-            width: 2rem;
-            height: 2rem;
-            place-items: center;
-            border-radius: 8px;
-            background:
-                linear-gradient(
-                    145deg,
-                    var(--app-primary-soft),
-                    var(--app-blue-soft)
-                );
-        }
-
-        .request-loader-mark > img {
-            width: 1.5rem;
-            height: 1.5rem;
-            object-fit: contain;
-            animation: request-logo-pulse 1.15s ease-in-out infinite alternate;
-        }
-
-        .request-loader-triangle,
-        .request-loader-line {
-            position: absolute;
-            inset: 5px;
-        }
-
-        .request-loader-triangle {
-            animation:
-                request-triangle-mode
-                2.35s
-                linear
-                infinite;
-        }
-
-        .request-loader-triangle > i,
-        .request-loader-line > i {
-            position: absolute;
-            display: block;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--app-primary-600);
-            box-shadow:
-                0 2px 6px rgba(22, 163, 74, .18);
-        }
-
-        .request-loader-triangle > i:nth-child(1) {
-            top: 2px;
-            left: 13px;
-        }
-
-        .request-loader-triangle > i:nth-child(2) {
-            bottom: 3px;
-            left: 3px;
-            background: var(--app-blue);
-        }
-
-        .request-loader-triangle > i:nth-child(3) {
-            right: 3px;
-            bottom: 3px;
-            background: var(--app-violet);
-        }
-
-        .request-loader-line {
-            display: grid;
-            grid-template-columns: repeat(3, 8px);
-            gap: 4px;
-            place-content: center;
-            opacity: 0;
-            animation:
-                request-line-mode
-                2.35s
-                ease-in-out
-                infinite;
-        }
-
-        .request-loader-line > i {
-            position: static;
-            animation:
-                request-dot-bounce
-                .52s
-                ease-in-out
-                infinite
-                alternate;
-        }
-
-        .request-loader-line > i:nth-child(2) {
-            background: var(--app-blue);
-            animation-delay: .09s;
-        }
-
-        .request-loader-line > i:nth-child(3) {
-            background: var(--app-violet);
-            animation-delay: .18s;
+            box-shadow: 0 5px 18px #06251926;
         }
 
         .global-request-loader-copy {
@@ -2722,60 +2621,20 @@
             animation: request-progress 1s ease-in-out infinite;
         }
 
-        @keyframes request-logo-pulse {
-            from { transform: translateY(1px) scale(.94); }
-            to { transform: translateY(-2px) scale(1.04); }
+        html[data-theme="dark"] .global-request-loader .global-request-loader-card {
+            background: #14251e;
+            border-color: #345548;
+        }
+        html[data-theme="dark"] .global-request-loader-copy strong { color: #eff5ed; }
+        html[data-theme="dark"] .request-loader-progress { background: #49613b; }
+        html[data-theme="dark"] .request-loader-progress::after { background: #cfe866; }
+        @media (prefers-reduced-motion: reduce) {
+            .request-loader-progress::after { animation: none; transform: translateX(60%); }
         }
 
         @keyframes request-progress {
             from { transform: translateX(-115%); }
             to { transform: translateX(245%); }
-        }
-
-        @keyframes request-triangle-mode {
-            0% {
-                opacity: 1;
-                transform: rotate(0deg) scale(1);
-            }
-
-            38% {
-                opacity: 1;
-                transform: rotate(320deg) scale(1);
-            }
-
-            46% {
-                opacity: 0;
-                transform: rotate(360deg) scale(.82);
-            }
-
-            92% {
-                opacity: 0;
-                transform: rotate(360deg) scale(.82);
-            }
-
-            100% {
-                opacity: 1;
-                transform: rotate(360deg) scale(1);
-            }
-        }
-
-        @keyframes request-line-mode {
-            0%,
-            42% {
-                opacity: 0;
-                transform: scale(.84);
-            }
-
-            51%,
-            88% {
-                opacity: 1;
-                transform: scale(1);
-            }
-
-            100% {
-                opacity: 0;
-                transform: scale(.84);
-            }
         }
 
         @keyframes request-dot-bounce {
@@ -3508,13 +3367,6 @@
         aria-hidden="true"
     >
         <div class="global-request-loader-card">
-            <span
-                class="request-loader-mark"
-                aria-hidden="true"
-            >
-                @include('components.sgc-brand')
-            </span>
-
             <span class="global-request-loader-copy">
                 <strong id="global-request-loader-label">
                     Processando...

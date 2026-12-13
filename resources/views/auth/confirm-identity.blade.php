@@ -35,11 +35,30 @@
         @endif
     </div>
     <p class="campo-auth-notice" role="status" id="identity-status" hidden></p>
+    @if($hasPasskey)
+        <dialog id="identity-passkey-progress" class="identity-passkey-progress" aria-labelledby="identity-progress-title"
+            aria-describedby="identity-progress-message">
+            <div class="identity-progress-content">
+                <div class="identity-progress-emblem" aria-hidden="true">
+                    @include('components.campo-mark')
+                </div>
+                <h2 id="identity-progress-title">Confirmando com passkey</h2>
+                <p id="identity-progress-message" role="status">Preparando a confirmação no seu dispositivo…</p>
+                <div class="identity-progress-track" aria-hidden="true"></div>
+                <form method="dialog">
+                    <button type="submit">Voltar à tela de confirmação</button>
+                </form>
+            </div>
+        </dialog>
+    @endif
     <form class="campo-auth-actions" method="post" action="{{ route('logout') }}">
         @csrf
         <button type="submit">Sair da conta</button>
     </form>
 @endsection
+@push('head')
+    @if($hasPasskey)<link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}">@endif
+@endpush
 @push('scripts')
-    @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=2" defer></script>@endif
+    @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=3" defer></script>@endif
 @endpush
