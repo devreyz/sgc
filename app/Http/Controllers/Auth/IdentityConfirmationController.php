@@ -36,6 +36,10 @@ final class IdentityConfirmationController extends Controller
 
     public function status(Request $request)
     {
+        if ($request->boolean('activity') && IdentityConfirmation::current($request)) {
+            $request->session()->put('identity.confirmation.activity', now()->timestamp);
+        }
+
         return response()->json([
             'confirmation_required' => ! IdentityConfirmation::current($request)
                 && IdentityConfirmation::isAdministrator($request->user()),

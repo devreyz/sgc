@@ -1996,6 +1996,23 @@ class AccessInvitationSecurityTest extends TestCase
             ->get('/test-admin-entry')->assertRedirect(route('identity.confirm'));
     }
 
+    public function test_identity_activity_renews_only_a_still_valid_confirmation(): void
+    {
+        [$admin] = $this->fixture();
+        $now = now()->timestamp;
+        $this->be($admin)->withSession(['identity.confirmation' => [
+            'user' => $admin->id, 'at' => $now - 1200, 'activity' => $now - 840,
+        ]])->getJson(route('identity.status', ['activity' => 1]))
+            ->assertOk()->assertJsonPath('confirmation_required', false)
+            ->assertSessionHas('identity.confirmation.activity', $now);
+
+        $this->withSession(['identity.confirmation' => [
+            'user' => $admin->id, 'at' => $now - 1200, 'activity' => $now - 901,
+        ]])->getJson(route('identity.status', ['activity' => 1]))
+            ->assertOk()->assertJsonPath('confirmation_required', true)
+            ->assertSessionHas('identity.confirmation.activity', $now - 901);
+    }
+
     private function fixture(): array
     {
         $userId = DB::table('users')->insertGetId([
