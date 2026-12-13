@@ -1,0 +1,161 @@
+:is(.campo-error-page, .campo-error-dialog) {
+    --error-canvas: #f4f4ef;
+    --error-surface: #fffefb;
+    --error-text: #1d2922;
+    --error-muted: #536359;
+    --error-border: #d9e0d7;
+    --error-action: #173c2e;
+    --error-action-text: #fffefb;
+    --error-shadow: 0 24px 68px rgb(23 60 46 / 12%);
+    color: var(--error-text);
+    font: 1rem/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html[data-theme="dark"] :is(.campo-error-page, .campo-error-dialog),
+html.dark .campo-error-dialog {
+    color-scheme: dark;
+    --error-canvas: #151a20;
+    --error-surface: #20282e;
+    --error-text: #eef3ef;
+    --error-muted: #bdc9c2;
+    --error-border: #3b4844;
+    --error-action: #b9e5c8;
+    --error-action-text: #173c2e;
+    --error-shadow: 0 24px 68px rgb(0 0 0 / 26%);
+}
+
+.campo-error-page {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100svh;
+    margin: 0;
+    padding: clamp(1rem, 5vw, 4rem);
+    box-sizing: border-box;
+    place-items: center;
+    background: var(--error-canvas);
+}
+
+.campo-error-layout {
+    display: grid;
+    grid-template-columns: minmax(15rem, 0.85fr) minmax(0, 1.15fr);
+    width: min(100%, 58rem);
+    min-height: 26rem;
+    overflow: hidden;
+    border: 1px solid var(--error-border);
+    border-radius: 1.5rem;
+    background: var(--error-surface);
+    box-shadow: var(--error-shadow);
+}
+
+.campo-error-art {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    overflow: hidden;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    background: #173c2e;
+    color: #e3f3df;
+}
+
+.campo-error-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.campo-error-brand .campo-public-brand {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.36rem;
+    box-sizing: border-box;
+    place-items: center;
+    border-radius: 0.75rem;
+    background: #fffefb;
+}
+
+.campo-error-brand img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.campo-error-brand .sgc-mark-dark { display: none; }
+
+.campo-error-lines {
+    position: absolute;
+    z-index: -1;
+    inset: 17% -105% -85% -25%;
+    transform: rotate(-16deg);
+    background: repeating-radial-gradient(ellipse at 45% 75%, transparent 0 17px, rgb(209 232 204 / 20%) 18px 19px, transparent 20px 31px);
+}
+
+.campo-error-number {
+    font-size: clamp(5rem, 13vw, 9rem);
+    font-weight: 760;
+    line-height: 0.9;
+    letter-spacing: -0.09em;
+    font-variant-numeric: tabular-nums;
+}
+
+.campo-error-copy { align-self: center; padding: clamp(1.5rem, 5vw, 3.5rem); }
+.campo-error-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.campo-error-code { margin: 0; color: var(--error-muted); font-size: 0.85rem; font-weight: 650; }
+.campo-error-copy h1, .campo-error-dialog h2 {
+    margin: 0.75rem 0 0;
+    font-size: clamp(1.75rem, 4vw, 2.85rem);
+    font-weight: 740;
+    letter-spacing: -0.04em;
+    line-height: 1.12;
+}
+.campo-error-description { margin: 1rem 0 0; color: var(--error-muted); max-width: 38ch; }
+.campo-error-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.65rem; }
+
+.campo-error-button, .campo-error-secondary, .campo-error-page .campo-public-theme-toggle {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 0.55rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.65rem;
+    background: var(--error-action);
+    color: var(--error-action-text);
+    font: inherit;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+.campo-error-secondary, .campo-error-page .campo-public-theme-toggle {
+    border-color: var(--error-border);
+    background: var(--error-surface);
+    color: var(--error-text);
+}
+.campo-error-page .campo-public-theme-toggle { width: 2.75rem; padding: 0; font-size: 1.25rem; }
+html[data-theme="dark"] .campo-error-page .campo-theme-moon,
+html:not([data-theme="dark"]) .campo-error-page .campo-theme-sun { display: none; }
+:is(.campo-error-page, .campo-error-dialog) :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.campo-error-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(calc(100% - 2rem), 34rem);
+    max-height: calc(100% - 2rem);
+    box-sizing: border-box;
+    padding: clamp(1.3rem, 5vw, 2.5rem);
+    overflow: auto;
+    border: 1px solid var(--error-border);
+    border-top: 0.4rem solid var(--error-action);
+    border-radius: 1.1rem;
+    background: var(--error-surface);
+    box-shadow: var(--error-shadow);
+}
+.campo-error-dialog::backdrop { background: rgb(15 26 20 / 64%); }
+.campo-error-dialog [hidden] { display: none; }
+
+@media (max-width: 42rem) {
+    .campo-error-layout { grid-template-columns: 1fr; min-height: 0; border-radius: 1.1rem; }
+    .campo-error-art { min-height: 9rem; gap: 1.25rem; }
+    .campo-error-number { font-size: clamp(4rem, 16vw, 6rem); }
+}

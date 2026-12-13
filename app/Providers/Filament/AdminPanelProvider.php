@@ -87,6 +87,7 @@ class AdminPanelProvider extends PanelProvider
                 PreventSuperAdminAccess::class,
             ])
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('auth._app-identity'))
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('errors.filament-dialog'))
             ->plugins([
                 FilamentShieldPlugin::make()
                     ->gridColumns([
