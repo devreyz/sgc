@@ -41,6 +41,13 @@ class CustomerBillingReceiptPolicy
             && $user->can('delete_customer::billing::receipt');
     }
 
+    public function reopen(User $user, CustomerBillingReceipt $receipt): bool
+    {
+        return $this->sameTenant($receipt)
+            && $receipt->status === CustomerReceiptStatus::PENDING_PAYMENT
+            && $user->can('update_customer::billing::receipt');
+    }
+
     public function deleteAny(User $user): bool
     {
         return false;

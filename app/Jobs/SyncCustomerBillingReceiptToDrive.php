@@ -45,6 +45,11 @@ class SyncCustomerBillingReceiptToDrive implements ShouldBeUniqueUntilProcessing
             return;
         }
 
+        // Uma tarefa antiga não pode restaurar no Drive uma via reaberta.
+        if ($receipt->isEditable()) {
+            return;
+        }
+
         if (! TenantCloudStorageConnection::query()
             ->where('tenant_id', $receipt->tenant_id)
             ->where('provider', 'google_drive')
