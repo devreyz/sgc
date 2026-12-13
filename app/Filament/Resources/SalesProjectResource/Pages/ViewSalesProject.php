@@ -4,6 +4,7 @@ namespace App\Filament\Resources\SalesProjectResource\Pages;
 
 use App\Enums\DeliveryStatus;
 use App\Enums\ProjectStatus;
+use App\Enums\ReceiptStatus;
 use App\Enums\StockMovementReason;
 use App\Exports\DeliveriesExport;
 use App\Exports\DeliveryOperationalReportExport;
@@ -45,6 +46,19 @@ class ViewSalesProject extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('obsoleteAssociateReceipts')
+                ->label('Comprovantes para regenerar')
+                ->icon('heroicon-o-document-arrow-path')
+                ->color('warning')
+                ->visible(fn (SalesProject $record): bool => filled(session('tenant_slug'))
+                    && (int) session('tenant_id') === (int) $record->tenant_id
+                    && AssociateReceipt::query()->where('tenant_id', $record->tenant_id)
+                        ->where('sales_project_id', $record->id)->where('status', ReceiptStatus::OBSOLETE)->exists())
+                ->url(fn (SalesProject $record) => route('delivery.projects.producers', [
+                    'tenant' => session('tenant_slug'),
+                    'project' => $record->id,
+                    'filter' => 'obsolete',
+                ])),
             Actions\Action::make('correctDistributionPrices')
                 ->label('Revisar preços das distribuições')
                 ->icon('heroicon-o-currency-dollar')
@@ -53,7 +67,7 @@ class ViewSalesProject extends ViewRecord
                     && auth()->user()?->can('update', $record)
                     && app(ProjectDistributionPriceCorrection::class)->hasDivergences($record))
                 ->modalWidth('5xl')
-                ->modalDescription('Compare os valores com a tabela vigente. Para alterar o preço de referência, salve primeiro o valor correto na tabela de preços.')
+                ->modalDescription('Compare os valores com a tabela vigente. Comprovantes de associados afetados pela correção precisarão ser regenerados antes de imprimir.')
                 ->modalSubmitActionLabel('Corrigir distribuições elegíveis')
                 ->form([
                     Forms\Components\Select::make('selection')

@@ -3249,6 +3249,10 @@
         stripLayerFromCurrentEntry();
     }
 
+    if (new URLSearchParams(location.search).get('filter') === 'obsolete') {
+        state.filter = 'obsolete';
+        $('pr-filter').value = state.filter;
+    }
     loadProducers(true);
     const auto = Number(new URLSearchParams(location.search).get('associate') || 0);
     if (auto) {

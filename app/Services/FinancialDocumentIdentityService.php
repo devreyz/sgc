@@ -41,10 +41,14 @@ class FinancialDocumentIdentityService
             return $this->ensureLegacy($document, $actor);
         }
 
-        $snapshot = $this->snapshot($document);
-        $hash = $this->hash($snapshot);
-
-        return DB::transaction(function () use ($document, $actor, $snapshot, $hash): FinancialDocumentIdentity {
+        return DB::transaction(function () use ($document, $actor): FinancialDocumentIdentity {
+            // O modelo recém-criado pode ainda não conter os valores padrão do banco.
+            $document = $document->newQueryWithoutScopes()
+                ->where('tenant_id', $document->tenant_id)
+                ->lockForUpdate()
+                ->findOrFail($document->getKey());
+            $snapshot = $this->snapshot($document);
+            $hash = $this->hash($snapshot);
             $identities = $this->documentIdentities($document)->lockForUpdate()->get();
             $current = $identities->whereNull('invalidated_at')->sortByDesc('revision')->first();
 
@@ -97,8 +101,14 @@ class FinancialDocumentIdentityService
 
         // Identidades antigas recebem o hash na primeira reemissão. Até lá, o
         // status do próprio documento continua sendo a fonte de validade.
-        return blank($identity->document_hash)
-            || hash_equals($identity->document_hash, $this->hash($this->snapshot($identity->documentable)));
+        if (blank($identity->document_hash)) {
+            return true;
+        }
+
+        $snapshot = $this->snapshot($identity->documentable);
+
+        return hash_equals($identity->document_hash, $this->hash($snapshot))
+            || $this->sameMaterialSnapshot($identity->document_snapshot, $snapshot);
     }
 
     /**
@@ -366,8 +376,15 @@ class FinancialDocumentIdentityService
         }
 
         unset($stored['renderer_version']);
+        foreach ([&$stored, &$current] as &$snapshot) {
+            // A posição não altera o conteúdo se não houver anotações para exibir.
+            if (isset($snapshot['fields']) && in_array($snapshot['fields']['report_annotations'] ?? null, [null, '', []], true)) {
+                unset($snapshot['fields']['report_annotations'], $snapshot['fields']['report_annotations_position']);
+            }
+        }
+        unset($snapshot);
 
-        return hash_equals($this->hash($this->normalize($stored)), $this->hash($current));
+        return hash_equals($this->hash($this->normalize($stored)), $this->hash($this->normalize($current)));
     }
 
     private function sameEssentialSnapshot(mixed $stored, array $current): bool

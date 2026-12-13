@@ -9,6 +9,9 @@
     @if ($report['eligible']->isNotEmpty())
         <p>Bruto das distribuições elegíveis: {{ $money($report['before']) }} → {{ $money($report['after']) }}</p>
     @endif
+    @if ($report['receipts']->isNotEmpty())
+        <p>{{ $report['receipts']->count() }} comprovante(s) precisarão ser regenerados antes da impressão.</p>
+    @endif
     <div class="max-h-96 overflow-auto">
         <table class="w-full text-left">
             <thead>
@@ -28,7 +31,12 @@
                         <td class="p-2">{{ $delivery->destination_name }}</td>
                         <td class="p-2">{{ $money($delivery->unit_price, 4) }}</td>
                         <td class="p-2">{{ $money($delivery->current_price, 4) }}</td>
-                        <td class="p-2">{{ $row['blocked'] ?? 'Pode corrigir' }}</td>
+                        <td class="p-2">
+                            {{ $row['blocked'] ?? 'Pode corrigir' }}
+                            @if ($row['receipt'] && !$row['blocked'])
+                                · Regenerar comprovante {{ $row['receipt']->formatted_number }}
+                            @endif
+                        </td>
                     </tr>
                 @endforeach
             </tbody>
