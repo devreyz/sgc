@@ -48,7 +48,7 @@ class ViewSalesProject extends ViewRecord
         return [
             Actions\Action::make('obsoleteAssociateReceipts')
                 ->label('Comprovantes para regenerar')
-                ->icon('heroicon-o-document-arrow-path')
+                ->icon('heroicon-o-arrow-path')
                 ->color('warning')
                 ->visible(fn (SalesProject $record): bool => filled(session('tenant_slug'))
                     && (int) session('tenant_id') === (int) $record->tenant_id
