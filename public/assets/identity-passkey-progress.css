@@ -1,0 +1,87 @@
+.identity-passkey-progress {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    overflow: auto;
+    border: 0;
+    color: #eff5ed;
+    background: radial-gradient(ellipse at 50% 44%, #254f3c, #10271f 65%, #0d2019);
+    text-align: center;
+}
+.identity-passkey-progress[open] { display: grid; place-items: center; }
+.identity-passkey-progress::backdrop { background: #10271f; }
+.identity-progress-content { width: min(100%, 27rem); }
+.identity-progress-emblem {
+    position: relative;
+    display: grid;
+    width: 5rem;
+    height: 5rem;
+    margin: 0 auto 2.8rem;
+    place-items: center;
+    isolation: isolate;
+    border: 1px solid #7da18a;
+    border-radius: 1.35rem;
+    background: #fffefb;
+}
+.identity-progress-emblem img { width: 2.75rem; height: 2.75rem; object-fit: contain; }
+.identity-progress-emblem .sgc-mark-dark { display: none; }
+.identity-progress-emblem::before, .identity-progress-emblem::after {
+    position: absolute;
+    z-index: -1;
+    inset: -0.7rem;
+    border: 1px solid #b8dbad;
+    border-radius: 1.8rem;
+    content: "";
+    animation: identity-passkey-ring 2.6s ease-out infinite;
+}
+.identity-progress-emblem::after { animation-delay: -1.3s; }
+.identity-progress-content h2 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.35rem); line-height: 1.15; font-weight: 750; }
+.identity-progress-content p { margin: 0.85rem 0 0; color: #c8ddcf; }
+.identity-progress-track {
+    width: min(100%, 14rem);
+    height: 0.25rem;
+    overflow: hidden;
+    margin: 1.75rem auto;
+    border-radius: 1rem;
+    background: #486450;
+}
+.identity-progress-track::after {
+    display: block;
+    width: 42%;
+    height: 100%;
+    border-radius: inherit;
+    background: #cfe866;
+    content: "";
+    animation: identity-passkey-progress 1.55s ease-in-out infinite;
+}
+.identity-progress-content button {
+    min-height: 44px;
+    padding: .55rem .85rem;
+    border: 1px solid #7da18a;
+    border-radius: .65rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.identity-progress-content button:focus-visible { outline: 2px solid #cfe866; outline-offset: 3px; }
+@keyframes identity-passkey-ring {
+    from { transform: scale(.96); opacity: .65; }
+    to { transform: scale(1.55); opacity: 0; }
+}
+@keyframes identity-passkey-progress {
+    from { transform: translateX(-105%); }
+    to { transform: translateX(240%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .identity-progress-emblem::before, .identity-progress-emblem::after,
+    .identity-progress-track::after { animation: none; }
+    .identity-progress-emblem::after { display: none; }
+    .identity-progress-track::after { transform: translateX(70%); }
+}

@@ -167,13 +167,15 @@ function ensureNavigationLoading() {
     overlay.innerHTML = '<div><strong>Carregando</strong><small hidden></small><span aria-hidden="true"></span></div>';
     const style = document.createElement('style');
     style.textContent = `
-        #sgc-navigation-loading{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:end center;padding:0 .75rem calc(1.375rem + env(safe-area-inset-bottom));background:rgb(6 37 25 / .11)}
+        #sgc-navigation-loading{position:fixed;inset:0;z-index:2147482999;display:grid;place-items:end center;padding:0 .75rem calc(1.375rem + env(safe-area-inset-bottom));background:rgb(6 25 19 / .26)}
         #sgc-navigation-loading[hidden]{display:none}
         #sgc-navigation-loading>div{display:grid;gap:.375rem;width:min(100%,235px);padding:.625rem 1rem;border:1px solid var(--ui-color-border,#d8e2da);border-radius:12px;background:var(--ui-color-surface,#fffefa);color:var(--ui-color-text,#173c2e);box-shadow:0 5px 18px #06251926}
         #sgc-navigation-loading span{height:4px;overflow:hidden;border-radius:999px;background:var(--ui-color-primary-soft,#dbe8dc)}
         #sgc-navigation-loading span::before{content:'';display:block;width:40%;height:100%;border-radius:inherit;background:var(--ui-color-primary,#398358);animation:sgc-nav-progress 1.15s ease-in-out infinite}
         #sgc-navigation-loading strong{font:700 13px/1.3 system-ui}#sgc-navigation-loading small{font:500 12px/1.3 system-ui;color:var(--ui-color-text-secondary,#506258)}
-        html[data-theme='dark'] #sgc-navigation-loading span::before{background:var(--ui-color-primary-strong,#cfe866)}
+        :is(html.dark,html[data-theme='dark']) #sgc-navigation-loading>div{background:#14251e;color:#eff5ed;border-color:#345548}
+        :is(html.dark,html[data-theme='dark']) #sgc-navigation-loading span{background:#49613b}
+        :is(html.dark,html[data-theme='dark']) #sgc-navigation-loading span::before{background:#cfe866}
         html.sgc-page-navigating #global-request-loader{visibility:hidden}
         @keyframes sgc-nav-progress{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
         @media(prefers-reduced-motion:reduce){#sgc-navigation-loading span::before{animation:none;transform:translateX(75%)}}
@@ -185,8 +187,11 @@ function ensureNavigationLoading() {
 }
 
 function showNavigationLoading(message = 'Carregando', detail = '') {
-    if (isNativeAndroid()) {
-        window.Capacitor?.Plugins?.NativeNavigation?.show?.({ message }).catch?.(() => {});
+    window.clearTimeout(navigationTimeout);
+    navigationTimeout = window.setTimeout(hideNavigationLoading, 20000);
+    const nativeNavigation = isNativeAndroid() ? window.Capacitor?.Plugins?.NativeNavigation : null;
+    if (nativeNavigation?.show) {
+        nativeNavigation.show({ message }).catch(() => {});
         return;
     }
     const overlay = ensureNavigationLoading();
@@ -695,16 +700,10 @@ window.SgcPlatform = Object.freeze({
 });
 
 function showLoadingForNavigation(event, message) {
-    if (isNativeAndroid()) {
-        showNavigationLoading(message);
-        return;
-    }
     window.clearTimeout(navigationDelay);
     navigationDelay = window.setTimeout(() => {
         if (event.defaultPrevented) return;
         showNavigationLoading(message);
-        window.clearTimeout(navigationTimeout);
-        navigationTimeout = window.setTimeout(hideNavigationLoading, 20000);
     }, 120);
 }
 
