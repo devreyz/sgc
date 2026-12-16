@@ -76,6 +76,7 @@
 @endsection
 
 @push('scripts')
+<x-campo-product-images />
 <script>
 const productsByCustomer = @json($productsByCustomer);
 const customerSelect = document.getElementById('customer_id');
@@ -85,10 +86,17 @@ const addButton = document.getElementById('add-item');
 function fillProductSelect(select) {
     const customerId = customerSelect.value;
     const products = productsByCustomer[customerId] || [];
-    select.innerHTML = '<option value="">Selecione</option>' + products.map(product => {
-        const unit = product.unit ? ` (${product.unit})` : '';
-        return `<option value="${product.id}">${product.name}${unit}</option>`;
-    }).join('');
+    select.replaceChildren(new Option('Selecione',''));
+    for (const product of products) {
+        const unit = product.unit ? ' (' + product.unit + ')' : '';
+        select.add(new Option(product.name + unit, product.id));
+    }
+    select.parentElement.querySelector('[data-product-preview]')?.remove();
+    select.onchange = () => {
+        select.parentElement.querySelector('[data-product-preview]')?.remove();
+        const selected = products.find(item => String(item.id) === select.value);
+        if (selected) select.insertAdjacentHTML('beforebegin','<span data-product-preview>' + campoProductImage(selected) + '</span>');
+    };
 }
 
 function syncCustomerFields() {

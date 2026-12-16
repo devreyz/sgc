@@ -46,11 +46,31 @@ class ProductResource extends Resource
 
                         Forms\Components\TextInput::make('name')
                             ->label('Nome')
+                            ->live(debounce: 400)
                             ->required()
                             ->maxLength(255),
+                        Forms\Components\Radio::make('global_suggestion')
+                            ->label('Sugestões do catálogo')
+                            ->visible(fn (Forms\Get $get, string $operation) => $operation === 'create'
+                                && ! $get('global_product_id') && mb_strlen(trim((string) $get('name'))) >= 2)
+                            ->options(fn (Forms\Get $get) => \App\Models\GlobalProduct::where('active', true)
+                                ->search(trim((string) $get('name')))->orderBy('name')->limit(5)->pluck('name', 'id')->all())
+                            ->live()->dehydrated(false)
+                            ->afterStateUpdated(function ($state, Forms\Set $set) {
+                                $item = \App\Models\GlobalProduct::where('active', true)->find($state);
+                                if ($item) {
+                                    $set('global_product_id', $item->id);
+                                    $set('name', $item->name);
+                                }
+                                $set('global_suggestion', null);
+                            }),
                         Forms\Components\Select::make('global_product_id')
                             ->label('Catálogo do SGC')
-                            ->relationship('globalProduct', 'name')
+                            ->relationship('globalProduct', 'name', fn (Builder $query) => $query->where('active', true))
+                            ->getSearchResultsUsing(fn (string $search) => \App\Models\GlobalProduct::where('active', true)->search($search)->orderBy('name')->limit(30)->pluck('name', 'id')->all())
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                                if ($state && blank($get('name'))) $set('name', \App\Models\GlobalProduct::find($state)?->name);
+                            })->live()
                             ->searchable(),
 
                         Forms\Components\Select::make('icon_key')

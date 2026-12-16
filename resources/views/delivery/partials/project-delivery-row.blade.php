@@ -889,7 +889,7 @@ $distributionTitle = $overDistributed
             class="pdr-primary-text pdr-product"
             title="{{ $delivery['product_name'] }}"
         >
-            {{ $delivery['product_name'] }}
+            <x-campo-product-icon :name="$delivery['product_name']" :size="26" :src="$delivery['icon_url'] ?? null"/> {{ $delivery['product_name'] }}
         </span>
     </td>
 

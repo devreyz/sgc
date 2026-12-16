@@ -55,7 +55,7 @@
                     @php($reason = $reasons[$row->id])
                     <label class="member-receipt-row {{ $reason ? 'is-unavailable' : '' }}">
                         <input type="checkbox" name="distribution_ids[]" value="{{ $row->id }}" data-member="{{ $row->sales_project_id }}:{{ $row->associate_id }}" data-gross="{{ (float) $row->gross_value > 0 ? $row->gross_value : bcmul((string) $row->quantity, (string) $row->unit_price, 8) }}" data-quantity="{{ $row->quantity }}" data-unit="{{ $row->product?->unit ?: 'un' }}" @disabled($reason !== null) @checked($reason === null && (!session()->hasOldInput('distribution_ids') || in_array($row->id, old('distribution_ids', []))))>
-                        <span><strong>{{ $row->product?->name ?? 'Produto não identificado' }}</strong>
+                        <span><strong><x-campo-product-icon :name="$row->product?->name" :size="26" /> {{ $row->product?->name ?? 'Produto não identificado' }}</strong>
                             <small>#{{ $row->id }} · {{ $row->delivery_date?->format('d/m/Y') }} · {{ $row->customer?->trade_name ?: $row->customer?->name }}</small>
                             <small>{{ number_format((float) $row->quantity, 3, ',', '.') }} {{ $row->product?->unit }} × R$ {{ number_format((float) $row->unit_price, 2, ',', '.') }} · Bruto R$ {{ number_format((float) $row->gross_value, 2, ',', '.') }}</small>
                             @if($reason)<small>{{ $reason }}</small>@endif

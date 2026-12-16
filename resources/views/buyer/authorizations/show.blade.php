@@ -43,7 +43,7 @@
             <tr>
                 <td>{{ data_get($line, 'delivery_date') ? \Illuminate\Support\Carbon::parse(data_get($line, 'delivery_date'))->format('d/m/Y') : '—' }}</td>
                 <td>{{ data_get($line, 'customer.name') }}</td>
-                <td>{{ data_get($line, 'product.name') }}</td>
+                <td><x-campo-product-icon :name="data_get($line, 'product.name')" :size="26" /> {{ data_get($line, 'product.name') }}</td>
                 <td>{{ number_format((float) data_get($line, 'quantity'), 3, ',', '.') }} {{ data_get($line, 'product.unit') }}</td>
                 <td>{{ $money(data_get($line, 'unit_price')) }}</td>
                 <td>{{ $money(data_get($line, 'net')) }}</td>

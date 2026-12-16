@@ -164,7 +164,7 @@
             <i data-lucide="arrow-left"></i>
         </a>
         <div class="pv-head-copy">
-            <div class="pv-kicker"><i data-lucide="package"></i> Acompanhamento por produto</div>
+            <div class="pv-kicker"><x-campo-product-icon :name="$product->name" :size="28" /> Acompanhamento por produto</div>
             <h1 class="pv-title" id="pvName">{{ $product->name }}</h1>
             <div class="pv-meta"><span id="pvUnit">{{ $product->unit }}</span> Â· {{ $project->title }}</div>
         </div>

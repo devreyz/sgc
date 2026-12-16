@@ -5,8 +5,19 @@
 <form method="post" action="{{ route('product-prices.product', $product ? [$tenant, $product] : [$tenant]) }}" class="mt-3 grid gap-3 sm:grid-cols-2">
     @csrf
     <input type="hidden" name="price_editor" value="{{ $editor }}">
-    @if(isset($catalogEntry))
-        <input type="hidden" name="global_product_id" value="{{ $catalogEntry->id }}">
+    @if(!$product)
+        <div class="grid gap-2 sm:col-span-2" data-catalog-lookup data-search="{{ route('product-prices.catalog.search', $tenant) }}" data-request="{{ route('product-prices.catalog.request', $tenant) }}">
+            <label class="grid gap-1 text-sm">Nome do produto
+                <input class="ui-input w-full" autocomplete="off" name="name" maxlength="255" value="{{ $value('name', $catalogEntry->name ?? '') }}" placeholder="Nome, código ou nome regional" aria-controls="catalog-matches" required>
+            </label>
+            <input type="hidden" name="global_product_id" value="{{ $catalogEntry->id ?? '' }}">
+            <small role="status" data-lookup-status></small>
+            <div id="catalog-matches" class="grid gap-1" style="max-height:15rem;overflow:auto"></div>
+            <button hidden type="button" class="ui-btn ui-btn--soft" data-request-entry>Solicitar inclusão no catálogo</button>
+        </div>
+        <script defer src="{{ asset('assets/campo-icons/lookup.js') }}"></script>
+    @else
+    <label class="grid gap-1 text-sm">Nome<input class="ui-input" name="name" maxlength="255" value="{{ $value('name', $product?->name ?? ($catalogEntry->name ?? null)) }}" required></label>
     @endif
     <x-campo-icon-picker :value="$value('icon_key', $product?->icon_key)" :inherited="$product?->globalProduct?->icon_key ?? ($catalogEntry->icon_key ?? null)" :suggestion="$product?->name ?? ($catalogEntry->name ?? null)" empty-label="Usar ícone do catálogo" />
     @if($product)
@@ -18,8 +29,11 @@
             @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
         </ul>
     @endif
-    <label class="grid gap-1 text-sm">Nome<input class="ui-input" name="name" maxlength="255" value="{{ $value('name', $product?->name ?? ($catalogEntry->name ?? null)) }}" required></label>
-    <label class="grid gap-1 text-sm">Unidade<input class="ui-input" name="unit" maxlength="10" value="{{ $value('unit', $product?->unit ?? 'kg') }}" required></label>
+
+    <label class="grid gap-1 text-sm">Unidade<input class="ui-input" name="unit" list="campo-units" maxlength="10" value="{{ $value('unit', $product?->unit ?? 'kg') }}" required></label>
+    @once
+        <datalist id="campo-units">@foreach(['kg','g','maço','pé','un','cx','L','mL','dúzia'] as $unit)<option value="{{ $unit }}"></option>@endforeach</datalist>
+    @endonce
     <label class="grid gap-1 text-sm">Código interno<input class="ui-input" name="sku" maxlength="100" value="{{ $value('sku', $product?->sku) }}"></label>
     <label class="grid gap-1 text-sm">Tipo
         <select class="ui-input" name="type">

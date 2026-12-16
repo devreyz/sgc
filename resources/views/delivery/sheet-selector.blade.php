@@ -9,6 +9,7 @@
 @endphp
 
 @section('content')
+<x-campo-product-images />
 @include('delivery._campo-style')
 <div class="delivery-campo">
 
@@ -71,7 +72,7 @@
             const input = document.createElement('input'); input.type = 'checkbox'; input.name = 'product_ids[]'; input.value = product.id; input.checked = product.selected;
             const copy = document.createElement('span'); const name = document.createElement('strong'); name.textContent = product.name;
             const price = document.createElement('span'); price.textContent = `R$ ${Number(product.sale_price).toLocaleString('pt-BR',{minimumFractionDigits:2})} / ${product.unit}`;
-            copy.append(name, price); label.append(input, copy); list.append(label);
+            name.insertAdjacentHTML("afterbegin", campoProductImage(product,26) + " "); copy.append(name, price); label.append(input, copy); list.append(label);
             input.addEventListener('change', () => { product.selected = input.checked; updateState(); });
         });
         if (!list.children.length) list.innerHTML = '<div class="inline-state">Nenhum produto com preco encontrado.</div>';

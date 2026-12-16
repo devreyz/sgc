@@ -26,7 +26,7 @@
             <h2 class="text-lg font-bold">Preços no PDF</h2>
             @forelse($items as $item)
                 <label class="price-paper-row text-sm">
-                    <span class="min-w-0 break-words"><strong>{{ $item->product->name }}</strong><br>{{ $item->product->unit }} · R$</span>
+                    <span class="min-w-0 break-words"><strong><x-campo-product-icon :name="$item->product->name" :size="26" /> {{ $item->product->name }}</strong><br>{{ $item->product->unit }} · R$</span>
                     <input class="ui-input w-full" name="prices[{{ $item->id }}]" inputmode="decimal" value="{{ old('prices.'.$item->id, number_format((float) $item->sale_price, 4, ',', '')) }}" required>
                 </label>
             @empty

@@ -11,7 +11,7 @@
     let controller;
 
     const action = process => process.gate === 'ready'
-        ? `<a class="acc-link" href="${esc(process.billing_sheet_url)}" target="_blank" rel="noopener">Imprimir faturamento</a>`
+        ? `<a class="acc-link" href="${esc(process.billing_sheet_url)}" target="_blank" rel="noopener">Imprimir faturamento</a>${process.fiscal_summary_url ? `<br><a class="acc-link" href="${esc(process.fiscal_summary_url)}">Conferir itens fiscais</a>` : ""}`
         : `<a class="acc-link" href="${esc(process.review_url)}">Revisar faturamento</a>`;
 
     const load = async (page = 1) => {

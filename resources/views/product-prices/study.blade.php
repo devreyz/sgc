@@ -25,9 +25,9 @@
                 </form>
                 <form method="post" action="{{ route('price-studies.quote', [$tenant, $research->id]) }}" class="grid gap-3 sm:grid-cols-2">
                     @csrf
-                    <label class="grid gap-1">Produto<select class="ui-input" name="product_id" required>
+                    <label class="grid gap-1">Produto<x-campo-product-select /><select data-campo-select class="ui-input" name="product_id" required>
                         <option value="">Selecione</option>
-                        @foreach($products as $product)<option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->name }} · {{ $product->unit }}</option>@endforeach
+                        @foreach($products as $product)<option value="{{ $product->id }}" data-product-name="{{ $product->name }}" @selected(old('product_id') == $product->id)>{{ $product->name }} · {{ $product->unit }}</option>@endforeach
                     </select></label>
                     <label class="grid gap-1">Fonte<input class="ui-input" name="source" maxlength="160" value="{{ old('source') }}" required></label>
                     <label class="grid gap-1">Data<input class="ui-input" name="quoted_on" type="date" value="{{ old('quoted_on', today()->toDateString()) }}" required></label>
@@ -63,7 +63,7 @@
                 @csrf
                 <h2 class="font-bold">Aprovar e criar tabela inativa</h2>
                 @foreach($quotes as $id => $group)
-                    <label class="price-paper-row"><span>{{ $group->first()->product_name }} · R$</span><input class="ui-input w-full" name="adopted[{{ $id }}]" value="{{ old('adopted.'.$id) }}" inputmode="decimal" required></label>
+                    <label class="price-paper-row"><span><x-campo-product-icon :name="$group->first()->product_name" :size="26" /> {{ $group->first()->product_name }} · R$</span><input class="ui-input w-full" name="adopted[{{ $id }}]" value="{{ old('adopted.'.$id) }}" inputmode="decimal" required></label>
                 @endforeach
                 <label class="grid gap-1">Metodologia e justificativa<textarea class="ui-input" name="methodology" maxlength="3000" required>{{ old('methodology') }}</textarea></label>
                 <button class="ui-btn ui-btn--primary justify-self-start">Aprovar pesquisa</button>

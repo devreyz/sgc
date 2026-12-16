@@ -62,10 +62,10 @@
             <form method="post" action="{{ route('product-prices.price', [$tenant, $record]) }}" class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-end">
                 @csrf
                 <label class="grid min-w-0 gap-1 text-sm">Produto
-                    <select class="ui-input w-full" name="product_id" required>
+                    <x-campo-product-select /><select data-campo-select class="ui-input w-full" name="product_id" required>
                         <option value="">Selecione</option>
                         @foreach($options as $option)
-                            <option value="{{ $option->id }}">{{ $option->name }} · {{ $option->unit }}</option>
+                            <option value="{{ $option->id }}" data-product-name="{{ $option->name }}">{{ $option->name }} · {{ $option->unit }}</option>
                         @endforeach
                     </select>
                 </label>

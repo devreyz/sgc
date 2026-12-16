@@ -40,6 +40,7 @@
                 @endcan
                 @endif
                 @if($reviewer)
+                    <a class="ui-btn ui-btn--ghost" href="{{ route('product-prices.fiscal', [$tenant, $entry->id]) }}">Fiscal</a>
                     <button type="button" class="ui-btn ui-btn--ghost" data-price-dialog="icon-{{ $entry->id }}" aria-label="Editar ícone de {{ $entry->name }}">Ícone</button>
                 @endif
                 </div>

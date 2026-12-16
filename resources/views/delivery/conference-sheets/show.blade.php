@@ -44,7 +44,7 @@
     </section>
 
     <section class="fc-panel"><div class="fc-section-head">{{ $record->isDraft() ? 'Prévia das distribuições selecionadas' : 'Itens impressos' }} @if($record->isDraft())<span class="fc-badge" style="margin-left:.4rem">Ainda não emitida</span>@endif</div><div class="fc-table-wrap"><table class="fc-table"><thead><tr>@if($isDetailed)<th>Cliente</th>@endif<th>Produto</th><th>Unidade</th><th class="r">Quantidade distribuída</th></tr></thead><tbody>
-        @forelse($rows as $row)<tr>@if($isDetailed)<td>{{ data_get($row,'customer.name') }}</td>@endif<td>{{ data_get($row,'product.name') }}</td><td>{{ $row['unit'] }}</td><td class="r">{{ rtrim(rtrim(number_format((float)$row['quantity'],4,',','.'),'0'),',') }}</td></tr>@empty<tr><td colspan="4">Nenhuma distribuição selecionada está disponível para esta folha.</td></tr>@endforelse
+        @forelse($rows as $row)<tr>@if($isDetailed)<td>{{ data_get($row,'customer.name') }}</td>@endif<td><x-campo-product-icon :name="data_get($row,'product.name')" :size="26" /> {{ data_get($row,'product.name') }}</td><td>{{ $row['unit'] }}</td><td class="r">{{ rtrim(rtrim(number_format((float)$row['quantity'],4,',','.'),'0'),',') }}</td></tr>@empty<tr><td colspan="4">Nenhuma distribuição selecionada está disponível para esta folha.</td></tr>@endforelse
     </tbody></table></div></section>
 
     @if($record->status === \App\Enums\DeliveryConferenceStatus::ISSUED)

@@ -12,6 +12,7 @@
 <x-delivery.notes-modal />
 
 @section('content')
+<x-campo-product-images />
 @include('delivery._campo-style')
 <div class="delivery-campo">
 
@@ -6102,7 +6103,7 @@
                         class="ap-quota-option-icon"
                         aria-hidden="true"
                     >
-                        <i data-lucide="package-plus"></i>
+                        ${campoProductImage(product)}
                     </span>
 
                     <div>

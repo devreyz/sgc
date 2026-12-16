@@ -36,6 +36,28 @@ final class CampoProductIcons
         return asset(self::DIRECTORY.'/svg/'.self::resolve(...$keys).'.svg');
     }
 
+    /** Cosmetic fallback only. Never infer a catalog or tax link from a name. */
+    public static function names(): array
+    {
+        static $names;
+        if ($names === null) {
+            $names = [];
+            foreach (self::items() as $key => $item) {
+                foreach ([$item['name'], ...$item['aliases']] as $name) {
+                    $label = Str::lower(Str::ascii(trim($name)));
+                    $names[$label] = isset($names[$label]) && $names[$label] !== $key ? 'produto' : $key;
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    public static function byName(?string $name): ?string
+    {
+        return self::names()[Str::lower(Str::ascii(trim((string) $name)))] ?? null;
+    }
+
     public static function options(string $search): array
     {
         $needle = Str::lower(Str::ascii($search));

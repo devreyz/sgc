@@ -1772,6 +1772,7 @@
 @endpush
 
 @section('content')
+<x-campo-product-images />
 @if(request()->routeIs('associate.*'))
     @include('associate._campo')
 @endif
@@ -2478,7 +2479,7 @@
         const html = selectedProducts.length
             ? selectedProducts.map(product => `
                 <span class="sim-selected-chip">
-                    <i class="ph ph-package" aria-hidden="true"></i>
+                    ${campoProductImage(product,22)}
                     ${escapeHtml(product.product_name)}
                     <button
                         type="button"
@@ -2547,7 +2548,7 @@
                         aria-pressed="${selected}"
                     >
                         <span class="sim-product-option-icon" aria-hidden="true">
-                            <i class="ph-duotone ${product.delivery_enabled ? 'ph-check-circle' : 'ph-package'}"></i>
+                            ${campoProductImage(product)}
                         </span>
 
                         <span class="sim-product-option-copy">
@@ -2638,7 +2639,7 @@
                     <article class="sim-allocation" data-allocation="${productId}">
                         <header class="sim-allocation-head">
                             <span class="sim-allocation-icon" aria-hidden="true">
-                                <i class="ph-duotone ph-package"></i>
+                                ${campoProductImage(row.product)}
                             </span>
 
                             <span class="sim-allocation-product">

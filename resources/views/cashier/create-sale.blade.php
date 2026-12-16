@@ -43,10 +43,10 @@
                 <div style="display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.75rem; align-items: end;">
                     <div class="form-group" style="margin-bottom: 0;">
                         <label class="form-label" style="font-size: 0.75rem;">Produto</label>
-                        <select id="add-product-select" class="form-select" style="padding: 0.5rem;">
+                        <x-campo-product-select /><select data-campo-select id="add-product-select" class="form-select" style="padding: 0.5rem;">
                             <option value="">Selecione...</option>
                             @foreach($products as $product)
-                                <option value="{{ $product->id }}"
+                                <option value="{{ $product->id }}" data-product-name="{{ $product->name }}"
                                         data-name="{{ $product->name }}"
                                         data-price="{{ $product->sale_price }}"
                                         data-stock="{{ $product->current_stock }}"
@@ -130,7 +130,7 @@
                  onclick="quickAdd({{ $product->id }}, '{{ addslashes($product->name) }}', {{ $product->sale_price }}, {{ $product->current_stock }}, '{{ $product->unit }}')">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <div class="font-semibold text-sm">{{ $product->name }}</div>
+                        <div class="font-semibold text-sm"><x-campo-product-icon :name="$product->name" :size="26" /> {{ $product->name }}</div>
                         <div class="text-xs text-muted">{{ number_format($product->current_stock, 3, ',', '.') }} {{ $product->unit }}</div>
                     </div>
                     <div class="font-bold text-sm" style="color: var(--color-success);">

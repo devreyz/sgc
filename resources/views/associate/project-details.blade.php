@@ -1737,7 +1737,7 @@
 
                             <div class="pd-alert-copy">
                                 <strong>
-                                    {{ $limit->product?->name
+                                    <x-campo-product-icon :name="$limit->product?->name" :size="24" /> {{ $limit->product?->name
                                         ?? 'Produto' }}:
                                 </strong>
 
@@ -2046,7 +2046,7 @@
                                         <div class="pd-product-copy">
                                             <div class="pd-product-title-line">
                                                 <strong class="pd-product-title">
-                                                    {{ $limit->product?->name
+                                                    <x-campo-product-icon :name="$limit->product?->name" :size="26" /> {{ $limit->product?->name
                                                         ?? 'Produto' }}
                                                 </strong>
 
@@ -2304,7 +2304,7 @@
 
                                     <article class="pd-history-item delivery">
                                         <span class="pd-history-icon">
-                                            <i class="ph-duotone ph-package"></i>
+                                            <x-campo-product-icon :name="$product?->name" :size="30" />
                                         </span>
 
                                         <div class="pd-history-copy">
@@ -2492,7 +2492,7 @@
                                         as $demand
                                     )
                                         <div class="pd-demand">
-                                            <i class="ph-duotone ph-cube"></i>
+                                            <x-campo-product-icon :name="$demand->product?->name" :size="28" />
 
                                             <span>
                                                 {{ $demand->product?->name

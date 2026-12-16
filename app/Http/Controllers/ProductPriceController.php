@@ -36,10 +36,27 @@ class ProductPriceController extends Controller
             ? PriceTable::where('tenant_id', $tenant->id)->withCount('items')->latest()->paginate(20, pageName: 'tables')->withQueryString()
             : null;
 
-        $selectedProduct = $request->filled('catalog_product')
-            ? GlobalProduct::where('active', true)->findOrFail($request->integer('catalog_product')) : null;
+        $catalogId = old('price_editor') === 'new-product'
+            ? (int) old('global_product_id')
+            : $request->integer('catalog_product');
+        $selectedProduct = $catalogId ? GlobalProduct::where('active', true)->find($catalogId) : null;
 
         return view('product-prices.index', compact('tenant', 'products', 'tables', 'search', 'selectedProduct'));
+    }
+
+    public function searchCatalog(Request $request, Tenant $tenant)
+    {
+        Gate::authorize('create', Product::class);
+        $term = trim($request->validate(['q' => 'required|string|max:255'])['q']);
+        $items = GlobalProduct::where('active', true)->search($term)
+            ->orderByRaw('case when name = ? then 0 when name like ? then 1 else 2 end', [$term, $term.'%'])
+            ->orderBy('name')->orderBy('id')->limit(8)->get()
+            ->map(fn ($entry) => [
+                'id' => $entry->id, 'name' => $entry->name, 'code' => $entry->code,
+                'category' => $entry->category, 'icon' => \App\Support\CampoProductIcons::resolve($entry->icon_key),
+            ]);
+
+        return response()->json($items)->header('Cache-Control', 'private, no-store');
     }
 
     public function catalog(Request $request, Tenant $tenant)
@@ -74,6 +91,10 @@ class ProductPriceController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         });
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Solicitação enviada para análise.'], 201);
+        }
+
         return back()->with('status', 'Solicitação enviada para análise.');
     }
 

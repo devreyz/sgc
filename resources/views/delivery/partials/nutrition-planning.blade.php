@@ -16,7 +16,7 @@
         <details><summary>Adicionar versão de composição de produto</summary>
             <form method="post" action="{{ $store('food-profiles') }}">@csrf
                 <div class="fields">
-                    <label>Produto<select name="product_id" required>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }}</option>@endforeach</select></label>
+                    <label>Produto<x-campo-product-select /><select data-campo-select name="product_id" required>@foreach($products as $product)<option value="{{ $product->id }}" data-product-name="{{ $product->name }}">{{ $product->name }}</option>@endforeach</select></label>
                     <label>Nome da composição<input name="name" required maxlength="255"></label>
                     <label>Quantidade de referência (g)<input name="reference_quantity_g" type="number" step="0.00000001" min="0.00000001" max="1000000000" required></label>
                     <label>Fração comestível (0 a 1)<input name="edible_fraction" type="number" step="0.00000001" min="0.00000001" max="1" required></label>
@@ -35,7 +35,7 @@
             </form>
         </details>
         @foreach($foodProfiles as $profile)
-            <details><summary>{{ $products->firstWhere('id', $profile->product_id)?->name }} · {{ $profile->name }} v{{ $profile->version }}</summary>
+            <details><summary><x-campo-product-icon :name="$products->firstWhere('id', $profile->product_id)?->name" :size="26" /> {{ $products->firstWhere('id', $profile->product_id)?->name }} · {{ $profile->name }} v{{ $profile->version }}</summary>
                 <p>{{ $profile->source }} · versão da fonte {{ $profile->source_version }} · {{ $profile->effective_from->format('d/m/Y') }} a {{ $profile->effective_to?->format('d/m/Y') ?? 'em aberto' }}</p>
                 <p>Referência {{ $profile->reference_quantity_g }} g · fração comestível {{ $profile->edible_fraction }}</p>
                 @foreach($profile->nutrientValues as $value)<p>{{ $value->nutrient?->name }}: {{ $value->amount }} {{ $value->nutrient?->unit }}</p>@endforeach

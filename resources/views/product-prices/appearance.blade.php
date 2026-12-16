@@ -43,6 +43,8 @@ html, body { min-width: 0 }
     .price-portal [data-campo-icon-picker] { grid-column: 1 / -1 }
     .price-portal .price-panel > form > label.flex-1 { flex-basis: 100% }
 }
+.fiscal-entry label:not(:has(input[type=checkbox])){display:grid;gap:.35rem;min-width:0}.fiscal-entry .ui-input{width:100%;min-width:0}.fiscal-entry fieldset{min-width:0;border:none;padding:0;margin:0}.fiscal-entry [hidden]{display:none!important}
+[data-catalog-lookup] [hidden]{display:none!important} #catalog-matches button{display:flex;align-items:center;gap:.7rem;text-align:left;padding:.55rem;border-radius:14px;overflow-wrap:anywhere} #catalog-matches button:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 8%,transparent)} #catalog-matches small{display:block;opacity:.8}
 </style>
 @endpush
 @push('scripts')

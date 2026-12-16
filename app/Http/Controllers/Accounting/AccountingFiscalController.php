@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\AccountingProcessIntegrityService;
 use App\Services\Accounting\FiscalGateService;
+use App\Services\Accounting\ProductFiscalGuide;
 use App\Services\Accounting\FiscalProfileService;
 use App\Services\TemplatedPdfService;
 use Illuminate\Http\JsonResponse;
@@ -87,7 +88,7 @@ class AccountingFiscalController extends Controller
         ]]);
     }
 
-    public function show(Request $request, FiscalGateService $gate): View
+    public function show(Request $request, FiscalGateService $gate): View|JsonResponse
     {
         abort_unless($request->user()->can('prepare_accounting_fiscal'), 403);
         $tenant = $this->tenant($request);
@@ -95,8 +96,26 @@ class AccountingFiscalController extends Controller
         $result = $gate->evaluate($receipt, $tenant->id);
         abort_unless($result['ready'], 422, $result['blocks'][0]['message'] ?? 'Processo bloqueado.');
 
+        $guide = null;
+        if ($result['document_type'] === 'nfe') {
+            $context = $request->validate(['date' => 'sometimes|date_format:Y-m-d'] +
+                ($request->hasAny(array_keys(ProductFiscalGuide::CONTEXT)) ? ProductFiscalGuide::CONTEXT : []));
+            $date = $context['date'] ?? today()->toDateString();
+            unset($context['date']);
+            $guide = [
+                'type' => 'sgc.fiscal.review.v1', 'authorized' => false, 'date' => $date, 'context' => $context,
+                'billing_id' => $receipt->id, 'expected_amount' => $result['expected_fiscal_amount'],
+                'items' => app(ProductFiscalGuide::class)->lines($tenant->id, data_get($result, 'snapshot.lines', []), $date, $context),
+            ];
+            if ($request->query('download') === 'json') {
+                return response()->json($guide, 200, [
+                    'Cache-Control' => 'private, no-store', 'Content-Disposition' => 'attachment; filename="conferencia-'.$receipt->id.'.json"',
+                ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+            }
+        }
+
         return view('accounting.fiscal.show', ['tenant' => $tenant, 'receipt' => $receipt, 'gate' => $result,
-            'snapshot' => $result['snapshot']]);
+            'guide' => $guide, 'snapshot' => $result['snapshot']]);
     }
 
     public function billingSheet(Request $request, AccountingProcessIntegrityService $integrity): Response

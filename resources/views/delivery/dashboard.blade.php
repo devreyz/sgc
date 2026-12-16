@@ -15,6 +15,7 @@
 @endphp
 
 @section('content')
+<x-campo-product-images />
 @include('delivery._campo-style')
 <div class="delivery-campo">
 
@@ -1390,7 +1391,7 @@ body.dp-dialog-open {overflow:hidden!important}
                             class="dp-product-row-icon"
                             aria-hidden="true"
                         >
-                            <svg class="dp-icon" aria-hidden="true"><use href="#dp-i-package"></use></svg>
+                            ${campoProductImage(product)}
                         </span>
 
                         <div class="dp-product-row-copy">

@@ -46,6 +46,7 @@
 <x-delivery.notes-modal />
 
 @section('content')
+<x-campo-product-images />
 @include('delivery._campo-style')
 <div class="delivery-campo">
 
@@ -2624,7 +2625,7 @@
             <input class="pr-dist-check" type="checkbox" value="${item.id}" data-net="${item.net_value}" ${checked ? 'checked' : ''} ${invalid ? 'disabled' : ''}>
             <div>
                 <div class="pr-dist-head">
-                    <div><h4>${esc(item.product_name)}</h4><div class="pr-dist-client">${esc(item.customer_name || 'Cliente não informado')}</div></div>
+                    <div><h4>${campoProductImage(item,26)} ${esc(item.product_name)}</h4><div class="pr-dist-client">${esc(item.customer_name || 'Cliente não informado')}</div></div>
                     ${item.in_current_receipt ? '<span class="pr-badge blue">Incluída</span>' : '<span class="pr-badge">Disponível</span>'}
                 </div>
                 <div class="pr-documents">${memberReferenceHtml(item)}<div><span class="pr-reference-heading">FATURAMENTO DO CLIENTE</span><div class="pr-document-stack">${billingReferencesHtml(item)}</div></div></div>
@@ -2690,7 +2691,7 @@
         const rows = filteredInspectionRows();
         $('pr-inspection-list').innerHTML = rows.map(row => `<article class="pr-dist pr-dist-readonly">
             <div>
-                <div class="pr-dist-head"><div><h4>${esc(row.product_name)}</h4><div class="pr-dist-meta">${esc(row.customer_name)} · ${esc(row.delivery_date)} · #${row.id}</div></div>${row.removed ? '<span class="pr-badge">Removida</span>' : row.paid ? '<span class="pr-badge blue">Paga ao membro</span>' : ''}</div>
+                <div class="pr-dist-head"><div><h4>${campoProductImage(row,26)} ${esc(row.product_name)}</h4><div class="pr-dist-meta">${esc(row.customer_name)} · ${esc(row.delivery_date)} · #${row.id}</div></div>${row.removed ? '<span class="pr-badge">Removida</span>' : row.paid ? '<span class="pr-badge blue">Paga ao membro</span>' : ''}</div>
                 <div class="pr-documents">${memberReferenceHtml(row)}<div><span class="pr-reference-heading">FATURAMENTO DO CLIENTE</span><div class="pr-document-stack">${billingReferencesHtml(row)}</div></div></div>
                 <div class="pr-dist-values">
                     <div class="pr-dist-value"><span>Quantidade</span><strong>${qty(row.quantity)} ${esc(row.unit)}</strong></div>

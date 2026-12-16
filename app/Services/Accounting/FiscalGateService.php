@@ -106,7 +106,7 @@ class FiscalGateService
                 'state' => $receipt->organization?->state ?: $receipt->customer?->state,
             ],
             'lines' => collect($receipt->documentLines())->map(fn (array $line): array => [
-                'product' => ['id' => $line['product_id'] ?? null, 'name' => $line['product'] ?? 'Produto não identificado', 'unit' => $line['unit'] ?? ''],
+                'product' => ['id' => $line['product_id'] ?? null, 'name' => $line['product'] ?? 'Produto não identificado', 'unit' => $line['unit'] ?? '', 'ncm' => $line['ncm'] ?? null],
                 'quantity' => (string) ($line['quantity'] ?? 0),
                 'unit_price' => (string) ($line['unit_price'] ?? 0),
                 'gross' => (string) ($line['document_gross'] ?? $line['document_amount'] ?? 0),

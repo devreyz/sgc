@@ -856,7 +856,7 @@ if ($overDistributed) {
         <div class="dc-main">
             <div class="dc-product-line">
                 <div class="dc-product mc-head-product" title="{{ $delivery['product_name'] }}">
-                    {{ $delivery['product_name'] }}
+                    <x-campo-product-icon :name="$delivery['product_name']" :size="26" :src="$delivery['icon_url'] ?? null"/> {{ $delivery['product_name'] }}
                 </div>
 
                 <span

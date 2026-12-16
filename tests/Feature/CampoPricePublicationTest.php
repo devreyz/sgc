@@ -273,4 +273,71 @@ class CampoPricePublicationTest extends TestCase
         $this->expectException(ValidationException::class);
         $old->items()->firstOrFail()->update(['sale_price' => 9]);
     }
+
+    public function test_catalog_lookup_by_alias_code_and_name_returns_only_active_records(): void
+    {
+        $global = GlobalProduct::create(['name' => 'Manga', 'code' => 'FR01', 'icon_key' => 'manga']);
+        DB::table('global_product_aliases')->insert(['global_product_id' => $global->id, 'name' => 'Fruta regional']);
+        GlobalProduct::create(['name' => 'Manga antiga', 'active' => false]);
+        \Illuminate\Support\Facades\Gate::shouldReceive('authorize')->times(3)->with('create', Product::class)
+            ->andReturn(\Illuminate\Auth\Access\Response::allow());
+        foreach (['Man', 'regional', 'FR01'] as $term) {
+            $items = app(\App\Http\Controllers\ProductPriceController::class)
+                ->searchCatalog(\Illuminate\Http\Request::create('/', 'GET', ['q' => $term]), Tenant::findOrFail(1))->getData(true);
+            self::assertCount(1, $items);
+            self::assertSame('manga', $items[0]['icon']);
+        }
+        self::assertSame('manga', CampoProductIcons::byName('MANGA'));
+        self::assertNull(CampoProductIcons::byName('Manga sem identificação'));
+    }
+
+    public function test_fiscal_suggestions_are_scoped_dated_and_preserve_leading_zeroes(): void
+    {
+        (require database_path('migrations/2026_12_16_000004_add_product_fiscal_context.php'))->up();
+        Schema::table('products', function (Blueprint $table) {
+            $table->string('sku')->nullable();
+            $table->string('ncm')->nullable();
+        });
+        DB::table('users')->insert(['id' => 1]);
+        $user = new \App\Models\User();
+        $user->id = 1;
+        $user->setRelation('roles', collect());
+        $global = GlobalProduct::create(['name' => 'Manga']);
+        DB::table('products')->where('id', 1)->update(['global_product_id' => $global->id, 'sku' => '001']);
+        $tenant = Tenant::findOrFail(1);
+        $controller = app(\App\Http\Controllers\ProductFiscalController::class);
+        $save = function (array $fields) use ($user, $global, $tenant, $controller) {
+            $request = \Illuminate\Http\Request::create('/', 'POST', $fields + [
+                'valid_from' => '2027-01-01', 'valid_until' => '2027-12-31', 'source_reference' => 'Teste fictício', 'confirmed' => '1',
+            ]);
+            $request->setUserResolver(fn () => $user);
+            $controller->store($request, $tenant, $global->id);
+        };
+        $ncm = ['scheme' => 'NCM', 'code' => '08045020'];
+        try {
+            $save($ncm);
+            self::fail('Acesso indevido');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            self::assertSame(403, $e->getStatusCode());
+        }
+        $user->setRelation('roles', collect([(object) ['name' => 'super_admin']]));
+        $save($ncm);
+        $context = ['cfop' => '5102', 'crt' => '3', 'origin_uf' => 'MG', 'destination_uf' => 'MG'];
+        $save($context + ['scheme' => 'IBS_CBS', 'code' => '000001', 'ibs_cbs_cst' => '000', 'reference_ncm' => $ncm['code']]);
+        $lines = [['product' => ['id' => 1, 'name' => 'Manga', 'unit' => 'kg'], 'unit_price' => '1.2345']];
+        $guide = app(\App\Services\Accounting\ProductFiscalGuide::class);
+        $row = $guide->lines(1, $lines, '2027-01-01', $context)[0];
+        self::assertSame('001', $row['cProd']);
+        self::assertSame('1.2345', $row['vUnCom']);
+        self::assertSame('000001', $row['cClassTrib']);
+        self::assertSame('08045020', $row['NCM']);
+        self::assertNull($guide->lines(2, $lines, '2027-01-01', $context)[0]['cProd']);
+        self::assertNull($guide->lines(1, $lines, '2028-01-01', $context)[0]['NCM']);
+        self::assertNull($guide->lines(1, $lines, '2027-01-01', ['crt' => '1'] + $context)[0]['cClassTrib']);
+        $lines[0]['product']['ncm'] = '11111111';
+        self::assertNull($guide->lines(1, $lines, '2027-01-01', $context)[0]['cClassTrib']);
+        self::assertNull($guide->lines(1, $lines, '2027-01-01', $context)[0]['NCM']);
+        $this->expectException(ValidationException::class);
+        $save($ncm);
+    }
 }

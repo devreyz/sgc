@@ -84,7 +84,7 @@ class Product extends Model
 
     public function getIconUrlAttribute(): string
     {
-        return \App\Support\CampoProductIcons::url($this->icon_key, $this->globalProduct?->icon_key);
+        return \App\Support\CampoProductIcons::url($this->icon_key, $this->globalProduct?->icon_key, \App\Support\CampoProductIcons::byName($this->name));
     }
 
     /**

@@ -91,7 +91,7 @@
                 @foreach($pendingSales as $sale)
                     <tr>
                         <td class="font-semibold">{{ $sale->id }}</td>
-                        <td>{{ $sale->product->name ?? '-' }}</td>
+                        <td><x-campo-product-icon :name="$sale->product->name ?? null" :size="26" /> {{ $sale->product->name ?? '-' }}</td>
                         <td>{{ number_format($sale->quantity, 3, ',', '.') }} {{ $sale->product->unit ?? '' }}</td>
                         <td class="font-bold">R$ {{ number_format($sale->quantity * $sale->unit_price, 2, ',', '.') }}</td>
                         <td>
@@ -151,7 +151,7 @@
                 @foreach($todaySales as $sale)
                     <tr>
                         <td>{{ $sale->id }}</td>
-                        <td>{{ $sale->product->name ?? '-' }}</td>
+                        <td><x-campo-product-icon :name="$sale->product->name ?? null" :size="26" /> {{ $sale->product->name ?? '-' }}</td>
                         <td>{{ number_format($sale->quantity, 3, ',', '.') }} {{ $sale->product->unit ?? '' }}</td>
                         <td>R$ {{ number_format($sale->unit_price, 2, ',', '.') }}</td>
                         <td class="font-bold" style="color:var(--color-success);">R$ {{ number_format($sale->quantity * $sale->unit_price, 2, ',', '.') }}</td>
@@ -186,7 +186,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;">
             @foreach($products->take(12) as $product)
             <div style="padding:1rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-bg);">
-                <div class="font-semibold" style="margin-bottom:0.25rem;">{{ $product->name }}</div>
+                <div class="font-semibold" style="margin-bottom:0.25rem;"><x-campo-product-icon :name="$product->name" :size="26" /> {{ $product->name }}</div>
                 <div class="text-xs text-muted">Estoque: {{ number_format($product->current_stock, 3, ',', '.') }} {{ $product->unit }}</div>
                 <div style="margin-top:0.5rem;display:flex;justify-content:space-between;align-items:center;">
                     <span class="font-bold" style="color:var(--color-success);">R$ {{ number_format($product->sale_price, 2, ',', '.') }}</span>

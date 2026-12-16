@@ -14,7 +14,7 @@
                     <label>Referência da ficha técnica<input name="source_reference" required maxlength="255"></label>
                 </div>
                 <div id="recipe-ingredient-rows"><div class="fields" data-recipe-ingredient>
-                    <label>Ingrediente<select name="items[0][product_id]" required><option value="">Selecione</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }}</option>@endforeach</select></label>
+                    <label>Ingrediente<x-campo-product-select /><select data-campo-select name="items[0][product_id]" required><option value="">Selecione</option>@foreach($products as $product)<option value="{{ $product->id }}" data-product-name="{{ $product->name }}">{{ $product->name }}</option>@endforeach</select></label>
                     <label>Quantidade bruta para a receita inteira (g)<input name="items[0][gross_quantity_g]" type="number" min="0.00000001" step="0.00000001" required></label>
                 </div></div>
                 <label>Modo de preparo<textarea name="instructions" maxlength="20000"></textarea></label>
@@ -24,7 +24,7 @@
         @foreach($recipes as $recipe)
             <details><summary>{{ $recipe->name }} · {{ $recipe->code }} v{{ $recipe->version }}</summary>
                 <p>Rendimento: {{ $recipe->yield_portions }} porções · peso declarado: {{ $recipe->portion_weight_g }} g/porção · {{ $recipe->source_reference }}</p>
-                @foreach($recipe->items as $item)<p>{{ $products->firstWhere('id', $item->product_id)?->name ?? 'Produto indisponível' }}: {{ $item->gross_quantity_g }} g brutos</p>@endforeach
+                @foreach($recipe->items as $item)<p><x-campo-product-icon :name="$products->firstWhere('id', $item->product_id)?->name" :size="26" /> {{ $products->firstWhere('id', $item->product_id)?->name ?? 'Produto indisponível' }}: {{ $item->gross_quantity_g }} g brutos</p>@endforeach
                 <p style="white-space:pre-wrap">{{ $recipe->instructions }}</p>
             </details>
         @endforeach

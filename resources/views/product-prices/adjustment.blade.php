@@ -8,7 +8,7 @@
     @include('product-prices.feedback')
     <section class="price-panel grid gap-2">
         @foreach($rows as $row)
-            <div class="price-tile flex flex-wrap gap-2"><strong>{{ $row['name'] }}</strong><span>R$ {{ $row['before'] }} → R$ {{ $row['after'] }}</span></div>
+            <div class="price-tile flex flex-wrap gap-2"><strong><x-campo-product-icon :name="$row['name']" :size="28" /> {{ $row['name'] }}</strong><span>R$ {{ $row['before'] }} → R$ {{ $row['after'] }}</span></div>
         @endforeach
         <form method="post" action="{{ route('product-prices.adjustment', [$tenant, $record]) }}">@csrf<input type="hidden" name="percentage" value="{{ $percentage }}"><input type="hidden" name="fingerprint" value="{{ $fingerprint }}"><button class="ui-btn ui-btn--primary">Aplicar reajuste</button></form>
     </section>

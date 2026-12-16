@@ -1415,7 +1415,7 @@
                 @foreach($stockSummary as $item)
                     <article class="da-stock-item">
                         <span class="da-stock-icon" aria-hidden="true">
-                            <i class="ph-duotone ph-cube"></i>
+                            <x-campo-product-icon :name="$item['product_name']" :size="34" />
                         </span>
 
                         <div class="da-stock-copy">

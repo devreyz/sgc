@@ -35,7 +35,7 @@
                 @foreach($summary['items'] as $row)
                     <tr>
                         <td>{{ $row['customer']?->name ?: '-' }}</td>
-                        <td>{{ $row['product']?->name }}</td>
+                        <td><x-campo-product-icon :name="$row['product']?->name" :size="26" /> {{ $row['product']?->name }}</td>
                         <td>{{ number_format($row['requested_quantity'], 3, ',', '.') }}</td>
                         <td>{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</td>
                         <td>{{ number_format($row['pending_quantity'], 3, ',', '.') }}</td>

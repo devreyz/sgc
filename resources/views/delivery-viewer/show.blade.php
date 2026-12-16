@@ -13,6 +13,7 @@
 @endphp
 
 @section('content')
+<x-campo-product-images />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
 <link rel="stylesheet" href="{{ asset('css/associate-workspace-theme.css') }}">
@@ -1633,7 +1634,7 @@
             <tr data-search="${esc(name.toLocaleLowerCase('pt-BR'))}">
                 <td class="table-main-cell" data-label="Produto">
                     <a class="table-link" href="${esc(url)}">
-                        <span class="table-primary">${esc(name)}</span>
+                        <span class="table-primary">${campoProductImage(product,28)} ${esc(name)}</span>
                         <span class="table-secondary">${esc(unit || 'Unidade não informada')}</span>
                     </a>
                 </td>

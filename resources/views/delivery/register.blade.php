@@ -18,6 +18,7 @@
 
 
 @section('content')
+<x-campo-product-images />
 @include('delivery._campo-style')
 <div class="delivery-campo">
 
@@ -8173,7 +8174,7 @@ function renderQuickQuotaEditor() {
     $('quota-delete-btn').innerHTML = '<i class="ph-duotone ph-trash"></i> Remover limite';
 
     $('quota-body').innerHTML =
-        '<div><strong style="font-size:.92rem">' + escHtml(product.name) + '</strong><div class="mi-sub">' +
+        '<div>' + campoProductImage(product,26) + ' <strong style="font-size:.92rem">' + escHtml(product.name) + '</strong><div class="mi-sub">' +
             money(Number(product.price || 0)) + ' por ' + escHtml(product.unit || 'unidade') + '</div></div>' +
         '<div class="quota-summary-grid">' +
             '<div class="quota-metric"><span>Já entregue</span><strong id="quota-delivered"></strong></div>' +
@@ -8723,7 +8724,7 @@ function renderProductSubstitutionProducts() {
             class="product-substitution-item${PRODUCT_SUBSTITUTION.actualProduct?.id === product.id ? ' selected' : ''}"
             data-substitution-product="${product.id}"
         >
-            <span class="product-substitution-item-icon">${escHtml(initials(product.name))}</span>
+            <span class="product-substitution-item-icon">${campoProductImage(product)}</span>
             <span class="product-substitution-item-copy">
                 <strong>${escHtml(product.name)}</strong>
                 <small>${escHtml(product.unit)}</small>

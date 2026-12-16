@@ -373,6 +373,12 @@ Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associ
 Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(function () {
     Route::prefix('product-prices')->name('product-prices.')->controller(\App\Http\Controllers\ProductPriceController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::prefix('catalog/{entry}/fiscal')->whereNumber('entry')->controller(\App\Http\Controllers\ProductFiscalController::class)->group(function () {
+            Route::get('/', 'index')->name('fiscal');
+            Route::post('/', 'store')->name('fiscal.store');
+            Route::post('/{rule}/close', 'close')->whereNumber('rule')->name('fiscal.close');
+        });
+        Route::get('/catalog/search', 'searchCatalog')->name('catalog.search');
         Route::get('/catalog', 'catalog')->name('catalog');
         Route::post('/catalog/requests', 'requestCatalog')->name('catalog.request');
         Route::post('/catalog/requests/{proposal}', 'reviewCatalog')->whereNumber('proposal')->name('catalog.review');

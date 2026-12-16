@@ -49,6 +49,7 @@
 @endphp
 
 @section('content')
+<x-campo-product-images />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
 
@@ -846,7 +847,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             const raw=p.percent??p.limit_percent??(Number(max)>0?delivered/Number(max)*100:0);
             const price=Number(p.reference_unit_price??p.unit_price??0), has=max!==null&&max!==undefined;
             return `<div class="table-row ${toneClass(raw)}">
-                <div class="table-cell product-wide" data-label="Produto"><div class="product-cell"><span class="product-icon"><i class="ph-fill ph-cube"></i></span><div class="product-copy"><strong>${esc(name)}</strong><span>${esc(unit||'Unidade não informada')}</span></div></div></div>
+                <div class="table-cell product-wide" data-label="Produto"><div class="product-cell"><span class="product-icon">${campoProductImage(p)}</span><div class="product-copy"><strong>${esc(name)}</strong><span>${esc(unit||'Unidade não informada')}</span></div></div></div>
                 <div class="table-cell value" data-label="Preço">${price>0?money(price):'—'}</div>
                 <div class="table-cell value" data-label="Entregue">${qty(delivered)} ${esc(unit)}</div>
                 <div class="table-cell value limit-col" data-label="Limite">${has?`${qty(max)} ${esc(unit)}`:'Sem limite'}</div>
@@ -872,7 +873,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
 
     function renderPrices(data){
         const records=data.data||[];
-        const rows=records.map(item=>`<article class="price-card"><div class="price-head"><div class="price-product"><strong>${esc(item.product_name)}</strong><span>${esc(item.unit||'un')} · ${Number(item.destination_count||0)} destino(s)</span></div><div class="price-range">${esc(item.price_label)}</div></div><div>${(item.destinations||[]).map(d=>`<div class="price-destination"><span>${esc(d.customer)}${d.price_table?` <small>· ${esc(d.price_table)}</small>`:''}</span><strong>${money(d.price)}</strong></div>`).join('')}</div></article>`).join('');
+        const rows=records.map(item=>`<article class="price-card"><div class="price-head"><div class="price-product">${campoProductImage(item,24)} <strong>${esc(item.product_name)}</strong><span>${esc(item.unit||'un')} · ${Number(item.destination_count||0)} destino(s)</span></div><div class="price-range">${esc(item.price_label)}</div></div><div>${(item.destinations||[]).map(d=>`<div class="price-destination"><span>${esc(d.customer)}${d.price_table?` <small>· ${esc(d.price_table)}</small>`:''}</span><strong>${money(d.price)}</strong></div>`).join('')}</div></article>`).join('');
         root.innerHTML=`<section class="section-shell">${sectionHead(`${Number(data.total||0)} ${Number(data.total||0)===1?'produto':'produtos'}`,'prices')}<div class="section-body">${priceTools()}${rows?`<div class="price-list">${rows}</div>`:empty('Nenhum preço encontrado','Não há produto com preço para os clientes e filtros selecionados.','ph-tag')}${pager(data)}</div></section>`;
     }
 
@@ -890,7 +891,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
         const selected=new Set(state.simulator.rows.map(r=>Number(r.productId)));
         const products=state.simulator.products.filter(p=>!search||`${p.product_name} ${p.unit}`.toLocaleLowerCase('pt-BR').includes(search));
         if(!products.length)return empty('Nenhum produto encontrado','Tente outro termo.','ph-magnifying-glass');
-        const button=p=>`<button type="button" class="sim-picker-item" onclick="awSimAdd(${Number(p.product_id)})" ${selected.has(Number(p.product_id))?'disabled':''}><i class="ph-fill ${p.delivery_enabled?'ph-check-circle':'ph-cube'}"></i><span style="min-width:0"><strong>${esc(p.product_name)}</strong><small>${p.delivery_enabled?'Liberado · ':''}${esc(p.price_label)} · ${esc(p.unit||'un')}</small></span></button>`;
+        const button=p=>`<button type="button" class="sim-picker-item" onclick="awSimAdd(${Number(p.product_id)})" ${selected.has(Number(p.product_id))?'disabled':''}>${campoProductImage(p)}<span style="min-width:0"><strong>${esc(p.product_name)}</strong><small>${p.delivery_enabled?'Liberado · ':''}${esc(p.price_label)} · ${esc(p.unit||'un')}</small></span></button>`;
         const group=(title,text,items)=>items.length?`<div class="sim-picker-group"><div class="sim-picker-group-head"><strong>${title}</strong><span>${text}</span></div><div class="sim-picker-list">${items.map(button).join('')}</div></div>`:'';
         return group('Produtos liberados para entrega','Têm demanda ou cota configurada para este projeto.',products.filter(p=>p.delivery_enabled).slice(0,12))+group('Outros produtos para simular','Servem para comparar cenários.',products.filter(p=>!p.delivery_enabled).slice(0,search?18:12));
     }
@@ -900,7 +901,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
         const options=(product.destinations||[]).map(o=>`<option value="${Number(o.customer_id)}" ${Number(o.customer_id)===Number(destination.customer_id)?'selected':''}>${esc(o.customer)} · ${money(o.price)}</option>`).join('');
         const remaining=product.remaining_quantity;
         const exceeds=product.configured&&remaining!==null&&remaining!==undefined&&quantity>Number(remaining)+.0005;
-        return `<article class="sim-row"><div class="sim-product"><span class="sim-product-icon"><i class="ph-fill ph-cube"></i></span><div class="sim-product-copy"><strong>${esc(product.product_name)}</strong><span>${esc(product.unit||'un')} · ${money(price)} por ${esc(product.unit||'un')}</span>${product.delivery_enabled?'<span class="sim-tag">Liberado para entrega</span>':'<span class="sim-tag extra">Somente simulação</span>'}</div></div>
+        return `<article class="sim-row"><div class="sim-product"><span class="sim-product-icon">${campoProductImage(product)}</span><div class="sim-product-copy"><strong>${esc(product.product_name)}</strong><span>${esc(product.unit||'un')} · ${money(price)} por ${esc(product.unit||'un')}</span>${product.delivery_enabled?'<span class="sim-tag">Liberado para entrega</span>':'<span class="sim-tag extra">Somente simulação</span>'}</div></div>
         <div class="sim-field"><label>Preço e destino</label><select class="sim-control" onchange="awSimDestinationChange(${Number(product.product_id)},this.value)" ${product.destinations.length===1?'disabled':''}>${options}</select></div>
         <div class="sim-field"><label>Quantidade (${esc(product.unit||'un')})</label><div class="sim-qty"><input class="sim-control" id="sim-quantity-${Number(product.product_id)}" type="number" min="0" step="0.001" inputmode="decimal" value="${quantity>0?quantity:''}" oninput="awSimQuantity(${Number(product.product_id)},this.value)"><button type="button" class="sim-fill" onclick="awSimFill(${Number(product.product_id)})">Completar</button></div></div>
         <div><span class="sim-total" id="sim-total-${Number(product.product_id)}">${money(total)}</span><button type="button" class="sim-remove" onclick="awSimRemove(${Number(product.product_id)})" aria-label="Remover"><i class="ph ph-trash"></i></button></div>
