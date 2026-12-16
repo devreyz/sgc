@@ -3,21 +3,13 @@
 namespace App\Services;
 
 use App\Models\Customer;
-use App\Models\PriceTable;
 use App\Models\Product;
 use App\Models\SalesProject;
 
 /**
- * Serviço centralizado de cálculo de preços.
- *
- * Regras de precisão:
- * - Internamente todos os cálculos usam BCMath com 8 casas decimais.
- * - Valores são armazenados no banco com 4 casas decimais.
- * - O arredondamento para 2 casas só ocorre na exibição (views/PDFs/relatórios).
- *
- * Hierarquia de resolução de preço:
- *  1. PriceTable do cliente → PriceTableItem  → "price_table"
- *  2. Fallback: preço zero (sem tabela configurada) → "unpriced"
+ * Resolve a tabela por contrato, projeto, cliente e padrão da organização, nessa ordem.
+ * O PDV escolhe a tabela explicitamente. Uma referência inválida encerra a resolução.
+ * Preços unitários têm quatro casas e os cálculos internos usam escala oito.
  */
 class PricingService
 {
@@ -27,39 +19,88 @@ class PricingService
     /**
      * Resolve o preço correto de um produto com base na prioridade.
      *
-     * @return array{sale_price: string, cost_price: string|null, source: string, price_table_id: int|null}
+     * @return array{sale_price: string, cost_price: string|null, source: string, price_table_id: int|null, unit: string|null, valid_from: string|null, valid_until: string|null}
      */
     public function resolvePrice(
         Product $product,
         ?Customer $customer = null,
-        ?SalesProject $project = null
+        ?SalesProject $project = null,
+        ?string $date = null
     ): array {
-        // 1. PriceTable vinculada ao cliente
-        if ($customer?->price_table_id) {
-            $priceTable = $customer->priceTable;
-            if ($priceTable && $priceTable->active) {
-                $item = $priceTable->items()
-                    ->where('product_id', $product->id)
-                    ->first();
-
-                if ($item) {
-                    return [
-                        'sale_price'     => (string) $item->sale_price,
-                        'cost_price'     => $item->cost_price !== null ? (string) $item->cost_price : null,
-                        'source'         => 'price_table',
-                        'price_table_id' => $priceTable->id,
-                    ];
-                }
-            }
+        $date ??= today()->toDateString();
+        $tenantId = (int) $product->tenant_id;
+        if (($customer && (int) $customer->tenant_id !== $tenantId)
+            || ($project && (int) $project->tenant_id !== $tenantId)) {
+            return $this->missing($product, 'tenant_mismatch');
         }
 
-        // 2. Fallback: produto sem preço configurado
+        $context = $this->contextTable($tenantId, $customer, $project);
+        if (! $context) {
+            return $this->missing($product, 'no_table');
+        }
+
+        [$tableId, $scope] = $context;
+        $table = \App\Models\PriceTable::where('tenant_id', $tenantId)->find($tableId);
+        if (! $table) {
+            return array_replace($this->missing($product, 'invalid_table'), ['scope' => $scope]);
+        }
+
+        return array_replace($this->resolveTablePrice($product, $table, $date, $scope), ['scope' => $scope]);
+    }
+
+    /** The first explicitly configured context wins; an invalid/missing item never silently switches price lists. */
+    public function contextTable(int $tenantId, ?Customer $customer = null, ?SalesProject $project = null): ?array
+    {
+        if (($customer && (int) $customer->tenant_id !== $tenantId) || ($project && (int) $project->tenant_id !== $tenantId)) {
+            return null;
+        }
+        if ($project?->contract_price_table_id) return [(int) $project->contract_price_table_id, 'contract'];
+        if ($project?->price_table_id) return [(int) $project->price_table_id, 'project'];
+        if ($customer?->price_table_id) return [(int) $customer->price_table_id, 'customer'];
+        $default = \App\Models\Tenant::whereKey($tenantId)->value('default_price_table_id');
+        return $default ? [(int) $default, 'default'] : null;
+    }
+
+    public function resolveTablePrice(Product $product, \App\Models\PriceTable $table, ?string $date = null, string $scope = 'explicit'): array
+    {
+        $date ??= today()->toDateString();
+        if ((int) $table->tenant_id !== (int) $product->tenant_id || ! $table->isEffectiveOn($date)) {
+            return $this->missing($product, 'invalid_or_expired_table');
+        }
+        $item = $table->items()->where('product_id', $product->id)->first();
+        if (! $item) return $this->missing($product, 'missing_item');
+        if ($item->unit_snapshot !== null && $item->unit_snapshot !== $product->unit) return $this->missing($product, 'unit_mismatch');
+
         return [
-            'sale_price'     => '0',
-            'cost_price'     => null,
-            'source'         => 'unpriced',
-            'price_table_id' => null,
+            'sale_price' => (string) $item->sale_price,
+            'cost_price' => $item->cost_price !== null ? (string) $item->cost_price : null,
+            'source' => 'price_table', 'scope' => $scope, 'price_table_id' => $table->id,
+            'price_table_item_id' => $item->id, 'unit' => $product->unit,
+            'valid_from' => $table->valid_from?->toDateString(), 'valid_until' => $table->valid_until?->toDateString(),
+            'reason' => null,
         ];
+    }
+
+    public function productsForTable(int $tenantId, int $tableId, ?string $date = null): \Illuminate\Database\Eloquent\Builder
+    {
+        return Product::query()->join('price_table_items', function ($join) use ($tableId) {
+            $join->on('price_table_items.product_id', '=', 'products.id')
+                ->where('price_table_items.price_table_id', $tableId)->whereNull('price_table_items.deleted_at');
+        })->where('products.tenant_id', $tenantId)->where('products.status', true)
+            ->where(fn ($query) => $query->whereNull('price_table_items.unit_snapshot')->orWhereColumn('price_table_items.unit_snapshot', 'products.unit'))
+            ->whereExists(function ($query) use ($tenantId, $date) {
+                $query->selectRaw('1')->from('price_tables')->whereColumn('price_tables.id', 'price_table_items.price_table_id')
+                    ->where('price_tables.tenant_id', $tenantId)->where('price_tables.active', true)->whereNull('price_tables.deleted_at')
+                    ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', $date ?? today()->toDateString()))
+                    ->where(fn ($q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $date ?? today()->toDateString()));
+            });
+    }
+
+    private function missing(Product $product, string $reason): array
+    {
+        return ['sale_price' => '0', 'cost_price' => null, 'source' => 'unpriced', 'scope' => null,
+            'price_table_id' => null, 'price_table_item_id' => null, 'unit' => $product->unit,
+            'valid_from' => null, 'valid_until' => null, 'reason' => $reason];
     }
 
     /**

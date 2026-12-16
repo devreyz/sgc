@@ -48,6 +48,17 @@ class ProductResource extends Resource
                             ->label('Nome')
                             ->required()
                             ->maxLength(255),
+                        Forms\Components\Select::make('global_product_id')
+                            ->label('Catálogo do SGC')
+                            ->relationship('globalProduct', 'name')
+                            ->searchable(),
+
+                        Forms\Components\Select::make('icon_key')
+                            ->label('Ícone Campo (opcional)')
+                            ->searchable()
+                            ->getSearchResultsUsing(fn (string $search) => \App\Support\CampoProductIcons::options($search))
+                            ->getOptionLabelUsing(fn ($value) => \App\Support\CampoProductIcons::items()[$value]['name'] ?? null)
+                            ->in(array_keys(\App\Support\CampoProductIcons::items())),
 
                         Forms\Components\Select::make('category_id')
                             ->label('Categoria')
@@ -119,6 +130,7 @@ class ProductResource extends Resource
                     ->label('SKU')
                     ->searchable(),
 
+                Tables\Columns\ImageColumn::make('icon_url')->label('')->size(40),
                 Tables\Columns\TextColumn::make('name')
                     ->label('Nome')
                     ->searchable()
@@ -196,7 +208,7 @@ class ProductResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        return parent::getEloquentQuery()->with('globalProduct')
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

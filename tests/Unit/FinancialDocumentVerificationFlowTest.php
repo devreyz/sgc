@@ -63,12 +63,12 @@ class FinancialDocumentVerificationFlowTest extends TestCase
     {
         $routes = collect(app('router')->getRoutes()->getRoutes())->keyBy(fn ($route) => $route->getName());
 
-        $this->assertContains('throttle:30,1', $routes['financial-documents.show']->gatherMiddleware());
+        $this->assertContains('throttle.operations:30,1', $routes['financial-documents.show']->gatherMiddleware());
         $this->assertContains('financial.headers', $routes['financial-documents.show']->gatherMiddleware());
         $this->assertStringContainsString('{publicId}', $routes['financial-documents.show']->uri());
         foreach (['financial-documents.pay', 'financial-documents.checks.issue', 'financial-documents.checks.deliver', 'financial-documents.checks.cancel'] as $name) {
             $this->assertContains('auth', $routes[$name]->gatherMiddleware());
-            $this->assertContains('throttle:10,1', $routes[$name]->gatherMiddleware());
+            $this->assertContains('throttle.operations:10,1', $routes[$name]->gatherMiddleware());
         }
     }
 
@@ -78,7 +78,7 @@ class FinancialDocumentVerificationFlowTest extends TestCase
         $refresh = $routes['delivery.projects.receipt-document.refresh'];
 
         $this->assertSame(['POST'], $refresh->methods());
-        $this->assertContains('throttle:10,1', $refresh->gatherMiddleware());
+        $this->assertContains('throttle.operations:10,1', $refresh->gatherMiddleware());
         $this->assertStringContainsString(
             'data-refresh-document',
             file_get_contents(resource_path('views/delivery/project-producers.blade.php')),

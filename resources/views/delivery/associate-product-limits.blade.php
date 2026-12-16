@@ -3090,7 +3090,7 @@
                                     class="limits-option-icon"
                                     aria-hidden="true"
                                 >
-                                    <i data-lucide="package"></i>
+                                    ${product.icon_url ? '<img alt="" loading="lazy" width="32" height="32" src="'+esc(product.icon_url)+'">' : '<i data-lucide="package"></i>'}
                                 </span>
 
                                 <span class="limits-option-copy">

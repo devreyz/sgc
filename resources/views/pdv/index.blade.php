@@ -3439,7 +3439,7 @@
                     onmouseenter="selectProductIndex(${index})"
                 >
                     <span class="product-main">
-                        <span class="product-icon"><i class="ph ph-package"></i></span>
+                        <span class="product-icon">${product.icon_url ? `<img src="${esc(product.icon_url)}" width="36" height="36" loading="lazy" alt="">` : '<i class="ph ph-package"></i>'}</span>
                         <span class="product-copy">
                             <span class="product-card-name">${esc(product.name)}</span>
                             <span class="product-card-sku">${product.sku ? `Código: ${esc(product.sku)}` : 'Sem código cadastrado'}</span>
@@ -3449,7 +3449,7 @@
                     <span class="product-cell product-stock-cell">
                         <span class="product-card-stock ${stockClass}">${stockLabel}</span>
                     </span>
-                    <span class="product-cell product-card-price">${money(product.sale_price)}</span>
+                    <span class="product-cell product-card-price">${unitPriceLabel(product.sale_price)}</span>
                     <span class="product-add" aria-hidden="true"><i class="ph ph-plus"></i></span>
                 </button>
             `;
@@ -3487,12 +3487,12 @@
         if (filtered.length > 0 && filtered.length <= 10) {
             searchResults.innerHTML = filtered.map(p => `
                 <div class="search-item" onclick="addToCart(${p.id}); searchInput.value=''; searchResults.classList.remove('active'); renderProducts(products);">
-                    <span class="search-item-icon"><i class="ph ph-package"></i></span>
+                    <span class="search-item-icon">${p.icon_url ? '<img width="32" height="32" alt="" src="'+esc(p.icon_url)+'">' : '<i class="ph ph-package"></i>'}</span>
                     <span class="search-item-info">
                         <span class="search-item-name">${esc(p.name)}</span>
                         <span class="search-item-meta">${p.sku ? esc(p.sku) + ' · ' : ''}${Number(p.current_stock).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${esc(p.unit || 'un')}</span>
                     </span>
-                    <span class="search-item-price">${money(p.sale_price)}</span>
+                    <span class="search-item-price">${unitPriceLabel(p.sale_price)}</span>
                 </div>`).join('');
             searchResults.classList.add('active');
         } else {
@@ -3519,12 +3519,13 @@
 
         const existing = cart.find(c => Number(c.product_id) === Number(productId));
         if (existing) {
-            existing.quantity += 1;
+            existing.quantity = (Math.round(existing.quantity * 1000) + 1000) / 1000;
         } else {
             cart.push({
                 product_id: productId,
                 name: product.name,
                 sku: product.sku,
+                icon_url: product.icon_url,
                 unit_price: parseFloat(product.sale_price) || 0,
                 quantity: 1,
                 discount: 0,
@@ -3589,14 +3590,17 @@
             if (discountSection) discountSection.style.display = 'block';
             if (paymentButton) paymentButton.disabled = false;
 
+            let running = 0n;
             container.innerHTML = cart.map((item, index) => {
-                const total = (item.quantity * item.unit_price) - item.discount;
+                const before = (running + 50000n) / 100000n;
+                running += lineUnits(item);
+                const total = Number((running + 50000n) / 100000n - before) / 100;
 
                 return `
                     <div class="cart-item slide-up">
                         <div class="cart-item-info">
-                            <div class="cart-item-name">${esc(item.name)}</div>
-                            <div class="cart-item-detail">${money(item.unit_price)} / ${esc(item.unit)}</div>
+                            <div class="cart-item-name">${item.icon_url ? '<img style="vertical-align:middle;display:inline-block;margin-right:5px" width="24" height="24" alt="" src="'+esc(item.icon_url)+'">' : ''}${esc(item.name)}</div>
+                            <div class="cart-item-detail">${unitPriceLabel(item.unit_price)} / ${esc(item.unit)}</div>
                         </div>
 
                         <div class="cart-item-qty">
@@ -3632,13 +3636,23 @@
         updateCartBadge();
     }
 
+    // Quantity (3 places) × unit price (4 places), rounded only at checkout.
+    function lineUnits(item) {
+        return BigInt(Math.round(item.quantity * 1000)) * BigInt(Math.round(item.unit_price * 10000))
+            - BigInt(Math.round(item.discount * 100)) * 100000n;
+    }
+
+    function cartAmounts() {
+        const raw = cart.reduce((sum, item) => sum + lineUnits(item), 0n);
+        const cents = (raw + 50000n) / 100000n;
+        const input = BigInt(Math.max(0, Math.round((Number(document.getElementById('discountInput').value) || 0) * 100)));
+        const discount = discountType === 'percent' ? (raw * input + 500000000n) / 1000000000n : input;
+        const applied = discount > cents ? cents : discount;
+        return {subtotal: Number(cents) / 100, discountAmt: Number(applied) / 100, total: Number(cents - applied) / 100};
+    }
+
     function updateTotals() {
-        const discInput = parseFloat(document.getElementById('discountInput').value) || 0;
-
-        let discountAmt = discountType === 'percent' ? (subtotal * discInput / 100) : discInput;
-        discountAmt = Math.min(discountAmt, subtotal);
-
-        const total = Math.max(0, subtotal - discountAmt);
+        const {subtotal, discountAmt, total} = cartAmounts();
 
         document.getElementById('subtotalDisplay').textContent = money(subtotal);
         document.getElementById('totalDisplay').textContent = money(total);
@@ -3708,10 +3722,7 @@
     }
 
     function getGrandTotal() {
-        const subtotal = cart.reduce((sum, item) => sum + (item.quantity * item.unit_price) - item.discount, 0);
-        const discInput = parseFloat(document.getElementById('discountInput').value) || 0;
-        let discountAmt = discountType === 'percent' ? (subtotal * discInput / 100) : discInput;
-        return Math.max(0, subtotal - Math.min(discountAmt, subtotal));
+        return cartAmounts().total;
     }
 
     function addPaymentMethod(method, label) {
@@ -3722,8 +3733,8 @@
         }
 
         const total = getGrandTotal();
-        const paid = paymentEntries.reduce((s, p) => s + p.amount, 0);
-        const remaining = Math.max(0, total - paid);
+        const paid = paymentSum(paymentEntries);
+        const remaining = Math.max(0, Math.round(total * 100) - Math.round(paid * 100)) / 100;
 
         paymentEntries.push({ method, label, amount: remaining });
         renderPaymentEntries();
@@ -3737,7 +3748,7 @@
     }
 
     function updatePaymentAmount(index, val) {
-        paymentEntries[index].amount = Math.max(0, parseFloat(val) || 0);
+        paymentEntries[index].amount = Math.max(0, Math.round((Number(val) || 0) * 100)) / 100;
         updatePaymentSummary();
     }
 
@@ -3758,11 +3769,15 @@
             </div>`).join('');
     }
 
+    function paymentSum(entries) {
+        return entries.reduce((cents, entry) => cents + Math.round(entry.amount * 100), 0) / 100;
+    }
+
     function updatePaymentSummary() {
         const total = getGrandTotal();
-        const paid = isFiado ? 0 : paymentEntries.reduce((s, p) => s + p.amount, 0);
-        const change = Math.max(0, paid - total);
-        const remaining = Math.max(0, total - paid);
+        const paid = isFiado ? 0 : paymentSum(paymentEntries);
+        const change = Math.max(0, Math.round(paid * 100) - Math.round(total * 100)) / 100;
+        const remaining = Math.max(0, Math.round(total * 100) - Math.round(paid * 100)) / 100;
 
         document.getElementById('modalTotal').textContent = money(total);
         document.getElementById('modalPaid').textContent = money(paid);
@@ -3786,7 +3801,7 @@
 
         // Venda a prazo precisa identificar o cliente; evita gerar crédito sem referência.
         const customerReady = document.getElementById('customerSearch').value.trim().length >= 2;
-        const canConfirm = isFiado ? customerReady : paid >= total;
+        const canConfirm = isFiado ? customerReady : paid >= total && paymentEntries.every(p => p.amount > 0);
         document.getElementById('btnConfirmSale').disabled = !canConfirm;
     }
 
@@ -3905,7 +3920,6 @@
         btn.disabled = true;
         btn.textContent = 'Processando...';
 
-        const subtotal = cart.reduce((sum, item) => sum + (item.quantity * item.unit_price) - item.discount, 0);
         const discInput = parseFloat(document.getElementById('discountInput').value) || 0;
         const discountAmount = discountType === 'value' ? discInput : 0;
         const discountPercent = discountType === 'percent' ? discInput : 0;
@@ -3928,7 +3942,7 @@
             })),
             payments: isFiado ? [] : paymentEntries.map(p => ({
                 payment_method: p.method,
-                amount: p.amount,
+                amount: p.amount.toFixed(2),
             })),
             discount_amount: discountAmount,
             discount_percent: discountPercent,
@@ -4002,6 +4016,10 @@
     // ============================================================
     // HELPERS
     // ============================================================
+    function unitPriceLabel(value) {
+        return Number(value).toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:4});
+    }
+
     function money(val) {
         return 'R$ ' + Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
@@ -4222,8 +4240,8 @@
     function pfAddPayment(method, label) {
         // Se já existe esse método, ignora
         if (pfEntries.find(e => e.method === method)) return;
-        const alreadyPaying = pfEntries.reduce((s, e) => s + e.amount, 0);
-        const autoAmount = Math.max(0, payFiadoRemaining - alreadyPaying);
+        const alreadyPaying = paymentSum(pfEntries);
+        const autoAmount = Math.max(0, Math.round(payFiadoRemaining * 100) - Math.round(alreadyPaying * 100)) / 100;
         pfEntries.push({ method, label, amount: autoAmount });
         pfRenderEntries();
         pfUpdateSummary();
@@ -4236,7 +4254,7 @@
     }
 
     function pfUpdateEntry(index, val) {
-        pfEntries[index].amount = Math.max(0, parseFloat(val) || 0);
+        pfEntries[index].amount = Math.max(0, Math.round((Number(val) || 0) * 100)) / 100;
         pfUpdateSummary();
     }
 
@@ -4259,14 +4277,14 @@
     }
 
     function pfUpdateSummary() {
-        const totalPaying = pfEntries.reduce((s, e) => s + e.amount, 0);
+        const totalPaying = paymentSum(pfEntries);
         const btn = document.getElementById('btnConfirmPayFiado');
 
         document.getElementById('pfSumRemaining').textContent = money(payFiadoRemaining);
         document.getElementById('pfSumPayment').textContent = money(totalPaying);
 
-        const change = totalPaying - payFiadoRemaining;
-        const newBal = payFiadoRemaining - totalPaying;
+        const change = (Math.round(totalPaying * 100) - Math.round(payFiadoRemaining * 100)) / 100;
+        const newBal = -change;
 
         const changeRow = document.getElementById('pfChangeRow');
         const remainingRow = document.getElementById('pfRemainingRow');
@@ -4284,7 +4302,7 @@
             remainingRow.style.display = 'none';
         }
 
-        btn.disabled = pfEntries.length === 0 || totalPaying <= 0;
+        btn.disabled = pfEntries.length === 0 || totalPaying <= 0 || change > 0 || pfEntries.some(e => e.amount <= 0);
 
         // Highlight active method buttons
         document.querySelectorAll('[data-pf-method]').forEach(b => {
@@ -4301,7 +4319,8 @@
 
     async function confirmPayFiado() {
         if (pfEntries.length === 0) { showToast('Adicione ao menos uma forma de pagamento', 'danger'); return; }
-        const totalPaying = pfEntries.reduce((s, e) => s + e.amount, 0);
+        const totalPaying = paymentSum(pfEntries);
+        if (totalPaying > payFiadoRemaining) { showToast('O pagamento excede o saldo em aberto.', 'danger'); return; }
         if (totalPaying <= 0) { showToast('Informe o valor a receber', 'danger'); return; }
 
         const btn = document.getElementById('btnConfirmPayFiado');
@@ -4310,7 +4329,7 @@
         btn.innerHTML = 'Processando...';
         try {
             const res = await api(`/fiado/${payFiadoId}/pay`, 'POST', {
-                payments: pfEntries.map(e => ({ method: e.method, amount: e.amount })),
+                payments: pfEntries.map(e => ({ method: e.method, amount: e.amount.toFixed(2) })),
                 notes: document.getElementById('pfNotes').value.trim() || null,
             });
             if (res.success) {
@@ -4649,9 +4668,9 @@
                 <tbody>
                 ${items.map(item => `
                     <tr style="border-bottom:1px solid var(--border)">
-                        <td style="padding:0.5rem 0.5rem">${esc(item.product ? item.product.name : 'Produto')}</td>
+                        <td style="padding:0.5rem 0.5rem">${item.product?.icon_url ? '<img alt="" width="24" height="24" style="display:inline-block;vertical-align:middle;margin-right:5px" src="'+esc(item.product.icon_url)+'">' : ''}${esc(item.product ? item.product.name : 'Produto')}</td>
                         <td style="text-align:right;padding:0.5rem">${formatQty(item.quantity)} ${item.product ? esc(item.product.unit||'') : ''}</td>
-                        <td style="text-align:right;padding:0.5rem">${money(item.unit_price)}</td>
+                        <td style="text-align:right;padding:0.5rem">${unitPriceLabel(item.unit_price)}</td>
                         <td style="text-align:right;padding:0.5rem;font-weight:700">${money(item.total)}</td>
                     </tr>`).join('')}
                 </tbody>
@@ -4824,7 +4843,7 @@
                         <span id="pfSumPayment">R$ 0,00</span>
                     </div>
                     <div class="payment-summary-row" id="pfChangeRow" style="display:none">
-                        <span>Troco</span>
+                        <span>Acima do saldo</span>
                         <span class="change" id="pfSumChange">R$ 0,00</span>
                     </div>
                     <div class="payment-summary-row" id="pfRemainingRow" style="display:none">

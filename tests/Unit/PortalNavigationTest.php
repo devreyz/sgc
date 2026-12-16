@@ -193,6 +193,17 @@ class PortalNavigationTest extends TestCase
 
         $this->assertGreaterThanOrEqual(19, $readRoutes->count());
         $this->assertEqualsCanonicalizing([
+            'accounting.reports.analytical-deliveries.export',
+            'accounting.program-documents.generate',
+            'accounting.program-documents.import',
+            'accounting.program-documents.invoice',
+            'accounting.program-documents.dossier',
+            'accounting.program-documents.approve',
+            'accounting.program-documents.cancel',
+            'accounting.program-documents.map-product',
+            'accounting.source-receipts.document.refresh',
+            'accounting.processes.document.refresh',
+            'accounting.billings.member-receipts.store',
             'accounting.access.store',
             'accounting.access.destroy',
             'accounting.billings.store',
@@ -213,6 +224,6 @@ class PortalNavigationTest extends TestCase
             'accounting.documents.verify.run',
         ], $writeRoutes->pluck('action.as')->all());
         $this->assertTrue($writeRoutes->every(fn ($route) => collect($route->gatherMiddleware())
-            ->contains(fn (string $middleware) => str_starts_with($middleware, 'throttle:'))));
+            ->contains(fn (string $middleware) => str_starts_with($middleware, 'throttle.operations:'))));
     }
 }

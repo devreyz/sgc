@@ -20,7 +20,9 @@ class ServiceExpensePortalContractTest extends TestCase
         $view = file_get_contents(resource_path('views/provider/services-expenses.blade.php'));
 
         $this->assertStringContainsString('enctype="multipart/form-data"', $view);
-        $this->assertStringContainsString('name="attachments[]"', $view);
+        $this->assertStringContainsString("@include('provider._expense-attachments')", $view);
+        $view .= file_get_contents(public_path('assets/service-expense-attachments.js'));
+        $this->assertStringContainsString("formData.append('attachments[]', entry.file)", $view);
         $this->assertStringContainsString('canvas.toBlob', $view);
         $this->assertStringContainsString("'image/webp'", $view);
         $this->assertStringContainsString('await fetch(form.action', $view);

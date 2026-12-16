@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Middleware\ThrottleRequests;
+use App\Http\Middleware\ThrottleOperations;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -17,9 +17,10 @@ class ServicePortalRateLimitTest extends TestCase
         $user = new User;
         $user->id = 1024;
         $request->setUserResolver(fn () => $user);
+        $this->request = $request;
 
         $preview = $this->throttleArguments('provider.orders.preview');
-        for ($attempt = 0; $attempt < (int) $preview[0]; $attempt++) {
+        for ($attempt = 0; $attempt < max(90, (int) $preview[0]); $attempt++) {
             $this->assertSame(204, $this->runThrottle($request, $preview)->getStatusCode());
         }
 
@@ -43,16 +44,21 @@ class ServicePortalRateLimitTest extends TestCase
         }
     }
 
+    private Request $request;
+
     private function throttleArguments(string $name): array
     {
-        $middleware = collect(Route::getRoutes()->getByName($name)->gatherMiddleware())
-            ->first(fn ($middleware) => str_starts_with($middleware, 'throttle:'));
+        $route = clone Route::getRoutes()->getByName($name);
+        $route->bind(Request::create('/'.preg_replace('/\{[^}]+\}/', '1', $route->uri())));
+        $this->request->setRouteResolver(fn () => $route);
+        $middleware = collect($route->gatherMiddleware())
+            ->first(fn ($middleware) => str_starts_with($middleware, 'throttle.operations:'));
 
-        return explode(',', substr($middleware, strlen('throttle:')));
+        return explode(',', substr($middleware, strlen('throttle.operations:')));
     }
 
     private function runThrottle(Request $request, array $arguments): \Symfony\Component\HttpFoundation\Response
     {
-        return app(ThrottleRequests::class)->handle($request, fn () => response()->noContent(), ...$arguments);
+        return app(ThrottleOperations::class)->handle($request, fn () => response()->noContent(), ...$arguments);
     }
 }

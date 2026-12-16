@@ -186,7 +186,7 @@ final class BillingDossierReportService
                     else $discounts = bcadd($discounts, $amount, 2);
                 }
                 $allocated[$first->customer_id][$first->associate_id][] = [
-                    'name' => $line['product'], 'project' => $line['project'], 'unit' => $line['unit'],
+                    'name' => $line['product'], 'project' => $line['project'] ?? $first->salesProject?->title ?? '—', 'unit' => $line['unit'],
                     'quantity' => $quantity, 'unit_price' => $line['unit_price'], 'gross' => $gross,
                     'fees' => $fees, 'discounts' => $discounts, 'accruals' => $accruals,
                     'net' => $groups->count() === 1 ? $line['document_amount'] : bcsub(bcadd($gross, $accruals, 2), $discounts, 2),

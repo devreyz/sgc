@@ -33,6 +33,8 @@ class Product extends Model
 
     protected $fillable = [
         'name',
+        'global_product_id',
+        'icon_key',
         'sku',
         'category_id',
         'type',
@@ -62,7 +64,7 @@ class Product extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'sku', 'type', 'current_stock', 'status'])
+            ->logOnly(['name', 'sku', 'type', 'current_stock', 'status', 'global_product_id', 'icon_key'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }
@@ -73,6 +75,16 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(ProductCategory::class, 'category_id');
+    }
+
+    public function globalProduct(): BelongsTo
+    {
+        return $this->belongsTo(GlobalProduct::class);
+    }
+
+    public function getIconUrlAttribute(): string
+    {
+        return \App\Support\CampoProductIcons::url($this->icon_key, $this->globalProduct?->icon_key);
     }
 
     /**

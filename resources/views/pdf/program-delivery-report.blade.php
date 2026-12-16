@@ -5,6 +5,7 @@
         $ink = preg_match('/^#[a-f0-9]{6}$/iD', $system_pdf_primary_color ?? '') ? $system_pdf_primary_color : '#223b2e';
     @endphp
     <style>
+        @include('pdf.partials.theme')
         body { font: 10pt DejaVu Sans, sans-serif; color: {{ $ink }}; }
         h1 { font-size: 17pt; margin: 0 0 .4em; }
         h2 { margin: 1em 0 .4em; font-size: 11pt; page-break-after: avoid; }

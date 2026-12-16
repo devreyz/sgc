@@ -58,9 +58,9 @@ class PriceTableResource extends Resource
                         ->label('Vigência Fim')
                         ->displayFormat('d/m/Y'),
 
-                    Forms\Components\Toggle::make('active')
-                        ->label('Ativa')
-                        ->default(true),
+                    Forms\Components\Placeholder::make('publication_status')
+                        ->label('Situação')
+                        ->content(fn (?PriceTable $record) => $record?->superseded_at ? 'Substituída' : ($record?->published_at ? 'Publicada' : 'Rascunho')),
 
                     Forms\Components\Textarea::make('notes')
                         ->label('Observações')
@@ -138,15 +138,32 @@ class PriceTableResource extends Resource
                     ->label('Definir como padrão do PDV')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn (PriceTable $record) => $record->active && ! $record->is_pdv_default)
+                    ->visible(fn (PriceTable $record) => static::canEdit($record) && $record->published_at && $record->isEffectiveOn(today()->toDateString()) && ! $record->is_pdv_default)
                     ->requiresConfirmation()
-                    ->action(fn (PriceTable $record) => PriceTable::setPdvDefault((int) $record->tenant_id, (int) $record->id)),
+                    ->action(function (PriceTable $record) {
+                        \Illuminate\Support\Facades\Gate::authorize('update', $record);
+                        PriceTable::setPdvDefault((int) $record->tenant_id, (int) $record->id);
+                    }),
                 Tables\Actions\Action::make('manage_items')
                     ->label('Preços')
                     ->icon('heroicon-o-table-cells')
                     ->color('primary')
                     ->url(fn (PriceTable $record) => static::getUrl('manage-items', ['record' => $record])),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()->visible(fn (PriceTable $record) => ! $record->published_at),
+                Tables\Actions\Action::make('publish')->label('Publicar')->requiresConfirmation()
+                    ->visible(fn (PriceTable $record) => static::canEdit($record) && ! $record->published_at)
+                    ->action(function (PriceTable $record) {
+                        \Illuminate\Support\Facades\Gate::authorize('update', $record);
+                        if ($record->predecessor_id) \Illuminate\Support\Facades\Gate::authorize('update', PriceTable::where('tenant_id', $record->tenant_id)->findOrFail($record->predecessor_id));
+                        app(\App\Services\PriceTablePublication::class)->publish($record);
+                    }),
+                Tables\Actions\Action::make('revise')->label('Criar revisão')->requiresConfirmation()
+                    ->visible(fn (PriceTable $record) => $record->published_at && ! $record->superseded_at && static::canEdit($record) && static::canCreate())
+                    ->action(function (PriceTable $record) {
+                        \Illuminate\Support\Facades\Gate::authorize('update', $record);
+                        \Illuminate\Support\Facades\Gate::authorize('create', PriceTable::class);
+                        return redirect(static::getUrl('manage-items', ['record' => $record->revisionForEditing(auth()->id())]));
+                    }),
                 Tables\Actions\Action::make('duplicate')
                     ->label('Duplicar')
                     ->icon('heroicon-o-document-duplicate')
@@ -162,11 +179,11 @@ class PriceTableResource extends Resource
                             ? static::getUrl('manage-items', ['record' => $copy])
                             : static::getUrl('index'));
                     }),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\DeleteAction::make()->visible(fn (PriceTable $record) => ! $record->published_at),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()->authorizeIndividualRecords('delete'),
                 ]),
             ])
             ->defaultSort('name');

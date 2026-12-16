@@ -346,9 +346,10 @@
             @forelse($topProducts as $i => $product)
             <div class="top-product-row">
                 <div class="top-product-rank {{ $i === 0 ? 'gold' : ($i === 1 ? 'silver' : ($i === 2 ? 'bronze' : '')) }}">{{ $i + 1 }}</div>
+                <x-campo-product-icon :icon="$product->icon_key" :size="32" />
                 <div style="flex:1">
                     <div style="font-size:0.875rem;font-weight:500">{{ $product->name }}</div>
-                    <div style="font-size:0.75rem;color:rgb(var(--gray-500))">{{ number_format($product->total_qty, 0, ',', '.') }} unidades</div>
+                    <div style="font-size:0.75rem;color:rgb(var(--gray-500))">{{ rtrim(rtrim(number_format($product->total_qty, 3, ',', '.'), '0'), ',') }} {{ $product->unit }}</div>
                 </div>
                 <div style="font-size:0.875rem;font-weight:700;color:#10b981">
                     R$ {{ number_format($product->total_value, 2, ',', '.') }}

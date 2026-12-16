@@ -1179,7 +1179,7 @@ class AccessInvitationSecurityTest extends TestCase
             ->withSession(['tenant_id' => $tenantId, 'tenant_slug' => 'tenant-a'])
             ->get('/tenant-a/settings/google-drive/connect')
             ->assertRedirect(route('filament.admin.pages.organization-settings-page', [
-                'tab' => 'google-drive-tab',
+                'tab' => 'organization-settings-google-drive-tab',
             ]));
 
         $this->assertDatabaseMissing('tenant_cloud_storage_connections', [
@@ -1211,7 +1211,7 @@ class AccessInvitationSecurityTest extends TestCase
             ->withSession(['tenant_id' => $tenantId, 'tenant_slug' => 'tenant-a'])
             ->get('/tenant-a/settings/google-drive/connect')
             ->assertRedirect(route('filament.admin.pages.organization-settings-page', [
-                'tab' => 'google-drive-tab',
+                'tab' => 'organization-settings-google-drive-tab',
             ]));
     }
 

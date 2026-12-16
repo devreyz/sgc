@@ -288,7 +288,7 @@ class AssociateProjectLimitService
             ->where('status', true)
             ->whereIn('id', $productIds)
             ->orderBy('name')
-            ->get(['id', 'name', 'unit']);
+            ->with('globalProduct')->get();
         $projectDelivered = $this->deliveredByProduct($project);
         $associateDelivered = $this->deliveredByProduct($project, $associate);
 
@@ -307,6 +307,7 @@ class AssociateProjectLimitService
                 'id' => $productDemands->first()?->id,
                 'product_id' => $product->id,
                 'product_name' => $product->name,
+                'icon_url' => $product->icon_url,
                 'product_unit' => $product->unit ?? 'un',
                 'target_quantity' => $projectMaximum,
                 'delivered_quantity' => $associateUsed,
@@ -415,8 +416,10 @@ class AssociateProjectLimitService
                 ]);
             }
 
-            $price = $mode['customer']?->priceTable?->priceFor($productId);
-            if ($price === null) {
+            $product = Product::where('tenant_id', $project->tenant_id)->findOrFail($productId);
+            $resolved = app(PricingService::class)->resolvePrice($product, $mode['customer'], $project);
+            $price = $resolved['sale_price'];
+            if ($resolved['source'] === 'unpriced' || bccomp($price, '0', 4) <= 0) {
                 throw ValidationException::withMessages(['product_id' => 'O produto nao possui preco na tabela do cliente padrao.']);
             }
 

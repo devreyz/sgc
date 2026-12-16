@@ -25,7 +25,7 @@ class PdvSaleItem extends Model
     {
         return [
             'quantity' => 'decimal:3',
-            'unit_price' => 'decimal:2',
+            'unit_price' => 'decimal:4',
             'discount' => 'decimal:2',
             'total' => 'decimal:2',
         ];

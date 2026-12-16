@@ -24,33 +24,28 @@ class ProjectDemandService
             }
         }
 
-        $tableCustomers = $customers
-            ->filter(fn ($customer) => $customer->price_table_id)
-            ->groupBy(fn ($customer) => (int) $customer->price_table_id);
+        $pricing = app(PricingService::class);
+        $tableCustomers = $customers->map(fn ($customer) => [
+            'customer' => $customer,
+            'context' => $pricing->contextTable((int) $project->tenant_id, $customer, $project),
+        ])->filter(fn ($entry) => $entry['context'] !== null)->groupBy(fn ($entry) => $entry['context'][0]);
 
         if ($tableCustomers->isEmpty()) {
             return collect();
         }
 
-        $items = PriceTableItem::query()
-            ->whereIn('price_table_id', $tableCustomers->keys())
-            ->where('sale_price', '>', 0)
-            ->whereHas('priceTable', fn ($query) => $query
-                ->where('tenant_id', $project->tenant_id)
-                ->where('active', true))
-            ->whereHas('product', fn ($query) => $query
-                ->where('tenant_id', $project->tenant_id)
-                ->where('status', true))
-            ->with('product:id,tenant_id,name,unit,status')
-            ->get(['id', 'price_table_id', 'product_id', 'sale_price']);
+        $items = $tableCustomers->keys()->flatMap(fn ($tableId) => $pricing->productsForTable((int) $project->tenant_id, (int) $tableId)
+            ->where('price_table_items.sale_price', '>', 0)
+            ->get(['products.id as product_id', 'products.name', 'products.unit', 'price_table_items.price_table_id', 'price_table_items.sale_price']));
+        $tableNames = \App\Models\PriceTable::where('tenant_id', $project->tenant_id)->whereIn('id', $tableCustomers->keys())->pluck('name', 'id');
 
-        return $items->groupBy('product_id')->map(function (Collection $productItems) use ($tableCustomers) {
+        return $items->groupBy('product_id')->map(function (Collection $productItems) use ($tableCustomers, $tableNames) {
             $first = $productItems->first();
-            $destinations = $productItems->flatMap(function (PriceTableItem $item) use ($tableCustomers) {
-                return collect($tableCustomers->get((int) $item->price_table_id, []))->map(fn ($customer) => [
-                    'customer_id' => (int) $customer->id,
-                    'customer' => $customer->trade_name ?: $customer->name,
-                    'price_table' => $customer->priceTable?->name,
+            $destinations = $productItems->flatMap(function ($item) use ($tableCustomers, $tableNames) {
+                return collect($tableCustomers->get((int) $item->price_table_id, []))->map(fn ($entry) => [
+                    'customer_id' => (int) $entry['customer']->id,
+                    'customer' => $entry['customer']->trade_name ?: $entry['customer']->name,
+                    'price_table' => $tableNames->get($item->price_table_id),
                     'price' => (float) $item->sale_price,
                 ]);
             })->unique('customer_id')->values();
@@ -63,8 +58,8 @@ class ProjectDemandService
 
             return [
                 'product_id' => (int) $first->product_id,
-                'product_name' => $first->product?->name ?? 'Produto',
-                'unit' => $first->product?->unit ?? 'un',
+                'product_name' => $first->name ?? 'Produto',
+                'unit' => $first->unit ?? 'un',
                 'reference_price' => $prices->count() === 1 ? $minimum : 0.0,
                 'price_label' => $priceLabel,
                 'destination_count' => $destinations->count(),

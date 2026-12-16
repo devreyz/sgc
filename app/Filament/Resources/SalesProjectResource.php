@@ -86,6 +86,18 @@ class SalesProjectResource extends Resource
                             ->label('Nº Contrato')
                             ->maxLength(50),
 
+                        Forms\Components\Select::make('price_table_id')
+                            ->label('Tabela própria do projeto')
+                            ->options(fn () => \App\Models\PriceTable::where('tenant_id', session('tenant_id'))->whereNotNull('published_at')->active()->pluck('name', 'id'))
+                            ->searchable()->nullable()
+                            ->helperText('Quando definida, substitui a tabela do cliente.'),
+
+                        Forms\Components\Select::make('contract_price_table_id')
+                            ->label('Tabela fixa do contrato')
+                            ->options(fn () => \App\Models\PriceTable::where('tenant_id', session('tenant_id'))->whereNotNull('published_at')->active()->pluck('name', 'id'))
+                            ->searchable()->nullable()
+                            ->helperText('Use apenas para preços contratados, não para referência de edital.'),
+
                         Forms\Components\DatePicker::make('start_date')
                             ->label('Data Início')
                             ->required(),

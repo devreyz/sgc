@@ -148,7 +148,7 @@
             <div style="margin-bottom: 5px;">
                 <div class="item-name">{{ $item->product?->name ?? 'Produto' }}</div>
                 <div class="item-sub">
-                    <span>{{ number_format($item->quantity, 0, ',', '.') }} {{ $item->product?->unit }} x R$ {{ number_format($item->unit_price, 2, ',', '.') }}</span>
+                    <span>{{ rtrim(rtrim(number_format($item->quantity, 3, ',', '.'), '0'), ',') }} {{ $item->product?->unit }} x R$ {{ number_format($item->unit_price, 4, ',', '.') }}</span>
                     @if($item->discount > 0)
                     <span style="margin-left:4px">(desc: R$ {{ number_format($item->discount, 2, ',', '.') }})</span>
                     @endif

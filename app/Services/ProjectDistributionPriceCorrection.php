@@ -19,6 +19,8 @@ class ProjectDistributionPriceCorrection
     private function divergences(SalesProject $project): Builder
     {
         $date = today()->toDateString();
+        $context = app(PricingService::class)->contextTable((int) $project->tenant_id, null, $project);
+        $fixed = $project->contract_price_table_id ?: $project->price_table_id;
 
         return ProductionDelivery::query()
             ->where('production_deliveries.tenant_id', $project->tenant_id)
@@ -28,7 +30,10 @@ class ProjectDistributionPriceCorrection
             ->join('customers as destination', 'destination.id', '=', 'production_deliveries.customer_id')
             ->whereColumn('destination.tenant_id', 'production_deliveries.tenant_id')
             ->whereNull('destination.deleted_at')
-            ->join('price_tables as tariff', 'tariff.id', '=', 'destination.price_table_id')
+            ->join('price_tables as tariff', function ($join) use ($fixed, $context) {
+                if ($fixed) $join->where('tariff.id', '=', $fixed);
+                else $join->on('tariff.id', '=', DB::raw('COALESCE(destination.price_table_id, '.(int) ($context[0] ?? 0).')'));
+            })
             ->whereColumn('tariff.tenant_id', 'production_deliveries.tenant_id')
             ->whereNull('tariff.deleted_at')
             ->where('tariff.active', true)
@@ -44,6 +49,7 @@ class ProjectDistributionPriceCorrection
             ->join('products', 'products.id', '=', 'production_deliveries.product_id')
             ->whereColumn('products.tenant_id', 'production_deliveries.tenant_id')
             ->whereNull('products.deleted_at')
+            ->where(fn ($query) => $query->whereNull('rate.unit_snapshot')->orWhereColumn('rate.unit_snapshot', 'products.unit'))
             ->where('rate.sale_price', '>', 0)
             ->whereColumn('production_deliveries.unit_price', '<>', 'rate.sale_price');
     }
@@ -113,9 +119,7 @@ class ProjectDistributionPriceCorrection
                 $delivery->paid || $delivery->paid_date || $delivery->project_payment_id => 'Pagamento vinculado',
                 $delivery->billing_status !== BillingStatus::UNBILLED || $delivery->distribution_billing_id
                     || $delivery->billing_receipt_id || isset($reserved[$delivery->id]) => 'Faturamento vinculado',
-                $delivery->associate_receipt_id && (! $receipt
-                    || (int) $receipt->associate_id !== (int) $delivery->associate_id
-                    || ! $receiptCanChange->get($receipt->id)) => 'Comprovante vinculado indisponível para regeneração',
+                $delivery->associate_receipt_id !== null => 'Comprovante vinculado: exige retificação separada',
                 default => null,
             };
             $price = (string) $delivery->current_price;
@@ -149,12 +153,14 @@ class ProjectDistributionPriceCorrection
         return $rows->reduce(fn (string $total, array $row) => bcadd($total, $row[$field], 8), '0');
     }
 
-    public function correct(SalesProject $project, string $selection, string $fingerprint): int
+    public function correct(SalesProject $project, string $selection, string $fingerprint, string $reason): int
     {
         abort_unless((int) session('tenant_id') === (int) $project->tenant_id
-            && auth()->user()?->can('update', $project), 403);
+            && auth()->user()?->can('update', $project) && auth()->user()?->can('update_production::delivery'), 403);
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 1000) throw ValidationException::withMessages(['reason' => 'Informe o motivo da correção (10 a 1000 caracteres).']);
 
-        return DB::transaction(function () use ($project, $selection, $fingerprint): int {
+        return DB::transaction(function () use ($project, $selection, $fingerprint, $reason): int {
             $project = SalesProject::query()->where('tenant_id', $project->tenant_id)
                 ->lockForUpdate()->findOrFail($project->id);
             $report = $this->report($project, $selection, lock: true);
@@ -168,6 +174,7 @@ class ProjectDistributionPriceCorrection
             $ordered = $report['eligible']->sortBy(fn (array $row) => bccomp($row['after'], $row['before'], 8));
             foreach ($ordered as $row) {
                 $delivery = $row['delivery'];
+                $before = (string) $delivery->unit_price;
                 if ($delivery->associate_id && bccomp($row['after'], $row['before'], 8) > 0) {
                     $associate = Associate::query()->where('tenant_id', $project->tenant_id)
                         ->findOrFail($delivery->associate_id);
@@ -181,6 +188,10 @@ class ProjectDistributionPriceCorrection
                     'price_table_id' => (int) $delivery->current_table_id,
                     'price_source' => 'price_table',
                 ]);
+                activity('price_tables')->performedOn($delivery)->withProperties([
+                    'tenant_id' => $project->tenant_id, 'reason' => $reason, 'old_price' => $before,
+                    'new_price' => (string) $delivery->unit_price, 'price_table_id' => $delivery->price_table_id, 'actor_id' => auth()->id(),
+                ])->log('Correção de preço de distribuição');
             }
 
             foreach ($report['receipts'] as $receipt) {

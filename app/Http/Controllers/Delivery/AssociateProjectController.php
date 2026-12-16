@@ -160,7 +160,8 @@ class AssociateProjectController extends Controller
     {
         $project = $this->projectContext($request);
         $mode = $this->limits->projectMode($project);
-        $table = $mode['customer']?->priceTable;
+        $pricing = app(\App\Services\PricingService::class);
+        $table = $pricing->contextTable((int) $project->tenant_id, $mode['customer'], $project);
         if (! $mode['allows_product_limits'] || ! $table) {
             return response()->json([
                 'products' => [],
@@ -169,12 +170,9 @@ class AssociateProjectController extends Controller
             ]);
         }
 
-        $items = $table->items()
-            ->with('product:id,name,unit')
-            ->whereHas('product', fn (Builder $query) => $query
-                ->where('tenant_id', $project->tenant_id)
-                ->where('status', true))
-            ->get(['product_id', 'sale_price']);
+        $items = $pricing->productsForTable((int) $project->tenant_id, $table[0])
+            ->where('price_table_items.sale_price', '>', 0)->with('globalProduct')
+            ->get(['products.*', 'products.id as product_id', 'price_table_items.sale_price']);
         $productIds = $items->pluck('product_id');
         $allocations = $this->limits->productAllocationSummaries($project, $productIds);
 
@@ -182,8 +180,9 @@ class AssociateProjectController extends Controller
             'products' => $items
                 ->map(fn ($item) => [
                     'id' => (int) $item->product_id,
-                    'name' => $item->product?->name ?? 'Produto',
-                    'unit' => $item->product?->unit ?? 'un',
+                    'name' => $item->name ?? 'Produto',
+                    'icon_url' => $item->icon_url,
+                    'unit' => $item->unit ?? 'un',
                     'price' => (float) $item->sale_price,
                     'project_maximum' => $allocations->get($item->product_id)['project_maximum'] ?? null,
                     'allocated' => $allocations->get($item->product_id)['allocated_to_others'] ?? 0,
@@ -201,10 +200,11 @@ class AssociateProjectController extends Controller
         $product = Product::query()
             ->where('tenant_id', $project->tenant_id)
             ->whereKey((int) $request->route('product'))
-            ->firstOrFail(['id', 'name', 'unit']);
+            ->firstOrFail(['id', 'tenant_id', 'name', 'unit']);
         $mode = $this->limits->projectMode($project);
-        abort_unless($mode['allows_product_limits'] && $mode['customer']?->priceTable, 422);
-        $price = $mode['customer']->priceTable->priceFor($product->id);
+        abort_unless($mode['allows_product_limits'], 422);
+        $quote = app(\App\Services\PricingService::class)->resolvePrice($product, $mode['customer'], $project);
+        $price = $quote['source'] === 'unpriced' ? null : $quote['sale_price'];
         abort_if($price === null, 422, 'Produto sem preco na tabela do cliente.');
         $price = (float) $price;
 
@@ -783,17 +783,14 @@ class AssociateProjectController extends Controller
     private function availableProducts(SalesProject $project, Associate $associate): array
     {
         $mode = $this->limits->projectMode($project);
-        $table = $mode['customer']?->priceTable;
-        if (! $mode['allows_product_limits'] || ! $table) {
-            return [];
-        }
-
-        $items = $table->items()->with('product:id,name,unit')
-            ->whereHas('product', fn (Builder $query) => $query
-                ->where('tenant_id', $project->tenant_id)
-                ->where('status', true))
-            ->orderBy('product_id')
-            ->get(['id', 'product_id', 'sale_price']);
+        if (! $mode['allows_product_limits']) return [];
+        $pricing = app(\App\Services\PricingService::class);
+        $context = $pricing->contextTable((int) $project->tenant_id, $mode['customer'], $project);
+        if (! $context) return [];
+        $items = $pricing->productsForTable((int) $project->tenant_id, $context[0])
+            ->where('price_table_items.sale_price', '>', 0)
+            ->with('globalProduct')->orderBy('products.id')
+            ->get(['products.*', 'products.id as product_id', 'price_table_items.sale_price']);
         $allocations = $this->limits->productAllocationSummaries(
             $project,
             $items->pluck('product_id'),
@@ -833,8 +830,9 @@ class AssociateProjectController extends Controller
 
             return [
                 'id' => $item->product_id,
-                'name' => $item->product?->name,
-                'unit' => $item->product?->unit,
+                'name' => $item->name,
+                'unit' => $item->unit,
+                'icon_url' => $item->icon_url,
                 'price' => (float) $item->sale_price,
                 'delivered_quantity' => (float) ($delivered[$item->product_id] ?? 0),
                 // Null means that this product has no quantity demand in the project.

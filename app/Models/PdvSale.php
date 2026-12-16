@@ -104,14 +104,14 @@ class PdvSale extends Model
         return $this->customer_name ?? 'Consumidor';
     }
 
-    public function getFiadoRemainingAttribute(): float
+    public function getFiadoRemainingAttribute(): string
     {
-        if (! $this->is_fiado) {
-            return 0;
+        if (! $this->is_fiado) return '0.00';
+        $balance = bcsub((string) $this->total, (string) $this->amount_paid, 2);
+        foreach ($this->fiadoPayments()->pluck('amount') as $amount) {
+            $balance = bcsub($balance, (string) $amount, 2);
         }
-        $paid = (float) $this->fiadoPayments()->sum('amount');
-
-        return max(0, (float) $this->total - (float) $this->amount_paid - $paid);
+        return bccomp($balance, '0', 2) > 0 ? $balance : '0.00';
     }
 
     public function scopeOpen($query)

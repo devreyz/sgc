@@ -8101,7 +8101,7 @@ function renderQuickQuotaPickerItems() {
         const disabled = available !== null && available + .000001 < Math.max(delivered, .001);
 
         return '<button class="quota-picker-item" type="button" data-quota-product="' + Number(product.id) + '" ' + (disabled ? 'disabled' : '') + '>' +
-            '<div><strong>' + escHtml(product.name) + '</strong><span>' +
+            '<div>' + (product.icon_url ? '<img style="display:inline-block;margin-right:6px" width="30" height="30" alt="" loading="lazy" src="' + escHtml(product.icon_url) + '">' : '') + '<strong>' + escHtml(product.name) + '</strong><span>' +
                 (existing ? 'Limite já configurado · ' : '') +
                 money(Number(product.price || 0)) + ' por ' + escHtml(product.unit || 'unidade') +
             '</span></div><span>' +
@@ -10300,6 +10300,7 @@ function renderProductList(list, search) {
         const badgeText  = hasLimit ? (completed ? 'Limite atingido' : 'Saldo: ' + fmtQty(remaining, d.product_unit)) : 'Sem limite';
 
         return '<div class="modal-item product-limit-item' + (S.product?.product_id === d.product_id ? ' highlighted' : '') + (completed ? ' disabled' : '') + '" data-idx="' + i + '" data-disabled="' + (completed ? '1' : '0') + '">' +
+            (d.icon_url ? '<img width="36" height="36" alt="" loading="lazy" src="' + escHtml(d.icon_url) + '">' : '') +
             '<div class="mi-info">' +
                 '<div class="mi-name">' + escHtml(d.product_name) + '</div>' +
                 (hasLimit ? '<div class="mi-limit-summary"><span>Limite efetivo <strong>' + fmtQty(baseLimit, d.product_unit) + '</strong></span><span>Entregue <strong>' + fmtQty(delivered, d.product_unit) + '</strong></span></div>' : '<div class="mi-sub">Produto sem limite de quantidade</div>') +

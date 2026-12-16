@@ -373,15 +373,37 @@ Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associ
 Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(function () {
     Route::prefix('product-prices')->name('product-prices.')->controller(\App\Http\Controllers\ProductPriceController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/catalog', 'catalog')->name('catalog');
+        Route::post('/catalog/requests', 'requestCatalog')->name('catalog.request');
+        Route::post('/catalog/requests/{proposal}', 'reviewCatalog')->whereNumber('proposal')->name('catalog.review');
+        Route::post('/catalog', 'storeCatalog')->name('catalog.store');
+        Route::post('/catalog/{entry}/icon', 'updateCatalogIcon')->whereNumber('entry')->name('catalog.icon');
         Route::post('/products/{product?}', 'saveProduct')->whereNumber('product')->name('product');
+        Route::get('/products/{product}', 'productDetail')->whereNumber('product')->name('product.show');
+        Route::post('/products/{product}/catalog', 'linkCatalog')->whereNumber('product')->name('product.catalog');
         Route::post('/tables/{table?}', 'saveTable')->whereNumber('table')->name('table');
         Route::get('/tables/{table}', 'show')->whereNumber('table')->name('show');
         Route::post('/tables/{table}/duplicate', 'duplicate')->whereNumber('table')->name('duplicate');
+        Route::post('/tables/{table}/revise', 'revise')->whereNumber('table')->name('revise');
+        Route::post('/tables/{table}/publish', 'publish')->whereNumber('table')->name('publish');
+        Route::post('/tables/{table}/default', 'setDefault')->whereNumber('table')->name('default');
+        Route::post('/tables/{table}/adjustment', 'adjustment')->whereNumber('table')->name('adjustment');
+        Route::get('/tables/{table}/compare', 'compare')->whereNumber('table')->name('compare');
+        Route::post('/tables/{table}/import/preview', 'importPreview')->whereNumber('table')->name('import.preview');
+        Route::post('/tables/{table}/import/apply', 'importApply')->whereNumber('table')->name('import.apply');
         Route::get('/tables/{table}/research-pdf', 'research')->whereNumber('table')->name('research');
         Route::post('/tables/{table}/research-pdf', 'downloadResearch')->whereNumber('table')->name('research.download');
         Route::post('/tables/{table}/price', 'savePrice')->whereNumber('table')->name('price');
         Route::delete('/tables/{table}/items/{item}', 'removePrice')->whereNumber(['table', 'item'])->name('remove');
-        Route::get('/tables/{table}/export/{format}', 'export')->whereNumber('table')->whereIn('format', ['pdf', 'xlsx'])->name('export');
+        Route::get('/tables/{table}/export/{format}', 'export')->whereNumber('table')->whereIn('format', ['pdf', 'xlsx', 'csv'])->name('export');
+    });
+    Route::prefix('price-studies')->name('price-studies.')->controller(\App\Http\Controllers\PriceResearchController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{study}', 'show')->whereNumber('study')->name('show');
+        Route::get('/{study}/export/{format?}', 'export')->whereNumber('study')->where('format', 'csv|pdf|xlsx')->name('export');
+        Route::post('/{study}/quotes', 'quote')->whereNumber('study')->name('quote');
+        Route::post('/{study}/approve', 'approve')->whereNumber('study')->name('approve');
     });
 
     // Isolated operational API. Services fail closed while the rollout flag is disabled.

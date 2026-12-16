@@ -6,6 +6,7 @@ use App\Enums\CashMovementType;
 use App\Enums\PaymentMethod;
 use App\Enums\StockMovementReason;
 use App\Models\BankAccount;
+use App\Support\PdvTotals;
 use App\Models\CashMovement;
 use App\Models\PdvCustomer;
 use App\Models\PdvFiadoPayment;
@@ -31,63 +32,43 @@ class PdvService
         $tenantId = $tenantId ?? session('tenant_id');
 
         return DB::transaction(function () use ($data, $tenantId) {
-            $priceTable = PriceTable::query()->where('tenant_id', $tenantId)->where('id', $data['price_table_id'] ?? null)->where('active', true)->first();
+            $priceTable = PriceTable::query()->where('tenant_id', $tenantId)->effectiveOn(today()->toDateString())->lockForUpdate()->find($data['price_table_id'] ?? null);
             if (! $priceTable) {
                 throw new \InvalidArgumentException('Selecione uma tabela de preços ativa para concluir a venda.');
             }
-            if (! PriceTable::query()->where('tenant_id', $tenantId)->where('active', true)->where('is_pdv_default', true)->exists()) {
+            if (! PriceTable::query()->where('tenant_id', $tenantId)->effectiveOn(today()->toDateString())->where('is_pdv_default', true)->exists()) {
                 throw new \InvalidArgumentException('Configure uma tabela de preços padrão do PDV antes de vender.');
             }
 
             // O preço é sempre recalculado no servidor, nunca aceito do navegador.
             $items = collect($data['items'])->map(function (array $item) use ($priceTable, $tenantId) {
-                $product = Product::where('tenant_id', $tenantId)->findOrFail($item['product_id']);
-                $price = $priceTable->items()->where('product_id', $product->id)->value('sale_price');
-                if ($price === null) throw new \InvalidArgumentException("O produto {$product->name} não possui preço na tabela {$priceTable->name}.");
-                $item['unit_price'] = (float) $price;
+                $product = Product::where('tenant_id', $tenantId)->where('status', true)->findOrFail($item['product_id']);
+                $resolved = app(PricingService::class)->resolveTablePrice($product, $priceTable);
+                $price = $resolved['source'] === 'unpriced' ? null : $resolved['sale_price'];
+                if ($price === null || bccomp($price, '0', 4) <= 0) throw new \InvalidArgumentException("O produto {$product->name} não possui preço na tabela {$priceTable->name}.");
+                $item['unit_price'] = (string) $price;
                 return $item;
             })->all();
 
-            // Calcular totais
-            $subtotal = 0;
-            foreach ($items as $item) {
-                $lineTotal = ($item['quantity'] * $item['unit_price']) - ($item['discount'] ?? 0);
-                $subtotal += $lineTotal;
-            }
-
-            $discountAmount = $data['discount_amount'] ?? 0;
+            $totals = PdvTotals::calculate($items, $data);
+            $subtotal = $totals['subtotal'];
+            $discountAmount = $totals['discount'];
             $discountPercent = $data['discount_percent'] ?? 0;
-            if ($discountPercent > 0) {
-                $discountAmount = round($subtotal * $discountPercent / 100, 2);
+            $taxAmount = $totals['tax'];
+            $total = $totals['total'];
+            $amountPaid = $totals['paid'];
+            $changeAmount = $totals['change'];
+            $remaining = $totals['remaining'];
+            $finalIsFiado = bccomp($remaining, '0', 2) > 0;
+            if (!empty($data['pdv_customer_id']) && !PdvCustomer::where('tenant_id', $tenantId)->whereKey($data['pdv_customer_id'])->exists()) {
+                throw new \InvalidArgumentException('Cliente inválido para esta organização.');
             }
-
-            $taxAmount = $data['tax_amount'] ?? 0;
-            $total = round($subtotal - $discountAmount + $taxAmount, 2);
-
-            $isFiado = $data['is_fiado'] ?? false;
-
-            // Calcular total pago (considerar sempre os pagamentos informados)
-            $amountPaid = 0;
-            if (!empty($data['payments'])) {
-                foreach ($data['payments'] as $payment) {
-                    $amountPaid += (float) $payment['amount'];
-                }
-            }
-
-            $changeAmount = max(0, round($amountPaid - $total, 2));
-
-            // Regras de negócio: se houve pagamento parcial e não marcou fiado,
-            // é necessário fornecer um cliente para registrar o saldo a prazo.
-            $hasCustomer = !empty($data['pdv_customer_id']);
-            if ($amountPaid < $total && !$isFiado && !$hasCustomer) {
+            if ($finalIsFiado && empty($data['pdv_customer_id']) && empty($data['is_fiado'])) {
                 throw new \InvalidArgumentException('Pagamento parcial requer marcar fiado ou selecionar um cliente para crédito.');
             }
 
-            // Definir se a venda será considerada fiado (quando houver saldo restante)
-            $finalIsFiado = $isFiado || ($amountPaid < $total);
-
             // Criar venda
-            $sale = PdvSale::create([
+            $sale = new PdvSale([
                 'tenant_id' => $tenantId,
                 'code' => PdvSale::generateCode($tenantId),
                 'pdv_customer_id' => $data['pdv_customer_id'] ?? null,
@@ -98,7 +79,7 @@ class PdvService
                 'discount_percent' => $discountPercent,
                 'tax_amount' => $taxAmount,
                 'total' => $total,
-                'amount_paid' => min($amountPaid, $total),
+                'amount_paid' => $amountPaid,
                 'change_amount' => $changeAmount,
                 'status' => 'completed',
                 'is_fiado' => $finalIsFiado,
@@ -108,11 +89,14 @@ class PdvService
                 'created_by' => Auth::id(),
             ]);
 
+            $sale->tenant_id = $tenantId;
+            $sale->save();
+
             // Criar itens e dar baixa no estoque
-            foreach ($items as $item) {
+            foreach (array_values($items) as $index => $item) {
                 $product = Product::where('tenant_id', $tenantId)->findOrFail($item['product_id']);
                 $lineDiscount = $item['discount'] ?? 0;
-                $lineTotal = round(($item['quantity'] * $item['unit_price']) - $lineDiscount, 2);
+                $lineTotal = $totals['lines'][$index];
 
                 $stockMovement = null;
 
@@ -149,7 +133,6 @@ class PdvService
             }
 
             // Atualizar saldo devedor do cliente (fiado) apenas para o saldo remanescente
-            $remaining = round(max(0, $total - min($amountPaid, $total)), 2);
             if ($finalIsFiado && $sale->pdv_customer_id && $remaining > 0) {
                 PdvCustomer::where('id', $sale->pdv_customer_id)
                     ->increment('credit_balance', $remaining);
@@ -168,16 +151,18 @@ class PdvService
             ->where('is_default', true)
             ->first();
 
+        $unallocated = (string) $sale->total;
         foreach ($payments as $p) {
             $method = $p['payment_method'];
-            $amount = (float) $p['amount'];
+            $amount = PdvTotals::money($p['amount']);
             if ($amount <= 0) continue;
 
             // Não registrar valor acima do total (troco não é receita)
-            $effectiveAmount = min($amount, (float) $sale->total);
+            $effectiveAmount = bccomp($amount, $unallocated, 2) > 0 ? $unallocated : $amount;
+            $unallocated = bcsub($unallocated, $effectiveAmount, 2);
 
             $cashMovement = null;
-            if ($defaultAccount) {
+            if ($defaultAccount && bccomp($effectiveAmount, '0', 2) > 0) {
                 $cashMovement = CashMovement::create([
                     'tenant_id' => $tenantId,
                     'type' => CashMovementType::INCOME,
@@ -245,7 +230,7 @@ class PdvService
     /**
      * Registrar um ou mais pagamentos de fiado em uma única transação.
      *
-     * @param  array<array{method: string, amount: float}>  $payments
+     * @param  array<array{method: string, amount: string|float}>  $payments
      */
     public function payFiadoMultiple(PdvSale $sale, array $payments, ?string $notes = null): array
     {
@@ -256,13 +241,19 @@ class PdvService
                 ->where('is_default', true)
                 ->first();
 
+            $sale = PdvSale::where('tenant_id', $tenantId)->where('status', 'completed')->lockForUpdate()->findOrFail($sale->id);
+            $balance = $sale->fiado_remaining;
             $created = [];
 
             foreach ($payments as $p) {
-                $amount = (float) $p['amount'];
+                $amount = PdvTotals::money($p['amount']);
+                if (bccomp($amount, '0', 2) <= 0 || bccomp($amount, $balance, 2) > 0) {
+                    throw new \InvalidArgumentException('Pagamento inválido para o saldo em aberto.');
+                }
+                $balance = bcsub($balance, $amount, 2);
                 $method = (string) $p['method'];
 
-                $payment = PdvFiadoPayment::create([
+                $payment = new PdvFiadoPayment([
                     'pdv_sale_id' => $sale->id,
                     'tenant_id'   => $tenantId,
                     'amount'      => $amount,
@@ -272,6 +263,8 @@ class PdvService
                     'created_by'  => Auth::id(),
                 ]);
 
+                $payment->tenant_id = $tenantId;
+                $payment->save();
                 $created[] = $payment;
 
                 // Atualizar saldo do cliente
@@ -304,7 +297,7 @@ class PdvService
     /**
      * Registrar pagamento de fiado (legado — mantido para compatibilidade).
      */
-    public function payFiado(PdvSale $sale, float $amount, string $method, ?string $notes = null): PdvFiadoPayment
+    public function payFiado(PdvSale $sale, string|float $amount, string $method, ?string $notes = null): PdvFiadoPayment
     {
         return $this->payFiadoMultiple($sale, [['method' => $method, 'amount' => $amount]], $notes)[0];
     }
@@ -319,28 +312,51 @@ class PdvService
 
     public function productsForPriceTable(int $tenantId, ?int $priceTableId, string $query = '', int $limit = 100): \Illuminate\Support\Collection
     {
-        return Product::query()
-            ->join('price_table_items', function ($join) use ($priceTableId) {
-                $join->on('price_table_items.product_id', '=', 'products.id')
-                    ->where('price_table_items.price_table_id', $priceTableId)
-                    ->whereNull('price_table_items.deleted_at');
-            })
-            ->where('products.tenant_id', $tenantId)
-            ->where('products.status', true)
+        if (! $priceTableId) {
+            $defaults = $this->pdvPriceTables($tenantId)->where('is_pdv_default', true);
+            if ($defaults->count() !== 1) return collect();
+            $priceTableId = $defaults->first()->id;
+        }
+        return app(PricingService::class)->productsForTable($tenantId, $priceTableId)
+            ->where('price_table_items.sale_price', '>', 0)
             ->where(function ($q) use ($query) {
                 $q->where('products.name', 'like', "%{$query}%")
                   ->orWhere('products.sku', 'like', "%{$query}%");
             })
-            ->select('products.id', 'products.name', 'products.sku', 'products.current_stock', 'products.unit', 'price_table_items.sale_price')
+            ->select('products.id', 'products.name', 'products.sku', 'products.current_stock', 'products.unit', 'products.icon_key', 'products.global_product_id', 'price_table_items.sale_price')
+            ->with('globalProduct:id,icon_key')
             ->orderBy('products.name')
             ->limit($limit)
-            ->get();
+            ->get()->map(fn (Product $product) => $product->append('icon_url')->makeHidden(['globalProduct', 'global_product_id', 'icon_key']));
     }
 
     public function pdvPriceTables(int $tenantId): \Illuminate\Support\Collection
     {
-        return PriceTable::query()->where('tenant_id', $tenantId)->where('active', true)
+        return PriceTable::query()->where('tenant_id', $tenantId)->effectiveOn(today()->toDateString())
             ->orderByDesc('is_pdv_default')->orderBy('name')->get(['id', 'name', 'code', 'is_pdv_default']);
+    }
+
+    /** Net receipts at checkout, allocated in the same order as registerPayments(). */
+    public function paymentBreakdown(int $tenantId, \DateTimeInterface $from): array
+    {
+        $payments = DB::table('pdv_sale_payments as p')
+            ->join('pdv_sales as s', 'p.pdv_sale_id', '=', 's.id')
+            ->where('s.tenant_id', $tenantId)
+            ->where('s.status', 'completed')
+            ->whereNull('s.deleted_at')
+            ->where('s.created_at', '>=', $from)
+            ->select('p.payment_method', 'p.amount')
+            ->selectRaw('s.amount_paid - COALESCE(SUM(p.amount) OVER (
+                PARTITION BY p.pdv_sale_id ORDER BY p.id
+                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+            ), 0) AS available');
+
+        return DB::query()->fromSub($payments, 'payments')
+            ->where('available', '>', 0)
+            ->groupBy('payment_method')
+            ->selectRaw('payment_method, SUM(CASE WHEN amount > available THEN available ELSE amount END) AS total')
+            ->orderByDesc('total')
+            ->get()->all();
     }
 
     /**
@@ -358,10 +374,14 @@ class PdvService
             ->where('status', 'completed')
             ->where('is_fiado', true);
 
+        $paidLater = DB::table('pdv_fiado_payments')->selectRaw('pdv_sale_id, SUM(amount) as paid_later')
+            ->where('tenant_id', $tenantId)->groupBy('pdv_sale_id');
+        $fiadoPending->leftJoinSub($paidLater, 'payments', 'payments.pdv_sale_id', '=', 'pdv_sales.id')
+            ->whereRaw('total > amount_paid + COALESCE(payments.paid_later, 0)');
         return [
-            'total_today' => (float) $todaySales->sum('total'),
+            'total_today' => PdvTotals::money($todaySales->sum('total')),
             'sales_count' => $todaySales->count(),
-            'fiado_pending' => (float) $fiadoPending->sum(DB::raw('total - amount_paid')),
+            'fiado_pending' => PdvTotals::money($fiadoPending->sum(DB::raw('total - amount_paid - COALESCE(payments.paid_later, 0)'))),
             'fiado_count' => $fiadoPending->count(),
             'products_low_stock' => Product::where('tenant_id', $tenantId)
                 ->where('status', true)

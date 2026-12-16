@@ -304,11 +304,13 @@ final class PreDistributionSheetService
     public function referenceQuote(SalesProject $project, int $customerId, Product $product, ?int $tableId): array
     {
         $customer = Customer::query()->where('tenant_id', $project->tenant_id)->findOrFail($customerId);
-        if ($tableId !== null && $tableId !== (int) $customer->price_table_id) {
-            $this->invalid('price_table_id', 'Use a tabela vinculada ao cliente que recebeu a entrega.');
+        $pricing = app(PricingService::class);
+        $context = $pricing->contextTable((int) $project->tenant_id, $customer, $project);
+        if ($tableId !== null && $tableId !== ($context[0] ?? null)) {
+            $this->invalid('price_table_id', 'Use a tabela aplicável ao projeto e ao cliente.');
         }
         $table = PriceTable::query()->where('tenant_id', $project->tenant_id)->where('active', true)
-            ->find($tableId ?? $customer->price_table_id);
+            ->find($context[0] ?? null);
         if ($tableId !== null && ! $table) {
             $this->invalid('price_table_id', 'Selecione uma tabela de preços ativa desta organização.');
         }
@@ -316,9 +318,7 @@ final class PreDistributionSheetService
             return ['table_id' => null, 'table_name' => null, 'price' => null];
         }
 
-        $customer->price_table_id = $table->id;
-        $customer->setRelation('priceTable', $table);
-        $price = app(PricingService::class)->resolvePrice($product, $customer, $project);
+        $price = $pricing->resolvePrice($product, $customer, $project);
 
         return [
             'table_id' => $table->id,

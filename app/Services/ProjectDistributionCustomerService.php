@@ -52,27 +52,7 @@ class ProjectDistributionCustomerService
 
     public function pricedProductIds(SalesProject $project): Collection
     {
-        $priceTableIds = $this->customers($project)
-            ->pluck('price_table_id')
-            ->filter()
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values();
-
-        if ($priceTableIds->isEmpty()) {
-            return collect();
-        }
-
-        return PriceTableItem::query()
-            ->whereIn('price_table_id', $priceTableIds)
-            ->where('sale_price', '>', 0)
-            ->whereHas('priceTable', fn ($query) => $query
-                ->where('tenant_id', $project->tenant_id)
-                ->where('active', true))
-            ->distinct()
-            ->pluck('product_id')
-            ->map(fn ($id) => (int) $id)
-            ->values();
+        return app(ProjectDemandService::class)->catalog($project)->pluck('product_id')->values();
     }
 
     public function assertProductPriced(SalesProject $project, int $productId): void

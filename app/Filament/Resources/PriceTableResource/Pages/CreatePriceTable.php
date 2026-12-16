@@ -14,6 +14,7 @@ class CreatePriceTable extends CreateRecord
     {
         $data['tenant_id']  = session('tenant_id');
         $data['created_by'] = auth()->id();
+        $data['active'] = false;
         return $data;
     }
 

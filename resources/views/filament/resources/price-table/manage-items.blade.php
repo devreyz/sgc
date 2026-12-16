@@ -79,7 +79,7 @@
 
                     {{-- Nome --}}
                     <td class="py-2.5 px-4 font-medium text-gray-800 dark:text-gray-200">
-                        {{ $row['product_name'] }}
+                        <span class="flex items-center gap-2"><img src="{{ $row['icon_url'] ?? \App\Support\CampoProductIcons::url() }}" width="36" height="36" loading="lazy" alt="">{{ $row['product_name'] }}</span>
                     </td>
 
                     {{-- Unidade --}}

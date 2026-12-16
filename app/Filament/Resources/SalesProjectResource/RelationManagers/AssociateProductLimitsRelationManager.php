@@ -160,7 +160,8 @@ class AssociateProductLimitsRelationManager extends RelationManager
         }
 
         $service = app(AssociateProjectLimitService::class);
-        $price = $service->projectMode($project)['customer']?->priceTable?->priceFor($productId);
+        $resolved = app(\App\Services\PricingService::class)->resolvePrice($product, $service->projectMode($project)['customer'], $project);
+        $price = $resolved['source'] === 'unpriced' ? null : $resolved['sale_price'];
         if ($price === null || (float) $price <= 0) {
             return array_replace($empty, ['unit' => $product->unit]);
         }

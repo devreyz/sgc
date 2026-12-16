@@ -535,7 +535,7 @@ class AccountingPortalSecurityTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('X-SGC-Document-Origin', 'generated')
-            ->assertHeader('X-SGC-Document-Title', 'Prévia do faturamento COM-A-0001');
+            ->assertHeader('X-SGC-Document-Title', rawurlencode('Prévia do faturamento COM-A-0001'));
 
         $this->assertDatabaseHas('activity_log', [
             'subject_id' => 10,
@@ -753,13 +753,13 @@ class AccountingPortalSecurityTest extends TestCase
         $item = collect($queue->json('queue'))->firstWhere('key', 'unbilled_distributions');
         self::assertNotNull($item);
         self::assertSame(1, $item['count']);
-        self::assertSame(route('accounting.billings.create', ['tenant' => 'tenant-a']), $item['url']);
+        self::assertSame(route('accounting.source-receipts.index', ['tenant' => 'tenant-a']), $item['url']);
     }
 
     public function test_incomplete_draft_is_preparation_work_and_not_a_critical_inconsistency(): void
     {
         DB::table('customer_billing_receipts')->where('id', 10)->update([
-            'status' => 'draft',
+            'status' => 'draft', 'delivery_ids' => '[]',
             'total_gross' => 0,
             'total_fees' => 0,
             'total_net' => 0,
@@ -769,8 +769,8 @@ class AccountingPortalSecurityTest extends TestCase
         $user = User::query()->findOrFail(1);
         $queue = $this->actingAs($user)->getJson('/tenant-a/accounting/data/queue')->assertOk();
 
-        self::assertSame(['drafts'], collect($queue->json('queue'))->pluck('key')->all());
-        $queue->assertJsonPath('queue.0.count', 1);
+        self::assertSame(['unbilled_distributions', 'drafts'], collect($queue->json('queue'))->pluck('key')->all());
+        self::assertSame(1, collect($queue->json('queue'))->firstWhere('key', 'drafts')['count']);
 
         $this->actingAs($user)
             ->getJson('/tenant-a/accounting/data/processes?financial_status=draft')
@@ -840,6 +840,9 @@ class AccountingPortalSecurityTest extends TestCase
         self::assertSame([302], $inspection['snapshot_changes']['added_ids']);
         self::assertSame([301], $inspection['snapshot_changes']['removed_ids']);
 
+        $actor = User::query()->findOrFail(1);
+        $this->actingAs($actor)->getJson('/tenant-a/accounting/data/processes/10')->assertOk()->assertJsonPath('process.reopen_url', null);
+        $actor->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('update_customer::billing::receipt', 'web'));
         $this->actingAs(User::query()->findOrFail(1))
             ->getJson('/tenant-a/accounting/data/processes/10')
             ->assertOk()
@@ -1479,6 +1482,7 @@ class AccountingPortalSecurityTest extends TestCase
     {
         $this->createReportFeeSchema();
         $this->reconciliationScenario();
+        DB::table('customer_billing_receipts')->where('id', 10)->update(['status' => 'draft', 'delivery_ids' => '[301,302,303,304]']);
         DB::table('tenant_user')->where('tenant_id', 1)->where('user_id', 1)->update(['tenant_name' => 'Zélia Souza']);
         $user = (array) DB::table('users')->where('id', 1)->first();
         DB::table('users')->insert(array_merge($user, ['id' => 9, 'email' => 'ana@example.test']));
@@ -1511,6 +1515,7 @@ class AccountingPortalSecurityTest extends TestCase
     {
         $this->createReportFeeSchema();
         $this->reconciliationScenario();
+        DB::table('customer_billing_receipts')->where('id', 10)->update(['status' => 'draft', 'delivery_ids' => '[301,302,303]']);
         DB::table('customers')->insert(['id' => 3, 'tenant_id' => 1, 'organization_id' => 1, 'name' => 'Escola B']);
         $row = (array) DB::table('production_deliveries')->where('id', 301)->first();
         DB::table('production_deliveries')->insert(array_merge($row, ['id' => 302, 'customer_id' => 3, 'quantity' => 10]));
@@ -2058,6 +2063,8 @@ class AccountingPortalSecurityTest extends TestCase
             $table->timestamps();
         });
         Schema::create('customer_billing_receipts', function (Blueprint $table): void {
+            $table->json('report_annotations')->nullable();
+            $table->string('report_annotations_position')->nullable();
             $table->id();
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('sales_project_id')->nullable();
@@ -2283,8 +2290,8 @@ class AccountingPortalSecurityTest extends TestCase
             ['id' => 2, 'tenant_id' => 2, 'organization_id' => 2, 'name' => 'Escola B', 'created_at' => now(), 'updated_at' => now()],
         ]);
         DB::table('customer_billing_receipts')->insert([
-            ['id' => 10, 'tenant_id' => 1, 'sales_project_id' => 10, 'organization_id' => 1, 'receipt_year' => 2026, 'receipt_number' => 1, 'receipt_label' => 'COM-A-0001', 'issued_at' => '2026-08-20', 'status' => 'pending_payment', 'total_gross' => 200, 'total_fees' => 20, 'total_net' => 180, 'fee_snapshot' => json_encode(['fees' => [['id' => 1, 'name' => 'Taxa', 'type' => 'percentage', 'nature' => 'discount', 'rate' => '10']], 'total_fee' => '20']), 'amount_paid' => 0, 'created_at' => now(), 'updated_at' => now()],
-            ['id' => 20, 'tenant_id' => 2, 'sales_project_id' => 20, 'organization_id' => 2, 'receipt_year' => 2026, 'receipt_number' => 1, 'receipt_label' => 'COM-B-0001', 'issued_at' => '2026-08-20', 'status' => 'pending_payment', 'total_gross' => 900, 'total_fees' => 0, 'total_net' => 900, 'fee_snapshot' => null, 'amount_paid' => 0, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 10, 'tenant_id' => 1, 'sales_project_id' => 10, 'organization_id' => 1, 'receipt_year' => 2026, 'receipt_number' => 1, 'receipt_label' => 'COM-A-0001', 'delivery_ids' => '[301]', 'issued_at' => '2026-08-20', 'status' => 'pending_payment', 'total_gross' => 200, 'total_fees' => 20, 'total_net' => 180, 'fee_snapshot' => json_encode(['fees' => [['id' => 1, 'name' => 'Taxa', 'type' => 'percentage', 'nature' => 'discount', 'rate' => '10']], 'total_fee' => '20']), 'amount_paid' => 0, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 20, 'tenant_id' => 2, 'sales_project_id' => 20, 'organization_id' => 2, 'receipt_year' => 2026, 'receipt_number' => 1, 'receipt_label' => 'COM-B-0001', 'delivery_ids' => null, 'issued_at' => '2026-08-20', 'status' => 'pending_payment', 'total_gross' => 900, 'total_fees' => 0, 'total_net' => 900, 'fee_snapshot' => null, 'amount_paid' => 0, 'created_at' => now(), 'updated_at' => now()],
         ]);
         DB::table('associates')->insert(['id' => 1, 'tenant_id' => 1, 'user_id' => 1, 'nickname' => 'Produtora', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('products')->insert(['id' => 1, 'tenant_id' => 1, 'name' => 'Banana', 'unit' => 'kg', 'created_at' => now(), 'updated_at' => now()]);

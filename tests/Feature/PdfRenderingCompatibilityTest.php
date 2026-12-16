@@ -453,7 +453,7 @@ class PdfRenderingCompatibilityTest extends TestCase
         $distribution = $products[0]['distributions'][0];
         $products[0]['product_name'] = str_repeat('Produto agroecológico de nome extenso ', 3);
         $products[0]['distributions'] = collect(range(1, 45))->map(fn (int $index): array => array_merge($distribution, [
-            'customer_name' => 'Unidade recebedora com nome institucional muito extenso '.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+            'customer_name' => 'Unidade recebedora com nome institucional muito extenso da rede pública de ensino '.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
             'quantity' => 1234.5678,
             'unit_price' => 98765.43,
             'gross' => 121932622.322154,

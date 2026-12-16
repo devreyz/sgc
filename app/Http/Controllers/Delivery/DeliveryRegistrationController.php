@@ -334,6 +334,7 @@ class DeliveryRegistrationController extends Controller
             'sales_project_id' => $delivery->sales_project_id,
             'associate_name' => $delivery->associate?->display_name ?? 'Associado #'.$delivery->associate_id,
             'product_name' => $productName,
+            'icon_url' => ($delivery->projectDemand?->product ?? $delivery->product)?->icon_url,
             'delivery_date' => $delivery->delivery_date?->format('d/m/Y') ?? '-',
             'delivery_date_raw' => $delivery->delivery_date?->format('Y-m-d') ?? '',
             'quantity' => (float) $delivery->quantity,
@@ -702,6 +703,10 @@ class DeliveryRegistrationController extends Controller
             (int) $request->route('customer')
         );
 
+        $context = app(PricingService::class)->contextTable((int) $reception->tenant_id, $customer, $reception->salesProject);
+        if ($context && $context[1] !== 'customer') {
+            throw ValidationException::withMessages(['sale_price' => 'Altere a tabela vigente no portal de produtos e preços.']);
+        }
         $priceTable = $customer->priceTable;
         if ($priceTable && (int) $priceTable->tenant_id !== (int) $reception->tenant_id) {
             abort(404);
@@ -709,11 +714,13 @@ class DeliveryRegistrationController extends Controller
 
         if ($priceTable && $priceTable->active) {
             $this->authorize('update', $priceTable);
+            $priceTable->assertEditable();
         } else {
             $this->authorize('create', PriceTable::class);
         }
 
         [$priceTable, $item] = DB::transaction(function () use ($priceTable, $reception, $customer, $validated) {
+            \App\Models\Tenant::query()->lockForUpdate()->findOrFail($reception->tenant_id);
             $lockedCustomer = Customer::query()
                 ->where('tenant_id', $reception->tenant_id)
                 ->lockForUpdate()
@@ -727,15 +734,21 @@ class DeliveryRegistrationController extends Controller
 
             if ($currentPriceTable?->active) {
                 $this->authorize('update', $currentPriceTable);
+                $currentPriceTable->assertEditable();
                 $priceTable = $currentPriceTable;
             }
 
-            if (! $priceTable || ! $priceTable->active) {
+            $context = app(PricingService::class)->contextTable((int) $reception->tenant_id, $lockedCustomer, $reception->salesProject()->first());
+            if ($context && $context[1] !== 'customer') {
+                throw ValidationException::withMessages(['sale_price' => 'A tabela vigente mudou. Consulte o portal de produtos.']);
+            }
+            $newTable = ! $priceTable || ! $priceTable->active;
+            if ($newTable) {
                 $priceTable = PriceTable::create([
                     'tenant_id' => $reception->tenant_id,
                     'name' => 'Preços - '.($customer->trade_name ?: $customer->name),
                     'year' => now()->year,
-                    'active' => true,
+                    'active' => false,
                     'created_by' => Auth::id(),
                 ]);
                 $lockedCustomer->update(['price_table_id' => $priceTable->id]);
@@ -762,6 +775,10 @@ class DeliveryRegistrationController extends Controller
                 ]);
             }
 
+            if ($newTable) {
+                $priceTable = app(\App\Services\PriceTablePublication::class)->publish($priceTable);
+            }
+
             activity('price_tables')
                 ->performedOn($priceTable)
                 ->causedBy(Auth::user())
@@ -775,7 +792,7 @@ class DeliveryRegistrationController extends Controller
                 ->log('Preco de distribuicao atualizado');
 
             return [$priceTable, $item];
-        });
+        }, 5);
 
         $customer->setRelation('priceTable', $priceTable);
 
@@ -824,8 +841,11 @@ class DeliveryRegistrationController extends Controller
         $priceTable = $customer->priceTable;
         $canConfigure = $priceTable && $priceTable->active
             ? (int) $priceTable->tenant_id === (int) $customer->tenant_id
+                && ! $priceTable->published_at
                 && Auth::user()?->can('update', $priceTable)
             : Auth::user()?->can('create', PriceTable::class);
+
+        if (in_array($pricing['scope'] ?? null, ['project', 'contract', 'default'], true)) $canConfigure = false;
 
         return [
             'code' => $pricing['source'] === 'unpriced' ? 'missing_price' : 'price_available',
@@ -835,7 +855,7 @@ class DeliveryRegistrationController extends Controller
             'product_name' => $product->name,
             'unit_price' => $pricing['source'] === 'unpriced' ? null : (float) $pricing['sale_price'],
             'price_source' => $pricing['source'],
-            'price_table_name' => $priceTable?->name,
+            'price_table_name' => isset($pricing['price_table_id']) ? PriceTable::where('tenant_id', $customer->tenant_id)->whereKey($pricing['price_table_id'])->value('name') : $priceTable?->name,
             'has_price_table' => (bool) ($priceTable && $priceTable->active),
             'can_configure_price' => (bool) $canConfigure,
         ];
@@ -1379,7 +1399,12 @@ class DeliveryRegistrationController extends Controller
         $pricingService = app(PricingService::class);
         $calculator = app(ProjectFinancialCalculator::class);
         $product = $parent->product;
-        $priceResult = $pricingService->resolvePrice($product, $customer, $project);
+        $sameCustomer = (int) $distribution->customer_id === (int) $customer->id;
+        $previousPrice = (string) $distribution->unit_price;
+        $priceResult = $sameCustomer && bccomp($previousPrice, '0', 4) > 0 ? [
+            'sale_price' => $previousPrice, 'cost_price' => $distribution->cost_price_used,
+            'price_table_id' => $distribution->price_table_id, 'source' => $distribution->price_source ?? 'price_table',
+        ] : $pricingService->resolvePrice($product, $customer, $project);
 
         if ($priceResult['source'] === 'unpriced' || bccomp((string) $priceResult['sale_price'], '0', 4) === 0) {
             return response()->json([
@@ -1400,12 +1425,15 @@ class DeliveryRegistrationController extends Controller
 
         $oldOrganizationId = $distribution->customer?->organization_id;
 
-        DB::transaction(function () use ($project, $parent, $distribution, $customer, $qty, $gross, $unitPrice, $priceResult, $financial, $tenantId) {
+        DB::transaction(function () use ($project, $parent, $distribution, $customer, $qty, $gross, $unitPrice, $priceResult, $financial, $tenantId, $sameCustomer, $previousPrice) {
             $lockedParent = ProductionDelivery::where('tenant_id', $tenantId)
                 ->whereNull('parent_delivery_id')
                 ->lockForUpdate()
                 ->findOrFail($parent->id);
             $distribution->refresh();
+            if ($sameCustomer && ((int) $distribution->customer_id !== (int) $customer->id || (string) $distribution->unit_price !== $previousPrice)) {
+                throw ValidationException::withMessages(['quantity' => 'O preço ou cliente da distribuição mudou. Atualize o registro.']);
+            }
             if ($lockedParent->status !== DeliveryStatus::APPROVED
                 || $distribution->status !== DeliveryStatus::APPROVED
                 || $distribution->paid || $distribution->billing_status !== BillingStatus::UNBILLED
@@ -1653,6 +1681,7 @@ class DeliveryRegistrationController extends Controller
             $products = Product::where('tenant_id', $tenantId)
                 ->where('status', true)
                 ->whereIn('id', $pricedProductIds)
+                ->with('globalProduct')
                 ->orderBy('name')
                 ->get()
                 ->map(function ($product) use ($tenantId, $projectId) {
@@ -1667,6 +1696,7 @@ class DeliveryRegistrationController extends Controller
                         'id' => null,                         // sem demanda específica
                         'product_id' => $product->id,
                         'product_name' => $product->name,
+                        'icon_url' => $product->icon_url,
                         'product_unit' => $product->unit ?? 'un',
                         'target_quantity' => null,            // sem meta, projeto livre
                         'delivered_quantity' => (float) $delivered,
@@ -1685,7 +1715,7 @@ class DeliveryRegistrationController extends Controller
         $demands = ProjectDemand::where('tenant_id', $tenantId)
             ->where('sales_project_id', $projectId)
             ->whereIn('product_id', app(ProjectDistributionCustomerService::class)->pricedProductIds($project))
-            ->with('product')
+            ->with('product.globalProduct')
             ->get()
             ->map(function ($demand) {
                 $distributed = (float) $demand->delivered_quantity;
@@ -1694,6 +1724,7 @@ class DeliveryRegistrationController extends Controller
                     'id' => $demand->id,
                     'product_id' => $demand->product_id,
                     'product_name' => $demand->product->name ?? '-',
+                    'icon_url' => $demand->product?->icon_url,
                     'product_unit' => $demand->product->unit ?? 'un',
                     'target_quantity' => (float) $demand->target_quantity,
                     'delivered_quantity' => $distributed,
@@ -1728,7 +1759,7 @@ class DeliveryRegistrationController extends Controller
             ->where('sales_project_id', $projectId)
             ->whereNull('parent_delivery_id')
             ->with(array_merge(
-                ['associate.user', 'projectDemand.product', 'product', 'distributions.customer.organization', 'distributions.associateReceipt', 'distributions.billingReceipt.project'],
+                ['associate.user', 'projectDemand.product.globalProduct', 'product.globalProduct', 'distributions.customer.organization', 'distributions.associateReceipt', 'distributions.billingReceipt.project'],
                 $this->deliveryAdjustmentRelations(),
             ))
             ->orderBy('delivery_date', 'desc')
@@ -2570,7 +2601,7 @@ class DeliveryRegistrationController extends Controller
 
         $paginator = $query
             ->with(array_merge(
-                ['associate.user', 'projectDemand.product', 'product', 'distributions.customer', 'distributions.associateReceipt', 'distributions.billingReceipt.project'],
+                ['associate.user', 'projectDemand.product.globalProduct', 'product.globalProduct', 'distributions.customer', 'distributions.associateReceipt', 'distributions.billingReceipt.project'],
                 $this->deliveryAdjustmentRelations(),
             ))
             ->orderByDesc('delivery_date')->orderByDesc('id')

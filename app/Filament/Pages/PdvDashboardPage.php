@@ -3,7 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Models\PdvSale;
-use App\Models\Product;
+use App\Services\PdvService;
+use App\Support\Decimal;
+use App\Support\PdvTotals;
+use Brick\Math\RoundingMode;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -60,40 +63,23 @@ class PdvDashboardPage extends Page
         }
 
         $from = now()->subDays((int) $this->period)->startOfDay();
-        $today = today();
-
-        // Stats gerais
-        $todaySales = PdvSale::where('tenant_id', $tenantId)
-            ->where('status', 'completed')
-            ->whereDate('created_at', $today);
-
+        $pdv = app(PdvService::class);
+        $summary = $pdv->getStats($tenantId);
         $periodSales = PdvSale::where('tenant_id', $tenantId)
             ->where('status', 'completed')
             ->where('created_at', '>=', $from);
 
-        $fiadoPending = PdvSale::where('tenant_id', $tenantId)
-            ->where('status', 'completed')
-            ->where('is_fiado', true)
-            ->whereRaw('total > amount_paid');
-
-        // Calcular fiado restante (total - amount_paid menos pagamentos de fiado feitos)
-        $fiadoSales = (clone $fiadoPending)->with('fiadoPayments')->get();
-        $fiadoTotalRemaining = $fiadoSales->sum(fn ($s) => $s->fiado_remaining);
-
         $this->stats = [
-            'total_today' => (float) $todaySales->sum('total'),
-            'count_today' => (int) $todaySales->count(),
-            'ticket_today' => $todaySales->count() > 0
-                ? (float) $todaySales->sum('total') / $todaySales->count()
-                : 0,
-            'total_period' => (float) $periodSales->sum('total'),
-            'count_period' => (int) $periodSales->count(),
-            'fiado_amount' => $fiadoTotalRemaining,
-            'fiado_count' => (int) $fiadoPending->count(),
-            'low_stock' => (int) Product::where('tenant_id', $tenantId)
-                ->where('status', true)
-                ->whereColumn('current_stock', '<=', 'min_stock')
-                ->count(),
+            'total_today' => $summary['total_today'],
+            'count_today' => $summary['sales_count'],
+            'ticket_today' => $summary['sales_count']
+                ? (string) Decimal::of($summary['total_today'])->dividedBy($summary['sales_count'], 2, RoundingMode::HALF_UP)
+                : '0.00',
+            'total_period' => PdvTotals::money($periodSales->sum('total')),
+            'count_period' => $periodSales->count(),
+            'fiado_amount' => $summary['fiado_pending'],
+            'fiado_count' => $summary['fiado_count'],
+            'low_stock' => $summary['products_low_stock'],
         ];
 
         // Top 5 produtos mais vendidos no período
@@ -102,25 +88,19 @@ class PdvDashboardPage extends Page
             ->join('products', 'pdv_sale_items.product_id', '=', 'products.id')
             ->where('pdv_sales.tenant_id', $tenantId)
             ->where('pdv_sales.status', 'completed')
+            ->whereNull('pdv_sales.deleted_at')
             ->where('pdv_sales.created_at', '>=', $from)
-            ->groupBy('products.id', 'products.name')
-            ->select('products.name', DB::raw('SUM(pdv_sale_items.quantity) as total_qty'), DB::raw('SUM(pdv_sale_items.total) as total_value'))
+            ->leftJoin('global_products', 'products.global_product_id', '=', 'global_products.id')
+            ->where('products.tenant_id', $tenantId)
+            ->groupBy('products.id', 'products.name', 'products.unit', 'products.icon_key', 'global_products.icon_key')
+            ->select('products.name', 'products.unit', DB::raw('COALESCE(products.icon_key, global_products.icon_key) as icon_key'), DB::raw('SUM(pdv_sale_items.quantity) as total_qty'), DB::raw('SUM(pdv_sale_items.total) as total_value'))
             ->orderByDesc('total_qty')
             ->limit(5)
             ->get()
             ->toArray();
 
         // Breakdown por forma de pagamento no período
-        $this->paymentBreakdown = DB::table('pdv_sale_payments')
-            ->join('pdv_sales', 'pdv_sale_payments.pdv_sale_id', '=', 'pdv_sales.id')
-            ->where('pdv_sales.tenant_id', $tenantId)
-            ->where('pdv_sales.status', 'completed')
-            ->where('pdv_sales.created_at', '>=', $from)
-            ->groupBy('pdv_sale_payments.payment_method')
-            ->select('pdv_sale_payments.payment_method', DB::raw('SUM(pdv_sale_payments.amount) as total'))
-            ->orderByDesc('total')
-            ->get()
-            ->toArray();
+        $this->paymentBreakdown = $pdv->paymentBreakdown($tenantId, $from);
 
         // Chart: vendas dos últimos 7 dias
         $this->weeklyChart = collect(range(6, 0))->map(function ($daysAgo) use ($tenantId) {
@@ -132,7 +112,7 @@ class PdvDashboardPage extends Page
 
             return [
                 'date' => $date->format('d/m'),
-                'total' => (float) $total,
+                'total' => PdvTotals::money($total),
             ];
         })->toArray();
     }

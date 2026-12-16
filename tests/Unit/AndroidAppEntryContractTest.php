@@ -13,7 +13,7 @@ class AndroidAppEntryContractTest extends TestCase
 
         self::assertStringContainsString('onboarding_complete', $activity);
         self::assertStringContainsString('file:///android_asset/onboarding.html', $activity);
-        self::assertStringContainsString('https://sgc.rzin.com.br/login', $activity);
+        self::assertStringContainsString('https://sgc.rzin.com.br/app', $activity);
         self::assertStringContainsString('sgc://onboarding-complete', $onboarding);
     }
 
@@ -25,15 +25,17 @@ class AndroidAppEntryContractTest extends TestCase
         )->get(route('home'));
 
         $response->assertOk()
+            ->assertSee('data-app-entry', false)
             ->assertSee('Entrar no SGC')
-            ->assertDontSee('Solicitar demonstração');
+            ->assertDontSee('Gestão cooperativa com clareza');
     }
 
     public function test_regular_browser_still_receives_the_public_landing_page(): void
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Solicitar demonstração')
+            ->assertSee('Gestão cooperativa com clareza')
+            ->assertDontSee('data-app-entry', false)
             ->assertDontSee('SGC · Aplicativo');
     }
 

@@ -48,6 +48,7 @@ class TenantSelectionFlowTest extends TestCase
             'url.intended' => '/organizacao-anterior/delivery',
         ]);
 
+        request()->setLaravelSession(session()->driver());
         $path = app(AuthenticationRedirector::class)->pathAfterLogin($user);
 
         $this->assertSame(route('tenant.select'), $path);

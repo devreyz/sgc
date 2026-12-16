@@ -19,6 +19,29 @@ class CustomerBillingSelectionServiceTest extends TestCase
         foreach (['financial_document_identities', 'production_deliveries', 'customer_billing_receipts', 'associate_receipts', 'customers'] as $table) {
             Schema::dropIfExists($table);
         }
+        Schema::create('associates', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->string('nickname');
+            $table->softDeletes();
+        });
+        DB::table('associates')->insert(['id' => 400, 'tenant_id' => 1, 'nickname' => 'Associado de teste']);
+        Schema::create('sales_projects', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('title');
+            $table->softDeletes();
+        });
+        DB::table('sales_projects')->insert(['id' => 300, 'tenant_id' => 1, 'title' => 'Projeto']);
+        Schema::create('products', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('name');
+            $table->string('unit');
+            $table->softDeletes();
+        });
+        DB::table('products')->insert(['id' => 500, 'tenant_id' => 1, 'name' => 'Produto', 'unit' => 'kg']);
         Schema::create('customers', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');

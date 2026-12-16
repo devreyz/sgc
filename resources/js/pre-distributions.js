@@ -611,7 +611,7 @@ function initialize(root) {
             item.product_id
         )}">
             <div class="pd-item-core">
-                <div class="pd-item-product"><div class="pd-item-primary"><strong>${esc(
+                <div class="pd-item-product"><div class="pd-item-primary">${item.product?.icon_url ? '<img loading="lazy" width="30" height="30" alt="" src="'+esc(item.product.icon_url)+'">' : ''}<strong>${esc(
                     item.product?.name || "Produto indisponível"
                 )}</strong><span class="pd-mini-state pd-mini-${state}" data-row-status>${esc(
             stateLabel
@@ -1162,7 +1162,7 @@ function initialize(root) {
                                 product.id
                             )}" data-name="${esc(
                                 product.name
-                            )}" data-unit="${esc(product.unit)}"><strong>${esc(
+                            )}" data-unit="${esc(product.unit)}"><strong>${product.icon_url ? '<img style="display:inline-block;margin-right:8px" width="30" height="30" loading="lazy" alt="" src="'+esc(product.icon_url)+'">' : ''}${esc(
                                 product.name
                             )}</strong><span>${esc(
                                 product.unit

@@ -14,8 +14,8 @@ class ServiceProviderPortalManagementTest extends TestCase
             $this->assertContains('auth', $routes[$name]->gatherMiddleware());
             $this->assertStringContainsString('services-management/providers', $routes[$name]->uri());
         }
-        $this->assertContains('throttle:20,1', $routes['services.providers.store']->gatherMiddleware());
-        $this->assertContains('throttle:20,1', $routes['services.providers.update']->gatherMiddleware());
+        $this->assertContains('throttle.operations:20,1', $routes['services.providers.store']->gatherMiddleware());
+        $this->assertContains('throttle.operations:20,1', $routes['services.providers.update']->gatherMiddleware());
     }
 
     public function test_controller_is_tenant_scoped_and_reuses_provider_eligibility(): void

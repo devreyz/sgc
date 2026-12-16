@@ -52,8 +52,9 @@ class ManagePriceTableItems extends Page
         // Todos os produtos ativos do tenant
         $products = Product::where('tenant_id', $tenantId)
             ->where('status', true)
+            ->with('globalProduct')
             ->orderBy('name')
-            ->get(['id', 'name', 'unit']);
+            ->get(['id', 'name', 'unit', 'global_product_id', 'icon_key']);
 
         // Itens já cadastrados nesta tabela
         $existing = PriceTableItem::where('price_table_id', $this->record->id)
@@ -67,6 +68,7 @@ class ManagePriceTableItems extends Page
                 'product_id'   => $product->id,
                 'product_name' => $product->name,
                 'unit'         => $product->unit,
+                'icon_url'     => $product->icon_url,
                 'active'       => $item !== null,
                 'sale_price'   => $item ? (string) $item->sale_price : '',
                 'cost_price'   => $item ? (string) ($item->cost_price ?? '') : '',
@@ -93,19 +95,27 @@ class ManagePriceTableItems extends Page
 
     public function saveAll(): void
     {
+        \Illuminate\Support\Facades\Gate::authorize('update', $this->record);
+        abort_unless((int) $this->record->tenant_id === (int) session('tenant_id'), 403);
+        $tenantProducts = \App\Models\Product::where('tenant_id', $this->record->tenant_id)
+            ->whereIn('id', array_keys($this->rows))->pluck('id')->all();
+        abort_if(array_diff(array_keys($this->rows), $tenantProducts), 422);
+
         $priceTableId = $this->record->id;
         $saved = 0;
         $removed = 0;
-
+        \Illuminate\Support\Facades\DB::transaction(function () use ($priceTableId, &$saved, &$removed) {
+        \App\Models\PriceTable::where('tenant_id', $this->record->tenant_id)->lockForUpdate()->findOrFail($priceTableId)->assertEditable();
         foreach ($this->rows as $productId => $row) {
             if ($row['active']) {
                 $salePrice = str_replace(',', '.', trim($row['sale_price'] ?? ''));
-                if ($salePrice === '' || ! is_numeric($salePrice) || (float)$salePrice <= 0) {
-                    continue; // pular produtos ativos sem preço válido
+                if (! preg_match('/\A\d{1,6}(?:\.\d{1,4})?\z/', $salePrice) || bccomp($salePrice, '0', 4) <= 0) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['rows.'.$productId.'.sale_price' => 'Informe um preço positivo com até quatro casas decimais.']);
                 }
 
                 $costPrice = str_replace(',', '.', trim($row['cost_price'] ?? ''));
-                $costPrice = (is_numeric($costPrice) && (float)$costPrice > 0) ? $costPrice : null;
+                if ($costPrice !== '' && ! preg_match('/\A\d{1,6}(?:\.\d{1,4})?\z/', $costPrice)) throw \Illuminate\Validation\ValidationException::withMessages(['rows.'.$productId.'.cost_price' => 'Preço de custo inválido.']);
+                $costPrice = $costPrice === '' ? null : $costPrice;
 
                 // withTrashed(): evita UniqueConstraintViolation quando o item
                 // foi soft-deleted (produto desativado) e está sendo reativado.
@@ -132,12 +142,13 @@ class ManagePriceTableItems extends Page
                 // Remover se existia
                 $deleted = PriceTableItem::where('price_table_id', $priceTableId)
                     ->where('product_id', $productId)
-                    ->delete();
+                    ->first()?->delete();
                 if ($deleted) {
                     $removed++;
                 }
             }
         }
+        });
 
         $this->loadRows();
 
@@ -173,6 +184,7 @@ class ManagePriceTableItems extends Page
 
             Action::make('save')
                 ->label('Salvar Alterações')
+                ->visible(fn () => ! $this->record->published_at)
                 ->icon('heroicon-o-check')
                 ->action('saveAll')
                 ->color('success'),

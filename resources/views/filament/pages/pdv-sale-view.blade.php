@@ -160,8 +160,8 @@
                                 <div style="font-size:0.75rem;color:rgb(var(--gray-400))">{{ $item->product->sku }}</div>
                                 @endif
                             </td>
-                            <td style="text-align:right">{{ number_format($item->quantity, 0, ',', '.') }} {{ $item->product?->unit }}</td>
-                            <td style="text-align:right">R$ {{ number_format($item->unit_price, 2, ',', '.') }}</td>
+                            <td style="text-align:right">{{ rtrim(rtrim(number_format($item->quantity, 3, ',', '.'), '0'), ',') }} {{ $item->product?->unit }}</td>
+                            <td style="text-align:right">R$ {{ number_format($item->unit_price, 4, ',', '.') }}</td>
                             <td style="text-align:right">{{ $item->discount > 0 ? '- R$ '.number_format($item->discount, 2, ',', '.') : '—' }}</td>
                             <td style="text-align:right;font-weight:600">R$ {{ number_format($item->total, 2, ',', '.') }}</td>
                         </tr>
@@ -291,7 +291,7 @@
                 </div>
                 <div class="pdv-total-row">
                     <span style="color:rgb(var(--gray-500))">Qtd total</span>
-                    <span style="font-weight:600">{{ number_format($sale->items->sum('quantity'), 0, ',', '.') }}</span>
+                    <span style="font-weight:600">{{ number_format($sale->items->sum('quantity'), 3, ',', '.') }}</span>
                 </div>
                 <div class="pdv-total-row">
                     <span style="color:rgb(var(--gray-500))">Formas de pgto</span>

@@ -26,6 +26,9 @@ class PriceTable extends Model
         'active',
         'is_pdv_default',
         'created_by',
+        'predecessor_id',
+        'published_at',
+        'superseded_at',
     ];
 
     protected function casts(): array
@@ -36,6 +39,8 @@ class PriceTable extends Model
             'active'      => 'boolean',
             'is_pdv_default' => 'boolean',
             'year'        => 'integer',
+            'published_at' => 'datetime',
+            'superseded_at' => 'datetime',
         ];
     }
 
@@ -86,7 +91,7 @@ class PriceTable extends Model
 
             $source->items()->chunkById(200, function ($items) use ($copy) {
                 $copy->items()->createMany($items->map(fn (PriceTableItem $item) => $item->only([
-                    'product_id', 'sale_price', 'cost_price', 'notes',
+                    'product_id', 'sale_price', 'cost_price', 'notes', 'unit_snapshot',
                 ]))->all());
             });
 
@@ -94,20 +99,56 @@ class PriceTable extends Model
         });
     }
 
+    public function revisionForEditing(int $userId): self
+    {
+        if (! $this->published_at || $this->superseded_at) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['table' => 'Selecione uma tabela publicada e não substituída.']);
+        }
+        return DB::transaction(function () use ($userId) {
+            $copy = $this->duplicateForEditing($userId);
+            $copy->update(['predecessor_id' => $this->id, 'valid_from' => today(), 'valid_until' => null]);
+            return $copy;
+        });
+    }
+
+    public function assertEditable(): void
+    {
+        if ($this->published_at) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['table' => 'Tabela publicada. Crie uma revisão para alterar os preços.']);
+        }
+    }
+
     public function scopeActive($query)
     {
         return $query->where('active', true);
     }
 
+    public function scopeEffectiveOn($query, string $date)
+    {
+        return $query->active()
+            ->where(fn ($query) => $query->whereNull('valid_from')->orWhere('valid_from', '<=', $date))
+            ->where(fn ($query) => $query->whereNull('valid_until')->orWhere('valid_until', '>=', $date));
+    }
+
+    public function isEffectiveOn(string $date): bool
+    {
+        return $this->active && (! $this->valid_from || $this->valid_from->toDateString() <= $date)
+            && (! $this->valid_until || $this->valid_until->toDateString() >= $date);
+    }
+
     protected static function booted(): void
     {
         static::updating(function (self $table) {
+            if ($table->getOriginal('published_at') && $table->isDirty(['name', 'code', 'year', 'valid_from', 'valid_until', 'predecessor_id', 'published_at', 'active', 'superseded_at'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['table' => 'Tabela publicada. Crie uma revisão para alterar os preços.']);
+            }
             if ($table->getOriginal('is_pdv_default') && ! $table->active) {
                 throw new \LogicException('Defina outra tabela como padrão do PDV antes de desativar esta.');
             }
         });
 
         static::deleting(function (self $table) {
+            $table->assertEditable();
             if ($table->is_pdv_default) {
                 throw new \LogicException('Defina outra tabela como padrão do PDV antes de excluir esta.');
             }
@@ -118,6 +159,7 @@ class PriceTable extends Model
     public static function setPdvDefault(int $tenantId, int $priceTableId): void
     {
         DB::transaction(function () use ($tenantId, $priceTableId) {
+            Tenant::query()->lockForUpdate()->findOrFail($tenantId);
             $table = static::query()->where('tenant_id', $tenantId)->where('active', true)->lockForUpdate()->findOrFail($priceTableId);
             static::query()->where('tenant_id', $tenantId)->update(['is_pdv_default' => false]);
             $table->update(['is_pdv_default' => true]);
@@ -127,9 +169,11 @@ class PriceTable extends Model
     /**
      * Retorna o preço de venda para um produto nesta tabela, ou null se não cadastrado.
      */
-    public function priceFor(int $productId): ?string
+    public function priceFor(int $productId, ?string $date = null): ?string
     {
-        $item = $this->items()->where('product_id', $productId)->first();
-        return $item?->sale_price ? (string) $item->sale_price : null;
+        $product = Product::where('tenant_id', $this->tenant_id)->find($productId);
+        if (! $product) return null;
+        $resolved = app(\App\Services\PricingService::class)->resolveTablePrice($product, $this, $date);
+        return $resolved['source'] === 'unpriced' ? null : $resolved['sale_price'];
     }
 }

@@ -69,10 +69,13 @@ class PreDistributionFoundationTest extends TestCase
                     $table->string('password')->nullable();
                 }
                 if ($name === 'tenants') {
+                    $table->unsignedBigInteger('default_price_table_id')->nullable();
                     $table->string('slug')->nullable();
                     $table->boolean('active')->default(true);
                 }
                 if ($name === 'sales_projects') {
+                    $table->unsignedBigInteger('price_table_id')->nullable();
+                    $table->unsignedBigInteger('contract_price_table_id')->nullable();
                     $table->string('title');
                     $table->unsignedBigInteger('customer_id')->nullable();
                 }
@@ -88,12 +91,15 @@ class PreDistributionFoundationTest extends TestCase
                     $table->string('short_name')->nullable();
                 }
                 if ($name === 'price_tables') {
+                    $table->date('valid_from')->nullable();
+                    $table->date('valid_until')->nullable();
                     $table->boolean('active')->default(true);
                 }
             });
         }
         Schema::table('sales_projects', fn (Blueprint $table) => $table->string('status')->default('active'));
         Schema::create('price_table_items', function (Blueprint $table) {
+            $table->string('unit_snapshot', 10)->nullable();
             $table->engine = 'InnoDB';
             $table->id();
             $table->unsignedBigInteger('price_table_id');
@@ -247,6 +253,11 @@ class PreDistributionFoundationTest extends TestCase
         $this->getJson($url.'&unpriced_only=1')->assertOk()->assertJsonCount(2, 'products')
             ->assertJsonPath('products.0.id', 3)->assertJsonPath('products.1.id', 4);
         DB::table('price_tables')->where('id', 1)->update(['active' => false]);
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'products');
+        DB::table('sales_projects')->where('id', 1)->update(['price_table_id' => 2]);
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'products')->assertJsonPath('products.0.id', 4)
+            ->assertJsonStructure(['products' => [['icon_url']]]);
+        DB::table('price_tables')->where('id', 2)->update(['valid_until' => today()->subDay()]);
         $this->getJson($url)->assertOk()->assertJsonCount(0, 'products');
     }
 

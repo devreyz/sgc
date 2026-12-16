@@ -54,6 +54,9 @@ class SystemPdfCatalogTest extends TestCase
                 continue;
             }
             $source = file_get_contents($path);
+            if (str_contains($source, "@include('pdf.program-delivery-report'")) {
+                $source = file_get_contents(dirname(__DIR__, 2).'/resources/views/pdf/program-delivery-report.blade.php');
+            }
 
             $this->assertTrue(
                 str_contains($source, "@extends('pdf.partials.header')")

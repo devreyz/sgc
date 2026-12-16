@@ -65,9 +65,10 @@ class ViewSalesProject extends ViewRecord
                 ->color('warning')
                 ->visible(fn (SalesProject $record): bool => (int) session('tenant_id') === (int) $record->tenant_id
                     && auth()->user()?->can('update', $record)
+                    && auth()->user()?->can('update_production::delivery')
                     && app(ProjectDistributionPriceCorrection::class)->hasDivergences($record))
                 ->modalWidth('5xl')
-                ->modalDescription('Compare os valores com a tabela vigente. Comprovantes de associados afetados pela correção precisarão ser regenerados antes de imprimir.')
+                ->modalDescription('Compare os valores com a tabela vigente. Distribuições com pagamentos, faturamentos ou comprovantes vinculados não podem ser corrigidas aqui.')
                 ->modalSubmitActionLabel('Corrigir distribuições elegíveis')
                 ->form([
                     Forms\Components\Select::make('selection')
@@ -83,6 +84,7 @@ class ViewSalesProject extends ViewRecord
                             $set('hasEligibleRows', $report && $report['eligible']->isNotEmpty());
                         }),
                     Forms\Components\Hidden::make('fingerprint'),
+                    Forms\Components\Textarea::make('reason')->label('Motivo da correção')->required()->minLength(10)->maxLength(1000),
                     Forms\Components\Hidden::make('hasEligibleRows')->dehydrated(false),
                     Forms\Components\Placeholder::make('price_report')
                         ->label('Relatório de divergências')
@@ -105,7 +107,7 @@ class ViewSalesProject extends ViewRecord
                             throw ValidationException::withMessages(['selection' => 'Confira o relatório e marque a confirmação para aplicar a correção.']);
                         }
                         $count = app(ProjectDistributionPriceCorrection::class)
-                            ->correct($record, $data['selection'], (string) ($data['fingerprint'] ?? ''));
+                            ->correct($record, $data['selection'], (string) ($data['fingerprint'] ?? ''), $data['reason']);
                     } catch (ValidationException $exception) {
                         Notification::make()->danger()->title('Correção não aplicada')
                             ->body(collect($exception->errors())->flatten()->first())->send();

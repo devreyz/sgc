@@ -41,6 +41,8 @@ class SalesProject extends Model
         'code',
         'type',
         'customer_id',
+        'price_table_id',
+        'contract_price_table_id',
         'start_date',
         'end_date',
         'member_payment_forecast_date',
@@ -122,6 +124,16 @@ class SalesProject extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function priceTable(): BelongsTo
+    {
+        return $this->belongsTo(PriceTable::class);
+    }
+
+    public function contractPriceTable(): BelongsTo
+    {
+        return $this->belongsTo(PriceTable::class, 'contract_price_table_id');
     }
 
     /**

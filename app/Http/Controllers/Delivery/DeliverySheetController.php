@@ -72,7 +72,7 @@ class DeliverySheetController extends Controller
         $products = Product::where('tenant_id', $tenantId)
             ->where('status', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'unit']);
+            ->get(['id', 'tenant_id', 'name', 'unit']);
 
         $pricingService = app(PricingService::class);
 
@@ -128,7 +128,7 @@ class DeliverySheetController extends Controller
         $products = Product::where('tenant_id', $tenantId)
             ->whereIn('id', $productIds)
             ->orderBy('name')
-            ->get(['id', 'name', 'unit']);
+            ->get(['id', 'tenant_id', 'name', 'unit']);
 
         $pricingService = app(PricingService::class);
 

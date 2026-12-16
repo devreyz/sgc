@@ -12,6 +12,7 @@ class ProductBriefResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'icon_url' => $this->when($this->resource->relationLoaded('globalProduct'), fn () => $this->icon_url),
             'sku' => $this->sku,
             'sale_price' => 0,
             'current_stock' => $this->current_stock,

@@ -10,7 +10,7 @@
     ksort($quantityTotals);
 @endphp
 @forelse($quantityTotals as $quantityUnit => $quantityValue)
-    <span style="display:block;white-space:nowrap">{{ \App\Support\PdfQuantityFormatter::format($quantityValue) }}&nbsp;{{ $quantityUnit }}</span>
+    <span style="display:block;white-space:nowrap">{{ rtrim(rtrim(\App\Support\Decimal::format(\App\Support\Decimal::of($quantityValue), 4, \Brick\Math\RoundingMode::HALF_UP), '0'), ',') }}&nbsp;{{ $quantityUnit }}</span>
 @empty
     <span>—</span>
 @endforelse

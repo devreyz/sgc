@@ -51,7 +51,7 @@ final class AnalyticalDeliveryReportController extends Controller
             'columns' => ['nullable', 'array', 'max:'.count(AnalyticalDeliveryReport::COLUMNS)],
             'columns.*' => ['required', 'string', 'distinct', Rule::in(array_keys(AnalyticalDeliveryReport::COLUMNS))],
         ]);
-        $projects = $projectsQuery->whereIntegerInRaw('id', $filters['project_ids'])->orderBy('title')->get(['id', 'title']);
+        $projects = $projectsQuery->whereIntegerInRaw('id', $filters['project_ids'])->orderBy('title')->get();
         if ($projects->count() !== count($filters['project_ids'])) {
             throw ValidationException::withMessages(['project_ids' => 'Um ou mais projetos selecionados não estão disponíveis para exportação.']);
         }

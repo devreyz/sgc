@@ -48,7 +48,7 @@ class FinancialDistributionService
                 if (bccomp($adminFeePercentage, '0', 8) > 0) {
                     $costPriceUsed = (string) Decimal::of($unitPrice)->minus(Decimal::percentage($unitPrice, $adminFeePercentage));
                 } else {
-                    $costPriceUsed = $delivery->product->cost_price ?? $delivery->unit_price;
+                    $costPriceUsed = $unitPrice;
                 }
             }
 

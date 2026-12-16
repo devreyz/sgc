@@ -7,6 +7,7 @@
     <header class="price-hero">
         <div><p>{{ $tenant->name }}</p><h1>Produtos e preços</h1><p>Gerencie o catálogo e prepare pesquisas para envio.</p></div>
         @if($products)
+            <a class="ui-btn ui-btn--soft" href="{{ route('product-prices.catalog', $tenant) }}">Catálogo do SGC</a>
             @can('create', \App\Models\Product::class)
                 <button type="button" class="ui-btn ui-btn--primary" data-price-dialog="new-product"><i class="ph ph-plus" aria-hidden="true"></i> Novo produto</button>
             @endcan
@@ -15,6 +16,7 @@
     @include('product-prices.feedback')
     @if($tables)
         <section class="price-panel grid gap-4">
+            <a class="ui-btn ui-btn--soft justify-self-start" href="{{ route('price-studies.index', $tenant) }}">Pesquisas com cotações</a>
             <h1 class="text-xl font-bold">Pesquisas de preço</h1>
             @can('create', \App\Models\PriceTable::class)
                 <form method="post" action="{{ route('product-prices.table', $tenant) }}" class="flex flex-wrap items-end gap-2">
@@ -56,13 +58,13 @@
             @can('create', \App\Models\Product::class)
                 <dialog class="price-dialog" id="new-product" aria-labelledby="new-product-title">
                     <div class="flex items-center justify-between gap-2"><h3 class="font-bold" id="new-product-title">Novo produto</h3><button type="button" class="ui-btn ui-btn--ghost" data-price-close>Fechar</button></div>
-                    @include('product-prices.product-form', ['product' => null])
+                    @include('product-prices.product-form', ['product' => null, 'catalogEntry' => $selectedProduct])
                 </dialog>
             @endcan
             <ul class="grid gap-2 sm:grid-cols-2">
                 @forelse($products as $product)
                     <li class="price-tile">
-                        <span><strong>{{ $product->name }}</strong><small>{{ $product->unit }} · {{ $product->status ? 'Ativo' : 'Inativo' }}</small></span>
+                        <a class="flex items-center gap-3" href="{{ route('product-prices.product.show', [$tenant, $product]) }}"><x-campo-product-icon :product="$product" /><span><strong>{{ $product->name }}</strong><small>{{ $product->unit }} · {{ $product->status ? 'Ativo' : 'Inativo' }}</small></span></a>
                         @can('update', $product)
                             <button type="button" class="ui-btn ui-btn--ghost" data-price-dialog="edit-product-{{ $product->id }}" aria-label="Editar {{ $product->name }}">Editar</button>
                             <dialog class="price-dialog" id="edit-product-{{ $product->id }}" aria-labelledby="product-title-{{ $product->id }}">
@@ -79,5 +81,10 @@
         </section>
     @endif
 </div>
+@if($selectedProduct)
+    @push('scripts')
+        <script>document.getElementById('new-product')?.showModal();</script>
+    @endpush
+@endif
 @endsection
 

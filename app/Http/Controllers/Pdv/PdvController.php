@@ -80,7 +80,7 @@ class PdvController extends Controller
     public function products(Request $request): JsonResponse
     {
         $priceTableId = $request->integer('price_table_id');
-        if (! PriceTable::query()->where('tenant_id', $this->tenantId())->where('id', $priceTableId)->where('active', true)->exists()) {
+        if (! PriceTable::query()->where('tenant_id', $this->tenantId())->where('id', $priceTableId)->effectiveOn(today()->toDateString())->exists()) {
             return response()->json(['message' => 'Selecione uma tabela de preços ativa.'], 422);
         }
         $products = $this->pdvService->productsForPriceTable($this->tenantId(), $priceTableId);
@@ -94,21 +94,21 @@ class PdvController extends Controller
         $validator = Validator::make($request->all(), [
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|integer|exists:products,id',
-            'items.*.quantity' => 'required|numeric|min:0.001',
+            'items.*.quantity' => 'required|numeric|decimal:0,3|min:0.001',
             'items.*.unit_price' => 'required|numeric|min:0',
             'price_table_id' => 'required|integer',
-            'items.*.discount' => 'nullable|numeric|min:0',
+            'items.*.discount' => 'nullable|numeric|decimal:0,2|min:0',
             'payments' => 'nullable|array',
             'payments.*.payment_method' => 'required|string',
-            'payments.*.amount' => 'required|numeric|min:0.01',
-            'discount_amount' => 'nullable|numeric|min:0',
-            'discount_percent' => 'nullable|numeric|min:0|max:100',
-            'tax_amount' => 'nullable|numeric|min:0',
+            'payments.*.amount' => 'required|numeric|decimal:0,2|min:0.01',
+            'discount_amount' => 'nullable|numeric|decimal:0,2|min:0',
+            'discount_percent' => 'nullable|numeric|decimal:0,2|min:0|max:100',
+            'tax_amount' => 'nullable|numeric|decimal:0,2|min:0',
             'pdv_customer_id' => 'nullable|integer|exists:pdv_customers,id',
             'customer_name' => 'nullable|string|max:255',
             'is_fiado' => 'nullable|boolean',
             'fiado_due_date' => 'nullable|date',
-            'interest_rate' => 'nullable|numeric|min:0|max:100',
+            'interest_rate' => 'nullable|numeric|decimal:0,2|min:0|max:100',
             'notes' => 'nullable|string|max:1000',
         ]);
 
@@ -118,7 +118,7 @@ class PdvController extends Controller
 
         try {
             $sale = $this->pdvService->completeSale($validator->validated(), $this->tenantId());
-            $sale->load('items.product', 'payments', 'priceTable');
+            $sale->load('items.product.globalProduct:id,icon_key', 'payments', 'priceTable');
 
             return response()->json([
                 'success' => true,
@@ -167,7 +167,7 @@ class PdvController extends Controller
         }
 
         $query = PdvSale::where('tenant_id', $this->tenantId())
-            ->with('customer', 'items.product', 'payments', 'creator', 'priceTable')
+            ->with('customer', 'items.product.globalProduct:id,icon_key', 'payments', 'creator', 'priceTable')
             ->latest();
 
         if ($request->filled('status')) {
@@ -189,7 +189,7 @@ class PdvController extends Controller
     public function historyApi(Request $request)
     {
         $query = PdvSale::where('tenant_id', $this->tenantId())
-            ->with(['customer', 'items.product', 'payments', 'fiadoPayments', 'creator', 'priceTable'])
+            ->with(['customer', 'items.product.globalProduct:id,icon_key', 'payments', 'fiadoPayments', 'creator', 'priceTable'])
             ->latest();
 
         if ($request->filled('status')) {
@@ -233,7 +233,7 @@ class PdvController extends Controller
         $validator = Validator::make($request->all(), [
             'payments' => 'required|array|min:1',
             'payments.*.method' => 'required|string',
-            'payments.*.amount' => 'required|numeric|min:0.01',
+            'payments.*.amount' => 'required|numeric|decimal:0,2|min:0.01',
             'notes' => 'nullable|string|max:500',
         ]);
 
@@ -249,8 +249,11 @@ class PdvController extends Controller
             );
 
             return response()->json(['success' => true, 'message' => 'Pagamento registrado!']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Erro: '.$e->getMessage()], 500);
+            report($e);
+            return response()->json(['message' => 'Não foi possível registrar o pagamento.'], 500);
         }
     }
 
@@ -310,7 +313,7 @@ class PdvController extends Controller
             ->where('tenant_id', $this->tenantId())
             ->firstOrFail();
 
-        $model->load(['items.product', 'payments', 'fiadoPayments', 'customer', 'creator', 'priceTable']);
+        $model->load(['items.product.globalProduct:id,icon_key', 'payments', 'fiadoPayments', 'customer', 'creator', 'priceTable']);
         $tenant = Tenant::find($this->tenantId());
 
         $configuration = app(\App\Services\SystemPdfConfigurationResolver::class)->resolve('pdv.receipt', (int) $model->tenant_id);
@@ -327,7 +330,7 @@ class PdvController extends Controller
             ->where('tenant_id', $this->tenantId())
             ->firstOrFail();
 
-        $model->load(['items.product', 'payments', 'fiadoPayments', 'customer', 'creator', 'priceTable']);
+        $model->load(['items.product.globalProduct:id,icon_key', 'payments', 'fiadoPayments', 'customer', 'creator', 'priceTable']);
 
         return response()->json(new PdvSaleResource($model));
     }

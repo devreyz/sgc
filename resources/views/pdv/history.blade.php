@@ -100,7 +100,7 @@
 
             <div class="sale-items-list">
                 @foreach($sale->items as $item)
-                    {{ $item->product->name ?? 'Produto' }} ({{ number_format($item->quantity, 0) }}x R$ {{ number_format($item->unit_price, 2, ',', '.') }}){{ !$loop->last ? ' · ' : '' }}
+                    <x-campo-product-icon :product="$item->product" :size="24" /> {{ $item->product->name ?? 'Produto' }} ({{ rtrim(rtrim(number_format($item->quantity, 3, ',', '.'), '0'), ',') }}x R$ {{ number_format($item->unit_price, 4, ',', '.') }}){{ !$loop->last ? ' · ' : '' }}
                 @endforeach
             </div>
 

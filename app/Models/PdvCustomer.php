@@ -43,14 +43,14 @@ class PdvCustomer extends Model
         return $this->hasMany(PdvSale::class);
     }
 
-    public function getFiadoBalanceAttribute(): float
+    public function getFiadoBalanceAttribute(): string
     {
-        return (float) $this->sales()
+        return $this->sales()
             ->where('status', 'completed')
             ->where('is_fiado', true)
             ->whereRaw('total > amount_paid')
             ->get()
-            ->sum(fn ($s) => $s->fiado_remaining);
+            ->reduce(fn ($balance, $sale) => bcadd($balance, $sale->fiado_remaining, 2), '0.00');
     }
 
     public function scopeActive($query)

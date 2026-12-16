@@ -47,7 +47,7 @@ class PriceTablePolicy
      */
     public function delete(User $user, PriceTable $priceTable): bool
     {
-        return $user->can('delete_price::table');
+        return ! $priceTable->published_at && $user->can('delete_price::table');
     }
 
     /**
@@ -63,7 +63,7 @@ class PriceTablePolicy
      */
     public function forceDelete(User $user, PriceTable $priceTable): bool
     {
-        return $user->can('force_delete_price::table');
+        return ! $priceTable->published_at && $user->can('force_delete_price::table');
     }
 
     /**

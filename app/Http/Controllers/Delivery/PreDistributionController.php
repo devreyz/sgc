@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Delivery;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\PriceTable;
-use App\Models\PriceTableItem;
+use App\Services\PricingService;
 use App\Models\PreDistributionItem;
 use App\Models\Product;
 use App\Models\ProductionDelivery;
@@ -83,13 +83,16 @@ class PreDistributionController extends Controller
         $project = SalesProject::query()->where('tenant_id', $tenantId)->findOrFail((int) $filters['project']);
         $products = Product::query()->where('tenant_id', $tenantId)->where('status', true)
             ->when($filters['q'] ?? null, fn ($query, $term) => $query->where('name', 'like', '%'.$term.'%'));
+        $pricing = app(PricingService::class);
         $destinations = $customers->customers($project);
+        $tableIds = $destinations->mapWithKeys(fn ($customer) => [
+            $customer->id => $pricing->contextTable($tenantId, $customer, $project)[0] ?? null,
+        ]);
         if ($productsOnly) {
             $customer = $destinations->firstWhere('id', (int) $filters['customer_id']);
             abort_unless($customer, 404);
-            $pricedProducts = PriceTableItem::query()->select('product_id')
-                ->where('price_table_id', $customer->price_table_id)->where('sale_price', '>', 0)
-                ->whereHas('priceTable', fn ($table) => $table->where('tenant_id', $tenantId)->where('active', true));
+            $pricedProducts = $pricing->productsForTable($tenantId, (int) $tableIds->get($customer->id))
+                ->where('price_table_items.sale_price', '>', 0)->select('products.id');
 
             if ($request->boolean('unpriced_only')) {
                 $products->whereNotIn('id', $pricedProducts);
@@ -97,18 +100,20 @@ class PreDistributionController extends Controller
                 $products->whereIn('id', $pricedProducts);
             }
 
-            return $this->json(['products' => $products->orderBy('name')->limit(50)->get(['id', 'name', 'unit'])]);
+            return $this->json(['products' => $products->with('globalProduct')->orderBy('name')->limit(50)->get()
+                ->map(fn (Product $product) => $product->append('icon_url')->setVisible(['id', 'name', 'unit', 'icon_url']))]);
         }
 
         $organizations = Organization::query()->where('tenant_id', $tenantId)->whereIn('id', $destinations->pluck('organization_id')->filter())->orderBy('name')->get(['id', 'name']);
         $tables = PriceTable::query()->where('tenant_id', $tenantId)->where('active', true)
-            ->whereIn('id', $destinations->pluck('price_table_id')->filter())->get(['id', 'name'])->keyBy('id');
+            ->whereIn('id', $tableIds->filter())->effectiveOn(today()->toDateString())->get(['id', 'name'])->keyBy('id');
 
         return $this->json(['organizations' => $organizations, 'customers' => $destinations->map(fn ($customer) => [
             'id' => $customer->id, 'name' => $customer->trade_name ?: $customer->name, 'organization_id' => $customer->organization_id,
-            'price_table' => $tables->get($customer->price_table_id),
+            'price_table' => $tables->get($tableIds->get($customer->id)),
         ])->values(),
-            'products' => $products->orderBy('name')->limit(50)->get(['id', 'name', 'unit'])]);
+            'products' => $products->with('globalProduct')->orderBy('name')->limit(50)->get()
+                ->map(fn (Product $product) => $product->append('icon_url')->setVisible(['id', 'name', 'unit', 'icon_url']))]);
     }
 
     public function referencePrice(Request $request, ProjectDistributionCustomerService $customers)
@@ -146,8 +151,9 @@ class PreDistributionController extends Controller
                 ->orWhereHas('customer', fn ($customer) => $customer->withTrashed()->where('tenant_id', $tenantId)->where('name', 'like', '%'.$term.'%'))))
             ->with(['project' => fn ($q) => $q->withoutGlobalScopes()->where('tenant_id', $tenantId)->select('id', 'title'),
                 'customer' => fn ($q) => $q->withoutGlobalScopes()->where('tenant_id', $tenantId)->select($manager ? ['id', 'name', 'price_table_id'] : ['id', 'name']),
-                'product' => fn ($q) => $q->withoutGlobalScopes()->where('tenant_id', $tenantId)->select('id', 'name', 'unit')])
+                'product' => fn ($q) => $q->withoutGlobalScopes()->where('tenant_id', $tenantId)->with('globalProduct')])
             ->orderBy('customer_id')->orderBy('id')->paginate(100, $columns);
+        $items->getCollection()->each(fn ($item) => $item->product?->append('icon_url')->setVisible(['id', 'name', 'unit', 'icon_url']));
         $destinations = DB::table('pre_distribution_items as i')->join('customers as c', fn ($j) => $j->on('c.id', '=', 'i.customer_id')->on('c.tenant_id', '=', 'i.tenant_id'))
             ->where('i.tenant_id', $tenantId)->where('i.sheet_id', $sheet->id)->select('c.id', 'c.name')->distinct()->orderBy('c.name')->get();
 
