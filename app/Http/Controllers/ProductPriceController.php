@@ -61,6 +61,11 @@ class ProductPriceController extends Controller
 
     public function catalog(Request $request, Tenant $tenant)
     {
+        // Older route caches expose only the catalog URL during a deployment.
+        if ($request->expectsJson() && $request->has('q')) {
+            return $this->searchCatalog($request, $tenant);
+        }
+
         Gate::authorize('viewAny', Product::class);
         $query = trim($request->validate(['q' => 'nullable|string|max:120'])['q'] ?? '');
         $entries = GlobalProduct::where('active', true)->search($query)->orderBy('name')->paginate(25)->withQueryString();

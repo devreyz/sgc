@@ -6,7 +6,12 @@
     @csrf
     <input type="hidden" name="price_editor" value="{{ $editor }}">
     @if(!$product)
-        <div class="grid gap-2 sm:col-span-2" data-catalog-lookup data-search="{{ route('product-prices.catalog.search', $tenant) }}" data-request="{{ route('product-prices.catalog.request', $tenant) }}">
+        @php
+            $searchRoute = Route::has('product-prices.catalog.search')
+                ? 'product-prices.catalog.search'
+                : 'product-prices.catalog';
+        @endphp
+        <div class="grid gap-2 sm:col-span-2" data-catalog-lookup data-search="{{ route($searchRoute, $tenant) }}" data-request="{{ route('product-prices.catalog.request', $tenant) }}">
             <label class="grid gap-1 text-sm">Nome do produto
                 <input class="ui-input w-full" autocomplete="off" name="name" maxlength="255" value="{{ $value('name', $catalogEntry->name ?? '') }}" placeholder="Nome, código ou nome regional" aria-controls="catalog-matches" required>
             </label>

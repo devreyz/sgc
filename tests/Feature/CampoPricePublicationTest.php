@@ -274,6 +274,34 @@ class CampoPricePublicationTest extends TestCase
         $old->items()->firstOrFail()->update(['sale_price' => 9]);
     }
 
+    public function test_product_form_can_search_with_the_previous_route_cache(): void
+    {
+        $tenant = Tenant::findOrFail(1);
+        $tenant->slug = 'campo';
+        $render = fn () => view('product-prices.product-form', [
+            'tenant' => $tenant, 'product' => null, 'catalogEntry' => null,
+        ])->render();
+        self::assertStringContainsString('data-search="'.route('product-prices.catalog.search', $tenant).'"', $render());
+
+        $legacy = new \Illuminate\Routing\RouteCollection();
+        foreach (app('router')->getRoutes() as $route) {
+            if ($route->getName() !== 'product-prices.catalog.search' && ! str_starts_with((string) $route->getName(), 'product-prices.fiscal')) {
+                $legacy->add($route);
+            }
+        }
+        app('router')->setRoutes($legacy);
+        app('url')->setRoutes($legacy);
+        self::assertStringContainsString('data-search="'.route('product-prices.catalog', $tenant).'"', $render());
+
+        GlobalProduct::create(['name' => 'Manga', 'icon_key' => 'manga']);
+        \Illuminate\Support\Facades\Gate::shouldReceive('authorize')->once()->with('create', Product::class)
+            ->andReturn(\Illuminate\Auth\Access\Response::allow());
+        $request = \Illuminate\Http\Request::create('/', 'GET', ['q' => 'Man']);
+        $request->headers->set('Accept', 'application/json');
+        $response = app(\App\Http\Controllers\ProductPriceController::class)->catalog($request, $tenant);
+        self::assertSame('Manga', $response->getData(true)[0]['name']);
+    }
+
     public function test_catalog_lookup_by_alias_code_and_name_returns_only_active_records(): void
     {
         $global = GlobalProduct::create(['name' => 'Manga', 'code' => 'FR01', 'icon_key' => 'manga']);
