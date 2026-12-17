@@ -66,6 +66,9 @@ class PortalNavigationTest extends TestCase
 
         $hub->assertSee('data-portal-nav="hub"', false);
         $hub->assertSee('<header class="app-header">', false);
+        $hub->assertSee('class="campo-night__field" aria-hidden="true"', false);
+        // The night scene also renders without an authenticated assistant.
+        $hub->assertDontSee('id="dotVoice"', false);
         $hub->assertSee('id="userMenuToggle"', false)->assertSee('notification-header-link', false);
         $hub->assertSee('data-home-finance-url="'.route('hub.finances', $tenant->id).'"', false)
             ->assertSee('id="home-tab-finance"', false)->assertDontSee('data-hub-finances>', false)

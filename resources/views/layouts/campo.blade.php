@@ -2973,9 +2973,9 @@
         :is(button, a, input, textarea, select):focus-visible { outline-color: var(--ui-color-focus); }
 
         .app-header {
-            background: var(--app-surface);
-            color: var(--app-text);
-            border-bottom: 1px solid var(--app-border);
+            background: #071f1b;
+            color: #fff;
+            border-bottom: 1px solid #cfe96933;
             box-shadow: none;
         }
         .app-header__content { max-width: none; padding-inline: clamp(15px, 2.1vw, 34px); }
@@ -3274,8 +3274,8 @@
     </style>
 
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=lume3') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=lume3') }}">
     @stack('head')
 </head>
 
@@ -3375,6 +3375,11 @@
         @yield('app-header')
     @elseif(! $__env->hasSection('hide-app-header'))
     <header class="app-header">
+        <div class="campo-night__field" aria-hidden="true">
+            @for ($fly = 0; $fly < 36; $fly++)
+                <i style="left:{{ ($fly * 137 + 13) % 1000 / 10 }}%;top:{{ 9 + ($fly * 43 + $fly * $fly * 7) % 82 }}%;animation-delay:-{{ $fly * 1.37 }}s"></i>
+            @endfor
+        </div>
         <div class="app-header__content">
             <div class="app-header__left">
                 @if($hasBentoNavigation)

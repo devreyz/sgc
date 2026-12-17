@@ -3,11 +3,9 @@ const phases = new Set(['rest', 'listen', 'think', 'answer', 'voice', 'drag', 's
 let sequence = 0;
 
 export function createLumeAvatar(source, namespace = 'lume') {
-    const parsed = new DOMParser().parseFromString(source, 'image/svg+xml');
-    if (parsed.querySelector('parsererror') || parsed.documentElement.localName !== 'svg') {
-        throw new Error('Invalid Lume SVG');
-    }
-    const root = document.importNode(parsed.documentElement, true);
+    // Clone the SVG already parsed by the browser, without serializing it as XML.
+    const root = source?.content.querySelector('svg')?.cloneNode(true)
+        ?? document.querySelector('#lumeLauncherAvatar img').cloneNode(true);
     const prefix = namespace.replace(/[^A-Za-z0-9_-]/g, '-') + '-' + (++sequence) + '-';
     const map = new Map();
     root.querySelectorAll('style').forEach(node => node.remove());

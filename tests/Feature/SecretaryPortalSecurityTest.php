@@ -394,6 +394,7 @@ class SecretaryPortalSecurityTest extends TestCase
             ->assertSee('id="dotVoice"', false)
             ->assertSee('class="se-head" role="toolbar"', false);
         self::assertSame(1, substr_count($editor->getContent(), '<header class="app-header">'));
+        self::assertSame(1, substr_count($editor->getContent(), 'id="dotVoice"'));
         self::assertSame(1, substr_count($editor->getContent(), '<dialog id="dotPanel"'));
         $before = DB::table('generated_documents')->count();
         $this->get('/tenant-a/secretary/models/correspondence/preview')->assertOk()->assertHeader('Content-Type', 'application/pdf');

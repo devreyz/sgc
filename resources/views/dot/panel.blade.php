@@ -60,5 +60,5 @@
             </footer>
         </div>
     </dialog>
-    <script type="module" src="{{ asset('assets/dot/assistant.js') }}"></script>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume3') }}"></script>
 @endif

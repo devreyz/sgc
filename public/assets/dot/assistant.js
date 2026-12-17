@@ -1,5 +1,5 @@
-import { createLumeAvatar, setLumePhase, pauseLume } from './lume-avatar.js';
-import { mountLumePosition } from './lume-position.js';
+import { createLumeAvatar, setLumePhase, pauseLume } from './lume-avatar.js?v=lume3';
+import { mountLumePosition } from './lume-position.js?v=lume3';
 
 const el = id => document.getElementById(id);
 const button = (label, run) => {
@@ -22,7 +22,7 @@ function start(panel) {
     const launcher = el('dotVoice');
     const launcherAvatar = el('lumeLauncherAvatar');
     const panelAvatar = el('lumePanelAvatar');
-    const avatar = createLumeAvatar(el('lumeArtwork').innerHTML, 'campo-lume');
+    const avatar = createLumeAvatar(el('lumeArtwork'), 'campo-lume');
     launcherAvatar.replaceChildren(avatar);
     const phases = {
         'Ouvindo': 'listen', 'Ei, Lume': 'listen', 'Consultando': 'think',
@@ -51,9 +51,10 @@ function start(panel) {
         panel.style.setProperty('--dot-height',height+'px');
         panel.style.transform='translateY('+(viewport?.offsetTop||0)+'px)';
     };
-    const observe=new ResizeObserver(resize);
+    const observe=window.ResizeObserver ? new ResizeObserver(resize) : null;
     const header = document.querySelector('.app-header');
-    if (header) observe.observe(header);
+    if (header) observe?.observe(header);
+    on(window,'resize',resize);
     on(window.visualViewport,'resize',resize);
     on(window.visualViewport,'scroll',resize);
     const stop=()=>{speech?.stop();field.placeholder='Pergunte ao Lume'};
@@ -62,7 +63,7 @@ function start(panel) {
     const error=(text, status = 'Atenção')=>{hideReview();panel.removeAttribute('data-review');message.textContent=text;state(status);panel.querySelector('.dot-scroll').scrollTop=0};
     async function adapter(){
         if(speech)return speech;
-        const {SpeechAdapter}=await import('./speech.js');
+        const {SpeechAdapter}=await import('./speech.js?v=lume3');
         return speech??=new SpeechAdapter({state,error,partial:text=>field.placeholder=text||'Ouvindo…',final:(text,mode)=>dispatch(text,mode)});
     }
     async function mic(){
@@ -300,7 +301,7 @@ function start(panel) {
     syncVisibility();
     on(document,'visibilitychange',syncVisibility);
     on(window,'pagehide',()=>{interrupt();if(panel.open)panel.close();hideReview()});
-    on(document,'livewire:navigating',()=>{interrupt();positioning.destroy();events.abort();observe.disconnect();delete panel.dataset.mounted});
+    on(document,'livewire:navigating',()=>{interrupt();positioning.destroy();events.abort();observe?.disconnect();delete panel.dataset.mounted});
 }
 const mount=()=>start(el('dotPanel'));
 mount();
