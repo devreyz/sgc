@@ -382,6 +382,30 @@ class SecretaryPortalSecurityTest extends TestCase
         $this->postJson('/tenant-a/secretary/documents/1/issue', ['revision' => 1])->assertForbidden();
     }
 
+    public function test_lume_opens_in_the_selected_organization_and_rejects_a_different_one(): void
+    {
+        foreach (['service_providers', 'associates'] as $table) {
+            if (! Schema::hasTable($table)) {
+                Schema::create($table, function (Blueprint $table): void {
+                    $table->id();
+                    $table->unsignedBigInteger('tenant_id');
+                    $table->unsignedBigInteger('user_id');
+                    $table->boolean('status');
+                    $table->softDeletes();
+                });
+            }
+        }
+        $editor = $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1])
+            ->get('/tenant-a/secretary/documents/create')->assertOk();
+        preg_match('/id="dotPanel"[^>]*data-context="([^"]+)"/', $editor->getContent(), $matches);
+        $context = json_decode(html_entity_decode($matches[1]), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('/tenant-a/dot', $context['endpoint']);
+        $turn = ['mode' => 'open', 'scope' => $context['scope'], 'page' => $context['page']];
+        $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+        $this->postJson($context['endpoint'], $turn)->assertOk()->assertJsonStructure(['message', 'examples']);
+        $this->postJson('/tenant-b/dot', $turn)->assertForbidden();
+    }
+
     public function test_letter_can_be_previewed_without_creating_a_record_and_draft_can_be_deleted(): void
     {
         $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);

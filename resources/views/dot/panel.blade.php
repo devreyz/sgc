@@ -1,11 +1,16 @@
 @if($authenticatedUser || $memberCard)
     @php
+        $dotTenant = $memberCard?->tenant ?? $currentTenant;
+        $dotSlug = $dotTenant?->slug;
         $dotRoute = $memberCard ? 'associate.dot' : 'dot.turn';
+        $dotEndpoint = $dotSlug ? (Route::has($dotRoute)
+            ? route($dotRoute, ['tenant' => $dotSlug], false)
+            : url(rawurlencode($dotSlug).($memberCard ? '/associate/dot' : '/dot'))) : null;
         $dotProject = request()->routeIs('delivery.*') ? request()->route('project') : null;
         $dotData = [
-            'endpoint' => $currentTenantSlug && Route::has($dotRoute) ? route($dotRoute, $currentTenantSlug) : null,
-            'scope' => \App\Services\DotAssistant\DotContext::scope(request(), $currentTenant),
-            'organization' => $currentTenant?->name,
+            'endpoint' => $dotEndpoint,
+            'scope' => \App\Services\DotAssistant\DotContext::scope(request(), $dotTenant),
+            'organization' => $dotTenant?->name,
             'project' => (int) (is_object($dotProject) ? $dotProject->id : $dotProject),
             'table' => request()->routeIs('product-prices.show') ? (int) (is_object(request()->route('table')) ? request()->route('table')->id : request()->route('table')) : null,
             'page' => request()->route()?->getName(),
@@ -23,27 +28,31 @@
                         <span id="lumePanelAvatar" class="lume-avatar" aria-hidden="true"></span>
                         <strong id="dotHeading">Lume <span id="lumePanelStatus" role="status">Pronto</span></strong>
                         <button type="button" data-dot="calendar" hidden><i class="ph ph-calendar-blank"></i> <span id="dotDay"></span></button>
+                        <button type="button" data-dot="settings" aria-label="Opções do Lume" aria-controls="dotPreferences" aria-expanded="false"><i class="ph ph-sliders-horizontal"></i></button>
                         <button type="button" data-back-close data-dot="close" aria-label="Recolher Lume"><i class="ph ph-caret-up"></i></button>
                     </div>
-                    <p id="dotContext"></p>
                     <div id="dotMessage" role="status" aria-live="polite"></div>
+                    <p id="dotContext"></p>
+                    <button type="button" id="lumeSpeaking" hidden><i class="ph ph-stop-circle"></i> Parar voz</button>
                     <div id="dotStats"></div>
                 </div>
                 <div id="dotResults"></div>
                 <div id="dotChoices"></div>
                 <div id="dotCalendar" hidden></div>
                 <div id="dotHints"></div>
-                <div class="dot-row dot-options">
-                    <button type="button" data-dot="examples">Exemplos</button>
-                    <button type="button" data-dot="repeat">Repetir</button>
-                    <button type="button" data-dot="stop">Parar</button>
-                    <button type="button" data-dot="position-reset">Restaurar posição</button>
-                    <button type="button" data-dot="clear">Limpar contexto</button>
-                </div>
-                <div class="dot-settings">
-                    <label>Voz <select id="dotMode"><option value="tap">Toque para falar</option><option value="free">Mãos livres</option><option value="wake">Ei, Lume</option></select></label>
-                    <label><input type="checkbox" id="dotLocal"> Apenas no aparelho</label>
-                    <small>O navegador pode usar reconhecimento remoto e emitir sons. O SGC recebe o texto final.</small>
+                <div id="dotPreferences" hidden>
+                    <div class="dot-row dot-options">
+                        <button type="button" data-dot="examples">Exemplos</button>
+                        <button type="button" data-dot="repeat">Repetir</button>
+                        <button type="button" data-dot="stop">Parar</button>
+                        <button type="button" data-dot="position-reset">Restaurar posição</button>
+                        <button type="button" data-dot="clear">Limpar contexto</button>
+                    </div>
+                    <div class="dot-settings">
+                        <label>Voz <select id="dotMode"><option value="tap">Toque para falar</option><option value="free">Mãos livres</option><option value="wake">Ei, Lume</option></select></label>
+                        <label><input type="checkbox" id="dotLocal"> Apenas no aparelho</label>
+                        <small>O serviço de voz pode usar reconhecimento remoto. O SGC recebe apenas o texto final.</small>
+                    </div>
                 </div>
             </section>
             <footer>
@@ -60,5 +69,5 @@
             </footer>
         </div>
     </dialog>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume3') }}"></script>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume5') }}"></script>
 @endif

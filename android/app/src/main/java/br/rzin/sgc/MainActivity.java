@@ -94,6 +94,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeDocumentPlugin.class);
         registerPlugin(NativeNavigationPlugin.class);
         registerPlugin(NativeCameraPlugin.class);
+        registerPlugin(LumeSpeechPlugin.class);
         registerPlugin(NativeQrScannerPlugin.class);
         registerPlugin(NotificationSoundsPlugin.class);
         super.onCreate(savedInstanceState);

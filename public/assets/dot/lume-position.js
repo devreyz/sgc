@@ -45,9 +45,14 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
     }
     function paint() {
         if (!enabled) return;
-        const { x, y } = pointFromPosition(position, bounds());
+        const area = bounds();
+        const { x, y } = pointFromPosition(position, area);
         host.style.left = x + 'px';
         host.style.top = y + 'px';
+        const left = x - area.left;
+        const right = area.width - left;
+        host.toggleAttribute('data-left', right > left);
+        host.style.setProperty('--lume-room', Math.max(0, Math.max(left, right) - 10) + 'px');
     }
     function save() {
         try { localStorage.setItem(key, JSON.stringify(position)); } catch {}

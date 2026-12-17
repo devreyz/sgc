@@ -5,7 +5,7 @@
         <span id="lumeLauncherAvatar" class="lume-avatar" aria-hidden="true">
             <img src="{{ asset('assets/dot/lume-128.png') }}" width="64" height="64" alt="">
         </span>
-        <span class="lume-status"><i aria-hidden="true"></i><span id="dotStatus">Pronto</span></span>
+        <span class="lume-status"><i aria-hidden="true"></i><span id="dotStatus" aria-live="polite" aria-atomic="true">Como posso ajudar?</span></span>
     </button>
 </div>
 <span class="sr-only" id="lumePositionHint">Arraste ou use as setas para mover. Home restaura a posição.</span>

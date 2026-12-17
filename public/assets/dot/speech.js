@@ -1,3 +1,5 @@
+const wakePhrase = /^(?:ei|oi)[, ]+(?:lume|do(?:t|te|ti|dge))\b[, ]*/i;
+
 export class SpeechAdapter {
     constructor({state,partial,final,error}) {
         Object.assign(this,{state,partial,final,error});
@@ -8,16 +10,42 @@ export class SpeechAdapter {
         clearTimeout(this.timer);
         this.recognition?.abort();
         this.recognition = null;
+        if (this.native) this.native.stop().catch(() => {});
+        this.native = null;
         if (this.speaking) window.speechSynthesis?.cancel();
         this.speaking = this.live = false;
         this.state('Pronto');
     }
-    async start(mode,local) {
+    async start(mode,local,fromTap=true) {
         this.stop();
         const run = this.run;
+        this.mode=mode; this.local=local;
+        const bridge=window.Capacitor;
+        if (bridge?.isPluginAvailable?.('LumeSpeech')) {
+            this.native=bridge.Plugins.LumeSpeech;
+            this.live=true;
+            this.state(mode==='wake'?'Ei, Lume':'Ouvindo',true);
+            try {
+                const result=await this.native.listen({local});
+                if(run!==this.run || document.hidden)return;
+                this.native=null;
+                this.stop();
+                const raw=result.text.trim();
+                if(mode==='wake'&&!wakePhrase.test(raw))return this.error('Comece com “Ei, Lume” e diga o comando.');
+                const text=raw.replace(wakePhrase,'').trim();
+                if(text)this.final(text,mode);
+            } catch (failure) {
+                if(run!==this.run)return;
+                this.native=null;
+                this.stop();
+                this.error(failure.code==='DENIED'?'Autorize o microfone em Configurações → Aplicativos → SGC → Permissões.':
+                    failure.code==='LOCAL'?'Reconhecimento local indisponível. Instale o idioma português no aparelho.':
+                    'Não consegui ouvir. Confira o serviço de voz do Android e tente novamente.');
+            }
+            return;
+        }
         const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!Speech) return this.error('Voz indisponível neste navegador. Digite o comando.');
-        this.mode=mode; this.local=local;
         try {
             const engine=new Speech();
             if(local) {
@@ -28,6 +56,22 @@ export class SpeechAdapter {
                 engine.processLocally=true;
             }
             if (run!==this.run || document.hidden) return;
+            if (fromTap && window.navigator?.mediaDevices?.getUserMedia) {
+                this.live=true;
+                this.state('Permissão',true);
+                try {
+                    const stream=await window.navigator.mediaDevices.getUserMedia({audio:true});
+                    stream.getTracks().forEach(track=>track.stop());
+                } catch (failure) {
+                    if(run!==this.run)return;
+                    this.stop();
+                    this.error(failure.name==='NotAllowedError'
+                        ? 'Permita o microfone nas configurações deste site e toque de novo.'
+                        : 'Microfone indisponível. Confira se outro aplicativo está usando o áudio.');
+                    return;
+                }
+                if(run!==this.run || document.hidden)return;
+            }
             engine.lang='pt-BR'; engine.interimResults=true;
             engine.continuous=mode!=='tap';
             this.live=true; this.recognition=engine;
@@ -42,9 +86,8 @@ export class SpeechAdapter {
                     const raw=result[0].transcript.trim();
                     if(!result.isFinal){words+=raw;continue;}
                     last=i;
-                    const wake=/^(?:ei|oi)[, ]+(?:lume|do(?:t|te|ti|dge))\b[, ]*/i;
-                    if(mode==='wake'&&!wake.test(raw))continue;
-                    const text=raw.replace(wake,'').trim();
+                    if(mode==='wake'&&!wakePhrase.test(raw))continue;
+                    const text=raw.replace(wakePhrase,'').trim();
                     if(!text)continue;
                     this.stop();
                     this.final(text,mode);
@@ -70,7 +113,7 @@ export class SpeechAdapter {
             if(run!==this.run)return;
             this.speaking=false;
             this.state('Pronto');
-            if(resume&&!document.hidden)this.timer=setTimeout(()=>this.start(this.mode,this.local),450);
+            if(resume&&!document.hidden)this.timer=setTimeout(()=>this.start(this.mode,this.local,false),450);
         };
         if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return done();
         const utterance=new SpeechSynthesisUtterance(message);

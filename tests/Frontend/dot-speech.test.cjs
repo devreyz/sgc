@@ -14,6 +14,35 @@ function fixture(){
     const adapter=new env.Adapter({state:()=>{},partial:t=>output.push('partial:'+t),final:t=>output.push('final:'+t),error:()=>output.push('error')});
     return {env,adapter,output,get engine(){return engine}};
 }
+test('a tap requests audio and releases the permission stream before recognition',async()=>{
+    const f=fixture();
+    f.env.window.navigator={mediaDevices:{getUserMedia:async options=>{
+        assert.equal(options.audio,true);
+        return {getTracks:()=>[{stop:()=>f.output.push('released')}]};
+    }}};
+    await f.adapter.start('tap',false);
+    assert.deepEqual(f.output,['released','started']);
+    f.adapter.stop();
+    f.env.window.navigator.mediaDevices.getUserMedia=async()=>{throw {name:'NotAllowedError'}};
+    await f.adapter.start('tap',false);
+    assert.deepEqual(f.output,['released','started','aborted','error']);
+});
+test('Android uses the native service and discards results after closing',async()=>{
+    const f=fixture();
+    let finish;
+    f.env.window.Capacitor={isPluginAvailable:name=>name==='LumeSpeech',Plugins:{LumeSpeech:{
+        listen:({local})=>{assert.equal(local,true);return new Promise(resolve=>finish=resolve)},
+        stop:async()=>f.output.push('stopped')
+    }}};
+    const first=f.adapter.start('wake',true);
+    finish({text:'Ei Lume, entregas'});
+    await first;
+    const second=f.adapter.start('tap',true);
+    f.adapter.stop();
+    finish({text:'ignorar'});
+    await second;
+    assert.deepEqual(f.output,['final:entregas','stopped']);
+});
 test('no initial capture, partial text is never dispatched, wake phrase dispatches only once',async()=>{
     const f=fixture();
     assert.deepEqual(f.output,[]);
