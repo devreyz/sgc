@@ -30,8 +30,11 @@
                         <strong id="dotHeading">Lume <span id="lumePanelStatus" role="status">Pronto</span></strong>
                         <button type="button" data-dot="calendar" hidden><i class="ph ph-calendar-blank"></i> <span id="dotDay"></span></button>
                         <button type="button" data-dot="settings" aria-label="Opções do Lume" aria-controls="dotPreferences" aria-expanded="false"><i class="ph ph-sliders-horizontal"></i></button>
-                        <button type="button" data-back-close data-dot="close" aria-label="Recolher Lume"><i class="ph ph-caret-up"></i></button>
+                        <button type="button" data-dot="expand" aria-label="Expandir conversa" title="Expandir conversa"><i class="ph ph-arrows-out-simple"></i></button>
+                        <button type="button" data-dot="float" aria-label="Voltar à conversa flutuante" title="Voltar à conversa flutuante"><i class="ph ph-arrows-in-simple"></i></button>
+                        <button type="button" data-back-close data-dot="close" aria-label="Recolher Lume"><i class="ph ph-x"></i></button>
                     </div>
+                    <p id="lumeQuestion" dir="auto"></p>
                     <div id="dotMessage" role="status" aria-live="polite"></div>
                     <p id="dotContext"></p>
                     <button type="button" id="lumeSpeaking" hidden><i class="ph ph-stop-circle"></i> Parar voz</button>
@@ -72,5 +75,5 @@
         </div>
     </dialog>
     <div class="lume-shade" aria-hidden="true"></div>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume8') }}"></script>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume9') }}"></script>
 @endif

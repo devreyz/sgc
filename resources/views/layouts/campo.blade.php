@@ -3274,7 +3274,7 @@
     </style>
 
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=lume7') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=lume9') }}">
     <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=lume6') }}">
     @stack('head')
 </head>

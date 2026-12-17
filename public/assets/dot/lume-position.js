@@ -18,7 +18,7 @@ export function pointFromPosition(position, bounds) {
  * based on env(safe-area-inset-*). Put the host directly under body.
  * Supply a storage key scoped by the real authenticated user/device.
  */
-export function mountLumePosition({ host, button, safeArea, key, onMove = () => {}, onDrag = () => {}, onActivate = () => {} }) {
+export function mountLumePosition({ host, button, safeArea, key, onMove = () => {}, onDrag = () => {}, onActivate = () => {}, onPaint = () => {} }) {
     const preferred = { x: 0.94, y: 0.82 };
     let position = { ...preferred };
     try {
@@ -53,6 +53,7 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
         const right = area.width - left;
         host.toggleAttribute('data-left', right > left);
         host.style.setProperty('--lume-room', Math.max(0, Math.max(left, right) - 10) + 'px');
+        onPaint({x, y, area, width:host.offsetWidth, height:host.offsetHeight});
     }
     function save() {
         try { localStorage.setItem(key, JSON.stringify(position)); } catch {}

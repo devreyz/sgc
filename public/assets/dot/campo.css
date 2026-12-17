@@ -6,7 +6,7 @@
 #dotPanel::backdrop { background: transparent; }
 #dotPanel { box-shadow: 0 22px 36px -28px #021c18aa; }
 .lume-shade { display: none; }
-#dotPanel[open] + .lume-shade {
+#dotPanel[open]:not([data-floating]) + .lume-shade {
     display: block;
     position: fixed;
     inset: var(--app-header-rendered-height, 54px) 0 0;
@@ -306,6 +306,49 @@ body > .app-header .app-header__title { white-space: nowrap; overflow: hidden; t
 }
 #lumePanelAvatar { width: 46px; height: 44px; flex: none; }
 #lumePanelStatus { display: flex; margin-top: 2px; }
+
+/* A single composer moves between the floating conversation and the full sheet. */
+.lume-launcher[data-chat] .lume-status,
+#dotPanel:not([data-floating]) [data-dot=expand],
+#dotPanel[data-floating] :is([data-dot=float],#lumePanelAvatar,#lumeLinks),
+#dotPanel[data-floating]:not([data-examples]) #dotHints,
+#lumeQuestion:empty { display: none !important; }
+#lumeQuestion {
+    width: fit-content;
+    max-width: 90%;
+    margin: 10px 0 6px auto;
+    padding: 6px 11px;
+    background: #ffffff15;
+    border-radius: 14px 14px 4px 14px;
+    color: #edf8db;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+}
+#dotPanel[data-floating] {
+    inset: var(--chat-y) auto auto var(--chat-x);
+    transform: translateY(var(--chat-shift));
+    width: var(--chat-width);
+    z-index: calc(var(--app-layer-header,700) - 2);
+    border-radius: 23px;
+    box-shadow: 0 12px 36px #06261b2b, 0 2px 6px #06261b14;
+    outline: 1px solid #173b2921;
+}
+#dotPanel[data-floating][open] { animation-name: lume-chat-in; }
+@keyframes lume-chat-in { from {opacity:0;scale:.96} }
+#dotPanel[data-floating] .dot-shell { max-height: var(--chat-height); }
+#dotPanel[data-floating] .dot-sky { padding: 8px 12px 14px; }
+#dotPanel[data-floating] .dot-row { gap: 4px; }
+#dotPanel[data-floating] .dot-sky strong { display:flex; align-items:center; gap:8px; }
+#dotPanel[data-floating] #lumePanelStatus { margin:0; font-size:11px; }
+#dotPanel[data-floating] .dot-sky .dot-row button { background: transparent; border: none; }
+#dotPanel[data-floating] #dotMessage { max-width:100%; margin-top:5px; font-size:15px; font-weight:600; line-height:1.4; letter-spacing:-.015em; }
+#dotPanel[data-floating] #dotContext { font-size:11px; margin-top:4px; }
+#dotPanel[data-floating] footer { padding: 7px; flex:none; border:none; }
+#dotPanel[data-floating] #dotComposer { padding: 2px; gap: 4px; background:transparent; border:0; }
+#dotPanel[data-floating] #dotReview { gap:4px; flex-wrap:wrap; }
+#dotPanel[data-floating] #dotReview button { flex:1; padding-inline:5px; font-size:12px; }
+#dotPanel[data-floating] #dotStats { grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); }
 
 @media(max-width:1023px) {
     .lume-launcher { bottom: calc(12px + var(--app-mobile-nav-height, 65px) + env(safe-area-inset-bottom)); }

@@ -20,7 +20,8 @@ function fixture(status=200) {
         append() {}
         replaceChildren() {}
         querySelector(selector) { return get(selector); }
-        showModal() { this.open = true; }
+        show() { this.open = true; this.modal = false; }
+        showModal() { this.open = true; this.modal = true; }
         close() { this.open = false; setImmediate(() => this.dispatchEvent(new Event('close'))); }
     }
     function get(id) {
@@ -76,7 +77,7 @@ test('an unavailable endpoint still allows local commands without retrying a POS
         f.activate(); await tick();
         assert.match(f.get('dotContext').textContent,new RegExp('HTTP '+status));
         f.submit('Que horas são?'); await tick();
-        assert.match(f.get('dotStatus').textContent,/\d\d:\d\d/);
+        assert.match(f.get('dotMessage').textContent,/\d\d:\d\d/);
         assert.deepEqual(f.requests,['open']);
     }
 });
@@ -85,8 +86,8 @@ test('voice works during the initial request and ignores the stale greeting',asy
     f.activate();
     f.say('Que dia é hoje?');
     await tick();
-    assert.equal(f.panel.open,false);
-    assert.match(f.get('dotStatus').textContent,/\d{4}/);
+    assert.equal(f.panel.open,true);
+    assert.match(f.get('dotMessage').textContent,/\d{4}/);
     assert.deepEqual(f.requests,['open']);
 });
 test('spoken shortcuts use available links and a time answer disappears automatically', async()=>{
@@ -95,6 +96,7 @@ test('spoken shortcuts use available links and a time answer disappears automati
     f.say('Abrir produtos.');
     assert.deepEqual(f.requests,['open','https://example.test/demo/products']);
     f.say('Que horas são?'); await tick();
+    f.activate(); await tick();
     assert.match(f.get('dotStatus').textContent,/\d\d:\d\d/);
     const timer=f.timers.at(-1);
     assert.ok(timer.ms<=12000);
@@ -105,6 +107,9 @@ test('simple answers show totals in the bubble and reopen without another reques
     const f=fixture();
     f.activate(); await tick();
     f.submit('entregas'); await tick(); await tick();
+    assert.equal(f.panel.modal,false);
+    assert.equal(f.panel.open,true);
+    f.activate(); await tick();
     assert.equal(f.panel.open,false);
     assert.equal(f.get('dotStatus').textContent,'Entregas de hoje · Total 25 kg');
     f.activate(); await tick();
@@ -113,7 +118,23 @@ test('simple answers show totals in the bubble and reopen without another reques
     assert.deepEqual(f.requests,['open','ask']);
 });
 
-test('preview stays expanded until minimized and hiding the page clears the bubble',async()=>{
+test('floating chat can expand and return without another POST or losing the draft',async()=>{
+    const f=fixture();
+    f.activate(); await tick();
+    assert.equal(f.panel.modal,false);
+    f.submit('entregas'); await tick();
+    f.get('dotCommand').value='e ontem?';
+    f.get('[data-dot="expand"]').dispatchEvent(new Event('click')); await tick();
+    assert.equal(f.panel.modal,true);
+    f.get('[data-dot="float"]').dispatchEvent(new Event('click')); await tick();
+    assert.equal(f.panel.modal,false);
+    assert.equal(f.get('dotCommand').value,'e ontem?');
+    assert.equal(f.get('dotMessage').textContent,'Entregas de hoje');
+    assert.deepEqual(f.requests,['open','ask']);
+    f.submit('e ontem?'); await tick();
+    assert.deepEqual(f.requests,['open','ask','ask']);
+});
+test('preview stays open until minimized and hiding the page clears the bubble',async()=>{
     const f=fixture();
     f.activate(); await tick();
     f.submit('registrar'); await tick();
