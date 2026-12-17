@@ -103,7 +103,7 @@ html[data-theme="dark"] :is(.se-shell,.se-head,.se-sheet,.se-dialog),
 .se-shell *, .se-shell *::before,.se-shell *::after,.se-head *, .se-head *::before,.se-sheet *,.se-dialog *{box-sizing:border-box}
 .se-shell [hidden],.se-head [hidden],.se-sheet [hidden],.se-dialog [hidden]{display:none!important}
 .se-shell{display:grid;grid-column:1/-1;width:100%;max-width:none;min-width:0;gap:0;margin:0;padding:0 0 2rem;color:var(--se-text)}
-.se-head{position:sticky;z-index:62;top:0;width:100%;background:var(--se-surface);border-bottom:1px solid var(--se-border);padding-top:env(safe-area-inset-top);box-shadow:0 2px 10px #00000005}
+.se-head{position:relative;width:100%;background:var(--se-surface);border-bottom:1px solid var(--se-border);padding-top:0;box-shadow:0 2px 10px #00000005}
 .se-head-inner{display:flex;align-items:center;justify-content:space-between;gap:.9rem;min-height:66px;width:100%;max-width:1920px;margin:auto;padding:.45rem clamp(.7rem,2vw,1.65rem)}
 .se-title-wrap{display:flex;align-items:center;gap:.72rem;flex:1 1 auto;min-width:0}
 .se-name-block{flex:1;min-width:0;display:grid;gap:2px}
@@ -760,11 +760,11 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
 </style>
 @endpush
 
-@section('app-header')
-    <header class="se-head app-header" aria-label="Editor de documentos">
+@section('campo-tools')
+    <div class="se-head" role="toolbar" aria-label="Editor de documentos">
         <div class="se-head-inner">
         <div class="se-title-wrap">
-            <a class="se-icon-btn" href="{{ route('secretary.index', ['tenant' => $tenant->slug, 'section' => $isLayout ? 'layouts' : ($isTemplate ? 'templates' : 'documents')]) }}" title="Voltar" aria-label="Voltar"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
+
             <div class="se-name-block">
                 <span class="se-context"><strong>Secretaria</strong> / {{ $isLayout ? 'Layout' : ($isTemplate ? 'Modelo' : 'Documento') }}</span>
                 <input id="se-title" class="se-title" type="text" maxlength="220" autocomplete="off" spellcheck="false" value="{{ ($isTemplate || $isLayout) ? ($record['name'] ?? '') : ($record['title'] ?? '') }}" aria-label="Título do documento" @readonly($closed)>
@@ -778,7 +778,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
             <button class="se-btn" type="button" data-se-open="se-settings" aria-controls="se-settings" aria-haspopup="dialog" title="Configurações e ações" aria-label="Configurações e ações"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i><span>Opções</span></button>
         </div>
         </div>
-    </header>
+    </div>
 @endsection
 
 @section('content')

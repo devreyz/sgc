@@ -4456,7 +4456,8 @@ function updateProjectFilterOptions(filters) {
     });
 }
 
-async function loadDeliveryPage(silent = false) {
+document.addEventListener('dot:saved', () => loadDeliveryPage(true));
+    async function loadDeliveryPage(silent = false) {
     projectListState.abort?.abort();
     const controller = new AbortController(); projectListState.abort = controller; projectListState.loading = true;
     const skeleton = document.getElementById('pd-delivery-skeleton');

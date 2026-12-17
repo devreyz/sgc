@@ -3274,6 +3274,7 @@
     </style>
 
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css') }}">
     @stack('head')
 </head>
 
@@ -3385,9 +3386,7 @@
                     <span class="app-home-cue" aria-hidden="true"><i class="ph ph-arrow-left"></i></span>
                 </a>
 
-                <button type="button" class="app-header-action app-route-back" data-sgc-route-back hidden aria-label="Voltar" title="Voltar">
-                    <i class="ph ph-arrow-left" aria-hidden="true"></i>
-                </button>
+                @include('dot.header')
                 <div class="app-header__titles">
                     <p class="app-header__eyebrow">
                         <span class="app-header__eyebrow-dot" aria-hidden="true"></span>
@@ -3418,7 +3417,9 @@
                 </button>
             </div>
         </div>
+        @yield('campo-tools')
     </header>
+    @include('dot.panel')
     @endif
 
     <script>

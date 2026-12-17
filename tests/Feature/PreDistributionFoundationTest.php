@@ -1255,4 +1255,164 @@ class PreDistributionFoundationTest extends TestCase
         $this->postJson('/tenant-a/pre-distributions/links', ['operation_key' => (string) Str::uuid(), 'rows' => [$row, $row]])->assertUnprocessable()->assertJsonValidationErrors('pre_distributions');
         self::assertSame(0, DB::table('pre_distribution_links')->count());
     }
+
+    public function test_dot_reviews_correction_split_and_replays_the_same_confirmation(): void
+    {
+        $this->officialSchema();
+        $this->officialEngines();
+        app(AssociateProjectLimitService::class)->shouldReceive('assertContext','validateDelivery')->andReturnNull();
+        $catalog=\Mockery::mock(\App\Services\ProjectDemandService::class);
+        $catalog->shouldReceive('catalog')->andReturn(collect([['product_id'=>1]]));
+        $this->app->instance(\App\Services\ProjectDemandService::class,$catalog);
+        foreach (['2026_12_08_000001_add_shared_product_catalog','2026_12_16_000001_add_campo_product_icons','2026_12_17_000001_create_dot_operations','2026_11_25_000001_create_delivery_distribution_operations'] as $migration) {
+            if (str_contains($migration,'distribution_operations') && Schema::hasTable('delivery_distribution_operations')) continue;
+            (require database_path("migrations/$migration.php"))->up();
+        }
+        Schema::table('production_deliveries',function (Blueprint $t) {
+            $t->text('notes')->nullable();
+            $t->text('quality_notes')->nullable();
+        });
+        Schema::table('associates',fn (Blueprint $t)=>$t->string('nickname')->nullable());
+        Schema::create('service_providers',function (Blueprint $t) {
+            $t->id();$t->integer('tenant_id');$t->integer('user_id');$t->boolean('status');$t->softDeletes();
+        });
+        DB::table('associates')->where('id',7)->update(['nickname'=>'Bia']);
+        DB::table('customers')->insert(['id'=>3,'tenant_id'=>1,'name'=>'Creche']);
+        DB::table('sales_project_customers')->insert(['sales_project_id'=>1,'customer_id'=>3]);
+        DB::table('tenant_user')->where('user_id',2)->where('tenant_id',1)->update(['roles'=>json_encode(['registrador_entregas']),'tenant_name'=>'Bia']);
+        $this->actingAs($this->operator)->withSession(['tenant_id'=>1]);
+        $tenant=\App\Models\Tenant::findOrFail(1);
+        $session=app(\App\Services\DotAssistant\DotSession::class);
+        $request=request();
+        $request->setUserResolver(fn ()=>$this->operator);
+        $request->setLaravelSession(session()->driver());
+        $request->merge(['scope'=>\App\Services\DotAssistant\DotContext::scope($request,$tenant)]);
+        $ctx=new \App\Services\DotAssistant\DotContext($request,$tenant);
+        $ask=fn ($text)=>$session->handle($ctx,['mode'=>'ask','project'=>1,'command'=>$text]);
+        $confirm=fn ($token)=>$session->handle($ctx,['mode'=>'confirm','project'=>1,'token'=>$token]);
+        $expectStatus = function (int $status, callable $run) {
+            try {
+                $run();
+                self::fail('A operação deveria ter sido recusada.');
+            } catch (HttpException $exception) {
+                self::assertSame($status, $exception->getStatusCode());
+            }
+        };
+        $registry=app(\App\Services\DotAssistant\ActionRegistry::class);
+        $expectStatus(403,fn ()=>$registry->execute($ctx,'services.today',[]));
+        $expectStatus(403,fn ()=>new \App\Services\DotAssistant\DotContext($request,\App\Models\Tenant::findOrFail(2)));
+        $scope=$request->input('scope');
+        $request->merge(['scope'=>str_repeat('x',64)]);
+        $expectStatus(409,fn ()=>new \App\Services\DotAssistant\DotContext($request,$tenant));
+        $request->merge(['scope'=>$scope]);
+        $date=$ask('Registre para ontem')['date'];
+        self::assertSame($date,$ask('Mostre a semana passada')['date']);
+        self::assertSame($date,$ask('Para que dia estou registrando?')['date']);
+        $session->handle($ctx,['mode'=>'clear']);
+        $first=$ask('Bia entregou 100 quilos de banana ontem');
+        self::assertSame('preview',$first['type'],json_encode($first));
+        $fixed=$ask('corrige para 90');
+        self::assertStringContainsString('90 kg',$fixed['message']);
+        try {
+            $confirm($first['token']);
+            self::fail('Token substituído.');
+        } catch (HttpException $e) {
+            self::assertSame(409,$e->getStatusCode());
+        }
+        $receipt=$confirm($fixed['token'])['saved']['receipt'];
+        $confirm($fixed['token']);
+        self::assertSame(2,DB::table('production_deliveries')->count());
+        $plan=$ask('60 para a creche e o restante para a escola');
+        self::assertSame('preview',$plan['type'],json_encode($plan));
+        self::assertStringContainsString('30 kg',$plan['message']);
+        self::assertStringContainsString('Aprovar',$plan['message']);
+        DB::table('production_deliveries')->where('id',$receipt)->update(['quantity'=>85]);
+        $expectStatus(409,fn ()=>$confirm($plan['token']));
+        self::assertSame(1,DB::table('dot_operations')->count());
+        DB::table('production_deliveries')->where('id',$receipt)->update(['quantity'=>90]);
+        $plan=$ask('60 para a creche e o restante para a escola');
+        $done=$confirm($plan['token']);
+        $confirm($plan['token']);
+        self::assertSame(['90 kg','90 kg','0 kg'],array_column($done['stats'],'value'));
+        self::assertEquals([60,30],DB::table('production_deliveries')->where('parent_delivery_id',$receipt)->orderBy('id')->pluck('quantity')->all());
+        self::assertSame(2,DB::table('dot_operations')->count());
+        $result=$session->handle($ctx,['mode'=>'status','token'=>$plan['token']]);
+        self::assertSame($done['saved'],$result['saved']);
+        self::assertNotSame('preview',$ask('Bia entregou 5 maços de banana')['type']);
+        DB::table('associates')->insert(['id'=>11,'tenant_id'=>1,'user_id'=>1,'nickname'=>'Bia']);
+        $ambiguous=$ask('Bia entregou 10 kg de banana hoje');
+        self::assertSame('associate',$ambiguous['field']);
+        self::assertCount(2,$ambiguous['choices']);
+        $session->handle($ctx,['mode'=>'cancel']);
+        $expectStatus(409,fn ()=>$confirm($ambiguous['token']));
+        self::assertSame(2,DB::table('dot_operations')->count());
+        $session->handle($ctx,['mode'=>'clear']);
+        $expectStatus(422,fn ()=>$ask('Editar entrega para 10 kg ontem'));
+        $manual=$session->handle($ctx,['mode'=>'manual','project'=>1,'manual'=>['associate_id'=>7,'product_id'=>1,'delivery_date'=>$ctx->today,'quantity'=>'3.25','notes'=>'Teste']]);
+        self::assertSame('preview',$manual['type']);
+        self::assertArrayNotHasKey('payload',$manual);
+        $moved=$session->handle($ctx,['mode'=>'date','date'=>$date]);
+        self::assertSame('preview',$moved['type']);
+        self::assertSame($date,$moved['date']);
+        $expectStatus(409,fn ()=>$confirm($manual['token']));
+        $session->handle($ctx,['mode'=>'cancel']);
+        $expectStatus(409,fn ()=>$confirm($manual['token']));
+        $this->checkDotReadScopes($request, $tenant);
+        $newScope=\App\Services\DotAssistant\DotContext::scope($request,$tenant);
+        self::assertNotSame($scope,$newScope);
+        $scope=$newScope;
+        $request->merge(['scope'=>$scope]);
+        $this->withCredentials()->withCookie(config('session.cookie'),session()->getId());
+        $this->postJson('/tenant-a/dot', ['scope'=>$scope,'mode'=>'open','page'=>'delivery.register'])
+            ->assertOk()->assertJsonPath('operational',true);
+        $this->postJson('/tenant-a/dot', ['scope'=>$scope,'mode'=>'ask','command'=>'Registrar entrega','project'=>1])
+            ->assertOk()->assertJsonPath('field','associate');
+        $this->postJson('/tenant-a/dot', ['scope'=>$scope,'mode'=>'confirm','token'=>'invalid'])->assertUnprocessable();
+    }
+
+    private function checkDotReadScopes($request, $tenant): void
+    {
+        $session=app(\App\Services\DotAssistant\DotSession::class);
+        $card=(object)['id'=>3,'tenant_id'=>1,'associate'=>\App\Models\Associate::findOrFail(7)];
+        $request->attributes->set('member_identity',(object)['credential'=>$card]);
+        $request->merge(['scope'=>\App\Services\DotAssistant\DotContext::scope($request,$tenant)]);
+        $member=new \App\Services\DotAssistant\DotContext($request,$tenant);
+        self::assertSame(['help','member'],array_keys($member->permissions));
+        $reply=$session->handle($member,['mode'=>'ask','command'=>'Minhas entregas ontem']);
+        self::assertSame(['90 kg','90 kg','0 kg'],array_column($reply['stats'],'value'));
+        self::assertStringNotContainsString('Creche',json_encode($reply));
+        $request->attributes->remove('member_identity');
+        $request->merge(['scope'=>\App\Services\DotAssistant\DotContext::scope($request,$tenant)]);
+        Schema::create('services',function(Blueprint $table) {
+            $table->id();$table->integer('tenant_id');$table->string('name');$table->softDeletes();
+        });
+        Schema::create('service_orders',function(Blueprint $table) {
+            $table->id();$table->integer('tenant_id');$table->integer('service_id');$table->integer('service_provider_id');
+            $table->string('number');$table->string('operational_status');$table->dateTime('scheduled_at')->nullable();$table->date('scheduled_date');$table->softDeletes();
+        });
+        DB::table('service_providers')->insert(['id'=>5,'tenant_id'=>1,'user_id'=>2,'status'=>true]);
+        DB::table('services')->insert(['id'=>2,'tenant_id'=>1,'name'=>'Preparo de solo']);
+        $provider=new \App\Services\DotAssistant\DotContext($request,$tenant);
+        foreach ([5,6] as $id) {
+            DB::table('service_orders')->insert(['tenant_id'=>1,'service_id'=>2,'service_provider_id'=>$id,'number'=>'OS'.$id,'operational_status'=>'scheduled','scheduled_date'=>$provider->today]);
+        }
+        $orders=$session->handle($provider,['mode'=>'ask','command'=>'Quais são minhas ordens de hoje?']);
+        self::assertCount(1,$orders['items']);
+        self::assertStringContainsString('OS5',$orders['items'][0]['text']);
+        self::assertStringContainsString('Preparo de solo',$orders['items'][0]['text']);
+        \Illuminate\Support\Facades\Gate::before(fn ($user,$ability)=>in_array($ability,['viewAny','view']) ? true : null);
+        $catalog=new \App\Services\DotAssistant\DotContext($request,$tenant);
+        $products=$session->handle($catalog,['mode'=>'ask','command'=>'Buscar banana']);
+        self::assertCount(1,$products['items']);
+        self::assertStringContainsString('Banana',$products['items'][0]['text']);
+        self::assertStringContainsString('.svg',$products['items'][0]['icon']);
+        if (!Schema::hasColumn('price_tables','active')) Schema::table('price_tables',fn(Blueprint $t)=>$t->boolean('active')->default(true));
+        DB::table('price_tables')->insert(['tenant_id'=>1,'name'=>'Teste DOT','id'=>810,'active'=>true]);
+        app(PricingService::class)->shouldReceive('resolveTablePrice')->once()->andReturn(['source'=>'unpriced','sale_price'=>0]);
+        $price=$session->handle($catalog,['mode'=>'ask','command'=>'Preço da banana','table'=>810]);
+        self::assertArrayHasKey('items',$price,json_encode($price));
+        self::assertStringContainsString('Sem preço vigente',$price['items'][0]['text']);
+        $foreign=$session->handle($catalog,['mode'=>'ask','command'=>'Preço da banana','table'=>999]);
+        self::assertStringContainsString('Nenhuma tabela',$foreign['message']);
+    }
 }

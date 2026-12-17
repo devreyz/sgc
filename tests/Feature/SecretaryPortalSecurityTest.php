@@ -386,11 +386,15 @@ class SecretaryPortalSecurityTest extends TestCase
     {
         $this->actingAs(User::findOrFail(1))->withSession(['tenant_id' => 1]);
         $root = '/tenant-a/secretary/documents';
-        $this->get($root.'/create')->assertOk()->assertSee('data-inline-letter="subject"', false)->assertSee('Fonte do documento')
+        $editor = $this->get($root.'/create')->assertOk()->assertSee('data-inline-letter="subject"', false)->assertSee('Fonte do documento')
             ->assertSee('data-placeholder="Escreva o corpo do ofício…"', false)->assertSee('aria-controls="se-tools-paragraph"', false)
             ->assertDontSee('id="se-edit-body"', false)->assertSee('id="se-highlight-color"', false)
             ->assertSee('<dialog id="se-letter-data"', false)->assertSee('<dialog id="se-settings"', false)
-            ->assertDontSee('<h1 class="app-header__title">', false);
+            ->assertSee('<h1 class="app-header__title">Secretaria</h1>', false)
+            ->assertSee('id="dotVoice"', false)
+            ->assertSee('class="se-head" role="toolbar"', false);
+        self::assertSame(1, substr_count($editor->getContent(), '<header class="app-header">'));
+        self::assertSame(1, substr_count($editor->getContent(), '<dialog id="dotPanel"'));
         $before = DB::table('generated_documents')->count();
         $this->get('/tenant-a/secretary/models/correspondence/preview')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $payload = $this->letterPayload();

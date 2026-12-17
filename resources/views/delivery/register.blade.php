@@ -4018,6 +4018,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                         Registrar Entrega
                     </span>
                 </button>
+                <button hidden type="button" class="mt-2 w-full min-h-11 rounded-xl border border-current text-sm font-semibold" id="dot-review-entry" onclick="submitEntry(true)">Revisar com DOT</button>
             </div>
 
         </div>
@@ -8966,6 +8967,7 @@ function checkFormReady() {
 
     if ($('btn-submit')) {
         $('btn-submit').disabled = !(hasProject && hasAssoc && hasProd && hasQty) || S.submitting;
+        $('dot-review-entry').hidden = $('btn-submit').disabled || !S.product?.product_id || !document.getElementById('dotPanel');
         $('btn-submit').setAttribute('aria-busy', S.submitting ? 'true' : 'false');
     }
     document.querySelector('.entry-card')?.classList.toggle('reg-is-saving', S.submitting);
@@ -9011,7 +9013,22 @@ function syncKeyboardStage() {
 }
 
 /* ─── Submit ─────────────────────────────────────── */
-async function submitEntry() {
+document.addEventListener('dot:context', event => {
+    if (S.project) event.detail.project = Number(S.project.id);
+    event.detail.date = $('f-date').value;
+});
+document.addEventListener('dot:date', event => applyCalendarIso(event.detail));
+document.addEventListener('dot:saved', async event => {
+    if (!S.project) return;
+    if (event.detail.manual && event.detail.receipt) {
+        $('f-qty').value = '';
+        $('f-notes').value = '';
+        checkFormReady();
+    }
+    await loadProjectDeliveries(S.project.id, true);
+});
+
+async function submitEntry(review = false) {
     if (S.submitting) return;
 
     const qty  = parseFloat($('f-qty').value || 0);
@@ -9036,6 +9053,16 @@ async function submitEntry() {
         quality_grade     : S.quality,
         notes             : $('f-notes').value.trim() || null,
     };
+
+    if (review === true) {
+        S.submitting = false;
+        checkFormReady();
+        const {sales_project_id, ...manual} = payload;
+        if (!manual.product_id || document.dispatchEvent(new CustomEvent('dot:review', {cancelable:true, detail:manual}))) {
+            toast('Revisão indisponível. Confira os campos e use Registrar Entrega.', 'error');
+        }
+        return;
+    }
 
     try {
         const res  = await fetch(ROUTES.store, {

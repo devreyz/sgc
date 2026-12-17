@@ -152,3 +152,16 @@ test('anchors scroll within the page without adding history entries', () => {
     assert.equal(app.path, '/#avisos');
 });
 
+
+test('Campo keeps the shared overlay stack and one DOT entry point', () => {
+    const read = path => fs.readFileSync(join(__dirname,'../..',path),'utf8');
+    const layout = read('resources/views/layouts/campo.blade.php');
+    assert.equal(layout.split("@include('dot.header')").length,2);
+    assert.equal(layout.split("@include('dot.panel')").length,2);
+    assert.doesNotMatch(layout, /<button[^>]*data-sgc-route-back/);
+    assert.ok(read('resources/views/dot/panel.blade.php').includes('<dialog id="dotPanel"'));
+    const assistant = read('public/assets/dot/assistant.js');
+    assert.ok(assistant.includes('panel.showModal()'));
+    assert.ok(assistant.includes("on(panel,'cancel'"));
+    assert.doesNotMatch(assistant,/history[.](push|replace)State/);
+});

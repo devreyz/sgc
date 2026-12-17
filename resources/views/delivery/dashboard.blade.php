@@ -356,6 +356,7 @@ body.dp-dialog-open {overflow:hidden!important}
             Área de operação
         </span>
     </header>
+    @include('dot.shortcuts', ['commands' => ['Saldo de hoje' => 'Saldo de hoje', 'Nova entrega' => 'Registrar entrega', 'Distribuir' => 'Distribuir']])
 
 
     {{-- =========================================================

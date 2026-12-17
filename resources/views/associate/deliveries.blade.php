@@ -9,6 +9,7 @@
 @section('content')
 <main class="member-page ui-page" data-associate-page="deliveries">
     @include('associate._heading', ['headingTitle' => 'Minhas entregas', 'headingIcon' => 'ph-package', 'headingDescription' => 'Confira a situação e a distribuição dos seus produtos.'])
+    @include('dot.shortcuts', ['commands' => ['Este mês' => 'Minhas entregas deste mês', 'Distribuições' => 'O que já foi distribuído das minhas entregas deste mês?']])
     <section class="member-panel delivery-section">
         <div class="member-metrics member-metrics--wide">
             <div class="member-metric overview-count"><span>Entregas</span><strong>—</strong></div>

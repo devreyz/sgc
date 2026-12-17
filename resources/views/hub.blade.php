@@ -446,6 +446,9 @@
 </style>
 
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
+    @if(!empty($activity))
+        @include('dot.shortcuts', ['commands' => ['Agenda de hoje' => 'Minhas ordens de hoje', 'Próxima ordem' => 'Próxima ordem']])
+    @endif
     <section class="home-feature home-rings" aria-labelledby="home-greeting">
         <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
         @if($currentTenant || $isSystemContext)

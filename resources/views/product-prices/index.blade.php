@@ -14,6 +14,9 @@
         @endif
     </header>
     @include('product-prices.feedback')
+    @if($products)
+        @include('dot.shortcuts', ['commands' => ['Buscar no catálogo' => 'Buscar produto']])
+    @endif
     @if($tables)
         <section class="price-panel grid gap-4">
             <a class="ui-btn ui-btn--soft justify-self-start" href="{{ route('price-studies.index', $tenant) }}">Pesquisas com cotações</a>

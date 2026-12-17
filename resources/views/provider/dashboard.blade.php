@@ -15,6 +15,7 @@
 
 @section('content')
 <div class="bento-grid">
+    @include('dot.shortcuts', ['commands' => ['Agenda de hoje' => 'Minhas ordens de hoje', 'Próxima ordem' => 'Próxima ordem']])
 
    
 

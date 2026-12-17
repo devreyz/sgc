@@ -6,6 +6,9 @@
 <div class="price-portal">
     <a class="ui-btn ui-btn--ghost justify-self-start" href="{{ route('product-prices.index', $tenant) }}">Voltar para produtos e preços</a>
     @include('product-prices.feedback')
+    @if($record->active && auth()->user()?->can('viewAny', \App\Models\Product::class))
+        @include('dot.shortcuts', ['commands' => ['Consultar nesta tabela' => 'Consultar preço']])
+    @endif
     <header class="price-hero">
         <div><p>{{ $tenant->name }}</p><h1>{{ $record->name }}</h1><p>{{ $items->total() }} itens · {{ $record->superseded_at ? 'Substituída' : ($record->published_at ? 'Publicada' : 'Rascunho') }}</p></div>
         <div class="flex flex-wrap items-center gap-2">

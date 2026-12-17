@@ -1,0 +1,60 @@
+@if($authenticatedUser || $memberCard)
+    @php
+        $dotRoute = $memberCard ? 'associate.dot' : 'dot.turn';
+        $dotProject = request()->routeIs('delivery.*') ? request()->route('project') : null;
+        $dotData = [
+            'endpoint' => $currentTenantSlug && Route::has($dotRoute) ? route($dotRoute, $currentTenantSlug) : null,
+            'scope' => \App\Services\DotAssistant\DotContext::scope(request(), $currentTenant),
+            'organization' => $currentTenant?->name,
+            'project' => (int) (is_object($dotProject) ? $dotProject->id : $dotProject),
+            'table' => request()->routeIs('product-prices.show') ? (int) (is_object(request()->route('table')) ? request()->route('table')->id : request()->route('table')) : null,
+            'page' => request()->route()?->getName(),
+            'today' => today($currentTenant?->timezone ?: config('app.timezone'))->toDateString(),
+            'member' => (bool) $memberCard,
+        ];
+    @endphp
+    <dialog id="dotPanel" aria-labelledby="dotHeading" data-context="{{ json_encode($dotData) }}">
+        <div class="dot-shell">
+            <section class="dot-scroll">
+                <div class="dot-sky">
+                    <div class="dot-row">
+                        <strong id="dotHeading">DOT · Campo</strong>
+                        <button type="button" data-dot="calendar" hidden><i class="ph ph-calendar-blank"></i> <span id="dotDay"></span></button>
+                        <button type="button" data-back-close data-dot="close" aria-label="Recolher DOT"><i class="ph ph-caret-up"></i></button>
+                    </div>
+                    <p id="dotContext"></p>
+                    <div id="dotMessage" role="status" aria-live="polite"></div>
+                    <div id="dotStats"></div>
+                </div>
+                <div id="dotResults"></div>
+                <div id="dotChoices"></div>
+                <div id="dotCalendar" hidden></div>
+                <div id="dotHints"></div>
+                <div class="dot-row dot-options">
+                    <button type="button" data-dot="examples">Exemplos</button>
+                    <button type="button" data-dot="repeat">Repetir</button>
+                    <button type="button" data-dot="stop">Parar</button>
+                    <button type="button" data-dot="clear">Limpar contexto</button>
+                </div>
+                <div class="dot-settings">
+                    <label>Voz <select id="dotMode"><option value="tap">Toque para falar</option><option value="free">Mãos livres</option><option value="wake">Ei, DOT</option></select></label>
+                    <label><input type="checkbox" id="dotLocal"> Apenas no aparelho</label>
+                    <small>O navegador pode usar reconhecimento remoto e emitir sons. O SGC recebe o texto final.</small>
+                </div>
+            </section>
+            <footer>
+                <div id="dotReview" hidden>
+                    <button type="button" data-dot="cancel">Cancelar</button>
+                    <button type="button" data-dot="correct">Corrigir</button>
+                    <button type="button" data-dot="confirm">Confirmar</button>
+                </div>
+                <form id="dotComposer">
+                    <button type="button" data-dot="mic" aria-label="Ativar ou interromper a escuta"><i class="ph ph-microphone"></i></button>
+                    <input id="dotCommand" aria-label="Comando para o DOT" placeholder="Pergunte ao DOT" autocomplete="off" maxlength="360">
+                    <button type="submit" aria-label="Enviar comando"><i class="ph ph-arrow-up"></i></button>
+                </form>
+            </footer>
+        </div>
+    </dialog>
+    <script type="module" src="{{ asset('assets/dot/assistant.js') }}"></script>
+@endif

@@ -82,7 +82,7 @@ class DeliveryProjectFrontendContractTest extends TestCase
         $registerView = file_get_contents(resource_path('views/delivery/register.blade.php'));
         $listingView = file_get_contents(resource_path('views/delivery/project-deliveries.blade.php'));
         $editModal = file_get_contents(resource_path('views/components/delivery/edit-delivery-modal.blade.php'));
-        $controller = file_get_contents(app_path('Http/Controllers/Delivery/DeliveryRegistrationController.php'));
+        $controller = file_get_contents(app_path('Services/DeliveryCommands.php'));
 
         self::assertLessThan(
             strpos($registerView, 'if (isPending)', strpos($registerView, 'function buildActionsHtml')),

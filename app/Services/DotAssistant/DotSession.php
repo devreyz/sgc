@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Services\DotAssistant;
+
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+final class DotSession
+{
+    public function __construct(private ActionRegistry $registry, private IntentResolver $resolver) {}
+
+    public function handle(DotContext $ctx, array $request): array
+    {
+        $key = 'dot-turn:'.$ctx->key;
+        $saved = Cache::get($key);
+        $state = $saved ? json_decode(Crypt::decryptString($saved), true, flags: JSON_THROW_ON_ERROR) : [];
+        $mode = $request['mode'];
+        $project = (int) ($request['project'] ?? 0);
+        if ($project && $project !== ($state['project'] ?? null)) {
+            $state = ['project' => $project];
+        }
+        $state += ['date' => $ctx->today];
+        $actions = $this->registry->available($ctx);
+        $page = explode('.', $request['page'] ?? 'home')[0];
+        $examples = collect($actions)->sortByDesc(fn ($a) => in_array($page, $a['pages']))->pluck('examples')->flatten()->values()->all();
+        $links = [['label'=>'Início', 'url'=>$ctx->request->attributes->has('member_identity') ? $ctx->url('associate.dashboard') : route('home')]];
+        foreach (['member' => ['associate.deliveries', 'Minhas entregas'], 'deliveries' => ['delivery.dashboard', 'Entregas'], 'products' => ['product-prices.index', 'Produtos e preços'], 'orders' => ['provider.orders', 'Ordens de serviço']] as $permission => [$route,$label]) {
+            if (isset($ctx->permissions[$permission])) {
+                $links[] = ['url' => $ctx->url($route), 'label' => $label];
+            }
+        }
+        if (isset($state['turn']) && $state['turn']['expires'] < time()) {
+            unset($state['turn']);
+        }
+        $turn = $state['turn'] ?? null;
+        if (! $turn && ! empty($request['date']) && $mode === 'open') {
+            $state['date'] = $request['date'];
+        }
+        $base = ['examples' => $examples, 'links' => $links, 'operational' => isset($ctx->permissions['deliveries']) && ($page === 'delivery' || isset($state['project']))];
+        $reply = ['message' => 'Como posso ajudar?', 'type' => 'result'];
+        if ($mode === 'clear') {
+            Cache::forget($key);
+
+            return $base + ['message' => 'Contexto limpo.', 'date' => $ctx->today];
+        }
+        if (in_array($mode, ['confirm', 'status'])) {
+            $token = $request['token'] ?? '';
+            abort_unless($token && isset($ctx->permissions['deliveries']), 403);
+            $prior = DB::table('dot_operations')->where('id', $token)->where('scope', $ctx->key)->first();
+            if ($prior) {
+                $ref = json_decode($prior->reference, true);
+
+                return $base + ['message' => 'Operação já registrada. Nenhum lançamento repetido.', 'saved' => $ref, 'date' => $state['date']];
+            }
+            if ($mode === 'status') {
+                return $base + ['message' => 'Sem registro confirmado. Reabra a proposta antes de tentar novamente.'];
+            }
+            abort_unless($turn && ($turn['token'] ?? null) === $token && isset($turn['digest']) && $turn['expires'] >= time() &&
+                ($actions[$turn['action']]['risk'] ?? null) === 'write', 409, 'Proposta expirada ou substituída. Revise novamente.');
+            $ref = DB::transaction(function () use ($ctx, $turn, $token) {
+                DB::table('dot_operations')->insert(['id' => $token, 'scope' => $ctx->key, 'tenant_id' => $ctx->tenant->id, 'user_id' => $ctx->request->user()->id,
+                    'created_at' => now(), 'action' => $turn['action'], 'reference' => '{}']);
+                $ref = app(DeliveryActions::class)->commit($ctx, $turn['action'], $turn['input'], $turn['digest'], $token);
+                DB::table('dot_operations')->where('id', $token)->update(['reference' => json_encode($ref)]);
+
+                return $ref;
+            });
+            $state['recent'] = array_intersect_key($turn['input'], array_flip(['project', 'associate', 'product', 'day', 'receipt']));
+            if (isset($ref['receipt'])) {
+                $state['recent']['receipt'] = $ref['receipt'];
+            }
+            unset($state['turn']);
+            $reply = ['message' => $ref['message'], 'saved' => $ref, 'type' => 'result'];
+            try {
+                $summary = $this->registry->execute($ctx, 'deliveries.summary', $state['recent'] + ['text' => 'saldo']);
+                $reply['message'] .= "\n".$summary['message'];
+                $reply += $summary;
+            } catch (\Throwable $error) {
+                report($error);
+                $reply['message'] .= ' Abra os registros para atualizar o saldo.';
+            }
+        } elseif ($mode === 'cancel' || $mode === 'correct') {
+            if ($mode === 'cancel') {
+                unset($state['turn']);
+            } elseif ($turn) {
+                unset($state['turn']['digest'],$state['turn']['token']);
+                $state['turn']['field'] = 'quantity';
+            }
+            $reply['message'] = $mode === 'cancel' ? 'Proposta cancelada.' : 'Informe a correção, por exemplo “corrige para 35”.';
+        } elseif ($mode === 'open' && ! $turn && (! $project || ! isset($actions['deliveries.summary']))) {
+            if ($state['recent'] ?? null) {
+                $reply['message'] = 'Você pode continuar a consulta anterior ou limpar o contexto.';
+            }
+        } else {
+            $parsed = $this->resolver->parse($request['command'] ?? '', $ctx->today);
+            $text = $parsed['text'];
+            $action = $this->registry->resolve($actions, $text);
+            $input = $parsed;
+            if ($action === 'products.price' && ! empty($request['table'])) {
+                $input['table'] = (int) $request['table'];
+            }
+            if ($page === 'associate' && isset($actions['member.summary']) && $action === 'deliveries.summary') {
+                $action = 'member.summary';
+            }
+            if (isset($request['date']) && ! $turn && $mode === 'ask' && $page === 'delivery') {
+                $state['date'] = $request['date'];
+            }
+            $recent = $state['recent'] ?? [];
+            if (in_array($mode, ['ask', 'manual', 'date']) && isset($turn['digest'])) {
+                unset($state['turn']);
+                Cache::put($key, Crypt::encryptString(json_encode($state, JSON_THROW_ON_ERROR)), now()->addMinutes(10));
+            }
+            if ($mode === 'manual') {
+                abort_unless(isset($request['manual'],$actions['deliveries.register']) && $project, 403);
+                $m = $request['manual'];
+                $action = 'deliveries.register';
+                $input = ['manual' => array_intersect_key($m, array_flip(['quality_grade', 'notes', 'project_demand_id'])),
+                    'product' => (int) $m['product_id'], 'associate' => (int) $m['associate_id'], 'day' => $m['delivery_date'], 'quantity' => (string) $m['quantity'], 'text' => ''];
+            } elseif ($mode === 'date' && !empty($request['date']) && ($turn['action'] ?? '') === 'deliveries.register') {
+                $action = $turn['action'];
+                $input = $turn['input'];
+                $input['day'] = $state['date'] = $request['date'];
+                unset($state['recent']);
+            } elseif ($mode === 'date' || preg_match('/(?:que dia|qual data|data de registro|registrar para|registre para)/', $text)) {
+                $date = $mode === 'date' ? ($request['date'] ?? null) : $parsed['day'];
+                if ($date) {
+                    $state['date'] = $date;
+                    unset($state['turn'],$state['recent']);
+                }
+                $reply = ['message' => 'Dia de registro · '.Carbon::parse($state['date'])->format('d/m/Y'), 'date' => $state['date'], 'dateChanged' => (bool) $date];
+                $action = null;
+            } elseif ($mode === 'open' && ! $turn) {
+                $action = 'deliveries.summary';
+            } elseif ($mode === 'open' || $mode === 'choose' || ($turn && (preg_match('/^(corrig|na verdade|eram |foram )/', $text) || (! $action && isset($turn['field']))))) {
+                abort_unless($turn && $turn['expires'] >= time(), 409, 'Essa pergunta expirou. Comece novamente.');
+                $action = $turn['action'];
+                $input = $turn['input'];
+                if ($mode !== 'open') {
+                    $field = $turn['field'] ?? 'quantity';
+                    if (preg_match('/^(corrig|na verdade|eram |foram )/', $text)) {
+                        $field = 'quantity';
+                    }
+                    $value = $mode === 'choose' ? ($request['value'] ?? null) : null;
+                    if ($mode === 'choose') {
+                        abort_unless(isset($turn['token']) && ($request['token'] ?? '') === ($turn['token'] ?? null) && in_array($value, $turn['options'], true), 409, 'Escolha inválida.');
+                    }
+                    if ($field === 'quantity') {
+                        if ($action === 'distributions.allocate' && str_contains($text, 'para ') && ! str_starts_with($text, 'corrig')) {
+                            $input['destinations'] = $this->resolver->destinations($text);
+                        }
+                        abort_unless($parsed['quantity'], 422, 'Qual a quantidade correta?');
+                        $input['quantity'] = $parsed['quantity'];
+                        if ($parsed['unit']) {
+                            $input['unit'] = $parsed['unit'];
+                        }
+                        if (! empty($input['destinations'])) {
+                            $input['destinations'][0]['quantity'] = $parsed['quantity'];
+                        }
+                    } elseif ($field === 'customer') {
+                        $index = $input['index'];
+                        if ($value) {
+                            $input['destinations'][$index]['customer_id'] = $value;
+                        } else {
+                            $input['destinations'][$index]['term'] = $text;
+                        }
+                    } elseif ($value) {
+                        $input[$field] = $value;
+                    } elseif (in_array($field, ['product', 'associate'])) {
+                        $input[$field.'Term'] = $text;
+                    } elseif ($field === 'term') {
+                        $input['text'] = $text;
+                    } else {
+                        $matches = collect($turn['labels'])->filter(fn ($label) => str_contains(IntentResolver::normalize($label), $text));
+                        if ($matches->count() === 1) {
+                            $input[$field] = (int) $matches->keys()->first();
+                        }
+                    }
+                }
+            } elseif (str_starts_with($text, 'abrir')) {
+                foreach ($links as $link) {
+                    if (str_contains($text, IntentResolver::normalize($link['label'])) || ($link['label'] === 'Produtos e preços' && str_contains($text, 'produtos')) || ($link['label'] === 'Ordens de serviço' && str_contains($text, 'ordens'))) {
+                        return $base + ['message' => 'Abrir '.$link['label'].'?', 'url' => $link['url']];
+                    }
+                }
+                $action = null;
+            } elseif ($action === 'distributions.allocate' || $action === 'deliveries.edit' || $action === 'deliveries.approve' || preg_match('/\b(ela|ele|dela|dele)\b/', $text)) {
+                if ($parsed['day'] && $parsed['day'] !== ($recent['day'] ?? null)) {
+                    unset($recent['receipt'],$recent['day']);
+                }
+                if ($action === 'deliveries.summary') {
+                    unset($recent['receipt'], $recent['product']);
+                }
+                $input = array_replace($recent, array_filter($parsed, fn ($v) => $v !== null));
+                if ($action === 'distributions.allocate') {
+                    $input['destinations'] = $this->resolver->destinations($text);
+                }
+            }
+            if (! $action && $mode === 'ask' && isset($actions['member.summary']) && preg_match('/minhas entregas|distribuid|quanto entreguei/', $text)) {
+                $action = 'member.summary';
+            }
+            if ($action) {
+                unset($state['turn']);
+                Cache::forget($key);
+                if (! empty($state['project'])) {
+                    $input['project'] ??= $state['project'];
+                }
+                $input['day'] ??= $state['date'];
+                if ($action === 'member.summary') {
+                    unset($input['project'],$input['receipt'],$input['product'],$input['associate']);
+                }
+                $reply = $this->registry->execute($ctx, $action, $input);
+                $reply['type'] ??= 'result';
+                if ($mode === 'date') $reply['dateChanged'] = true;
+                $input = array_replace($input, $reply['remember'] ?? []);
+                if (str_starts_with($action, 'deliveries.') || $action === 'distributions.allocate') {
+                    $base['operational'] = true;
+                    if (isset($input['project'])) {
+                        $state['project'] = $input['project'];
+                    }
+                    if ($action === 'deliveries.summary' && $reply['type'] === 'result') {
+                        $state['recent'] = array_intersect_key($input, array_flip(['project', 'associate', 'product', 'day']));
+                    }
+                }
+                if (in_array($reply['type'], ['question', 'preview'])) {
+                    $token = (string) Str::uuid();
+                    $choices = collect($reply['choices'] ?? []);
+                    $state['turn'] = ['action' => $action, 'input' => $input, 'expires' => time() + 300, 'field' => $reply['field'] ?? null,
+                        'token' => $token, 'options' => $choices->pluck('value')->all(), 'labels' => $choices->pluck('label', 'value')->all()];
+                    if ($reply['type'] === 'preview') {
+                        $state['turn']['digest'] = DeliveryActions::digest($reply);
+                        $reply['date'] = $input['day'];
+                        $reply['organization'] = $ctx->tenant->name;
+                    }
+                    $reply['token'] = $token;
+                }
+            } elseif (! isset($reply['date'])) {
+                $reply['message'] = preg_match('/^(oi|ola|ajuda|bom dia|boa tarde|boa noite)$/', $text) ? 'Olá! Toque em um atalho ou use Exemplos para ver o que posso fazer.' : 'Escolha uma ação disponível ou reformule o pedido.';
+            }
+        }
+        Cache::put($key, Crypt::encryptString(json_encode($state, JSON_THROW_ON_ERROR)), now()->addMinutes(10));
+        unset($reply['payload'],$reply['remember']);
+
+        return $reply + $base + ['date' => $state['date'], 'inherited' => ! empty($state['recent'])];
+    }
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 380 164" preserveAspectRatio="none" width="100%" height="100%">
+<defs>
+ <linearGradient id="far" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#275841"/><stop offset="1" stop-color="#71a463"/></linearGradient>
+ <linearGradient id="grass"><stop stop-color="#13533c"/><stop offset="1" stop-color="#629d51"/></linearGradient>
+ <linearGradient id="front" x1="1" x2="0" y1="1" y2="0"><stop stop-color="#18704d"/><stop offset="1" stop-color="#0a362b"/></linearGradient>
+ <linearGradient id="fade"><stop offset=".15" stop-color="white" stop-opacity="0"/><stop offset=".49" stop-color="white" stop-opacity=".36"/><stop offset=".68" stop-color="white"/></linearGradient>
+ <mask id="haze"><rect width="380" height="164" fill="url(#fade)"/></mask>
+ <g id="poplar"><path d="M0 0v-8" stroke="#183d2c" stroke-width="1.5"/><path d="M0-4q-8 0 0-28Q8-4 0-4" fill="#113e2e"/><path d="M0-4Q4-8 0-32Q8-4 0-4" fill="#54854b"/></g>
+</defs>
+<g mask="url(#haze)" transform="translate(0 9) scale(1 .95)">
+ <g class="solar">
+  <circle cx="290" cy="92" r="45" fill="#e0f879" opacity=".045"/>
+  <circle cx="290" cy="92" r="32" fill="#d6ed75" opacity=".13"/>
+  <circle cx="290" cy="92" r="22" fill="#d8ed7a"/>
+ </g>
+ <g fill="none" stroke="#e0f5a4" stroke-linecap="round" stroke-width="1.5" opacity=".75">
+  <path d="M230 74q4-1 6 3q2-4 6-3m4-8q3 0 4 2q2-3 4-3m-9 18q3 0 4 2q2-3 4-3"/>
+ </g>
+ <path fill="url(#far)" d="M50 150Q132 133 192 107T318 104Q351 82 380 80V164H50Z"/>
+ <path fill="#347b56" d="M36 154Q110 88 176 101T270 116Q311 81 380 96V164H36Z"/>
+ <path fill="#1e573d" d="M115 154Q202 107 246 109T380 113V164H110Z"/>
+ <g transform="translate(265 111)"><path d="M0 0v-12l9-7 9 7V0" fill="#f5edbe"/><path d="M18 0v-12H36V4" fill="#cada8f"/><path d="M-3-11l11-10h19l12 10H17l-8-7-9 7Z" fill="#143d2c"/><path d="M6 0v-8h6V0m11-8h4v4h-4m5-15v-5h3v8" fill="#1c4933"/></g>
+ <use href="#poplar" transform="translate(252 114) scale(.83)"/><use href="#poplar" transform="translate(243 115) scale(.6)"/>
+ <use href="#poplar" transform="translate(310 115) scale(.97)"/><use href="#poplar" transform="translate(321 113) scale(1.32)"/><use href="#poplar" transform="translate(333 111) scale(.78)"/>
+ <path fill="url(#grass)" d="M84 163Q181 121 246 112Q311 102 380 125V164H80Z"/>
+ <g fill="none" stroke="#bcd86a" stroke-width="1.5" opacity=".68">
+  <path d="M170 153Q208 124 270 112Q236 126 197 161M245 164Q254 132 282 112Q271 132 280 162M314 164Q298 133 292 113Q306 130 364 159M375 141Q323 125 306 113Q333 123 380 125"/>
+ </g>
+ <path d="M0 145Q138 89 248 134T380 149V164H0Z" fill="url(#front)"/>
+ <path d="M183 169Q291 149 380 110V164Z" fill="#164832"/>
+ <path d="M216 169Q332 149 380 124M270 169Q350 153 391 136" fill="none" stroke="#447c46" stroke-width="3"/>
+</g></svg>
