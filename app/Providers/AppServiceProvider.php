@@ -63,6 +63,7 @@ use App\Services\CustomerBillingSelectionService;
 use App\Services\GoogleApiIdTokenVerifier;
 use App\Services\TenantIdentityService;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Bootstrap\BootProviders;
 use Illuminate\Foundation\Vite;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobProcessed;
@@ -73,6 +74,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
@@ -89,6 +91,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // A deployment can still have a route cache generated before Lume existed.
+        if ($this->app->routesAreCached()) {
+            $this->app->afterBootstrapping(BootProviders::class, static function (): void {
+                if (! Route::has('dot.turn') || ! Route::has('associate.dot')) {
+                    Route::middleware('web')->group(base_path('routes/lume.php'));
+                }
+            });
+        }
+
         $this->app->scoped(TenantIdentityService::class);
         $this->app->scoped(CustomerHierarchyService::class);
         // A montagem do formulário consulta as mesmas reservas em vários

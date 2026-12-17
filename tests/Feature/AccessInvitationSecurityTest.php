@@ -1890,7 +1890,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertGuest('web');
         $this->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))->assertRedirect(route('login'));
         $token = app(\App\Services\MemberCardAccess::class)->authenticate(Request::create('/'), $credential->identifier, $code, \App\Support\CampoDot::urlHash($credential->identifier));
-        $this->withCookie(\App\Services\MemberCardIdentity::COOKIE, $token)
+        $cardPage = $this->withCookie(\App\Services\MemberCardIdentity::COOKIE, $token)
             ->get($dashboard.'?associate=999&tenant=999')
             ->assertOk()->assertSee('Portal do associado')->assertSee('Acessar sistema completo')
             ->assertDontSee('id="pushPermissionDialog"', false)
@@ -1903,6 +1903,12 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertDontSee(route('associate.ledger', ['tenant' => 'tenant-a']))
             ->assertDontSee('data-member-summary="receivable"', false)
             ->assertDontSee($admin->email)->assertDontSee('Membro não identificado');
+        preg_match('/id="dotPanel"[^>]*data-context="([^"]+)"/', $cardPage->getContent(), $matches);
+        $lume = json_decode(html_entity_decode($matches[1]), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('/tenant-a/associate/dot', $lume['endpoint']);
+        $this->withCredentials()->withCookie(config('session.cookie'), session()->getId())
+            ->postJson($lume['endpoint'], ['mode' => 'open', 'scope' => $lume['scope']])
+            ->assertOk()->assertJsonStructure(['message', 'examples']);
         $this->get(route('associate.data.dashboard', ['tenant' => 'tenant-a']), ['Accept' => 'application/json'])
             ->assertOk()->assertJsonPath('projects', [])->assertJsonPath('summary.active_projects', 0);
         $this->get(route('associate.ledger', ['tenant' => 'tenant-a']))

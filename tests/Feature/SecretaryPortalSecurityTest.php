@@ -404,6 +404,10 @@ class SecretaryPortalSecurityTest extends TestCase
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
         $this->postJson($context['endpoint'], $turn)->assertOk()->assertJsonStructure(['message', 'examples']);
         $this->postJson('/tenant-b/dot', $turn)->assertForbidden();
+
+        $this->withServerVariables(['SCRIPT_NAME' => '/sgc/index.php', 'SCRIPT_FILENAME' => '/var/www/sgc/index.php'])
+            ->get('/sgc/tenant-a/secretary/documents/create')->assertOk()
+            ->assertSee(json_encode('/sgc/tenant-a/dot'));
     }
 
     public function test_letter_can_be_previewed_without_creating_a_record_and_draft_can_be_deleted(): void

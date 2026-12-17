@@ -1,6 +1,7 @@
 <?php
 
 require __DIR__.'/contributions.php';
+require __DIR__.'/lume.php';
 
 Route::middleware([\App\Http\Middleware\InvitationSecurityHeaders::class])->group(function () {
     Route::get('/c/{compact}', [\App\Http\Controllers\Auth\MemberCardAccessController::class, 'compact'])
@@ -352,7 +353,6 @@ Route::prefix('{tenant:slug}/notifications')->name('notifications.')->middleware
 });
 
 Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associate.portal')->group(function () {
-    Route::post('/dot', \App\Http\Controllers\DotAssistantController::class)->middleware('throttle:90,1')->name('dot');
     Route::get('/', [AssociateDashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [AssociateDashboardController::class, 'index']);
     Route::get('/data/dashboard', [AssociatePortalDataController::class, 'dashboard'])->name('data.dashboard');
@@ -370,9 +370,6 @@ Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associ
     Route::get('/services', [AssociateDashboardController::class, 'services'])->name('services');
     Route::get('/ledger', [AssociateDashboardController::class, 'ledger'])->name('ledger');
 });
-
-Route::post('/{tenant:slug}/dot', \App\Http\Controllers\DotAssistantController::class)
-    ->middleware(['auth', \App\Http\Middleware\DotScope::class, 'tenant.slug', 'throttle:90,1'])->name('dot.turn');
 
 Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(function () {
     Route::prefix('product-prices')->name('product-prices.')->controller(\App\Http\Controllers\ProductPriceController::class)->group(function () {

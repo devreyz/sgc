@@ -4,9 +4,9 @@
         $dotTenant = $memberCard?->tenant ?? $currentTenant;
         $dotSlug = $dotTenant?->slug;
         $dotRoute = $memberCard ? 'associate.dot' : 'dot.turn';
-        $dotEndpoint = $dotSlug ? (Route::has($dotRoute)
-            ? route($dotRoute, ['tenant' => $dotSlug], false)
-            : url(rawurlencode($dotSlug).($memberCard ? '/associate/dot' : '/dot'))) : null;
+        $dotEndpoint = $dotSlug
+            ? request()->getBaseUrl().route($dotRoute, ['tenant' => $dotSlug], false)
+            : null;
         $dotProject = request()->routeIs('delivery.*') ? request()->route('project') : null;
         $dotData = [
             'endpoint' => $dotEndpoint,
@@ -72,5 +72,5 @@
         </div>
     </dialog>
     <div class="lume-shade" aria-hidden="true"></div>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume7') }}"></script>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume8') }}"></script>
 @endif

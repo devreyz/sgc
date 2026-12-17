@@ -190,7 +190,18 @@ function start(panel) {
             });
             if(serial!==generation || !visible())return;
             if(!response.ok){
-                if([404,405].includes(response.status))return error('O serviço do Lume não está disponível nesta versão do servidor.');
+                if([404,405].includes(response.status)){
+                    if(uncertain)return error('Não consegui verificar o registro. Confira o histórico antes de repetir.');
+                    if(mode==='open'){
+                        show({type:'result',message:'Posso informar a hora e a data neste aparelho.',
+                            examples:['Que horas são?', 'Que dia é hoje?']});
+                        el('dotContext').textContent='Consultas à organização indisponíveis (HTTP '+response.status+').';
+                        return;
+                    }
+                    return error(response.status===404
+                        ? 'Consulta não encontrada (HTTP 404). Reabra o portal e confira a organização.'
+                        : 'O servidor recusou o envio da consulta (HTTP 405).');
+                }
                 if(response.status===422){uncertain=null;return error('Confira os dados informados antes de continuar.')}
                 if([401,403,409,419].includes(response.status))return reset('Sessão ou acesso alterado. Reabra o portal.');
                 throw Error();

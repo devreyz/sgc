@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function fixture() {
+function fixture(status=200) {
     const nodes = new Map();
     const requests = [];
     let activate;
@@ -53,6 +53,7 @@ function fixture() {
         async fetch(url, options) {
             const {mode,command} = JSON.parse(options.body);
             requests.push(mode);
+            if(status!==200)return {ok:false,status};
             const data = mode==='open' ? {message:'Como posso ajudar?',links:[{label:'Produtos e preços',url:'/demo/products'}]} :
                 command==='registrar' ? {type:'preview',token:'test',message:'Confirme a entrega.'} :
                 {type:'result',message:'Entregas de hoje',stats:[{label:'Total',value:'25 kg'}]};
@@ -69,6 +70,16 @@ function fixture() {
 }
 
 const tick = () => new Promise(resolve=>setImmediate(resolve));
+test('an unavailable endpoint still allows local commands without retrying a POST', async()=>{
+    for(const status of [404,405]){
+        const f=fixture(status);
+        f.activate(); await tick();
+        assert.match(f.get('dotContext').textContent,new RegExp('HTTP '+status));
+        f.submit('Que horas são?'); await tick();
+        assert.match(f.get('dotStatus').textContent,/\d\d:\d\d/);
+        assert.deepEqual(f.requests,['open']);
+    }
+});
 test('voice works during the initial request and ignores the stale greeting',async()=>{
     const f=fixture();
     f.activate();
