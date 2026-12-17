@@ -1,5 +1,6 @@
 import { createLumeAvatar, setLumePhase, pauseLume } from './lume-avatar.js?v=lume5';
 import { mountLumePosition } from './lume-position.js?v=lume5';
+import { SpeechAdapter } from './speech.js?v=lume6';
 
 const el = id => document.getElementById(id);
 const button = (label, run) => {
@@ -48,16 +49,17 @@ function start(panel) {
         stage.removeAttribute('data-reply');
         el('dotStatus').textContent='Como posso ajudar?';
     }
-    function showBubble(text){
+    function showBubble(text, duration=Math.min(12000,Math.max(4500,text?.length*75 || 0))){
         clearBubble();
-        if(!text || document.hidden)return;
+        if(!text || document.hidden){stage.setAttribute('data-quiet','');return}
+        stage.removeAttribute('data-quiet');
         stage.setAttribute('data-reply','');
         el('dotStatus').textContent=text;
         bubbleTimer=setTimeout(()=>{
             clearBubble();
-            state('Pronto');
+            if(!speech?.speaking)state('Pronto');
             stage.setAttribute('data-quiet','');
-        },Math.min(24000,Math.max(9000,text.length*80)));
+        },duration);
     }
     const resize=()=>{
         if(!panel.open)return;
@@ -79,17 +81,25 @@ function start(panel) {
     const visible=()=>panel.open&&!document.hidden&&panel.isConnected;
     const hideReview=()=>{el('dotReview').hidden=true;turn.token=null};
     const error=(text, status = 'Atenção')=>{hideReview();panel.removeAttribute('data-review');reply=text;message.textContent=text;state(status);panel.querySelector('.dot-scroll').scrollTop=0};
-    async function adapter(){
-        if(speech)return speech;
-        const {SpeechAdapter}=await import('./speech.js?v=lume5');
-        return speech??=new SpeechAdapter({state,error,partial:text=>field.placeholder=text||'Ouvindo…',final:(text,mode)=>dispatch(text,mode)});
-    }
-    async function mic(){
-        if(busy)return;
-        let voice;
-        try{voice=await adapter()}catch{return error('Voz indisponível. Digite a mensagem para continuar.')}
+    function voiceError(text){
         if(!visible())return;
-        if(voice.live)return stop();
+        if(turn.token){
+            el('dotContext').textContent=text;
+            state('Atenção');
+        }else error(text);
+        field.focus({preventScroll:true});
+    }
+    function adapter(){
+        return speech??=new SpeechAdapter({state,error:voiceError,partial:text=>field.placeholder=text||'Ouvindo…',final:(text,mode)=>dispatch(text,mode)});
+    }
+    function mic(){
+        if(busy==='open' && visible()){
+            interrupt();
+            message.textContent='Diga o que você precisa.';
+        }
+        if(busy||!visible())return;
+        const voice=adapter();
+        if(voice.live && !voice.speaking)return stop();
         voice.start(el('dotMode').value,el('dotLocal').checked);
     }
     function item(row) {
@@ -148,8 +158,9 @@ function start(panel) {
         const serial=++generation;
         reply='';
         stop();
-        busy=true;
-        pending=new AbortController();
+        busy=mode;
+        const requestController=new AbortController();
+        pending=requestController;
         const active={};
         document.dispatchEvent(new CustomEvent("dot:context",{detail:active}));
         const request={mode,scope:context.scope,page:context.page,table:context.table,project:context.project,...active,...extra};
@@ -161,7 +172,7 @@ function start(panel) {
         el('dotStats').replaceChildren();
         state('Consultando');
         message.textContent=mode==='confirm'?'Conferindo e salvando…':'Consultando a organização…';
-        const timeout=setTimeout(()=>pending?.abort(),25000);
+        const timeout=setTimeout(()=>requestController.abort(),25000);
         try{
             const response=await fetch(context.endpoint,{
                 method:'POST',redirect:'error',cache:'no-store',signal:pending.signal,
@@ -197,7 +208,9 @@ function start(panel) {
     }
     function dispatch(raw,voice){
         const text=raw.trim();
-        if(!text||busy||!visible())return;
+        if(!text||!visible())return;
+        if(busy==='open')interrupt();
+        if(busy)return;
         field.value='';
         const command=text.toLowerCase().replace(/[.!?]$/,'');
         if(command==='voltar'&&!el('dotCalendar').hidden){el('dotCalendar').hidden=true;return control('calendar').focus()}
@@ -209,11 +222,45 @@ function start(panel) {
             return send('confirm',{token:turn.token},voice);
         }
         if(uncertain)return send('status',{token:uncertain});
+        if(!turn.token && !panel.hasAttribute('data-review')){
+            const normalize=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+            const plain=normalize(command);
+            const destination=plain.match(/^(?:abrir|abra|ir para|mostrar) (?:o |a |as |os )?(.+)$/)?.[1];
+            if(destination){
+                const aliases={'produtos':'produtos e precos','precos':'produtos e precos','ordens':'ordens de servico'};
+                const label=aliases[destination] || destination;
+                const link=turn.links?.find(item=>normalize(item.label)===label);
+                if(link){
+                    const target=new URL(link.url,window.location.href);
+                    if(target.origin===window.location.origin){
+                        stop();
+                        window.location.assign(target.href);
+                        return;
+                    }
+                }
+            }
+            if(/^(ajuda|exemplos|o que voce faz)$/.test(plain)){
+                examples();
+                reply=message.textContent='Escolha um exemplo ou pergunte “Que horas são?” ou “Que dia é hoje?”.';
+                state('Resposta');
+                return;
+            }
+            const time=/^(que horas sao|que horas|hora atual|qual a hora)$/.test(plain);
+            if(time || /^(que dia e hoje|qual (?:e )?a data de hoje|data de hoje)$/.test(plain)){
+                const now=new Date();
+                const answer=time ? now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
+                    : now.toLocaleDateString('pt-BR',{dateStyle:'full'});
+                show({type:'result',message:answer,examples:turn.examples,links:turn.links});
+                if(voice && voice!=='tap')speech.speak(answer,true);
+                else {compactVoice=voice==='tap';panel.close()}
+                return;
+            }
+        }
         send('ask',{command:text},voice);
     }
     function open(mode='open',data={}){
         if(panel.open)return;
-        const resume=mode==='open' && stage.hasAttribute('data-reply') && !uncertain;
+        const resume=mode==='open' && reply && stage.hasAttribute('data-reply') && !uncertain;
         clearBubble();
         stage.removeAttribute('data-quiet');
         if(speech?.speaking)stop();
@@ -287,8 +334,14 @@ function start(panel) {
     positioning.enable(true);
     stage.dataset.ready = 'true';
     state('Pronto');
-    on(window, 'offline', () => { clearBubble();interrupt(); state('Sem conexão'); });
-    on(window, 'online', () => {clearBubble();state('Pronto')});
+    showBubble(navigator.onLine?'Como posso ajudar?':'Sem conexão',5000);
+    on(window, 'offline', () => {
+        interrupt();
+        reply='';
+        state('Sem conexão');
+        if(!panel.open)showBubble('Sem conexão');
+    });
+    on(window, 'online', () => {clearBubble();state('Pronto');stage.setAttribute('data-quiet','')});
     on(control('position-reset'), 'click', () => {
         positioning.reset();
         panel.close();
@@ -311,7 +364,7 @@ function start(panel) {
     on(control('mic'),'click',mic);
     on(control('clear'),'click',()=>{field.value='';send('clear')});
     on(control('examples'),'click',examples);
-    on(control('repeat'),'click',async()=>{const v=await adapter().catch(()=>null);if(!v||!visible())return;v.local=el('dotLocal').checked;v.speak(turn.message||message.textContent)});
+    on(control('repeat'),'click',()=>{if(!visible())return;const v=adapter();v.local=el('dotLocal').checked;v.speak(message.textContent)});
     on(control('confirm'),'click',()=>dispatch('confirmar'));
     on(control('correct'),'click',()=>{send('correct');field.focus()});
     on(control('cancel'),'click',()=>{send('cancel')});
@@ -355,6 +408,7 @@ function start(panel) {
         document.documentElement.toggleAttribute('data-lume-paused', document.hidden);
         if (document.hidden) {
             clearBubble();
+            stage.setAttribute('data-quiet','');
             reply='';
             compactVoice=false;
             if (panel.open) panel.close();

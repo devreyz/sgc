@@ -16,7 +16,30 @@ export class SpeechAdapter {
         this.speaking = this.live = false;
         this.state('Pronto');
     }
-    async start(mode,local,fromTap=true) {
+    async reportWebError(code,run) {
+        if(run!==this.run)return;
+        this.stop();
+        const stopped=this.run;
+        if(code==='not-allowed'||code==='NotAllowedError'){
+            let permission;
+            try {
+                permission=(await window.navigator?.permissions?.query({name:'microphone'}))?.state;
+            } catch {}
+            if(stopped!==this.run||document.hidden)return;
+            if(permission==='denied')return this.error('O acesso ao microfone foi negado. Confira as permissões do site e do dispositivo.');
+            if(permission==='granted')return this.error('O microfone está permitido, mas o navegador recusou o reconhecimento de voz. Use o ditado do teclado ou digite.');
+            return this.error('O navegador não iniciou o reconhecimento de voz. Tente o ditado do teclado.');
+        }
+        const reasons={
+            'service-not-allowed':'O navegador bloqueou o serviço de reconhecimento de voz. Use o ditado do teclado ou digite.',
+            'audio-capture':'Não consegui captar áudio. Confira o microfone selecionado e se outro app está usando o dispositivo.',
+            'no-speech':'Não ouvi sua voz. Toque no microfone e fale novamente.',
+            'network':'O serviço de voz não respondeu. Tente o modo “Apenas no aparelho” ou use o teclado.',
+            'language-not-supported':'O reconhecimento em português não está disponível neste dispositivo.',
+        };
+        this.error(reasons[code] || 'Escuta interrompida. Toque para tentar de novo.');
+    }
+    async start(mode,local) {
         this.stop();
         const run = this.run;
         this.mode=mode; this.local=local;
@@ -44,34 +67,22 @@ export class SpeechAdapter {
             }
             return;
         }
+        if(window.isSecureContext===false)return this.error('Abra o SGC por HTTPS para usar o microfone.');
+        const policy=document.permissionsPolicy || document.featurePolicy;
+        if(policy?.allowsFeature?.('microphone')===false)return this.error('A política desta página impede o uso do microfone. Use o ditado do teclado.');
         const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!Speech) return this.error('Voz indisponível neste navegador. Digite o comando.');
         try {
             const engine=new Speech();
             if(local) {
-                if (!('processLocally' in engine) || !Speech.available || await Speech.available({langs:['pt-BR'],processLocally:true})!=='available') {
+                if (!('processLocally' in engine)) {
                     if(run===this.run) this.error('Português local indisponível. Use o teclado ou desmarque a opção local para autorizar o navegador.');
                     return;
                 }
                 engine.processLocally=true;
             }
             if (run!==this.run || document.hidden) return;
-            if (fromTap && window.navigator?.mediaDevices?.getUserMedia) {
-                this.live=true;
-                this.state('Permissão',true);
-                try {
-                    const stream=await window.navigator.mediaDevices.getUserMedia({audio:true});
-                    stream.getTracks().forEach(track=>track.stop());
-                } catch (failure) {
-                    if(run!==this.run)return;
-                    this.stop();
-                    this.error(failure.name==='NotAllowedError'
-                        ? 'Permita o microfone nas configurações deste site e toque de novo.'
-                        : 'Microfone indisponível. Confira se outro aplicativo está usando o áudio.');
-                    return;
-                }
-                if(run!==this.run || document.hidden)return;
-            }
+            // SpeechRecognition owns the microphone. Start within the original tap.
             engine.lang='pt-BR'; engine.interimResults=true;
             engine.continuous=mode!=='tap';
             this.live=true; this.recognition=engine;
@@ -95,15 +106,11 @@ export class SpeechAdapter {
                 }
                 this.partial(words);
             };
-            engine.onerror=event=>{
-                if(run!==this.run)return;
-                this.stop();
-                this.error(['not-allowed','service-not-allowed'].includes(event.error)?'Microfone bloqueado. Digite ou revise a permissão.':'Escuta interrompida. Toque para tentar de novo.');
-            };
+            engine.onerror=event=>this.reportWebError(event.error,run);
             engine.onend=()=>{if(run===this.run)this.stop()};
             engine.start();
-        } catch {
-            if(run===this.run){this.stop();this.error('Não foi possível iniciar a voz. Use o teclado.')}
+        } catch (failure) {
+            await this.reportWebError(failure.name,run);
         }
     }
     speak(message,resume=false) {
@@ -113,7 +120,7 @@ export class SpeechAdapter {
             if(run!==this.run)return;
             this.speaking=false;
             this.state('Pronto');
-            if(resume&&!document.hidden)this.timer=setTimeout(()=>this.start(this.mode,this.local,false),450);
+            if(resume&&!document.hidden)this.timer=setTimeout(()=>this.start(this.mode,this.local),450);
         };
         if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return done();
         const utterance=new SpeechSynthesisUtterance(message);

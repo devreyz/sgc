@@ -33,29 +33,63 @@ function fixture() {
         documentElement:new Element(), getElementById:get, createElement:()=>new Element(),
         querySelectorAll:()=>[], querySelector:selector=>selector.startsWith('meta')?{content:'csrf'}:null,
     });
-    const window = Object.assign(new Element(), {matchMedia:()=>({matches:true})});
+    const window = Object.assign(new Element(), {matchMedia:()=>({matches:true}),
+        location:{href:'https://example.test/',origin:'https://example.test',assign:url=>requests.push(url)},
+        SpeechRecognition:class {
+            start(){window.engine=this}
+            abort(){}
+        }});
+    const timers=[];
     const source = fs.readFileSync('public/assets/dot/assistant.js','utf8').replace(/^import .*$/gm,'');
-    vm.runInNewContext(source, {
-        document, window, navigator:{onLine:true}, innerHeight:780, AbortController,
-        CustomEvent:class extends Event {}, clearTimeout, setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),
+    const speech=fs.readFileSync('public/assets/dot/speech.js','utf8').replace('export class','class');
+    vm.runInNewContext(speech+'\n'+source, {
+        document, window, navigator:{onLine:true}, innerHeight:780, AbortController, URL,
+        CustomEvent:class extends Event {}, clearTimeout, setTimeout:(fn,ms)=>{
+            timers.push({fn,ms});
+            return setTimeout(fn,ms).unref();
+        },
         createLumeAvatar:()=>new Element(), setLumePhase(){}, pauseLume(){},
         mountLumePosition({onActivate}) { activate=onActivate; return {enable(){}}; },
         async fetch(url, options) {
             const {mode,command} = JSON.parse(options.body);
             requests.push(mode);
-            const data = mode==='open' ? {message:'Como posso ajudar?'} :
+            const data = mode==='open' ? {message:'Como posso ajudar?',links:[{label:'Produtos e preços',url:'/demo/products'}]} :
                 command==='registrar' ? {type:'preview',token:'test',message:'Confirme a entrega.'} :
                 {type:'result',message:'Entregas de hoje',stats:[{label:'Total',value:'25 kg'}]};
             return {ok:true,json:async()=>data};
         },
     });
-    return {get, requests, panel, activate, document, submit(text) {
+    return {get, requests, panel, activate, document, timers, say(text){
+        get('[data-dot="mic"]').dispatchEvent(new Event('click'));
+        window.engine.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:text}}]});
+    }, submit(text) {
         get('dotCommand').value=text;
         get('dotComposer').dispatchEvent(new Event('submit'));
     }};
 }
 
 const tick = () => new Promise(resolve=>setImmediate(resolve));
+test('voice works during the initial request and ignores the stale greeting',async()=>{
+    const f=fixture();
+    f.activate();
+    f.say('Que dia é hoje?');
+    await tick();
+    assert.equal(f.panel.open,false);
+    assert.match(f.get('dotStatus').textContent,/\d{4}/);
+    assert.deepEqual(f.requests,['open']);
+});
+test('spoken shortcuts use available links and a time answer disappears automatically', async()=>{
+    const f=fixture();
+    f.activate(); await tick();
+    f.say('Abrir produtos.');
+    assert.deepEqual(f.requests,['open','https://example.test/demo/products']);
+    f.say('Que horas são?'); await tick();
+    assert.match(f.get('dotStatus').textContent,/\d\d:\d\d/);
+    const timer=f.timers.at(-1);
+    assert.ok(timer.ms<=12000);
+    timer.fn();
+    assert.equal(f.get('dotStage').hasAttribute('data-quiet'),true);
+});
 test('simple answers show totals in the bubble and reopen without another request', async()=>{
     const f=fixture();
     f.activate(); await tick();

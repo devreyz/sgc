@@ -14,18 +14,27 @@ function fixture(){
     const adapter=new env.Adapter({state:()=>{},partial:t=>output.push('partial:'+t),final:t=>output.push('final:'+t),error:()=>output.push('error')});
     return {env,adapter,output,get engine(){return engine}};
 }
-test('a tap requests audio and releases the permission stream before recognition',async()=>{
+test('a tap starts recognition immediately without a competing microphone stream',()=>{
     const f=fixture();
-    f.env.window.navigator={mediaDevices:{getUserMedia:async options=>{
-        assert.equal(options.audio,true);
-        return {getTracks:()=>[{stop:()=>f.output.push('released')}]};
-    }}};
-    await f.adapter.start('tap',false);
-    assert.deepEqual(f.output,['released','started']);
-    f.adapter.stop();
-    f.env.window.navigator.mediaDevices.getUserMedia=async()=>{throw {name:'NotAllowedError'}};
-    await f.adapter.start('tap',false);
-    assert.deepEqual(f.output,['released','started','aborted','error']);
+    f.env.window.navigator={mediaDevices:{getUserMedia:()=>f.output.push('duplicate')}};
+    f.adapter.start('tap',false);
+    assert.deepEqual(f.output,['started']);
+});
+test('recognition service errors are distinct from denied microphone access',async()=>{
+    for(const [code,state,reason] of [
+        ['not-allowed','granted',/microfone está permitido/],
+        ['not-allowed','denied',/microfone foi negado/],
+        ['service-not-allowed','granted',/serviço de reconhecimento/],
+        ['network','granted',/serviço de voz/],
+    ]){
+        const f=fixture();
+        f.adapter.error=message=>f.output.push(message);
+        f.env.window.navigator={permissions:{query:async()=>({state})}};
+        await f.adapter.start('tap',false);
+        await f.engine.onerror({error:code});
+        assert.match(f.output.at(-1),reason);
+        assert.equal(f.adapter.live,false);
+    }
 });
 test('Android uses the native service and discards results after closing',async()=>{
     const f=fixture();
