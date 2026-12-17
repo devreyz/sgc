@@ -1,3 +1,6 @@
+import { createLumeAvatar, setLumePhase, pauseLume } from './lume-avatar.js';
+import { mountLumePosition } from './lume-position.js';
+
 const el = id => document.getElementById(id);
 const button = (label, run) => {
     const node = document.createElement('button');
@@ -16,7 +19,24 @@ function start(panel) {
     let speech, turn={}, busy=false, generation=0, pending, uncertain, opener;
     const events=new AbortController();
     const on=(node,event,fn)=>node?.addEventListener(event,fn,{signal:events.signal});
+    const launcher = el('dotVoice');
+    const launcherAvatar = el('lumeLauncherAvatar');
+    const panelAvatar = el('lumePanelAvatar');
+    const avatar = createLumeAvatar(el('lumeArtwork').innerHTML, 'campo-lume');
+    launcherAvatar.replaceChildren(avatar);
+    const phases = {
+        'Ouvindo': 'listen', 'Ei, Lume': 'listen', 'Consultando': 'think',
+        'Falando': 'voice', 'Atenção': 'error', 'Sem conexão': 'offline',
+        'Resposta': 'answer', 'Pergunta': 'think', 'Revisão': 'think', 'Concluído': 'success',
+        'Movendo': 'drag',
+    };
     const state=(text,live=false)=>{
+        if (!navigator.onLine && text === 'Pronto') text = 'Sem conexão';
+        const phase = phases[text] || 'rest';
+        setLumePhase(avatar, phase);
+        stage.dataset.phase = panel.dataset.phase = phase;
+        el('lumePanelStatus').textContent = text;
+
         el('dotStatus').textContent=text;
         stage.toggleAttribute('data-live',live);
         control('mic').setAttribute('aria-pressed',String(live));
@@ -25,19 +45,21 @@ function start(panel) {
         if(!panel.open)return;
         const viewport=window.visualViewport;
         const height=viewport?.height || innerHeight;
-        const top=height<400?0:stage.closest('header').getBoundingClientRect().bottom;
+        const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+        const top = height < 460 ? 0 : Math.max(0, headerBottom - (viewport?.offsetTop || 0));
         panel.style.setProperty('--dot-top',top+'px');
         panel.style.setProperty('--dot-height',height+'px');
         panel.style.transform='translateY('+(viewport?.offsetTop||0)+'px)';
     };
     const observe=new ResizeObserver(resize);
-    observe.observe(stage.closest('header'));
+    const header = document.querySelector('.app-header');
+    if (header) observe.observe(header);
     on(window.visualViewport,'resize',resize);
     on(window.visualViewport,'scroll',resize);
-    const stop=()=>{speech?.stop();field.placeholder='Pergunte ao DOT'};
+    const stop=()=>{speech?.stop();field.placeholder='Pergunte ao Lume'};
     const visible=()=>panel.open&&!document.hidden&&panel.isConnected;
     const hideReview=()=>{el('dotReview').hidden=true;turn.token=null};
-    const error=text=>{hideReview();panel.removeAttribute('data-review');message.textContent=text;state('Atenção');panel.querySelector('.dot-scroll').scrollTop=0};
+    const error=(text, status = 'Atenção')=>{hideReview();panel.removeAttribute('data-review');message.textContent=text;state(status);panel.querySelector('.dot-scroll').scrollTop=0};
     async function adapter(){
         if(speech)return speech;
         const {SpeechAdapter}=await import('./speech.js');
@@ -69,7 +91,7 @@ function start(panel) {
     function show(data){
         turn=data;
         const review=data.type==='preview';
-        state(review?'Revisão':data.type==='question'?'Pergunta':'Pronto');
+        state(data.saved ? 'Concluído' : review ? 'Revisão' : data.type === 'question' ? 'Pergunta' : data.type === 'result' && data.message ? 'Resposta' : 'Pronto');
         panel.toggleAttribute('data-review',review);
         el('dotReview').hidden=!review;
         el('dotCalendar').hidden=true;
@@ -98,6 +120,7 @@ function start(panel) {
     }
     async function send(mode,extra={},voice=null){
         if(busy||!visible())return;
+        if(!navigator.onLine)return error('Lume está sem conexão. Tente de novo quando a rede voltar.', 'Sem conexão');
         if(!context.endpoint)return error('Selecione uma organização para acessar as ações.');
         if(uncertain && mode!=='status')return send('status',{token:uncertain});
         const serial=++generation;
@@ -134,7 +157,7 @@ function start(panel) {
             show(data);
             if(voice && visible())speech.speak([data.organization,data.message,...(data.stats||[]) .map(x=>x.label+' '+x.value)].filter(Boolean).join('. '),voice!=='tap');
         }catch{
-            if(serial===generation)error(uncertain?'Retorno incerto. Reabra o DOT para conferir antes de repetir.':'Sem resposta. Confira a conexão e tente novamente.');
+            if(serial===generation)error(uncertain?'Retorno incerto. Reabra o Lume para conferir antes de repetir.':'Sem resposta. Confira a conexão e tente novamente.');
         }finally{
             clearTimeout(timeout);
             if(serial===generation)busy=false;
@@ -160,8 +183,9 @@ function start(panel) {
         if(panel.open)return;
         opener=document.activeElement;
         panel.showModal();
+        panelAvatar.append(avatar);
         resize();
-        el('dotVoice').setAttribute('aria-expanded','true');
+        launcher.setAttribute('aria-expanded','true');
         if(uncertain)return send('status',{token:uncertain});
         if(mode==='voice'){show({message:'Diga o que você precisa.'});return mic()}
         send(mode,data);
@@ -205,14 +229,31 @@ function start(panel) {
             if(button)open('ask',{command:button.dataset.dotStart});
         });
     });
-    on(el('dotVoice'),'click',()=>open());
-    on(el('dotSpeak'),'click',()=>open('voice'));
+    let beforeDrag = 'Pronto';
+    const positioning = mountLumePosition({
+        host: stage, button: launcher, safeArea: el('lumeSafe'), key: context.positionKey,
+        onActivate: () => open(),
+        onDrag: active => {
+            if (active) beforeDrag = el('dotStatus').textContent;
+            state(active ? 'Movendo' : beforeDrag);
+        },
+    });
+    positioning.enable(true);
+    stage.dataset.ready = 'true';
+    state('Pronto');
+    on(window, 'offline', () => { interrupt(); state('Sem conexão'); });
+    on(window, 'online', () => state('Pronto'));
+    on(control('position-reset'), 'click', () => {
+        positioning.reset();
+        panel.close();
+        opener = launcher;
+    });
     on(el('dotComposer'),'submit',event=>{event.preventDefault();dispatch(field.value)});
     on(field,'input',()=>{if(field.value && turn.type==='preview' && !'confirmar'.startsWith(field.value.trim().toLowerCase()))hideReview()});
     on(control('calendar'),'click',()=>{if(el('dotCalendar').hidden)calendar();else el('dotCalendar').hidden=true});
     on(control('close'),'click',()=>panel.close());
     on(panel,'click',event=>{if(event.target===panel)panel.close()});
-    on(control('stop'),'click',()=>{interrupt();if(uncertain)error('Reabra o DOT para conferir o resultado.')});
+    on(control('stop'),'click',()=>{interrupt();if(uncertain)error('Reabra o Lume para conferir o resultado.')});
     on(control('mic'),'click',mic);
     on(control('clear'),'click',()=>{field.value='';send('clear')});
     on(control('examples'),'click',examples);
@@ -226,7 +267,11 @@ function start(panel) {
         if(!el('dotCalendar').hidden){event.preventDefault();el('dotCalendar').hidden=true;control('calendar').focus()}
     });
     on(panel,'close',()=>{
-        interrupt();state('Pronto');el('dotVoice').setAttribute('aria-expanded','false');
+        const status = el('dotStatus').textContent;
+        interrupt();
+        launcherAvatar.append(avatar);
+        state(['Concluído', 'Atenção', 'Sem conexão'].includes(status) ? status : uncertain ? 'Atenção' : 'Pronto');
+        launcher.setAttribute('aria-expanded','false');
         opener?.focus?.({preventScroll:true});
     });
     on(document,'dot:review',event=>{
@@ -244,9 +289,18 @@ function start(panel) {
         events.signal.addEventListener('abort',()=>channel.close(),{once:true});
         on(window,'pagehide',()=>channel.close());
     }
-    on(document,'visibilitychange',()=>{if(document.hidden){interrupt();if(panel.open)panel.close()}});
+    const syncVisibility = () => {
+        pauseLume(avatar, document.hidden);
+        document.documentElement.toggleAttribute('data-lume-paused', document.hidden);
+        if (document.hidden) {
+            if (panel.open) panel.close();
+            else interrupt();
+        }
+    };
+    syncVisibility();
+    on(document,'visibilitychange',syncVisibility);
     on(window,'pagehide',()=>{interrupt();if(panel.open)panel.close();hideReview()});
-    on(document,'livewire:navigating',()=>{interrupt();events.abort();observe.disconnect();delete panel.dataset.mounted});
+    on(document,'livewire:navigating',()=>{interrupt();positioning.destroy();events.abort();observe.disconnect();delete panel.dataset.mounted});
 }
 const mount=()=>start(el('dotPanel'));
 mount();

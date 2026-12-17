@@ -31,7 +31,7 @@ export class SpeechAdapter {
             engine.lang='pt-BR'; engine.interimResults=true;
             engine.continuous=mode!=='tap';
             this.live=true; this.recognition=engine;
-            this.state(mode==='wake'?'Ei, DOT':'Ouvindo',true);
+            this.state(mode==='wake'?'Ei, Lume':'Ouvindo',true);
             let last=-1;
             engine.onresult=event=>{
                 if(run!==this.run)return;
@@ -42,7 +42,7 @@ export class SpeechAdapter {
                     const raw=result[0].transcript.trim();
                     if(!result.isFinal){words+=raw;continue;}
                     last=i;
-                    const wake=/^(?:ei|oi)[, ]+do(?:t|te|ti|dge)\b[, ]*/i;
+                    const wake=/^(?:ei|oi)[, ]+(?:lume|do(?:t|te|ti|dge))\b[, ]*/i;
                     if(mode==='wake'&&!wake.test(raw))continue;
                     const text=raw.replace(wake,'').trim();
                     if(!text)continue;

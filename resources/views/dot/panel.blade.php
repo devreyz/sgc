@@ -10,17 +10,20 @@
             'table' => request()->routeIs('product-prices.show') ? (int) (is_object(request()->route('table')) ? request()->route('table')->id : request()->route('table')) : null,
             'page' => request()->route()?->getName(),
             'today' => today($currentTenant?->timezone ?: config('app.timezone'))->toDateString(),
-            'member' => (bool) $memberCard,
+            'positionKey' => 'sgc.lume.position.v1.'.hash_hmac('sha256',
+                $memberCard ? 'card:'.$memberCard->getKey() : 'user:'.$authenticatedUser->getKey(), config('app.key')),
         ];
     @endphp
+    @include('dot.launcher')
     <dialog id="dotPanel" aria-labelledby="dotHeading" data-context="{{ json_encode($dotData) }}">
         <div class="dot-shell">
             <section class="dot-scroll">
                 <div class="dot-sky">
                     <div class="dot-row">
-                        <strong id="dotHeading">DOT · Campo</strong>
+                        <span id="lumePanelAvatar" class="lume-avatar" aria-hidden="true"></span>
+                        <strong id="dotHeading">Lume <span id="lumePanelStatus" role="status">Pronto</span></strong>
                         <button type="button" data-dot="calendar" hidden><i class="ph ph-calendar-blank"></i> <span id="dotDay"></span></button>
-                        <button type="button" data-back-close data-dot="close" aria-label="Recolher DOT"><i class="ph ph-caret-up"></i></button>
+                        <button type="button" data-back-close data-dot="close" aria-label="Recolher Lume"><i class="ph ph-caret-up"></i></button>
                     </div>
                     <p id="dotContext"></p>
                     <div id="dotMessage" role="status" aria-live="polite"></div>
@@ -34,10 +37,11 @@
                     <button type="button" data-dot="examples">Exemplos</button>
                     <button type="button" data-dot="repeat">Repetir</button>
                     <button type="button" data-dot="stop">Parar</button>
+                    <button type="button" data-dot="position-reset">Restaurar posição</button>
                     <button type="button" data-dot="clear">Limpar contexto</button>
                 </div>
                 <div class="dot-settings">
-                    <label>Voz <select id="dotMode"><option value="tap">Toque para falar</option><option value="free">Mãos livres</option><option value="wake">Ei, DOT</option></select></label>
+                    <label>Voz <select id="dotMode"><option value="tap">Toque para falar</option><option value="free">Mãos livres</option><option value="wake">Ei, Lume</option></select></label>
                     <label><input type="checkbox" id="dotLocal"> Apenas no aparelho</label>
                     <small>O navegador pode usar reconhecimento remoto e emitir sons. O SGC recebe o texto final.</small>
                 </div>
@@ -50,7 +54,7 @@
                 </div>
                 <form id="dotComposer">
                     <button type="button" data-dot="mic" aria-label="Ativar ou interromper a escuta"><i class="ph ph-microphone"></i></button>
-                    <input id="dotCommand" aria-label="Comando para o DOT" placeholder="Pergunte ao DOT" autocomplete="off" maxlength="360">
+                    <input id="dotCommand" aria-label="Comando para o Lume" placeholder="Pergunte ao Lume" autocomplete="off" maxlength="360">
                     <button type="submit" aria-label="Enviar comando"><i class="ph ph-arrow-up"></i></button>
                 </form>
             </footer>

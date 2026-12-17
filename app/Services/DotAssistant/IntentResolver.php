@@ -25,7 +25,7 @@ final class IntentResolver
     public function parse(string $text, string $today): array
     {
         $t = self::normalize($text);
-        $t = preg_replace('/^(?:ei |oi )?(?:dot|dote|doti|dodge) /', '', $t);
+        $t = preg_replace('/^(?:ei |oi )?(?:lume|dot|dote|doti|dodge) /', '', $t);
         $date = CarbonImmutable::parse($today);
         $range = null;
         $day = null;

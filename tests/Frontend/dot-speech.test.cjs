@@ -19,7 +19,7 @@ test('no initial capture, partial text is never dispatched, wake phrase dispatch
     assert.deepEqual(f.output,[]);
     await f.adapter.start('wake',false);
     const send=(text,isFinal,index)=>f.engine.onresult({resultIndex:index,results:{length:index+1,[index]:{isFinal,0:{transcript:text}}}});
-    send('Saldo',false,0);send('Saldo',true,0);send('Ei, DOT saldo',true,1);send('Ei, DOT saldo',true,2);
+    send('Saldo',false,0);send('Saldo',true,0);send('Ei, Lume saldo',true,1);send('Ei, Lume saldo',true,2);
     assert.deepEqual(f.output.filter(x=>x.startsWith('final:')),['final:saldo']);
     assert.ok(f.output.includes('partial:Saldo'));
 });

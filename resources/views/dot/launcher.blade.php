@@ -1,0 +1,12 @@
+<div id="lumeSafe" class="lume-safe" aria-hidden="true"></div>
+<div id="dotStage" class="lume-launcher" data-phase="rest">
+    <button type="button" id="dotVoice" aria-controls="dotPanel" aria-expanded="false"
+        aria-label="Abrir Lume" aria-describedby="lumePositionHint dotStatus">
+        <span id="lumeLauncherAvatar" class="lume-avatar" aria-hidden="true">
+            <img src="{{ asset('assets/dot/lume-128.png') }}" width="64" height="64" alt="">
+        </span>
+        <span class="lume-status"><i aria-hidden="true"></i><span id="dotStatus">Pronto</span></span>
+    </button>
+</div>
+<span class="sr-only" id="lumePositionHint">Arraste ou use as setas para mover. Home restaura a posição.</span>
+<template id="lumeArtwork">@include('dot.avatar')</template>

@@ -3275,6 +3275,7 @@
 
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('assets/dot/campo.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css') }}">
     @stack('head')
 </head>
 
@@ -3385,8 +3386,6 @@
                     @include('components.sgc-brand')
                     <span class="app-home-cue" aria-hidden="true"><i class="ph ph-arrow-left"></i></span>
                 </a>
-
-                @include('dot.header')
                 <div class="app-header__titles">
                     <p class="app-header__eyebrow">
                         <span class="app-header__eyebrow-dot" aria-hidden="true"></span>
@@ -3419,8 +3418,10 @@
         </div>
         @yield('campo-tools')
     </header>
-    @include('dot.panel')
     @endif
+    @unless($__env->hasSection('hide-app-header'))
+        @include('dot.panel')
+    @endunless
 
     <script>
         (() => {
