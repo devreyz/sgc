@@ -2159,7 +2159,7 @@ import './qr-scanner-core';
         if (link) link.href = freshDossierReportUrl(link.href);
     }
 
-    function renderReconciliation(report) {
+    function renderReconciliation(report, billingEditUrl) {
         if (!report) return '<div class="acc-empty">Conferência indisponível.</div>';
         const summary = report.summary;
         const q = (value) => quantity.format(Number(value || 0));
@@ -2168,7 +2168,7 @@ import './qr-scanner-core';
             <div class="acc-reconciliation">
                 <header class="acc-reconciliation-head">
                     <div><h3>Conferência de valores e quantidades</h3>
-                        <p>Somente orientação: estes alertas não criam bloqueios nem alteram documentos. As regras de segurança já existentes permanecem.</p>
+                        <p>Use os alertas para revisar os documentos e conferir as pendências da folha.</p>
                         <small>Conferido em ${esc(report.checked_at)} · Dados de toda a folha, sem limite de paginação.</small>
                     </div>
                     <div class="acc-reconciliation-actions">
@@ -2189,6 +2189,12 @@ import './qr-scanner-core';
                             <li class="is-${alert.level === 'info' ? 'info' : 'warning'}">
                                 <strong>${phIcon(alert.level === 'info' ? 'ph-info' : 'ph-warning')} ${esc(alert.message)}</strong>
                                 <p><b>Como revisar:</b> ${esc(alert.solution)}</p>
+                                ${alert.code === 'billing_only_distributions' && root.dataset.regularizeReceiptsUrl ? `
+                                    <div class="acc-reconciliation-actions"><a class="acc-button primary" href="${esc(root.dataset.regularizeReceiptsUrl)}">${phIcon('ph-receipt')} Regularizar comprovantes pendentes</a></div>
+                                ` : ''}
+                                ${['empty_billing', 'duplicate_billing_selection', 'billing_links_changed', 'billing_line_ids_changed', 'product_totals_changed'].includes(alert.code) && billingEditUrl ? `
+                                    <div class="acc-reconciliation-actions"><a class="acc-button" href="${esc(billingEditUrl)}">Revisar seleção do faturamento</a></div>
+                                ` : ''}
                                 ${alert.ids.length ? `<details><summary>Ver ${esc(alert.ids.length)} distribuição(ões)</summary><p>${alert.ids.map((id) => `#${esc(id)}`).join(', ')}</p></details>` : ''}
                             </li>
                         `).join('') || '<li class="is-info">Os conjuntos e totais conferidos correspondem. Consulte os limites da análise abaixo.</li>'}
@@ -3019,7 +3025,7 @@ import './qr-scanner-core';
                     <div class="acc-tab-panel"
                         data-panel="reconciliation"
                     >
-                        ${renderReconciliation(payload.reconciliation)}
+                        ${renderReconciliation(payload.reconciliation, process.edit_url)}
                     </div>
                     <div class="acc-tab-panel"
                         data-panel="timeline"
@@ -4113,7 +4119,7 @@ import './qr-scanner-core';
     }
 
     if (page === "dossier") {
-        initDossier();
+        initDossier(new URLSearchParams(window.location.search).get('tab') === 'reconciliation' ? 'reconciliation' : 'overview');
     }
 
     if (page === "source-receipts") {

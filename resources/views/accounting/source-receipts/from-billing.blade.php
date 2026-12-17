@@ -8,6 +8,7 @@
     $bentoNavigation = \App\Support\PortalNavigation::make('accounting', 'processes', $tenant->slug);
     $routeArgs = ['tenant' => $tenant->slug, 'receipt' => $billing->id];
     $availableCount = $reasons->filter(fn ($reason) => $reason === null)->count();
+    $previousSelection = (array) old('distribution_ids', []);
 @endphp
 @push('styles')
     @vite('resources/css/accounting-portal.css')
@@ -20,17 +21,27 @@
 @section('content')
 <main class="acc-shell member-receipt-workspace">
     <header class="member-receipt-head">
-        <div><h1>Comprovantes dos membros</h1><p>Faturamento {{ $billing->formatted_number }} · {{ $availableCount }} distribuição(ões) disponível(is).</p></div>
-        <a class="acc-button" href="{{ route('accounting.processes.show', $routeArgs) }}">Voltar ao faturamento</a>
+        <div><h1>{{ $missingOnly ? 'Regularizar comprovantes pendentes' : 'Comprovantes dos membros' }}</h1><p>Faturamento {{ $billing->formatted_number }} · {{ $availableCount }} distribuição(ões) disponível(is).</p></div>
+        <div class="member-receipt-result">
+            <a class="acc-button" href="{{ route('accounting.processes.show', $routeArgs + ['tab' => 'reconciliation']) }}">Voltar à conferência</a>
+            @if($missingOnly)
+                <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs) }}">Ver todas as distribuições da folha</a>
+            @else
+                <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs + ['focus' => 'missing']) }}">Ver somente pendências da conferência</a>
+            @endif
+        </div>
     </header>
-    <p>Selecione as distribuições deste faturamento. Será criado um comprovante para cada membro e projeto, com as taxas do membro calculadas separadamente das taxas do cliente.</p>
+    <p>Confira as distribuições e as quantidades selecionadas. Para cada membro e projeto, você pode criar um comprovante ou adicionar os itens a um comprovante editável desta folha, quando disponível.</p>
+    @if($outsideSelection)
+        <div class="acc-alert">{{ $outsideSelection }} distribuição(ões) pendente(s) sem registro ativo e compatível com a seleção da folha. Revise os vínculos no painel de conferência.</div>
+    @endif
     @if($billing->status === \App\Enums\CustomerReceiptStatus::DRAFT)
         <div class="acc-alert">Este faturamento está em rascunho. A seleção usa os itens salvos; alterações futuras no faturamento não alteram automaticamente os comprovantes dos membros.</div>
     @endif
     @if(session('success'))<div class="acc-alert" role="status">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="acc-error" role="alert">{{ $errors->first() }}</div>@endif
     @if(session('created_member_receipts'))
-        <section class="member-receipt-group"><h2>Comprovantes criados</h2><p>Os documentos já estão disponíveis para conferir e imprimir.</p>
+        <section class="member-receipt-group"><h2>Comprovantes salvos</h2><p>Os documentos já estão disponíveis para conferir e imprimir.</p>
             <div class="member-receipt-result">@foreach(session('created_member_receipts') as $created)
                 <a class="acc-button" href="{{ $created['url'] }}" data-sgc-pdf target="_blank" rel="noopener">Visualizar {{ $created['number'] }}</a>
             @endforeach</div>
@@ -41,7 +52,7 @@
         @if($availableCount)
             <label class="member-receipt-checkall"><input type="checkbox" data-select-all checked> Selecionar todas as disponíveis</label>
         @endif
-        @forelse($groups as $group)
+        @forelse($groups as $key => $group)
             @php($first = $group->first())
             <section class="member-receipt-group">
                 <header><div><h2>{{ $names[$first->associate?->user_id] ?? $first->associate?->nickname ?? 'Membro não identificado' }}</h2><small>{{ $first->salesProject?->title }} · {{ $group->count() }} distribuição(ões)</small></div>
@@ -51,13 +62,23 @@
                     <strong data-selection-gross></strong>
                     <small data-selection-quantities></small>
                 </div>
+                @if($targets->has($key) && $group->contains(fn ($row) => $reasons[$row->id] === null))
+                    <label>Destino da seleção
+                        <select name="target_receipts[{{ $key }}]" data-receipt-target>
+                            <option value="">Criar novo comprovante</option>
+                            @foreach($targets[$key] as $receipt)
+                                <option value="{{ $receipt->id }}" @selected((int) old('target_receipts.'.$key) === $receipt->id)>Adicionar a {{ $receipt->formatted_number }} ({{ $receipt->distributions_count }} itens)</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endif
                 @foreach($group as $row)
                     @php($reason = $reasons[$row->id])
                     <label class="member-receipt-row {{ $reason ? 'is-unavailable' : '' }}">
-                        <input type="checkbox" name="distribution_ids[]" value="{{ $row->id }}" data-member="{{ $row->sales_project_id }}:{{ $row->associate_id }}" data-gross="{{ (float) $row->gross_value > 0 ? $row->gross_value : bcmul((string) $row->quantity, (string) $row->unit_price, 8) }}" data-quantity="{{ $row->quantity }}" data-unit="{{ $row->product?->unit ?: 'un' }}" @disabled($reason !== null) @checked($reason === null && (!session()->hasOldInput('distribution_ids') || in_array($row->id, old('distribution_ids', []))))>
+                        <input type="checkbox" name="distribution_ids[]" value="{{ $row->id }}" data-gross="{{ (float) $row->gross_value > 0 ? $row->gross_value : bcmul((string) $row->quantity, (string) $row->unit_price, 8) }}" data-quantity="{{ $row->quantity }}" data-unit="{{ $row->product?->unit ?: 'un' }}" @disabled($reason !== null) @checked($reason === null && (!session()->hasOldInput('distribution_ids') || in_array($row->id, $previousSelection)))>
                         <span><strong><x-campo-product-icon :name="$row->product?->name" :size="26" /> {{ $row->product?->name ?? 'Produto não identificado' }}</strong>
                             <small>#{{ $row->id }} · {{ $row->delivery_date?->format('d/m/Y') }} · {{ $row->customer?->trade_name ?: $row->customer?->name }}</small>
-                            <small>{{ number_format((float) $row->quantity, 3, ',', '.') }} {{ $row->product?->unit }} × R$ {{ number_format((float) $row->unit_price, 2, ',', '.') }} · Bruto R$ {{ number_format((float) $row->gross_value, 2, ',', '.') }}</small>
+                            <small>{{ number_format((float) $row->quantity, 4, ',', '.') }} {{ $row->product?->unit }} × R$ {{ number_format((float) $row->unit_price, 2, ',', '.') }} · Bruto R$ {{ number_format((float) $row->gross_value, 2, ',', '.') }}</small>
                             @if($reason)<small>{{ $reason }}</small>@endif
                             @if($row->associate_receipt_id)
                                 <a class="acc-button" data-sgc-pdf target="_blank" rel="noopener" href="{{ route('accounting.billings.member-receipts.print', $routeArgs + ['associateReceipt' => $row->associate_receipt_id]) }}">Visualizar comprovante do membro</a>
@@ -67,7 +88,7 @@
                 @endforeach
             </section>
         @empty
-            <div class="acc-alert">Nenhuma distribuição ativa disponível neste faturamento.</div>
+            <div class="acc-alert">{{ $missingOnly ? 'Nenhuma pendência disponível para regularização nesta seleção.' : 'Nenhuma distribuição ativa disponível neste faturamento.' }}</div>
         @endforelse
         @if($availableCount)
             <footer class="member-receipt-toolbar">
@@ -77,8 +98,8 @@
                     <small data-selection-quantities></small>
                     <small>Valor bruto entregue, antes das taxas do membro.</small>
                 </div>
-                <label>Data de emissão <input type="date" name="issued_at" value="{{ old('issued_at', today()->format('Y-m-d')) }}" required></label>
-                <button type="submit" class="acc-button primary" data-create-receipts>Criar comprovantes selecionados</button>
+                <label>Emissão dos novos comprovantes <input type="date" name="issued_at" value="{{ old('issued_at', today()->format('Y-m-d')) }}" required></label>
+                <button type="submit" class="acc-button primary" data-create-receipts>Salvar comprovantes selecionados</button>
             </footer>
         @endif
     </form>
@@ -116,7 +137,11 @@
             renderTotals(target, available(target.closest('section')).filter(input => input.checked));
         });
         const counter = form.querySelector('[data-selection-count]');
-        if (counter) counter.textContent = `${selected.length} distribuição(ões) · ${new Set(selected.map(input => input.dataset.member)).size} comprovante(s)`;
+        if (counter) {
+            const groups = [...new Set(selected.map(input => input.closest('.member-receipt-group')))];
+            const updates = groups.filter(group => group.querySelector('[data-receipt-target]')?.value);
+            counter.textContent = `${selected.length} distribuição(ões) · ${groups.length - updates.length} novo(s) · ${updates.length} atualização(ões)`;
+        }
         const button = form.querySelector('[data-create-receipts]');
         if (button) button.disabled = !selected.length;
         form.querySelectorAll('[data-select-all], [data-select-group]').forEach(input => {
@@ -135,7 +160,7 @@
     });
     form.addEventListener('submit', () => {
         const button = form.querySelector('[data-create-receipts]');
-        if (button) { button.disabled = true; button.textContent = 'Criando comprovantes…'; }
+        if (button) { button.disabled = true; button.textContent = 'Salvando comprovantes…'; }
     });
     sync();
 })();

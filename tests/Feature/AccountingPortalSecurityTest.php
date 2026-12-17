@@ -131,8 +131,10 @@ class AccountingPortalSecurityTest extends TestCase
     {
         $user = User::query()->findOrFail(1);
         $this->actingAs($user)->get('/tenant-a/accounting/billings/10/member-receipts')->assertForbidden();
+        $this->get('/tenant-a/accounting/processes/10')->assertOk()->assertDontSee('data-regularize-receipts-url');
         $permission = \Spatie\Permission\Models\Permission::findOrCreate('create_associate::receipt', 'web');
         $user->givePermissionTo($permission);
+        $this->get('/tenant-a/accounting/processes/10')->assertOk()->assertSee('data-regularize-receipts-url')->assertSee('focus=missing');
         $this->get('/tenant-a/accounting/billings/10/member-receipts')->assertOk()
             ->assertSee('Comprovantes dos membros')->assertSee('Bruto R$');
         $this->get('/tenant-a/accounting/billings/20/member-receipts')->assertNotFound();
@@ -274,6 +276,7 @@ class AccountingPortalSecurityTest extends TestCase
         DB::table('production_deliveries')->insert(array_replace($parent, ['id' => 302, 'associate_id' => 2]));
         DB::table('production_deliveries')->insert(array_replace($row, ['id' => 303, 'associate_id' => 2, 'parent_delivery_id' => 302, 'product_id' => 999]));
         $billing = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
+        $billing->forceFill(['delivery_ids' => [301, 303]])->saveQuietly();
         $service = app(\App\Services\Accounting\BillingAssociateReceiptService::class);
         try {
             \App\Models\AssociateReceipt::withoutEvents(fn () => $service->create($billing, [301, 303], '2026-10-21'));
@@ -290,6 +293,63 @@ class AccountingPortalSecurityTest extends TestCase
         self::assertSame([1, 2], $receipts->pluck('associate_id')->all());
         self::assertSame([[301], [303]], $receipts->pluck('delivery_ids')->all());
         self::assertSame(2, $receipts->pluck('receipt_number')->unique()->count());
+    }
+
+    public function test_reverse_receipts_focuses_missing_items_and_appends_only_to_an_editable_receipt_of_the_sheet(): void
+    {
+        $this->prepareReverseReceiptSchema();
+        $user = User::findOrFail(1);
+        foreach (['create_associate::receipt', 'update_associate::receipt'] as $permission) {
+            $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate($permission, 'web'));
+        }
+        $row = (array) DB::table('production_deliveries')->where('id', 301)->first();
+        DB::table('production_deliveries')->insert(array_replace($row, ['id' => 303, 'quantity' => 1, 'gross_value' => 10, 'delivery_date' => '2026-08-20']));
+        DB::table('production_deliveries')->insert(array_replace($row, ['id' => 304, 'quantity' => 1, 'gross_value' => 10]));
+        DB::table('production_deliveries')->where('id', 300)->update(['quantity' => 22]);
+        $billing = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
+        $snapshot = $billing->fee_snapshot;
+        $snapshot['document_lines'] = [[
+            'project_id' => 10, 'product_id' => 1, 'unit' => 'kg', 'quantity' => '21.0000', 'distribution_ids' => [301, 303],
+        ]];
+        $billing->forceFill(['delivery_ids' => [301, 303], 'fee_snapshot' => $snapshot])->saveQuietly();
+        $before = $billing->getRawOriginal();
+        $service = app(\App\Services\Accounting\BillingAssociateReceiptService::class);
+        $receipt = \App\Models\AssociateReceipt::withoutEvents(fn () => $service->create($billing, [301], '2026-10-21'))->sole();
+        $url = '/tenant-a/accounting/billings/10/member-receipts';
+        $this->actingAs($user)->get($url.'?focus=missing')->assertOk()
+            ->assertSee('Regularizar comprovantes pendentes')->assertSee('#303')
+            ->assertDontSee('#301')->assertDontSee('#304')->assertSee('Adicionar a');
+        $this->from($url.'?focus=missing')->post($url, ['distribution_ids' => [304], 'issued_at' => '2026-10-22'])
+            ->assertSessionHasErrors('distribution_ids');
+        DB::table('associate_receipts')->where('id', $receipt->id)->update(['amount_paid' => 1]);
+        $selection = ['distribution_ids' => [303], 'issued_at' => '2026-10-22', 'target_receipts' => ['10:1' => $receipt->id]];
+        $this->post($url, $selection)->assertForbidden();
+        self::assertNull(DB::table('production_deliveries')->where('id', 303)->value('associate_receipt_id'));
+        DB::table('associate_receipts')->where('id', $receipt->id)->update(['amount_paid' => 0, 'total_net' => 190]);
+        $this->from($url.'?focus=missing')->post($url, $selection)->assertSessionHasErrors('distribution_ids');
+        DB::table('associate_receipts')->where('id', $receipt->id)->update(['total_net' => 200]);
+        \App\Models\AssociateReceipt::withoutEvents(fn () => $this->from($url.'?focus=missing')->post($url, $selection))
+            ->assertRedirect($url.'?focus=missing')->assertSessionHasNoErrors();
+        $updated = $receipt->refresh();
+        self::assertSame([301, 303], $updated->delivery_ids);
+        self::assertSame('210.0000', $updated->total_gross);
+        self::assertSame('2026-10-21', $updated->issued_at->toDateString());
+        self::assertSame('2026-08-20', $updated->to_date->toDateString());
+        self::assertSame(1, DB::table('associate_receipts')->count());
+        self::assertSame($before, $billing->fresh()->getRawOriginal());
+        $this->getJson('/tenant-a/accounting/data/processes/10')->assertOk()->assertJsonPath('reconciliation.summary.uncovered', 0);
+    }
+
+    public function test_reverse_receipts_rejects_quantities_divergent_from_the_issued_sheet(): void
+    {
+        $billing = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
+        $snapshot = $billing->fee_snapshot;
+        $snapshot['document_lines'] = [['project_id' => 10, 'product_id' => 1, 'quantity' => '18.0000', 'distribution_ids' => [301]]];
+        $billing->forceFill(['fee_snapshot' => $snapshot])->saveQuietly();
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('A linha documental tem quantidade');
+        app(\App\Services\Accounting\BillingAssociateReceiptService::class)->create($billing, [301], '2026-10-21');
     }
 
     private function prepareReverseReceiptSchema(): void

@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Enums\ReceiptStatus;
 use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\BillingAssociateReceiptService;
+use App\Services\Accounting\BillingDocumentReconciliationService;
 use App\Services\ReceiptDataBuilder;
 use App\Services\ReceiptFeeColumnService;
 use App\Services\TemplatedPdfService;
@@ -19,16 +20,27 @@ use Illuminate\View\View;
 
 class AccountingAssociateReceiptController extends Controller
 {
-    public function index(Request $request, BillingAssociateReceiptService $service, TenantIdentityService $identities): View
+    public function index(Request $request, BillingAssociateReceiptService $service, TenantIdentityService $identities, BillingDocumentReconciliationService $reconciliation): View
     {
         [$tenant, $billing] = $this->context($request);
-        $rows = $service->distributions($billing)->with(['product', 'customer', 'associate', 'salesProject', 'associateReceipt.project'])
+        $rows = $service->documentDistributions($billing)->with(['product', 'customer', 'associate', 'salesProject', 'associateReceipt.project'])
             ->orderBy('sales_project_id')->orderBy('associate_id')->orderBy('delivery_date')->orderBy('id')->get();
+        $conflicts = $service->quantityConflicts($billing, $rows->pluck('id'));
+        $targets = $service->editableTargets($billing, $rows->reject(fn ($row) => isset($conflicts[$row->id])), $request->user());
+        $missingOnly = $request->query('focus') === 'missing';
+        $outsideSelection = 0;
+        if ($missingOnly) {
+            $alert = collect($reconciliation->inspect($billing)['alerts'])->firstWhere('code', 'billing_only_distributions');
+            $missingIds = collect($alert['ids'] ?? []);
+            $rows = $rows->whereIn('id', $missingIds);
+            $outsideSelection = $missingIds->count() - $rows->count();
+        }
+        $reserved = $service->reservedIds($billing, $rows);
         $names = $identities->namesForUsers($tenant->id, $rows->pluck('associate.user_id')->filter());
         $groups = $rows->groupBy(fn ($row) => $row->sales_project_id.':'.$row->associate_id);
-        $reasons = $rows->mapWithKeys(fn ($row) => [$row->id => $service->unavailableReason($row)]);
+        $reasons = $rows->mapWithKeys(fn ($row) => [$row->id => $conflicts[$row->id] ?? $service->unavailableReason($row, $reserved)]);
 
-        return view('accounting.source-receipts.from-billing', compact('tenant', 'billing', 'groups', 'names', 'reasons'));
+        return view('accounting.source-receipts.from-billing', compact('tenant', 'billing', 'groups', 'names', 'reasons', 'targets', 'missingOnly', 'outsideSelection'));
     }
 
     public function store(Request $request, BillingAssociateReceiptService $service): RedirectResponse
@@ -37,19 +49,24 @@ class AccountingAssociateReceiptController extends Controller
         $data = $request->validate([
             'distribution_ids' => ['required', 'array', 'min:1', 'max:2000'],
             'distribution_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+            'target_receipts' => ['nullable', 'array', 'max:2000'],
+            'target_receipts.*' => ['nullable', 'integer', 'min:1'],
             'issued_at' => ['required', 'date'],
         ]);
         try {
-            $receipts = $service->create($billing, $data['distribution_ids'], $data['issued_at']);
+            $targets = $data['target_receipts'] ?? [];
+            $receipts = $service->create($billing, $data['distribution_ids'], $data['issued_at'], $targets, $request->user());
         } catch (\Illuminate\Database\QueryException $exception) {
             report($exception);
 
-            return back()->withInput()->withErrors(['distribution_ids' => 'Não foi possível concluir a criação. Atualize a seleção e tente novamente.']);
+            return back()->withInput()->withErrors(['distribution_ids' => 'Não foi possível salvar os comprovantes. Atualize a seleção e tente novamente.']);
         } catch (\RuntimeException $exception) {
             return back()->withInput()->withErrors(['distribution_ids' => $exception->getMessage()]);
         }
 
-        return back()->with('success', $receipts->count().' comprovante(s) do membro criado(s).')
+        $updatedCount = $receipts->filter(fn ($receipt) => (int) ($targets[$receipt->sales_project_id.':'.$receipt->associate_id] ?? 0) === $receipt->id)->count();
+
+        return back()->with('success', ($receipts->count() - $updatedCount).' comprovante(s) criado(s) · '.$updatedCount.' atualizado(s).')
             ->with('created_member_receipts', $receipts->map(fn ($receipt) => [
                 'number' => $receipt->formatted_number,
                 'url' => route('accounting.billings.member-receipts.print', ['tenant' => $tenant->slug, 'receipt' => $billing->id, 'associateReceipt' => $receipt->id]),

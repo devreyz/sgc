@@ -24,6 +24,9 @@
     data-receipt-id="{{ $receiptId }}"
     data-receipt-number="{{ $receiptNumber }}"
     data-process-data-url="{{ route('accounting.data.processes.show', ['tenant' => $tenant->slug, 'receipt' => $receiptId]) }}"
+    @can('create', \App\Models\AssociateReceipt::class)
+        data-regularize-receipts-url="{{ route('accounting.billings.member-receipts', ['tenant' => $tenant->slug, 'receipt' => $receiptId, 'focus' => 'missing']) }}"
+    @endcan
     data-authorization-send-url="{{ route('accounting.data.processes.authorization.send', ['tenant' => $tenant->slug, 'receipt' => $receiptId]) }}"
     data-authorization-access-url="{{ route('accounting.data.processes.authorization.access', ['tenant' => $tenant->slug, 'receipt' => $receiptId]) }}"
     data-can-send-authorization="{{ auth()->user()?->can('send_accounting_authorizations') ? '1' : '0' }}"

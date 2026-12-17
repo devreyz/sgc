@@ -1,4 +1,4 @@
-import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySelector("[data-accounting-page]");if(!w)return;const N=w.dataset.accountingPage,h=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}),L=new Intl.NumberFormat("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:4}),t=a=>String(a??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"),V={"circle-check":"ph-check-circle","chevron-left":"ph-caret-left","chevron-right":"ph-caret-right","list-tree":"ph-tree-structure","file-text":"ph-file-text","alert-triangle":"ph-warning","circle-alert":"ph-warning-circle",clock:"ph-clock",wallet:"ph-wallet",receipt:"ph-receipt","receipt-text":"ph-receipt",files:"ph-files","file-clock":"ph-file-dashed",send:"ph-paper-plane-tilt",search:"ph-magnifying-glass","folder-search":"ph-folder-open",settings:"ph-gear",printer:"ph-printer","key-round":"ph-key","external-link":"ph-arrow-square-out","pencil-line":"ph-pencil-line",x:"ph-x"},O=a=>{const s=String(a||"").trim();return s?s.startsWith("ph-")?s:V[s]||`ph-${s}`:"ph-circle"},d=a=>`
+import"../../qr-scanner-core-CTBFOQOA.js";(function(){const y=document.querySelector("[data-accounting-page]");if(!y)return;const A=y.dataset.accountingPage,h=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}),L=new Intl.NumberFormat("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:4}),t=a=>String(a??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"),V={"circle-check":"ph-check-circle","chevron-left":"ph-caret-left","chevron-right":"ph-caret-right","list-tree":"ph-tree-structure","file-text":"ph-file-text","alert-triangle":"ph-warning","circle-alert":"ph-warning-circle",clock:"ph-clock",wallet:"ph-wallet",receipt:"ph-receipt","receipt-text":"ph-receipt",files:"ph-files","file-clock":"ph-file-dashed",send:"ph-paper-plane-tilt",search:"ph-magnifying-glass","folder-search":"ph-folder-open",settings:"ph-gear",printer:"ph-printer","key-round":"ph-key","external-link":"ph-arrow-square-out","pencil-line":"ph-pencil-line",x:"ph-x"},O=a=>{const s=String(a||"").trim();return s?s.startsWith("ph-")?s:V[s]||`ph-${s}`:"ph-circle"},d=a=>`
         <i
             class="ph-fill ${t(O(a))}"
             aria-hidden="true"
@@ -9,20 +9,20 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
         >
             ${t(a)}
         </span>
-    `,x=(a=4)=>Array.from({length:a},()=>'<div class="acc-skeleton"></div>').join("");function z(a){return a?`<div class="acc-document-actions" data-document-actions>
+    `,x=(a=4)=>Array.from({length:a},()=>'<div class="acc-skeleton"></div>').join("");function N(a){return a?`<div class="acc-document-actions" data-document-actions>
             <div class="acc-document-actions-buttons">
                 ${a.download_url?`<a class="acc-button" href="${t(a.download_url)}" download>${d("ph-download-simple")} Baixar PDF atualizado</a>`:""}
                 ${a.refresh_url?`<button type="button" class="acc-button" data-refresh-document="${t(a.refresh_url)}" data-status-url="${t(a.status_url)}">${d("ph-arrows-clockwise")} Atualizar PDF no Drive</button>`:""}
             </div>
             <p class="acc-document-feedback" data-document-feedback aria-live="polite">${t(a.drive_status_label)}${a.drive_updated_at?` · Última sincronização: ${t(a.drive_updated_at)} (Brasília)`:""}</p>
-        </div>`:""}const M=new Set;document.addEventListener("click",async a=>{const s=a.target.closest?.("[data-refresh-document]");if(!s||M.has(s.dataset.refreshDocument))return;const o=s.closest("[data-document-actions]"),e=o.querySelector("[data-document-feedback]"),n=s.dataset.refreshDocument;M.add(n),s.disabled=!0,e.classList.remove("is-error"),e.textContent="Agendando atualização do PDF…";const l=()=>{s.disabled=!1,M.delete(n)};try{const v=await D(n,{});e.textContent=v.message;let r=0;const i=async()=>{if(!o.isConnected){l();return}try{const u=await j(s.dataset.statusUrl);u.drive_status==="synced"?(e.textContent=`PDF atualizado no Drive · ${u.drive_updated_at||""} (Brasília)`,l()):["failed","rejected"].includes(u.drive_status)?(e.textContent="A atualização do Drive não foi concluída. Confira a conexão ou os dados do comprovante. Você pode tentar novamente ou baixar o PDF atualizado.",e.classList.add("is-error"),l()):++r<12?setTimeout(i,5e3):(e.textContent="Atualização ainda pendente. O worker da fila documents precisa estar ativo. O download atualizado pode ser usado sem aguardar o Drive.",l())}catch{e.textContent="Não foi possível consultar a conclusão. Confira o status ao reabrir a página; a solicitação já foi enviada.",l()}};setTimeout(i,5e3)}catch(v){e.textContent=v.message,e.classList.add("is-error"),l()}});async function j(a,s){const o=await fetch(a,{headers:{Accept:"application/json","X-Requested-With":"XMLHttpRequest"},credentials:"same-origin",cache:"no-store",signal:s}),e=await o.json().catch(()=>({}));if(!o.ok)throw new Error(e.message||"Não foi possível carregar os dados.");return e}async function D(a,s){const o=document.querySelector('meta[name="csrf-token"]')?.content||"",e=await fetch(a,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json","X-Requested-With":"XMLHttpRequest","X-CSRF-TOKEN":o},credentials:"same-origin",cache:"no-store",body:JSON.stringify(s||{})}),n=await e.json().catch(()=>({}));if(!e.ok){const l=Array.isArray(n.issues)?n.issues.map(v=>v.message).join(" "):"";throw new Error(l||n.message||"Não foi possível concluir a ação.")}return n}function C(a,s){a&&(a.innerHTML=`
+        </div>`:""}const M=new Set;document.addEventListener("click",async a=>{const s=a.target.closest?.("[data-refresh-document]");if(!s||M.has(s.dataset.refreshDocument))return;const o=s.closest("[data-document-actions]"),e=o.querySelector("[data-document-feedback]"),i=s.dataset.refreshDocument;M.add(i),s.disabled=!0,e.classList.remove("is-error"),e.textContent="Agendando atualização do PDF…";const n=()=>{s.disabled=!1,M.delete(i)};try{const m=await D(i,{});e.textContent=m.message;let l=0;const c=async()=>{if(!o.isConnected){n();return}try{const u=await j(s.dataset.statusUrl);u.drive_status==="synced"?(e.textContent=`PDF atualizado no Drive · ${u.drive_updated_at||""} (Brasília)`,n()):["failed","rejected"].includes(u.drive_status)?(e.textContent="A atualização do Drive não foi concluída. Confira a conexão ou os dados do comprovante. Você pode tentar novamente ou baixar o PDF atualizado.",e.classList.add("is-error"),n()):++l<12?setTimeout(c,5e3):(e.textContent="Atualização ainda pendente. O worker da fila documents precisa estar ativo. O download atualizado pode ser usado sem aguardar o Drive.",n())}catch{e.textContent="Não foi possível consultar a conclusão. Confira o status ao reabrir a página; a solicitação já foi enviada.",n()}};setTimeout(c,5e3)}catch(m){e.textContent=m.message,e.classList.add("is-error"),n()}});async function j(a,s){const o=await fetch(a,{headers:{Accept:"application/json","X-Requested-With":"XMLHttpRequest"},credentials:"same-origin",cache:"no-store",signal:s}),e=await o.json().catch(()=>({}));if(!o.ok)throw new Error(e.message||"Não foi possível carregar os dados.");return e}async function D(a,s){const o=document.querySelector('meta[name="csrf-token"]')?.content||"",e=await fetch(a,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json","X-Requested-With":"XMLHttpRequest","X-CSRF-TOKEN":o},credentials:"same-origin",cache:"no-store",body:JSON.stringify(s||{})}),i=await e.json().catch(()=>({}));if(!e.ok){const n=Array.isArray(i.issues)?i.issues.map(m=>m.message).join(" "):"";throw new Error(n||i.message||"Não foi possível concluir a ação.")}return i}function C(a,s){a&&(a.innerHTML=`
             <div
                 class="acc-error"
                 role="alert"
             >
                 ${t(s.message||s)}
             </div>
-        `)}function T(a,s){const o=new URL(a,window.location.origin);return Object.entries(s||{}).forEach(([e,n])=>{n!==""&&n!==null&&n!==void 0&&o.searchParams.set(e,n)}),o.toString()}const I=a=>encodeURIComponent(String(a??"")),F=(a,s="Copiar",o="")=>`
+        `)}function T(a,s){const o=new URL(a,window.location.origin);return Object.entries(s||{}).forEach(([e,i])=>{i!==""&&i!==null&&i!==void 0&&o.searchParams.set(e,i)}),o.toString()}const I=a=>encodeURIComponent(String(a??"")),F=(a,s="Copiar",o="")=>`
         <button
             class="acc-button acc-copy-button ${t(o)}"
             type="button"
@@ -34,7 +34,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                 ${t(s)}
             </span>
         </button>
-    `;async function W(a){const s=String(a??"");if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s);return}const o=document.createElement("textarea");o.value=s,o.setAttribute("readonly",""),o.style.position="fixed",o.style.opacity="0",o.style.pointerEvents="none",document.body.appendChild(o),o.select();try{document.execCommand("copy")}finally{o.remove()}}function X(a){const s=a.querySelector("[data-copy-label]"),o=s?.textContent||"Copiar";a.classList.add("is-copied"),s&&(s.textContent="Copiado"),window.clearTimeout(a._copyTimer),a._copyTimer=window.setTimeout(()=>{a.classList.remove("is-copied"),s&&(s.textContent=o)},1400)}document.addEventListener("click",async a=>{const s=a.target.closest("[data-copy-text], [data-copy-value]");if(!s)return;a.preventDefault(),a.stopPropagation();const o=s.dataset.copyText?decodeURIComponent(s.dataset.copyText):s.dataset.copyValue||"";try{await W(o),X(s)}catch{const n=s.querySelector("[data-copy-label]");n&&(n.textContent="Falhou",window.setTimeout(()=>{n.textContent="Copiar"},1400))}});async function J(){const a=document.querySelector("[data-queue-list]"),s=document.querySelector("[data-queue-summary]"),o=document.querySelector("[data-queue-total]");if(!a||!s)return;a.innerHTML=x(4);const e=l=>{const v=String(l?.label||"").toLowerCase();if(/erro|integridade|corrigir|falha|inconsist/.test(v))return"ph-warning-circle";if(/rascunho|prepar|completar/.test(v))return"ph-receipt";if(/autoriza|aprova/.test(v))return"ph-check-circle";if(/saldo|receb|pagamento/.test(v))return"ph-clock-countdown";switch(String(l?.tone||"")){case"danger":case"warning":return"ph-warning-circle";case"success":return"ph-check-circle";case"info":case"cyan":return"ph-folder-open";case"violet":case"purple":return"ph-receipt";default:return"ph-folder"}},n=l=>{switch(String(l?.tone||"")){case"danger":return"Corrigir";case"warning":return"Preparar";case"success":return"Pronto";case"info":case"cyan":return"Acompanhar";case"violet":case"purple":return"Revisar";default:return"Pendente"}};try{const l=await j(w.dataset.queueUrl),v=w.dataset.processesUrl,r=Number(l.summary?.open_processes||0),i=Number(l.summary?.open_amount||0),u=l.summary?.workflow_label||"Fluxo contábil",b=l.queue||[],q=b.reduce((p,c)=>p+Number(c.count||0),0);if(o&&(o.innerHTML=`
+    `;async function W(a){const s=String(a??"");if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s);return}const o=document.createElement("textarea");o.value=s,o.setAttribute("readonly",""),o.style.position="fixed",o.style.opacity="0",o.style.pointerEvents="none",document.body.appendChild(o),o.select();try{document.execCommand("copy")}finally{o.remove()}}function X(a){const s=a.querySelector("[data-copy-label]"),o=s?.textContent||"Copiar";a.classList.add("is-copied"),s&&(s.textContent="Copiado"),window.clearTimeout(a._copyTimer),a._copyTimer=window.setTimeout(()=>{a.classList.remove("is-copied"),s&&(s.textContent=o)},1400)}document.addEventListener("click",async a=>{const s=a.target.closest("[data-copy-text], [data-copy-value]");if(!s)return;a.preventDefault(),a.stopPropagation();const o=s.dataset.copyText?decodeURIComponent(s.dataset.copyText):s.dataset.copyValue||"";try{await W(o),X(s)}catch{const i=s.querySelector("[data-copy-label]");i&&(i.textContent="Falhou",window.setTimeout(()=>{i.textContent="Copiar"},1400))}});async function J(){const a=document.querySelector("[data-queue-list]"),s=document.querySelector("[data-queue-summary]"),o=document.querySelector("[data-queue-total]");if(!a||!s)return;a.innerHTML=x(4);const e=n=>{const m=String(n?.label||"").toLowerCase();if(/erro|integridade|corrigir|falha|inconsist/.test(m))return"ph-warning-circle";if(/rascunho|prepar|completar/.test(m))return"ph-receipt";if(/autoriza|aprova/.test(m))return"ph-check-circle";if(/saldo|receb|pagamento/.test(m))return"ph-clock-countdown";switch(String(n?.tone||"")){case"danger":case"warning":return"ph-warning-circle";case"success":return"ph-check-circle";case"info":case"cyan":return"ph-folder-open";case"violet":case"purple":return"ph-receipt";default:return"ph-folder"}},i=n=>{switch(String(n?.tone||"")){case"danger":return"Corrigir";case"warning":return"Preparar";case"success":return"Pronto";case"info":case"cyan":return"Acompanhar";case"violet":case"purple":return"Revisar";default:return"Pendente"}};try{const n=await j(y.dataset.queueUrl),m=y.dataset.processesUrl,l=Number(n.summary?.open_processes||0),c=Number(n.summary?.open_amount||0),u=n.summary?.workflow_label||"Fluxo contábil",b=n.queue||[],q=b.reduce((p,r)=>p+Number(r.count||0),0);if(o&&(o.innerHTML=`
                     <i
                         class="ph-fill ph-folder"
                         aria-hidden="true"
@@ -54,7 +54,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         </div>
 
                         <div class="accounting-primary-value">
-                            ${h.format(i)}
+                            ${h.format(c)}
                         </div>
 
                         <div class="accounting-primary-helper">
@@ -68,7 +68,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                             Processos em andamento:
 
                             <strong>
-                                ${t(r)}
+                                ${t(l)}
                             </strong>
                         </span>
 
@@ -97,7 +97,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                             </div>
 
                             <strong>
-                                ${t(r)}
+                                ${t(l)}
                             </strong>
                         </article>
 
@@ -153,7 +153,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                     </strong>
 
                                     <span>
-                                        ${t(r)}
+                                        ${t(l)}
                                         faturamento(s)
                                         em acompanhamento
                                     </span>
@@ -206,7 +206,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         </div>
                     </div>
                 </div>
-            `,l.empty||!b.length){a.innerHTML=`
+            `,n.empty||!b.length){a.innerHTML=`
                     <div class="acc-empty">
                         <div>
                             <span
@@ -228,10 +228,10 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                             </span>
                         </div>
                     </div>
-                `;return}a.innerHTML=b.map(p=>{const c=p.url||T(v,p.filters),m=String(p.tone||"neutral"),g=e(p),y=n(p);return`
+                `;return}a.innerHTML=b.map(p=>{const r=p.url||T(m,p.filters),v=String(p.tone||"neutral"),g=e(p),_=i(p);return`
                                 <a
-                                    class="acc-queue-row acc-tone-${t(m)}"
-                                    href="${t(c)}"
+                                    class="acc-queue-row acc-tone-${t(v)}"
+                                    href="${t(r)}"
                                 >
                                     <span class="queue-main">
                                         <span
@@ -255,7 +255,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                     </span>
 
                                     <span class="queue-status">
-                                        ${t(y)}
+                                        ${t(_)}
                                     </span>
 
                                     <span class="acc-queue-count">
@@ -271,14 +271,14 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                         ></i>
                                     </span>
                                 </a>
-                            `}).join("")}catch(l){o&&(o.innerHTML=`
+                            `}).join("")}catch(n){o&&(o.innerHTML=`
                     <i
                         class="ph-fill ph-warning-circle"
                         aria-hidden="true"
                     ></i>
 
                     —
-                `),C(a,l)}}function G(a){const s=a.critical_issues?k(`${a.critical_issues} erro(s)`,"danger"):a.preparation_issues?k(`${a.preparation_issues} item(ns)`,"warning"):k("Pronto","success");return`
+                `),C(a,n)}}function G(a){const s=a.critical_issues?k(`${a.critical_issues} erro(s)`,"danger"):a.preparation_issues?k(`${a.preparation_issues} item(ns)`,"warning"):k("Pronto","success");return`
             <tr>
                 <td>
                     <a
@@ -417,25 +417,25 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                     </a>
                 </div>
             </article>
-        `}async function Z(){const a=document.querySelector("[data-process-filters]"),s=document.querySelector("[data-process-table]"),o=document.querySelector("[data-process-mobile]"),e=document.querySelector("[data-process-pagination]");if(!a||!s||!o||!e)return;const n=a.elements.project,l=a.elements.organization,v=a.elements.customer;let r,i=!1;const u=new URLSearchParams(window.location.search);["search","project","organization","customer","from","until","financial_status","authorization_status","fiscal_status","accountability_status","pending"].forEach(p=>{u.has(p)&&a.elements[p]&&(a.elements[p].value=u.get(p))});async function b(p=1){r?.abort(),r=new AbortController,s.innerHTML=`
+        `}async function Z(){const a=document.querySelector("[data-process-filters]"),s=document.querySelector("[data-process-table]"),o=document.querySelector("[data-process-mobile]"),e=document.querySelector("[data-process-pagination]");if(!a||!s||!o||!e)return;const i=a.elements.project,n=a.elements.organization,m=a.elements.customer;let l,c=!1;const u=new URLSearchParams(window.location.search);["search","project","organization","customer","from","until","financial_status","authorization_status","fiscal_status","accountability_status","pending"].forEach(p=>{u.has(p)&&a.elements[p]&&(a.elements[p].value=u.get(p))});async function b(p=1){l?.abort(),l=new AbortController,s.innerHTML=`
                 <tr>
                     <td colspan="7">
                         ${x(5)}
                     </td>
                 </tr>
-            `,o.innerHTML=x(5),e.innerHTML="";const c=Object.fromEntries(new FormData(a).entries());c.page=p;try{const m=await j(T(w.dataset.processesDataUrl,c),r.signal),g=m.processes;i||(n&&(n.innerHTML='<option value="">Todos os projetos</option>'+(m.filters?.projects||[]).map(f=>`
+            `,o.innerHTML=x(5),e.innerHTML="";const r=Object.fromEntries(new FormData(a).entries());r.page=p;try{const v=await j(T(y.dataset.processesDataUrl,r),l.signal),g=v.processes;c||(i&&(i.innerHTML='<option value="">Todos os projetos</option>'+(v.filters?.projects||[]).map(f=>`
                                         <option value="${t(f.id)}">
                                             ${t(f.label)}
                                         </option>
-                                    `).join(""),n.value=c.project||""),l&&(l.innerHTML='<option value="">Todas as organizações</option>'+(m.filters?.organizations||[]).map(f=>`
+                                    `).join(""),i.value=r.project||""),n&&(n.innerHTML='<option value="">Todas as organizações</option>'+(v.filters?.organizations||[]).map(f=>`
                                         <option value="${t(f.id)}">
                                             ${t(f.label)}
                                         </option>
-                                    `).join(""),l.value=c.organization||""),v&&(v.innerHTML='<option value="">Todos os clientes</option>'+(m.filters?.customers||[]).map(f=>`
+                                    `).join(""),n.value=r.organization||""),m&&(m.innerHTML='<option value="">Todos os clientes</option>'+(v.filters?.customers||[]).map(f=>`
                                         <option value="${t(f.id)}">
                                             ${t(f.label)}
                                         </option>
-                                    `).join(""),v.value=c.customer||""),i=!0),g.data.length?(s.innerHTML=g.data.map(G).join(""),o.innerHTML=g.data.map(K).join("")):(s.innerHTML=`
+                                    `).join(""),m.value=r.customer||""),c=!0),g.data.length?(s.innerHTML=g.data.map(G).join(""),o.innerHTML=g.data.map(K).join("")):(s.innerHTML=`
                         <tr>
                             <td colspan="7">
                                 <div class="acc-empty">
@@ -479,15 +479,15 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                             ${d("ph-caret-right")}
                         </button>
                     </div>
-                `,e.querySelectorAll("[data-page]").forEach(f=>f.addEventListener("click",()=>b(Number(f.dataset.page))));const y=new URL(window.location.href);Object.entries(c).forEach(([f,$])=>$?y.searchParams.set(f,$):y.searchParams.delete(f)),y.searchParams.delete("page"),history.replaceState({},"",y)}catch(m){m.name!=="AbortError"&&(s.innerHTML=`
+                `,e.querySelectorAll("[data-page]").forEach(f=>f.addEventListener("click",()=>b(Number(f.dataset.page))));const _=new URL(window.location.href);Object.entries(r).forEach(([f,$])=>$?_.searchParams.set(f,$):_.searchParams.delete(f)),_.searchParams.delete("page"),history.replaceState({},"",_)}catch(v){v.name!=="AbortError"&&(s.innerHTML=`
                         <tr>
                             <td colspan="7">
                                 <div class="acc-error">
-                                    ${t(m.message)}
+                                    ${t(v.message)}
                                 </div>
                             </td>
                         </tr>
-                    `,C(o,m))}}let q;a.addEventListener("input",p=>{clearTimeout(q),q=setTimeout(()=>b(1),p.target.name==="search"?320:0)}),a.addEventListener("change",p=>{p.target.matches('select, input[type="date"]')&&b(1)}),a.addEventListener("submit",p=>{p.preventDefault(),b(1)}),a.querySelector("[data-clear-filters]")?.addEventListener("click",()=>{a.reset(),b(1)}),b(Number(u.get("page")||1))}function B(a){const s=a.data||[];if(!s.length)return`
+                    `,C(o,v))}}let q;a.addEventListener("input",p=>{clearTimeout(q),q=setTimeout(()=>b(1),p.target.name==="search"?320:0)}),a.addEventListener("change",p=>{p.target.matches('select, input[type="date"]')&&b(1)}),a.addEventListener("submit",p=>{p.preventDefault(),b(1)}),a.querySelector("[data-clear-filters]")?.addEventListener("click",()=>{a.reset(),b(1)}),b(Number(u.get("page")||1))}function U(a){const s=a.data||[];if(!s.length)return`
                 <div class="acc-empty">
                     Nenhuma distribuição vinculada.
                 </div>
@@ -541,7 +541,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         </thead>
 
                         <tbody>
-                            ${s.map(e=>{const n=[`Data: ${e.parent?.date||"Sem origem"}`,`Entrega: ${e.parent?.id?`#${e.parent.id}`:"—"}`,`Produto: ${e.product||""}`,`Destino: ${e.customer||""}`,`Membro: ${e.member||""}`,`Quantidade: ${L.format(e.quantity||0)} ${e.unit||""}`.trim(),`Valor: ${h.format(e.gross_value||0)}`,`Preço unitário: ${h.format(e.unit_price||0)} / ${e.unit||""}`].join(`
+                            ${s.map(e=>{const i=[`Data: ${e.parent?.date||"Sem origem"}`,`Entrega: ${e.parent?.id?`#${e.parent.id}`:"—"}`,`Produto: ${e.product||""}`,`Destino: ${e.customer||""}`,`Membro: ${e.member||""}`,`Quantidade: ${L.format(e.quantity||0)} ${e.unit||""}`.trim(),`Valor: ${h.format(e.gross_value||0)}`,`Preço unitário: ${h.format(e.unit_price||0)} / ${e.unit||""}`].join(`
 `);return`
                                                 <tr>
                                                     <td>
@@ -586,7 +586,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                                     </td>
 
                                                     <td class="acc-copy-column">
-                                                        ${F(n,"Copiar","acc-button-icon-copy")}
+                                                        ${F(i,"Copiar","acc-button-icon-copy")}
                                                     </td>
                                                 </tr>
                                             `}).join("")}
@@ -633,7 +633,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                     Este registro legado ainda não possui
                     linhas consolidadas no snapshot.
                 </div>
-            `;const s=new Map;return a.forEach(o=>{const e=String(o.unit||"un").trim()||"un",n=e.toLocaleLowerCase("pt-BR"),l=s.get(n)||{unit:e,quantity:0};l.quantity+=Math.round(Number(o.quantity||0)*1e8),s.set(n,l)}),`
+            `;const s=new Map;return a.forEach(o=>{const e=String(o.unit||"un").trim()||"un",i=e.toLocaleLowerCase("pt-BR"),n=s.get(i)||{unit:e,quantity:0};n.quantity+=Math.round(Number(o.quantity||0)*1e8),s.set(i,n)}),`
             <div class="acc-data-table-block acc-data-table-delivered">
                 <div class="acc-table-tools">
                     <div class="acc-table-tools-copy">
@@ -835,7 +835,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                             </div>
                         `}
 
-                ${w.dataset.canSendAuthorization==="1"?`
+                ${y.dataset.canSendAuthorization==="1"?`
                             <form
                                 class="acc-inline-form"
                                 data-access-form
@@ -913,7 +913,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                             </div>
                         `:""}
             </section>
-        `}function H(a){const s=a.data||[],o=`
+        `}function B(a){const s=a.data||[],o=`
             <p
                 class="acc-muted"
                 style="padding:.72rem .72rem 0"
@@ -945,7 +945,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                         </div>
 
                                         <div class="acc-receipt-actions">
-                                            ${z(e.document_actions)}
+                                            ${N(e.document_actions)}
                                             ${e.detail_url?`
                                                         <button
                                                             class="acc-button"
@@ -1059,7 +1059,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         Fechar
                     </button>
                 </footer>
-            `,document.body.appendChild(o);const n=()=>o.close();o.querySelector("[data-related-close]").addEventListener("click",n),o.querySelector("[data-related-footer-close]").addEventListener("click",n),o.addEventListener("click",l=>{l.target===o&&n()})}o.querySelector("[data-related-receipt-title]").textContent=s||"Documento de origem";const e=o.querySelector("[data-related-receipt-content]");e.innerHTML=x(4),o.showModal();try{e.innerHTML=U(await j(a))}catch(n){C(e,n)}}function sa(a){if(!a)return"";const s={members:"Uma seção por cliente, com associados em ordem alfabética, produtos por preço, quantidades, valores e ajustes.",acceptance:"Produtos entregues, unidade de comercialização, quantidades, valores unitários e total. Textos e assinaturas são opcionais no modelo.",documents:"Folha, comprovantes dos associados e anexos relacionados, identificando o titular de cada documento."};return`<section class="acc-report-exports" data-report-exports>
+            `,document.body.appendChild(o);const i=()=>o.close();o.querySelector("[data-related-close]").addEventListener("click",i),o.querySelector("[data-related-footer-close]").addEventListener("click",i),o.addEventListener("click",n=>{n.target===o&&i()})}o.querySelector("[data-related-receipt-title]").textContent=s||"Documento de origem";const e=o.querySelector("[data-related-receipt-content]");e.innerHTML=x(4),o.showModal();try{e.innerHTML=H(await j(a))}catch(i){C(e,i)}}function sa(a){if(!a)return"";const s={members:"Uma seção por cliente, com associados em ordem alfabética, produtos por preço, quantidades, valores e ajustes.",acceptance:"Produtos entregues, unidade de comercialização, quantidades, valores unitários e total. Textos e assinaturas são opcionais no modelo.",documents:"Folha, comprovantes dos associados e anexos relacionados, identificando o titular de cada documento."};return`<section class="acc-report-exports" data-report-exports>
             <header><h3>Relatórios do faturamento</h3><p>Gerados com a captura atual dos dados, sem emitir comprovantes, registrar aceite ou movimentar pagamentos.</p></header>
             <div class="acc-report-filters">
                 <label class="acc-field">Escopo das entregas<select data-report-scope>
@@ -1076,11 +1076,11 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                 <a class="acc-button" data-report-export="${t(o.type)}" data-report-base-url="${t(o.url)}" data-preview-report data-sgc-pdf href="${t(R(o.url+"?download=0"))}" target="_blank" rel="noopener">${d("ph-eye")} Visualizar</a></div>
             </article>`).join("")}</div>
             ${a.settings_url?`<a class="acc-button" href="${t(a.settings_url)}">${d("ph-gear")} Personalizar nos PDFs do Sistema</a>`:""}
-        </section>`}function oa(a){const s=a.querySelector("[data-report-scope]").value,o=a.querySelector("[data-report-project]").value;a.querySelectorAll("[data-report-export]").forEach(e=>{const n=new URL(e.dataset.reportBaseUrl,location.href);n.searchParams.set("download",e.hasAttribute("data-preview-report")?"0":"1"),e.dataset.reportExport!=="documents"&&(n.searchParams.set("scope",s),o&&n.searchParams.set("project",o)),e.href=R(n.href)})}function R(a){const s=new URL(a,location.href);return s.searchParams.set("_sgc_report",globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`),s.href}function na(a){const s=a.target.closest?.("[data-report-export]");s&&(s.href=R(s.href))}function ia(a){if(!a)return'<div class="acc-empty">Conferência indisponível.</div>';const s=a.summary,o=n=>L.format(Number(n||0)),e=n=>n==null?"Não disponível":h.format(Number(n));return`
+        </section>`}function oa(a){const s=a.querySelector("[data-report-scope]").value,o=a.querySelector("[data-report-project]").value;a.querySelectorAll("[data-report-export]").forEach(e=>{const i=new URL(e.dataset.reportBaseUrl,location.href);i.searchParams.set("download",e.hasAttribute("data-preview-report")?"0":"1"),e.dataset.reportExport!=="documents"&&(i.searchParams.set("scope",s),o&&i.searchParams.set("project",o)),e.href=R(i.href)})}function R(a){const s=new URL(a,location.href);return s.searchParams.set("_sgc_report",globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`),s.href}function na(a){const s=a.target.closest?.("[data-report-export]");s&&(s.href=R(s.href))}function ia(a,s){if(!a)return'<div class="acc-empty">Conferência indisponível.</div>';const o=a.summary,e=n=>L.format(Number(n||0)),i=n=>n==null?"Não disponível":h.format(Number(n));return`
             <div class="acc-reconciliation">
                 <header class="acc-reconciliation-head">
                     <div><h3>Conferência de valores e quantidades</h3>
-                        <p>Somente orientação: estes alertas não criam bloqueios nem alteram documentos. As regras de segurança já existentes permanecem.</p>
+                        <p>Use os alertas para revisar os documentos e conferir as pendências da folha.</p>
                         <small>Conferido em ${t(a.checked_at)} · Dados de toda a folha, sem limite de paginação.</small>
                     </div>
                     <div class="acc-reconciliation-actions">
@@ -1089,10 +1089,10 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                     </div>
                 </header>
                 <div class="acc-reconciliation-cards">
-                    <div><span>Distribuições na folha</span><strong>${t(s.distributions)}</strong></div>
-                    <div><span>Nos comprovantes dos membros</span><strong>${t(s.covered)} / ${t(s.distributions)}</strong></div>
-                    <div><span>Sem comprovante do membro</span><strong>${t(s.uncovered)}</strong></div>
-                    <div><span>Comprovantes analisados</span><strong>${t(s.member_documents)}</strong></div>
+                    <div><span>Distribuições na folha</span><strong>${t(o.distributions)}</strong></div>
+                    <div><span>Nos comprovantes dos membros</span><strong>${t(o.covered)} / ${t(o.distributions)}</strong></div>
+                    <div><span>Sem comprovante do membro</span><strong>${t(o.uncovered)}</strong></div>
+                    <div><span>Comprovantes analisados</span><strong>${t(o.member_documents)}</strong></div>
                 </div>
                 <section class="acc-reconciliation-section">
                     <h4>${a.warning_count?`${t(a.warning_count)} alerta(s) para revisar`:"Nenhuma divergência detectada nas verificações disponíveis"} · ${t(a.info_count)} aviso(s) de contexto</h4>
@@ -1101,7 +1101,13 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                             <li class="is-${n.level==="info"?"info":"warning"}">
                                 <strong>${d(n.level==="info"?"ph-info":"ph-warning")} ${t(n.message)}</strong>
                                 <p><b>Como revisar:</b> ${t(n.solution)}</p>
-                                ${n.ids.length?`<details><summary>Ver ${t(n.ids.length)} distribuição(ões)</summary><p>${n.ids.map(l=>`#${t(l)}`).join(", ")}</p></details>`:""}
+                                ${n.code==="billing_only_distributions"&&y.dataset.regularizeReceiptsUrl?`
+                                    <div class="acc-reconciliation-actions"><a class="acc-button primary" href="${t(y.dataset.regularizeReceiptsUrl)}">${d("ph-receipt")} Regularizar comprovantes pendentes</a></div>
+                                `:""}
+                                ${["empty_billing","duplicate_billing_selection","billing_links_changed","billing_line_ids_changed","product_totals_changed"].includes(n.code)&&s?`
+                                    <div class="acc-reconciliation-actions"><a class="acc-button" href="${t(s)}">Revisar seleção do faturamento</a></div>
+                                `:""}
+                                ${n.ids.length?`<details><summary>Ver ${t(n.ids.length)} distribuição(ões)</summary><p>${n.ids.map(m=>`#${t(m)}`).join(", ")}</p></details>`:""}
                             </li>
                         `).join("")||'<li class="is-info">Os conjuntos e totais conferidos correspondem. Consulte os limites da análise abaixo.</li>'}
                     </ul>
@@ -1110,33 +1116,33 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                     <h4>Quantidades por unidade de medida</h4>
                     <p>“Coberta” considera cada distribuição uma única vez, pela seleção salva dos comprovantes ativos, usando sua quantidade atual.</p>
                     <div class="acc-table-wrap"><table class="acc-table"><thead><tr><th>Unidade</th><th>Folha documental</th><th>Registros atuais da folha</th><th>Coberta por comprovantes</th><th>Sem comprovante</th></tr></thead><tbody>
-                    ${a.units.map(n=>`<tr><td>${t(n.unit)}</td><td>${a.sheet_quantities_available?o(n.sheet_quantity):"Não disponível"}</td><td>${o(n.current_quantity)}</td><td>${o(n.covered_quantity)}</td><td>${o(n.uncovered_quantity)}</td></tr>`).join("")||'<tr><td colspan="5">Nenhuma quantidade disponível.</td></tr>'}
+                    ${a.units.map(n=>`<tr><td>${t(n.unit)}</td><td>${a.sheet_quantities_available?e(n.sheet_quantity):"Não disponível"}</td><td>${e(n.current_quantity)}</td><td>${e(n.covered_quantity)}</td><td>${e(n.uncovered_quantity)}</td></tr>`).join("")||'<tr><td colspan="5">Nenhuma quantidade disponível.</td></tr>'}
                     </tbody></table></div>
                 </section>
                 <section class="acc-reconciliation-section">
                     <h4>Comparativo financeiro · mesmo conjunto de distribuições</h4>
                     <div class="acc-reconciliation-cards">
-                        <div><span>Bruto salvo na folha</span><strong>${e(s.sheet_gross)}</strong></div>
-                        <div><span>Bruto atual dos itens da folha</span><strong>${e(s.current_gross)}</strong></div>
-                        <div><span>Bruto coberto por comprovantes</span><strong>${e(s.covered_gross)}</strong></div>
-                        <div><span>Líquido salvo na folha</span><strong>${e(s.sheet_net)}</strong></div>
+                        <div><span>Bruto salvo na folha</span><strong>${i(o.sheet_gross)}</strong></div>
+                        <div><span>Bruto atual dos itens da folha</span><strong>${i(o.current_gross)}</strong></div>
+                        <div><span>Bruto coberto por comprovantes</span><strong>${i(o.covered_gross)}</strong></div>
+                        <div><span>Líquido salvo na folha</span><strong>${i(o.sheet_net)}</strong></div>
                     </div>
                     <p>O bruto atual é quantidade × preço, antes de taxas. A folha pode arredondar por linha consolidada; os líquidos usam regras de taxas próprias.</p>
                 </section>
                 <details class="acc-reconciliation-section"><summary>Relatório por produto e projeto</summary>
                     <div class="acc-table-wrap"><table class="acc-table"><thead><tr><th>Produto / projeto</th><th>Unidade</th><th>Qtd. documental</th><th>Qtd. atual</th><th>Qtd. coberta</th><th>Bruto documental¹</th><th>Bruto atual¹</th></tr></thead><tbody>
-                    ${a.products.map(n=>`<tr><td><strong>${t(n.product)}</strong><div class="acc-muted">Projeto #${t(n.project_id)}</div></td><td>${t(n.unit)}</td><td>${a.sheet_quantities_available?o(n.sheet_quantity):"—"}</td><td>${o(n.current_quantity)}</td><td>${o(n.covered_quantity)}</td><td>${a.sheet_quantities_available?e(n.sheet_gross):"—"}</td><td>${e(n.current_gross)}</td></tr>`).join("")}
+                    ${a.products.map(n=>`<tr><td><strong>${t(n.product)}</strong><div class="acc-muted">Projeto #${t(n.project_id)}</div></td><td>${t(n.unit)}</td><td>${a.sheet_quantities_available?e(n.sheet_quantity):"—"}</td><td>${e(n.current_quantity)}</td><td>${e(n.covered_quantity)}</td><td>${a.sheet_quantities_available?i(n.sheet_gross):"—"}</td><td>${i(n.current_gross)}</td></tr>`).join("")}
                     </tbody></table></div><p>¹ Antes do arredondamento por linha e das taxas.</p>
                 </details>
                 <details class="acc-reconciliation-section"><summary>Relatório dos comprovantes dos membros · documentos integrais</summary>
                     <p>Inclui itens de outras folhas/períodos. Quantidades reconstruídas dos registros atuais; valores financeiros salvos nos documentos.</p>
                     <div class="acc-table-wrap"><table class="acc-table"><thead><tr><th>Comprovante / membro</th><th>Situação</th><th>Nesta folha</th><th>Fora desta folha</th><th>Quantidades integrais</th><th>Bruto salvo</th><th>Líquido salvo</th></tr></thead><tbody>
-                    ${a.members.map(n=>`<tr><td><strong>${t(n.number)}</strong><div>${t(n.member)}</div></td><td>${t(n.status)}</td><td>${t(n.in_billing)}</td><td>${t(n.outside_billing)}</td><td>${n.quantities.map(l=>`${o(l.quantity)} ${t(l.unit)}`).join(" · ")}</td><td>${e(n.gross)}</td><td>${e(n.net)}</td></tr>`).join("")||'<tr><td colspan="7">Nenhum comprovante ativo relacionado.</td></tr>'}
-                    </tbody><tfoot><tr><th colspan="4">Soma integral dos comprovantes</th><td>${s.all_members_quantities.map(n=>`${o(n.quantity)} ${t(n.unit)}`).join(" · ")||"—"}</td><td>${e(s.all_members_gross)}</td><td>${e(s.all_members_net)}</td></tr></tfoot></table></div>
+                    ${a.members.map(n=>`<tr><td><strong>${t(n.number)}</strong><div>${t(n.member)}</div></td><td>${t(n.status)}</td><td>${t(n.in_billing)}</td><td>${t(n.outside_billing)}</td><td>${n.quantities.map(m=>`${e(m.quantity)} ${t(m.unit)}`).join(" · ")}</td><td>${i(n.gross)}</td><td>${i(n.net)}</td></tr>`).join("")||'<tr><td colspan="7">Nenhum comprovante ativo relacionado.</td></tr>'}
+                    </tbody><tfoot><tr><th colspan="4">Soma integral dos comprovantes</th><td>${o.all_members_quantities.map(n=>`${e(n.quantity)} ${t(n.unit)}`).join(" · ")||"—"}</td><td>${i(o.all_members_gross)}</td><td>${i(o.all_members_net)}</td></tr></tfoot></table></div>
                 </details>
                 <details class="acc-reconciliation-section" open><summary>Critérios e limites desta conferência</summary><ul>${a.limitations.map(n=>`<li>${t(n)}</li>`).join("")}</ul></details>
-            </div>`}function ca(a,s){const o={distributions:"Distribuições na folha",covered:"Nos comprovantes dos membros",uncovered:"Sem comprovante do membro",member_documents:"Comprovantes analisados",sheet_gross:"Bruto salvo na folha",sheet_net:"Líquido salvo na folha",current_gross:"Bruto atual dos itens da folha",covered_gross:"Bruto coberto por comprovantes",all_members_gross:"Bruto salvo dos comprovantes integrais",all_members_net:"Líquido salvo dos comprovantes integrais"},n=[["Conferência não bloqueante",s,a.checked_at],["Resumo","Valor"],...Object.entries(o).map(([r,i])=>[i,a.summary[r]??"Não disponível"]),[],["Unidade","Quantidade documental","Quantidade atual","Quantidade coberta","Quantidade sem comprovante"],...a.units.map(r=>[r.unit,a.sheet_quantities_available?r.sheet_quantity:"Não disponível",r.current_quantity,r.covered_quantity,r.uncovered_quantity]),[],["Projeto","Produto","Unidade","Quantidade documental","Quantidade atual","Quantidade coberta","Bruto documental","Bruto atual"],...a.products.map(r=>[r.project_id,r.product,r.unit,a.sheet_quantities_available?r.sheet_quantity:"",r.current_quantity,r.covered_quantity,a.sheet_quantities_available?r.sheet_gross:"",r.current_gross]),[],["Comprovante","Membro","Situação","Nesta folha","Fora da folha","Quantidades integrais (atuais)","Bruto salvo","Líquido salvo"],...a.members.map(r=>[r.number,r.member,r.status,r.in_billing,r.outside_billing,r.quantities.map(i=>`${i.quantity} ${i.unit}`).join(" / "),r.gross,r.net]),[],["Tipo","Alerta","Como revisar","Distribuições"],...a.alerts.map(r=>[r.level,r.message,r.solution,r.ids.join(", ")]),[],["Limites da análise"],...a.limitations.map(r=>[r])].map(r=>r.map(i=>{let u=String(i??"");return/^-?\d+\.\d+$/.test(u)?u=u.replace(".",","):/^[\s]*[=+\-@]/.test(u)&&(u="'"+u),`"${u.replaceAll('"','""')}"`}).join(";")).join(`\r
-`),l=URL.createObjectURL(new Blob(["\uFEFF",n],{type:"text/csv;charset=utf-8"})),v=document.createElement("a");v.href=l,v.download=`conferencia-${String(s).replace(/[^a-zA-Z0-9-]/g,"-")}.csv`,v.click(),setTimeout(()=>URL.revokeObjectURL(l),1e3)}async function P(a="overview"){const s=document.querySelector("[data-dossier]");if(s){s.innerHTML=x(7);try{const o=await j(w.dataset.processDataUrl),e=o.process,n=e.integrity;s.innerHTML=`
+            </div>`}function ca(a,s){const o={distributions:"Distribuições na folha",covered:"Nos comprovantes dos membros",uncovered:"Sem comprovante do membro",member_documents:"Comprovantes analisados",sheet_gross:"Bruto salvo na folha",sheet_net:"Líquido salvo na folha",current_gross:"Bruto atual dos itens da folha",covered_gross:"Bruto coberto por comprovantes",all_members_gross:"Bruto salvo dos comprovantes integrais",all_members_net:"Líquido salvo dos comprovantes integrais"},i=[["Conferência não bloqueante",s,a.checked_at],["Resumo","Valor"],...Object.entries(o).map(([l,c])=>[c,a.summary[l]??"Não disponível"]),[],["Unidade","Quantidade documental","Quantidade atual","Quantidade coberta","Quantidade sem comprovante"],...a.units.map(l=>[l.unit,a.sheet_quantities_available?l.sheet_quantity:"Não disponível",l.current_quantity,l.covered_quantity,l.uncovered_quantity]),[],["Projeto","Produto","Unidade","Quantidade documental","Quantidade atual","Quantidade coberta","Bruto documental","Bruto atual"],...a.products.map(l=>[l.project_id,l.product,l.unit,a.sheet_quantities_available?l.sheet_quantity:"",l.current_quantity,l.covered_quantity,a.sheet_quantities_available?l.sheet_gross:"",l.current_gross]),[],["Comprovante","Membro","Situação","Nesta folha","Fora da folha","Quantidades integrais (atuais)","Bruto salvo","Líquido salvo"],...a.members.map(l=>[l.number,l.member,l.status,l.in_billing,l.outside_billing,l.quantities.map(c=>`${c.quantity} ${c.unit}`).join(" / "),l.gross,l.net]),[],["Tipo","Alerta","Como revisar","Distribuições"],...a.alerts.map(l=>[l.level,l.message,l.solution,l.ids.join(", ")]),[],["Limites da análise"],...a.limitations.map(l=>[l])].map(l=>l.map(c=>{let u=String(c??"");return/^-?\d+\.\d+$/.test(u)?u=u.replace(".",","):/^[\s]*[=+\-@]/.test(u)&&(u="'"+u),`"${u.replaceAll('"','""')}"`}).join(";")).join(`\r
+`),n=URL.createObjectURL(new Blob(["\uFEFF",i],{type:"text/csv;charset=utf-8"})),m=document.createElement("a");m.href=n,m.download=`conferencia-${String(s).replace(/[^a-zA-Z0-9-]/g,"-")}.csv`,m.click(),setTimeout(()=>URL.revokeObjectURL(n),1e3)}async function P(a="overview"){const s=document.querySelector("[data-dossier]");if(s){s.innerHTML=x(7);try{const o=await j(y.dataset.processDataUrl),e=o.process,i=e.integrity;s.innerHTML=`
                 <section class="acc-panel">
                     <div class="acc-state-strip">
                         <div class="acc-state-item">
@@ -1431,7 +1437,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         data-panel="distributions"
                     >
                         <div data-distributions-panel>
-                            ${B(o.distributions)}
+                            ${U(o.distributions)}
                         </div>
                     </div>
 
@@ -1479,16 +1485,16 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         </h3>
 
                         <ul class="acc-simple-list">
-                            ${o.payments.length?o.payments.map(c=>`
+                            ${o.payments.length?o.payments.map(r=>`
                                                 <li class="acc-simple-item">
                                                     <strong>
-                                                        ${h.format(c.amount||0)}
+                                                        ${h.format(r.amount||0)}
                                                         ·
-                                                        ${t(c.date)}
+                                                        ${t(r.date)}
                                                     </strong>
 
                                                     <span>
-                                                        ${t(c.account||c.method||"Sem conta informada")}
+                                                        ${t(r.account||r.method||"Sem conta informada")}
                                                     </span>
                                                 </li>
                                             `).join(""):`
@@ -1503,7 +1509,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         class="acc-tab-panel"
                         data-panel="documents"
                     >
-                        ${z(e.document_actions)}
+                        ${N(e.document_actions)}
                         <div class="acc-documents-workspace">
                             <section
                                 class="acc-subsection acc-subsection-fiscal"
@@ -1614,7 +1620,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
 
                                     ${e.workflow.fiscal.blocks?.length?`
                                                 <div class="acc-document-alerts">
-                                                    ${e.workflow.fiscal.blocks.map(c=>`
+                                                    ${e.workflow.fiscal.blocks.map(r=>`
                                                                     <div class="acc-document-alert">
                                                                         <span>
                                                                             ${d("ph-warning-circle")}
@@ -1626,7 +1632,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                                                             </strong>
 
                                                                             <p>
-                                                                                ${t(c.message)}
+                                                                                ${t(r.message)}
                                                                             </p>
                                                                         </div>
                                                                     </div>
@@ -1660,7 +1666,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                                     </div>
                                                 </div>
 
-                                                ${w.dataset.canSendAuthorization==="1"&&["legacy_unsubmitted","cancelled"].includes(e.workflow.authorization.state)?`
+                                                ${y.dataset.canSendAuthorization==="1"&&["legacy_unsubmitted","cancelled"].includes(e.workflow.authorization.state)?`
                                                             <button
                                                                 class="acc-button"
                                                                 type="button"
@@ -1718,7 +1724,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                 <div
                                     class="acc-subsection-body acc-subsection-body-flush"
                                 >
-                                    ${H(o.producer_receipts)}
+                                    ${B(o.producer_receipts)}
                                 </div>
                             </section>
                         </div>
@@ -1733,22 +1739,22 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                     <div class="acc-tab-panel"
                         data-panel="reconciliation"
                     >
-                        ${ia(o.reconciliation)}
+                        ${ia(o.reconciliation,e.edit_url)}
                     </div>
                     <div class="acc-tab-panel"
                         data-panel="timeline"
                     >
                         <ul class="acc-simple-list">
-                            ${o.timeline.length?o.timeline.map(c=>`
+                            ${o.timeline.length?o.timeline.map(r=>`
                                                 <li class="acc-simple-item">
                                                     <strong>
-                                                        ${t(c.description)}
+                                                        ${t(r.description)}
                                                     </strong>
 
                                                     <span>
-                                                        ${t(c.date)}
+                                                        ${t(r.date)}
                                                         ·
-                                                        ${t(c.actor)}
+                                                        ${t(r.actor)}
                                                     </span>
                                                 </li>
                                             `).join(""):`
@@ -1804,7 +1810,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                         </span>
                                     `:""}
 
-                            ${e.reopen_url&&n.snapshot_changed?`
+                            ${e.reopen_url&&i.snapshot_changed?`
                                     <button
                                         class="acc-button acc-button-primary"
                                         type="button"
@@ -1850,31 +1856,31 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                     </h2>
 
                                     <p>
-                                        ${n.critical_count?`${t(n.critical_count)} erro(s) de integridade`:n.preparation_count?`${t(n.preparation_count)} item(ns) a completar`:"Dados prontos para avançar"}
+                                        ${i.critical_count?`${t(i.critical_count)} erro(s) de integridade`:i.preparation_count?`${t(i.preparation_count)} item(ns) a completar`:"Dados prontos para avançar"}
                                     </p>
                                 </div>
                             </div>
 
-                            ${k(n.critical_count?"Corrigir erro":n.preparation_count?"Em preparação":"Pronto",n.critical_count?"danger":n.preparation_count?"warning":"success")}
+                            ${k(i.critical_count?"Corrigir erro":i.preparation_count?"Em preparação":"Pronto",i.critical_count?"danger":i.preparation_count?"warning":"success")}
                         </div>
 
                         <div class="acc-side-panel-body">
-                            ${n.snapshot_changed?`
+                            ${i.snapshot_changed?`
                                     <div class="acc-alert is-error acc-snapshot-warning">
                                         <strong>Comprovante desatualizado</strong>
                                         <span>
-                                            ${t(n.snapshot_changes?.added_ids?.length||0)} adicionada(s) e
-                                            ${t(n.snapshot_changes?.removed_ids?.length||0)} removida(s).
+                                            ${t(i.snapshot_changes?.added_ids?.length||0)} adicionada(s) e
+                                            ${t(i.snapshot_changes?.removed_ids?.length||0)} removida(s).
                                             É necessário revisar o faturamento e gerar uma nova versão.
                                         </span>
                                     </div>
                                 `:""}
                             <ul class="acc-integrity-list">
-                                ${n.issues.length?n.issues.map(c=>`
+                                ${i.issues.length?i.issues.map(r=>`
                                                     <li class="acc-integrity-item">
-                                                        ${k(c.severity==="critical"?"Erro":"Preparação",c.severity==="critical"?"danger":"warning")}
+                                                        ${k(r.severity==="critical"?"Erro":"Preparação",r.severity==="critical"?"danger":"warning")}
 
-                                                        ${t(c.message)}
+                                                        ${t(r.message)}
                                                     </li>
                                                 `).join(""):`
                                             <li class="acc-simple-item">
@@ -1882,8 +1888,8 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                                             </li>
                                         `}
                             </ul>
-                            ${n.repair_url?`
-                                        <button class="acc-button" type="button" data-repair-integrity data-url="${t(n.repair_url)}">
+                            ${i.repair_url?`
+                                        <button class="acc-button" type="button" data-repair-integrity data-url="${t(i.repair_url)}">
                                             ${d("ph-wrench")}
                                             Corrigir vínculos automaticamente
                                         </button>
@@ -1916,7 +1922,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
 
                         <div class="acc-side-panel-body">
                             <ul class="acc-simple-list acc-document-list">
-                                ${o.documents.length?o.documents.map(c=>`
+                                ${o.documents.length?o.documents.map(r=>`
                                                     <li
                                                         class="acc-simple-item acc-document-row"
                                                     >
@@ -1928,13 +1934,13 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
 
                                                         <div>
                                                             <strong>
-                                                                ${t(c.name)}
+                                                                ${t(r.name)}
                                                             </strong>
 
                                                             <span>
-                                                                ${t(c.category)}
+                                                                ${t(r.category)}
                                                                 ·
-                                                                ${t(c.date)}
+                                                                ${t(r.date)}
                                                             </span>
                                                         </div>
                                                     </li>
@@ -1947,12 +1953,12 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const w=document.querySele
                         </div>
                     </section>
                 </aside>
-            `,s.querySelectorAll("[data-tab]").forEach(c=>c.addEventListener("click",()=>{s.querySelectorAll("[data-tab]").forEach(m=>{const g=m===c;m.classList.toggle("is-active",g),m.setAttribute("aria-selected",g?"true":"false"),g?m.setAttribute("aria-current","page"):m.removeAttribute("aria-current")}),s.querySelectorAll("[data-panel]").forEach(m=>m.classList.toggle("is-active",m.dataset.panel===c.dataset.tab)),window.innerWidth<760&&c.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})})),a!=="overview"&&s.querySelector(`[data-tab="${a}"]`)?.click();const l=s.querySelector("[data-report-exports]");l?.addEventListener("change",()=>oa(l)),["click","auxclick","contextmenu"].forEach(c=>l?.addEventListener(c,na,!0)),s.querySelector("[data-export-reconciliation]")?.addEventListener("click",()=>ca(o.reconciliation,e.number)),s.querySelector("[data-recheck-documents]")?.addEventListener("click",()=>P("reconciliation"));const v=s.querySelector("[data-access-form]");v?.addEventListener("submit",async c=>{c.preventDefault();const m=v.querySelector('button[type="submit"]'),g=v.querySelector("[data-access-feedback]");m.disabled=!0,g.textContent="Salvando...";try{const y=await D(w.dataset.authorizationAccessUrl,Object.fromEntries(new FormData(v).entries()));g.textContent=y.message,await P()}catch(y){g.textContent=y.message,g.classList.add("is-error"),m.disabled=!1}});const r=s.querySelector("[data-send-authorization]"),i=s.querySelector("[data-repair-integrity]"),u=s.querySelector("[data-reopen-billing]");u?.addEventListener("click",async()=>{if(window.confirm("Reabrir este faturamento com as distribuições atualmente vinculadas? A versão anterior continuará preservada no histórico.")){u.disabled=!0;try{const c=await D(u.dataset.url,{});if(c.redirect_url){window.location.assign(c.redirect_url);return}await P()}catch(c){window.alert(c.message),u.disabled=!1}}}),i?.addEventListener("click",async()=>{const c=s.querySelector("[data-integrity-feedback]");i.disabled=!0,c.textContent="Verificando e corrigindo vínculos...";try{const m=await D(i.dataset.url,{});c.textContent=m.message,await P()}catch(m){c.textContent=m.message,c.classList.add("is-error"),i.disabled=!1}}),r?.addEventListener("click",async()=>{if(!window.confirm(`Enviar esta cobrança para autorização?
+            `,s.querySelectorAll("[data-tab]").forEach(r=>r.addEventListener("click",()=>{s.querySelectorAll("[data-tab]").forEach(v=>{const g=v===r;v.classList.toggle("is-active",g),v.setAttribute("aria-selected",g?"true":"false"),g?v.setAttribute("aria-current","page"):v.removeAttribute("aria-current")}),s.querySelectorAll("[data-panel]").forEach(v=>v.classList.toggle("is-active",v.dataset.panel===r.dataset.tab)),window.innerWidth<760&&r.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})})),a!=="overview"&&s.querySelector(`[data-tab="${a}"]`)?.click();const n=s.querySelector("[data-report-exports]");n?.addEventListener("change",()=>oa(n)),["click","auxclick","contextmenu"].forEach(r=>n?.addEventListener(r,na,!0)),s.querySelector("[data-export-reconciliation]")?.addEventListener("click",()=>ca(o.reconciliation,e.number)),s.querySelector("[data-recheck-documents]")?.addEventListener("click",()=>P("reconciliation"));const m=s.querySelector("[data-access-form]");m?.addEventListener("submit",async r=>{r.preventDefault();const v=m.querySelector('button[type="submit"]'),g=m.querySelector("[data-access-feedback]");v.disabled=!0,g.textContent="Salvando...";try{const _=await D(y.dataset.authorizationAccessUrl,Object.fromEntries(new FormData(m).entries()));g.textContent=_.message,await P()}catch(_){g.textContent=_.message,g.classList.add("is-error"),v.disabled=!1}});const l=s.querySelector("[data-send-authorization]"),c=s.querySelector("[data-repair-integrity]"),u=s.querySelector("[data-reopen-billing]");u?.addEventListener("click",async()=>{if(window.confirm("Reabrir este faturamento com as distribuições atualmente vinculadas? A versão anterior continuará preservada no histórico.")){u.disabled=!0;try{const r=await D(u.dataset.url,{});if(r.redirect_url){window.location.assign(r.redirect_url);return}await P()}catch(r){window.alert(r.message),u.disabled=!1}}}),c?.addEventListener("click",async()=>{const r=s.querySelector("[data-integrity-feedback]");c.disabled=!0,r.textContent="Verificando e corrigindo vínculos...";try{const v=await D(c.dataset.url,{});r.textContent=v.message,await P()}catch(v){r.textContent=v.message,r.classList.add("is-error"),c.disabled=!1}}),l?.addEventListener("click",async()=>{if(!window.confirm(`Enviar esta cobrança para autorização?
 
 Valor: ${h.format(e.financial.net||0)}
-Período: ${e.period}`))return;const c=s.querySelector("[data-authorization-feedback]");r.disabled=!0,c.textContent="Enviando...";try{await D(w.dataset.authorizationSendUrl,{operation_key:crypto.randomUUID()}),c.textContent="Cobrança enviada.",await P()}catch(m){c.textContent=m.message,c.classList.add("is-error"),r.disabled=!1}});const b=()=>s.querySelectorAll("[data-dist-page]").forEach(c=>c.addEventListener("click",async()=>{const m=s.querySelector("[data-distributions-panel]");if(m){m.innerHTML=x(3);try{const g=await j(T(w.dataset.processDataUrl,{distributions_page:c.dataset.distPage}));m.innerHTML=B(g.distributions),b()}catch(g){C(m,g)}}}));b();const q=()=>s.querySelectorAll("[data-producer-page]").forEach(c=>c.addEventListener("click",async()=>{const g=s.querySelector('[data-panel="documents"]')?.querySelector(".acc-subsection-source .acc-subsection-body");if(g){g.innerHTML=x(3);try{const y=await j(T(w.dataset.processDataUrl,{producer_receipts_page:c.dataset.producerPage}));g.innerHTML=H(y.producer_receipts),q(),p()}catch(y){C(g,y)}}})),p=()=>s.querySelectorAll("[data-related-detail]").forEach(c=>c.addEventListener("click",()=>ea(c.dataset.relatedDetail,c.dataset.relatedTitle)));q(),p()}catch(o){C(s,o)}}}function U(a){const s=a.receipt,o=a.distributions||[],e=new Map((a.processes||[]).map(i=>[Number(i.id),i])),n=Number(w.dataset.receiptId||0),l=new Map;o.forEach(i=>l.set(i.unit||"un",(l.get(i.unit||"un")||0)+Math.round(Number(i.quantity||0)*1e4)));const v=i=>o.reduce((u,b)=>u+Math.round(Number(b[i]||0)*1e4),0)/1e4,r=[...l].map(([i,u])=>`${L.format(u/1e4)} ${t(i)}`).join(" · ")||"—";return`
+Período: ${e.period}`))return;const r=s.querySelector("[data-authorization-feedback]");l.disabled=!0,r.textContent="Enviando...";try{await D(y.dataset.authorizationSendUrl,{operation_key:crypto.randomUUID()}),r.textContent="Cobrança enviada.",await P()}catch(v){r.textContent=v.message,r.classList.add("is-error"),l.disabled=!1}});const b=()=>s.querySelectorAll("[data-dist-page]").forEach(r=>r.addEventListener("click",async()=>{const v=s.querySelector("[data-distributions-panel]");if(v){v.innerHTML=x(3);try{const g=await j(T(y.dataset.processDataUrl,{distributions_page:r.dataset.distPage}));v.innerHTML=U(g.distributions),b()}catch(g){C(v,g)}}}));b();const q=()=>s.querySelectorAll("[data-producer-page]").forEach(r=>r.addEventListener("click",async()=>{const g=s.querySelector('[data-panel="documents"]')?.querySelector(".acc-subsection-source .acc-subsection-body");if(g){g.innerHTML=x(3);try{const _=await j(T(y.dataset.processDataUrl,{producer_receipts_page:r.dataset.producerPage}));g.innerHTML=B(_.producer_receipts),q(),p()}catch(_){C(g,_)}}})),p=()=>s.querySelectorAll("[data-related-detail]").forEach(r=>r.addEventListener("click",()=>ea(r.dataset.relatedDetail,r.dataset.relatedTitle)));q(),p()}catch(o){C(s,o)}}}function H(a){const s=a.receipt,o=a.distributions||[],e=new Map((a.processes||[]).map(c=>[Number(c.id),c])),i=Number(y.dataset.receiptId||0),n=new Map;o.forEach(c=>n.set(c.unit||"un",(n.get(c.unit||"un")||0)+Math.round(Number(c.quantity||0)*1e4)));const m=c=>o.reduce((u,b)=>u+Math.round(Number(b[c]||0)*1e4),0)/1e4,l=[...n].map(([c,u])=>`${L.format(u/1e4)} ${t(c)}`).join(" · ")||"—";return`
             <section class="acc-source-detail" data-source-detail>
-                ${z(s.document_actions)}
+                ${N(s.document_actions)}
                 <div class="acc-detail-grid acc-receipt-summary">
                     <div class="acc-detail"><span>Produtor</span><strong>${t(s.member)}</strong></div>
                     <div class="acc-detail"><span>Comprovante</span><strong>${t(s.number)}</strong><small>${t(s.status_label)}</small></div>
@@ -1960,37 +1966,37 @@ Período: ${e.period}`))return;const c=s.querySelector("[data-authorization-feed
                 </div>
                 <div class="acc-source-totals">
                     <div><span>Distribuições</span><strong>${o.length}</strong></div>
-                    <div><span>Quantidade entregue</span><strong>${r}</strong></div>
-                    <div><span>Bruto das distribuições</span><strong>${h.format(v("gross"))}</strong></div>
-                    <div><span>Taxas das distribuições</span><strong>${h.format(v("fees"))}</strong></div>
-                    <div><span>Líquido das distribuições</span><strong>${h.format(v("net"))}</strong></div>
+                    <div><span>Quantidade entregue</span><strong>${l}</strong></div>
+                    <div><span>Bruto das distribuições</span><strong>${h.format(m("gross"))}</strong></div>
+                    <div><span>Taxas das distribuições</span><strong>${h.format(m("fees"))}</strong></div>
+                    <div><span>Líquido das distribuições</span><strong>${h.format(m("net"))}</strong></div>
                     <div><span>Valor do comprovante</span><strong>${h.format(s.total_net||0)}</strong></div>
                 </div>
                 <div class="acc-source-tools">
                     <label class="acc-field"><span>Buscar distribuição</span><input class="acc-input" type="search" data-source-search placeholder="Produto, cliente, data, ID ou observação"></label>
                     <label class="acc-field"><span>Faturamento</span><select class="acc-input" data-source-coverage>
                         <option value="all">Todas as distribuições</option>
-                        ${n?'<option value="current">Neste faturamento</option>':""}
+                        ${i?'<option value="current">Neste faturamento</option>':""}
                         <option value="draft">Em faturamento rascunho</option>
                         <option value="without">Sem faturamento identificado</option>
                     </select></label>
                 </div>
                 <div class="acc-source-list">
-                    ${o.length?o.map(i=>{const u=i.billing_references||(e.has(Number(i.billing_receipt_id))?[{...e.get(Number(i.billing_receipt_id)),source:"linked"}]:[]),b=u.some(p=>Number(p.id)===n&&p.source!=="snapshot"),q=[i.id,i.product,i.customer,i.date,i.notes,...u.map(p=>p.number)].join(" ").toLocaleLowerCase("pt-BR");return`<article class="acc-source-distribution" data-source-distribution
+                    ${o.length?o.map(c=>{const u=c.billing_references||(e.has(Number(c.billing_receipt_id))?[{...e.get(Number(c.billing_receipt_id)),source:"linked"}]:[]),b=u.some(p=>Number(p.id)===i&&p.source!=="snapshot"),q=[c.id,c.product,c.customer,c.date,c.notes,...u.map(p=>p.number)].join(" ").toLocaleLowerCase("pt-BR");return`<article class="acc-source-distribution" data-source-distribution
                             data-search="${t(q)}" data-current="${b?"1":"0"}"
                             data-draft="${u.some(p=>p.source==="draft")?"1":"0"}"
-                            data-without="${!u.length&&!i.billing_restricted&&!i.billing_receipt_id?"1":"0"}"
-                            data-gross="${Number(i.gross||0)}">
-                            <header><div><small>Distribuição #${t(i.id)} · ${t(i.date||"Sem data")}</small><h4>${t(i.product)}</h4><p>${t(i.customer)}</p></div>
-                                <div class="acc-source-badges">${k(i.status||"Não informada","neutral")}
+                            data-without="${!u.length&&!c.billing_restricted&&!c.billing_receipt_id?"1":"0"}"
+                            data-gross="${Number(c.gross||0)}">
+                            <header><div><small>Distribuição #${t(c.id)} · ${t(c.date||"Sem data")}</small><h4>${t(c.product)}</h4><p>${t(c.customer)}</p></div>
+                                <div class="acc-source-badges">${k(c.status||"Não informada","neutral")}
                                 ${b?k("Neste faturamento","info"):""}
-                                ${i.paid?k("Paga ao membro","success"):""}</div></header>
+                                ${c.paid?k("Paga ao membro","success"):""}</div></header>
                             <div class="acc-source-values">
-                                <div><span>Quantidade</span><strong>${L.format(i.quantity||0)} ${t(i.unit)}</strong></div>
-                                <div><span>Preço unitário</span><strong>${h.format(i.unit_price||0)}</strong></div>
-                                <div><span>Valor bruto</span><strong>${h.format(i.gross||0)}</strong></div>
-                                <div><span>Taxas</span><strong>${h.format(i.fees||0)}</strong></div>
-                                <div class="is-net"><span>Valor líquido</span><strong>${h.format(i.net||0)}</strong></div>
+                                <div><span>Quantidade</span><strong>${L.format(c.quantity||0)} ${t(c.unit)}</strong></div>
+                                <div><span>Preço unitário</span><strong>${h.format(c.unit_price||0)}</strong></div>
+                                <div><span>Valor bruto</span><strong>${h.format(c.gross||0)}</strong></div>
+                                <div><span>Taxas</span><strong>${h.format(c.fees||0)}</strong></div>
+                                <div class="is-net"><span>Valor líquido</span><strong>${h.format(c.net||0)}</strong></div>
                             </div>
                             <div class="acc-source-links">
                                 <div><span>Comprovante do membro</span><strong>${t(s.number)}</strong><small>${t(s.status_label)}</small></div>
@@ -1998,16 +2004,16 @@ Período: ${e.period}`))return;const c=s.querySelector("[data-authorization-feed
                                     ${u.map(p=>`<div class="acc-source-billing" data-source="${t(p.source)}">
                                         <a class="acc-link" href="${t(p.url)}">Folha ${t(p.number)}</a>
                                         <small>${p.source==="snapshot"?"Referência histórica · sem vínculo atual":p.source==="draft"?"Rascunho · seleção salva":t(p.status)}</small>
-                                    </div>`).join("")||"<strong>"+(i.billing_restricted||i.billing_receipt_id?"Faturamento com acesso restrito":"Sem faturamento identificado")+"</strong>"}
+                                    </div>`).join("")||"<strong>"+(c.billing_restricted||c.billing_receipt_id?"Faturamento com acesso restrito":"Sem faturamento identificado")+"</strong>"}
                                 </div>
                             </div>
-                            ${i.parent?`<div class="acc-source-parent">Entrega de origem #${t(i.parent.id)} · ${t(i.parent.date||"Sem data")} · Quantidade recebida: ${L.format(i.parent.quantity||0)} ${t(i.unit)}</div>`:""}
-                            ${i.notes?`<details class="acc-source-notes"><summary>Observações da entrega</summary><p>${t(i.notes)}</p></details>`:""}
+                            ${c.parent?`<div class="acc-source-parent">Entrega de origem #${t(c.parent.id)} · ${t(c.parent.date||"Sem data")} · Quantidade recebida: ${L.format(c.parent.quantity||0)} ${t(c.unit)}</div>`:""}
+                            ${c.notes?`<details class="acc-source-notes"><summary>Observações da entrega</summary><p>${t(c.notes)}</p></details>`:""}
                         </article>`}).join(""):'<div class="acc-empty">Este comprovante não possui distribuições vinculadas.</div>'}
                 </div>
-                <p class="acc-muted" data-source-visible-summary>${o.length} distribuição(ões) · Bruto ${h.format(v("gross"))}</p>
+                <p class="acc-muted" data-source-visible-summary>${o.length} distribuição(ões) · Bruto ${h.format(m("gross"))}</p>
             </section>
-        `}function Q(a){const s=a.closest("[data-source-detail]");if(!s)return;const o=s.querySelector("[data-source-search]").value.trim().toLocaleLowerCase("pt-BR"),e=s.querySelector("[data-source-coverage]").value,n=[...s.querySelectorAll("[data-source-distribution]")],l=n.filter(r=>(r.hidden=!r.dataset.search.includes(o)||e!=="all"&&r.dataset[e]!=="1",!r.hidden)),v=l.reduce((r,i)=>r+Math.round(Number(i.dataset.gross||0)*1e4),0)/1e4;s.querySelector("[data-source-visible-summary]").textContent=`${l.length} de ${n.length} distribuição(ões) · Bruto ${h.format(v)}`}document.addEventListener("input",a=>{a.target.matches("[data-source-search]")&&Q(a.target)}),document.addEventListener("change",a=>{a.target.matches("[data-source-coverage]")&&Q(a.target)});function ra(a){return`
+        `}function Q(a){const s=a.closest("[data-source-detail]");if(!s)return;const o=s.querySelector("[data-source-search]").value.trim().toLocaleLowerCase("pt-BR"),e=s.querySelector("[data-source-coverage]").value,i=[...s.querySelectorAll("[data-source-distribution]")],n=i.filter(l=>(l.hidden=!l.dataset.search.includes(o)||e!=="all"&&l.dataset[e]!=="1",!l.hidden)),m=n.reduce((l,c)=>l+Math.round(Number(c.dataset.gross||0)*1e4),0)/1e4;s.querySelector("[data-source-visible-summary]").textContent=`${n.length} de ${i.length} distribuição(ões) · Bruto ${h.format(m)}`}document.addEventListener("input",a=>{a.target.matches("[data-source-search]")&&Q(a.target)}),document.addEventListener("change",a=>{a.target.matches("[data-source-coverage]")&&Q(a.target)});function ra(a){return`
             <article class="acc-receipt-card">
                 <div class="acc-receipt-card-main">
                     <div>
@@ -2065,7 +2071,7 @@ Período: ${e.period}`))return;const c=s.querySelector("[data-authorization-feed
                 </div>
 
                 <div class="acc-receipt-actions">
-                    ${z(a.document_actions)}
+                    ${N(a.document_actions)}
                     <button
                         class="acc-button"
                         type="button"
@@ -2091,11 +2097,11 @@ Período: ${e.period}`))return;const c=s.querySelector("[data-authorization-feed
                             `:""}
                 </div>
             </article>
-        `}async function la(){const a=document.querySelector("[data-source-receipt-filters]");if(!a)return;const s=document.querySelector("[data-source-receipt-results]"),o=document.querySelector("[data-source-receipt-pagination]"),e=a.elements.project,n=document.querySelector("[data-qr-dialog]"),l=document.querySelector("[data-receipt-dialog]"),v=document.querySelector("[data-receipt-detail]"),r=document.querySelector("[data-receipt-title]"),i=document.querySelector("[data-scanner-video]"),u=document.querySelector("[data-scanner-error]");let b=null,q=!1,p=null;const c=()=>{b?.stop?.(),b=null,i&&(i.srcObject=null)},m=$=>{a.elements.search.value=String($||"").trim(),c(),n?.close(),f(1)};async function g($,_="Comprovante"){if(!(!l||!v)){r&&(r.textContent=_),v.innerHTML=x(5),l.showModal();try{v.innerHTML=U(await j($))}catch(E){C(v,E)}}}const y=()=>s?.querySelectorAll("[data-source-receipt]").forEach($=>$.addEventListener("click",()=>g($.dataset.detailUrl,$.textContent.trim())));async function f($=1){p?.abort(),p=new AbortController,s.innerHTML=x(5),o.innerHTML="";const _=Object.fromEntries(new FormData(a).entries());_.page=$;try{const E=await j(T(w.dataset.sourceReceiptsUrl,_),p.signal);!q&&e&&(e.innerHTML='<option value="">Todos os projetos</option>'+(E.filters?.projects||[]).map(A=>`
-                                    <option value="${t(A.id)}">
-                                        ${t(A.label)}
+        `}async function la(){const a=document.querySelector("[data-source-receipt-filters]");if(!a)return;const s=document.querySelector("[data-source-receipt-results]"),o=document.querySelector("[data-source-receipt-pagination]"),e=a.elements.project,i=document.querySelector("[data-qr-dialog]"),n=document.querySelector("[data-receipt-dialog]"),m=document.querySelector("[data-receipt-detail]"),l=document.querySelector("[data-receipt-title]"),c=document.querySelector("[data-scanner-video]"),u=document.querySelector("[data-scanner-error]");let b=null,q=!1,p=null;const r=()=>{b?.stop?.(),b=null,c&&(c.srcObject=null)},v=$=>{a.elements.search.value=String($||"").trim(),r(),i?.close(),f(1)};async function g($,w="Comprovante"){if(!(!n||!m)){l&&(l.textContent=w),m.innerHTML=x(5),n.showModal();try{m.innerHTML=H(await j($))}catch(E){C(m,E)}}}const _=()=>s?.querySelectorAll("[data-source-receipt]").forEach($=>$.addEventListener("click",()=>g($.dataset.detailUrl,$.textContent.trim())));async function f($=1){p?.abort(),p=new AbortController,s.innerHTML=x(5),o.innerHTML="";const w=Object.fromEntries(new FormData(a).entries());w.page=$;try{const E=await j(T(y.dataset.sourceReceiptsUrl,w),p.signal);!q&&e&&(e.innerHTML='<option value="">Todos os projetos</option>'+(E.filters?.projects||[]).map(z=>`
+                                    <option value="${t(z.id)}">
+                                        ${t(z.label)}
                                     </option>
-                                `).join(""),e.value=_.project||"",q=!0);const S=E.receipts;s.innerHTML=S.data.length?S.data.map(ra).join(""):`
+                                `).join(""),e.value=w.project||"",q=!0);const S=E.receipts;s.innerHTML=S.data.length?S.data.map(ra).join(""):`
                             <div class="acc-empty">
                                 Nenhum comprovante encontrado.
                                 Confira o número ou leia novamente o QR Code.
@@ -2132,4 +2138,4 @@ Período: ${e.period}`))return;const c=s.querySelector("[data-authorization-feed
                             ${d("ph-caret-right")}
                         </button>
                     </div>
-                `,o.querySelectorAll("[data-page]").forEach(A=>A.addEventListener("click",()=>f(Number(A.dataset.page)))),y(),_.search&&(/\bCP-/i.test(_.search)||/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(_.search))&&S.data.length===1&&await g(S.data[0].detail_url,S.data[0].number)}catch(E){E.name!=="AbortError"&&C(s,E)}}a.addEventListener("submit",$=>{$.preventDefault(),f(1)}),a.elements.status?.addEventListener("change",()=>f(1)),a.elements.project?.addEventListener("change",()=>f(1)),document.querySelector("[data-close-receipt]")?.addEventListener("click",()=>l?.close()),document.querySelector("[data-close-scanner]")?.addEventListener("click",()=>{c(),n?.close()}),n?.addEventListener("close",c),document.querySelector("[data-use-manual]")?.addEventListener("click",()=>m(document.querySelector("[data-scanner-manual]")?.value)),document.querySelector("[data-open-scanner]")?.addEventListener("click",async()=>{if(!n)return;u&&(u.hidden=!0);const $=window.SgcQrScanner;if($?.nativePlugin()){try{const _=await $.scanNative({batch:!1});_?.code&&m(_.code)}catch(_){_?.code!=="SCAN_CANCELLED"&&u&&(n.showModal(),u.textContent=_?.message||"Não foi possível abrir o leitor nativo.",u.hidden=!1)}return}if(n.showModal(),!$?.supportsWeb()){u&&(u.textContent="A leitura automática não está disponível neste navegador. Cole o código ou link no campo abaixo.",u.hidden=!1);return}try{b=await $.openWeb({video:i,single:!0,interval:180,onCode:m})}catch{u&&(u.textContent="Não foi possível acessar a câmera. Autorize o uso ou cole o código manualmente.",u.hidden=!1),c()}}),f(1)}N==="queue"&&J(),N==="processes"&&Z(),N==="dossier"&&P(),N==="source-receipts"&&la()})();
+                `,o.querySelectorAll("[data-page]").forEach(z=>z.addEventListener("click",()=>f(Number(z.dataset.page)))),_(),w.search&&(/\bCP-/i.test(w.search)||/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(w.search))&&S.data.length===1&&await g(S.data[0].detail_url,S.data[0].number)}catch(E){E.name!=="AbortError"&&C(s,E)}}a.addEventListener("submit",$=>{$.preventDefault(),f(1)}),a.elements.status?.addEventListener("change",()=>f(1)),a.elements.project?.addEventListener("change",()=>f(1)),document.querySelector("[data-close-receipt]")?.addEventListener("click",()=>n?.close()),document.querySelector("[data-close-scanner]")?.addEventListener("click",()=>{r(),i?.close()}),i?.addEventListener("close",r),document.querySelector("[data-use-manual]")?.addEventListener("click",()=>v(document.querySelector("[data-scanner-manual]")?.value)),document.querySelector("[data-open-scanner]")?.addEventListener("click",async()=>{if(!i)return;u&&(u.hidden=!0);const $=window.SgcQrScanner;if($?.nativePlugin()){try{const w=await $.scanNative({batch:!1});w?.code&&v(w.code)}catch(w){w?.code!=="SCAN_CANCELLED"&&u&&(i.showModal(),u.textContent=w?.message||"Não foi possível abrir o leitor nativo.",u.hidden=!1)}return}if(i.showModal(),!$?.supportsWeb()){u&&(u.textContent="A leitura automática não está disponível neste navegador. Cole o código ou link no campo abaixo.",u.hidden=!1);return}try{b=await $.openWeb({video:c,single:!0,interval:180,onCode:v})}catch{u&&(u.textContent="Não foi possível acessar a câmera. Autorize o uso ou cole o código manualmente.",u.hidden=!1),r()}}),f(1)}A==="queue"&&J(),A==="processes"&&Z(),A==="dossier"&&P(new URLSearchParams(window.location.search).get("tab")==="reconciliation"?"reconciliation":"overview"),A==="source-receipts"&&la()})();
