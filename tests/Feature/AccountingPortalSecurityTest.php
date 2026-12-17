@@ -295,7 +295,7 @@ class AccountingPortalSecurityTest extends TestCase
         self::assertSame(2, $receipts->pluck('receipt_number')->unique()->count());
     }
 
-    public function test_reverse_receipts_focuses_missing_items_and_appends_only_to_an_editable_receipt_of_the_sheet(): void
+    public function test_reverse_receipts_creates_for_missing_items_without_touching_the_previous_receipt_or_billing(): void
     {
         $this->prepareReverseReceiptSchema();
         $user = User::findOrFail(1);
@@ -315,29 +315,105 @@ class AccountingPortalSecurityTest extends TestCase
         $before = $billing->getRawOriginal();
         $service = app(\App\Services\Accounting\BillingAssociateReceiptService::class);
         $receipt = \App\Models\AssociateReceipt::withoutEvents(fn () => $service->create($billing, [301], '2026-10-21'))->sole();
+        $previousBilling = $billing->replicate()->forceFill(['receipt_number' => 2, 'receipt_label' => 'COM-A-0002', 'delivery_ids' => [304]]);
+        $previousBilling->saveQuietly();
+        DB::table('production_deliveries')->where('id', 304)->update([
+            'billing_receipt_id' => $previousBilling->id, 'associate_receipt_id' => $receipt->id,
+        ]);
+        $receipt->forceFill(['delivery_ids' => [301, 304]])->saveQuietly();
+        $previousReceiptState = $receipt->getRawOriginal();
+        $previousBillingState = $previousBilling->refresh()->getRawOriginal();
         $url = '/tenant-a/accounting/billings/10/member-receipts';
         $this->actingAs($user)->get($url.'?focus=missing')->assertOk()
             ->assertSee('Regularizar comprovantes pendentes')->assertSee('#303')
-            ->assertDontSee('#301')->assertDontSee('#304')->assertSee('Adicionar a');
+            ->assertDontSee('#301')->assertDontSee('#304')->assertDontSee('target_receipts');
         $this->from($url.'?focus=missing')->post($url, ['distribution_ids' => [304], 'issued_at' => '2026-10-22'])
             ->assertSessionHasErrors('distribution_ids');
-        DB::table('associate_receipts')->where('id', $receipt->id)->update(['amount_paid' => 1]);
-        $selection = ['distribution_ids' => [303], 'issued_at' => '2026-10-22', 'target_receipts' => ['10:1' => $receipt->id]];
-        $this->post($url, $selection)->assertForbidden();
+        $selection = ['distribution_ids' => [303], 'issued_at' => '2026-10-22'];
+        $this->post($url, $selection + ['target_receipts' => ['10:1' => $receipt->id]])
+            ->assertSessionHasErrors('target_receipts');
         self::assertNull(DB::table('production_deliveries')->where('id', 303)->value('associate_receipt_id'));
-        DB::table('associate_receipts')->where('id', $receipt->id)->update(['amount_paid' => 0, 'total_net' => 190]);
-        $this->from($url.'?focus=missing')->post($url, $selection)->assertSessionHasErrors('distribution_ids');
-        DB::table('associate_receipts')->where('id', $receipt->id)->update(['total_net' => 200]);
+        $previousBilling->forceFill(['delivery_ids' => [303, 304]])->saveQuietly();
+        $this->get($url.'?focus=missing')->assertOk()->assertSee('seleção salva de outro faturamento emitido')
+            ->assertDontSee('Emitir novos comprovantes');
+        $this->post($url, $selection)->assertSessionHasErrors('distribution_ids');
+        $previousBilling->forceFill(['delivery_ids' => [304], 'updated_at' => $previousBillingState['updated_at']])->saveQuietly();
         \App\Models\AssociateReceipt::withoutEvents(fn () => $this->from($url.'?focus=missing')->post($url, $selection))
             ->assertRedirect($url.'?focus=missing')->assertSessionHasNoErrors();
-        $updated = $receipt->refresh();
-        self::assertSame([301, 303], $updated->delivery_ids);
-        self::assertSame('210.0000', $updated->total_gross);
-        self::assertSame('2026-10-21', $updated->issued_at->toDateString());
-        self::assertSame('2026-08-20', $updated->to_date->toDateString());
-        self::assertSame(1, DB::table('associate_receipts')->count());
+        $created = \App\Models\AssociateReceipt::withoutGlobalScopes()->where('id', '!=', $receipt->id)->sole();
+        self::assertSame([303], $created->delivery_ids);
+        self::assertSame('10.0000', $created->total_gross);
+        self::assertSame($previousReceiptState, $receipt->fresh()->getRawOriginal());
+        self::assertSame($previousBillingState, $previousBilling->fresh()->getRawOriginal());
         self::assertSame($before, $billing->fresh()->getRawOriginal());
         $this->getJson('/tenant-a/accounting/data/processes/10')->assertOk()->assertJsonPath('reconciliation.summary.uncovered', 0);
+    }
+
+    public function test_reverse_receipts_routes_cancelled_links_and_saved_reservations_to_review(): void
+    {
+        $this->prepareReverseReceiptSchema();
+        $user = User::findOrFail(1);
+        $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('create_associate::receipt', 'web'));
+        $billing = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
+        $service = app(\App\Services\Accounting\BillingAssociateReceiptService::class);
+        $receipt = \App\Models\AssociateReceipt::withoutEvents(fn () => $service->create($billing, [301], '2026-10-21'))->sole();
+        DB::table('associate_receipts')->where('id', $receipt->id)->update(['status' => 'cancelled']);
+        $url = '/tenant-a/accounting/billings/10/member-receipts';
+        $this->actingAs($user)->get($url.'?focus=missing')->assertOk()
+            ->assertSee('Ainda vinculada ao comprovante cancelado')
+            ->assertDontSee('Emitir novos comprovantes');
+        $selection = ['distribution_ids' => [301], 'issued_at' => '2026-10-22'];
+        $this->from($url.'?focus=missing')->post($url, $selection)->assertSessionHasErrors('distribution_ids');
+
+        DB::table('production_deliveries')->where('id', 301)->update(['associate_receipt_id' => null]);
+        DB::table('associate_receipts')->where('id', $receipt->id)->update(['status' => 'pending_payment', 'associate_id' => 2]);
+        $this->post($url, $selection)->assertSessionHasErrors('distribution_ids');
+        self::assertSame(1, DB::table('associate_receipts')->count());
+        self::assertNull(DB::table('production_deliveries')->where('id', 301)->value('associate_receipt_id'));
+    }
+
+    public function test_reverse_receipts_prefers_reusing_an_editable_receipt_only_for_a_never_issued_draft(): void
+    {
+        $this->prepareReverseReceiptSchema();
+        $user = User::findOrFail(1);
+        foreach (['create_associate::receipt', 'update_associate::receipt'] as $permission) {
+            $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate($permission, 'web'));
+        }
+        $billing = CustomerBillingReceipt::withoutGlobalScopes()->findOrFail(10);
+        $billing->forceFill(['status' => CustomerReceiptStatus::DRAFT, 'delivery_ids' => [301, 303, 304], 'fee_snapshot' => null])->saveQuietly();
+        DB::table('production_deliveries')->where('id', 301)->update(['billing_receipt_id' => null]);
+        $row = (array) DB::table('production_deliveries')->where('id', 301)->first();
+        DB::table('production_deliveries')->insert(array_replace($row, ['id' => 303, 'quantity' => 1, 'gross_value' => 10]));
+        DB::table('production_deliveries')->insert(array_replace($row, ['id' => 304, 'quantity' => 1, 'gross_value' => 10]));
+        DB::table('production_deliveries')->where('id', 300)->update(['quantity' => 22]);
+        $originalBilling = $billing->getRawOriginal();
+        $service = app(\App\Services\Accounting\BillingAssociateReceiptService::class);
+        $receipt = \App\Models\AssociateReceipt::withoutEvents(fn () => $service->create($billing, [301], '2026-10-21'))->sole();
+        $url = '/tenant-a/accounting/billings/10/member-receipts';
+        $this->actingAs($user)->get($url.'?focus=missing')->assertOk()
+            ->assertSee('name="target_receipts[10:1]"', false)
+            ->assertSee('value="'.$receipt->id.'" selected', false);
+        $selection = ['distribution_ids' => [303], 'issued_at' => '2026-10-22', 'target_receipts' => ['10:1' => $receipt->id]];
+
+        DB::table('customer_billing_receipts')->where('id', 20)->update(['tenant_id' => 1, 'delivery_ids' => '[301]']);
+        $this->get($url.'?focus=missing')->assertOk()->assertDontSee('target_receipts');
+        $this->from($url.'?focus=missing')->post($url, $selection)->assertSessionHasErrors('distribution_ids');
+        DB::table('customer_billing_receipts')->where('id', 20)->update(['tenant_id' => 2, 'delivery_ids' => null]);
+
+        \App\Models\AssociateReceipt::withoutEvents(fn () => $this->from($url.'?focus=missing')->post($url, $selection))
+            ->assertRedirect($url.'?focus=missing')->assertSessionHasNoErrors();
+        $receipt->refresh();
+        self::assertSame([301, 303], $receipt->delivery_ids);
+        self::assertSame('210.0000', $receipt->total_gross);
+        self::assertSame('2026-10-21', $receipt->issued_at->toDateString());
+        self::assertSame($originalBilling, $billing->fresh()->getRawOriginal());
+
+        activity()->performedOn($billing)->causedBy($user)->log('Faturamento reaberto para correção');
+        $this->get($url.'?focus=missing')->assertOk()->assertDontSee('target_receipts');
+        $selection['distribution_ids'] = [304];
+        $this->post($url, $selection)->assertSessionHasErrors('distribution_ids');
+        self::assertSame([301, 303], $receipt->fresh()->delivery_ids);
+        self::assertSame(1, DB::table('associate_receipts')->count());
     }
 
     public function test_reverse_receipts_rejects_quantities_divergent_from_the_issued_sheet(): void

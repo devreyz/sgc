@@ -84,20 +84,35 @@ class BillingAssociateReceiptService
         return $conflicts;
     }
 
-    /** Identifica seleções históricas sem vínculo atual, que também impedem nova emissão. */
-    public function reservedIds(CustomerBillingReceipt $billing, Collection $rows): array
+    /** Compara referências documentais mesmo quando o vínculo operacional foi alterado. */
+    public function documentReservations(CustomerBillingReceipt $billing, Collection $rows, bool $allowCurrentMemberReceipt = false): array
     {
         $ids = $rows->pluck('id')->map(fn ($id) => (int) $id)->flip();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
         $reserved = [];
-        $receipts = AssociateReceipt::withoutGlobalScopes()->where('tenant_id', $billing->tenant_id)
+        $linked = $allowCurrentMemberReceipt ? $rows->pluck('associate_receipt_id', 'id') : collect();
+        $memberReceipts = AssociateReceipt::withoutGlobalScopes()->where('tenant_id', $billing->tenant_id)
             ->where(fn (Builder $query) => $query->whereNull('status')->orWhere('status', '!=', ReceiptStatus::CANCELLED->value))
-            ->whereIn('sales_project_id', $rows->pluck('sales_project_id')->unique())
-            ->whereIn('associate_id', $rows->pluck('associate_id')->unique())
-            ->cursor();
-        foreach ($receipts as $receipt) {
-            foreach ($receipt->delivery_ids ?? [] as $id) {
-                if ($ids->has((int) $id)) {
-                    $reserved[(int) $id] = $receipt->formatted_number;
+            ->whereNotNull('delivery_ids')
+            ->cursor(['id', 'delivery_ids']);
+        $otherBillings = CustomerBillingReceipt::withoutGlobalScopes()->where('tenant_id', $billing->tenant_id)
+            ->whereKeyNot($billing->id)
+            ->whereIn('status', [CustomerReceiptStatus::PENDING_PAYMENT->value, CustomerReceiptStatus::PARTIALLY_PAID->value, CustomerReceiptStatus::PAID->value])
+            ->whereNotNull('delivery_ids')
+            ->cursor(['delivery_ids']);
+        foreach ([
+            'Consta na seleção salva de outro comprovante do membro. Revise o vínculo antes de emitir.' => $memberReceipts,
+            'Também consta na seleção salva de outro faturamento emitido. Confira qual folha deve manter a distribuição.' => $otherBillings,
+        ] as $reason => $documents) {
+            foreach ($documents as $document) {
+                foreach ($document->delivery_ids ?? [] as $id) {
+                    if ($ids->has((int) $id)
+                        && (! ($document instanceof AssociateReceipt) || (int) $linked->get($id) !== (int) $document->id)) {
+                        $reserved[(int) $id] ??= $reason;
+                    }
                 }
             }
         }
@@ -105,13 +120,23 @@ class BillingAssociateReceiptService
         return $reserved;
     }
 
-    public function unavailableReason(ProductionDelivery $row, array $reserved = []): ?string
+    public function unavailableReason(ProductionDelivery $row, array $reserved = [], bool $allowCurrentMemberReceipt = false): ?string
     {
-        if ($row->associate_receipt_id) {
-            return 'Já pertence ao comprovante do membro '.($row->associateReceipt?->formatted_number ?? '#'.$row->associate_receipt_id).'.';
+        if ($row->associate_receipt_id && ! $allowCurrentMemberReceipt) {
+            $receipt = $row->associateReceipt;
+            $number = $receipt?->formatted_number ?? '#'.$row->associate_receipt_id;
+
+            if ($receipt === null) {
+                return 'Vínculo com o comprovante '.$number.' não localizado. Confira o histórico antes de emitir.';
+            }
+            if ($receipt->status === ReceiptStatus::CANCELLED) {
+                return 'Ainda vinculada ao comprovante cancelado '.$number.'. Revise a liberação do vínculo no documento de origem.';
+            }
+
+            return 'Já pertence ao comprovante do membro '.$number.'. Revise o vínculo no documento de origem.';
         }
         if (isset($reserved[$row->id])) {
-            return 'Consta na seleção salva do comprovante '.$reserved[$row->id].'. Revise o vínculo antes de emitir.';
+            return $reserved[$row->id];
         }
         if ($row->paid || $row->distribution_billing_id || $row->project_payment_id) {
             return 'Já possui pagamento ou liquidação do membro.';
@@ -120,32 +145,63 @@ class BillingAssociateReceiptService
             || ! $row->product_id || (float) $row->quantity <= 0 || (float) $row->unit_price <= 0) {
             return 'Confira aprovação, membro, cliente, produto, quantidade e preço.';
         }
+        $parent = $row->parentDelivery;
+        if (! $parent || $parent->parent_delivery_id || $parent->status !== DeliveryStatus::APPROVED
+            || (int) $parent->tenant_id !== (int) $row->tenant_id
+            || (int) $parent->sales_project_id !== (int) $row->sales_project_id
+            || (int) $parent->associate_id !== (int) $row->associate_id
+            || (int) $parent->product_id !== (int) $row->product_id) {
+            return 'Sem entrega-pai válida. Revise a entrega de origem antes de emitir.';
+        }
 
         return null;
     }
 
-    public function editableTargets(CustomerBillingReceipt $billing, Collection $rows, User $actor): Collection
+    public function isUnissuedDraft(CustomerBillingReceipt $billing): bool
     {
-        if (! $actor->can('update_associate::receipt')) {
-            return collect();
+        if ($billing->status !== CustomerReceiptStatus::DRAFT
+            || ($billing->documentLines() !== [] && ! data_get($billing->fee_snapshot, 'draft_preview'))) {
+            return false;
         }
-        $byReceipt = $rows->whereNotNull('associate_receipt_id')->groupBy('associate_receipt_id');
+        $activityModel = config('activitylog.activity_model', \Spatie\Activitylog\Models\Activity::class);
 
-        return AssociateReceipt::withoutGlobalScopes()->where('tenant_id', $billing->tenant_id)
-            ->whereIn('id', $byReceipt->keys())
-            ->withCount('distributions')->get()->filter(fn (AssociateReceipt $receipt) =>
-                (int) $receipt->distributions_count === $byReceipt[$receipt->id]->count()
-                && $this->selectionMatches($receipt, $byReceipt[$receipt->id]->pluck('id'))
-                && $receipt->status !== ReceiptStatus::OBSOLETE && $receipt->canBeOperationallyUpdated()
-                && Gate::forUser($actor)->allows('update', $receipt)
-            )->groupBy(fn (AssociateReceipt $receipt) => $receipt->sales_project_id.':'.$receipt->associate_id);
+        return ! $activityModel::forSubject($billing)->whereIn('description', [
+            'Faturamento emitido no Portal Contábil',
+            'Faturamento reaberto para correção',
+        ])->exists();
     }
 
-    private function selectionMatches(AssociateReceipt $receipt, Collection $liveIds): bool
+    public function reusableReceipts(CustomerBillingReceipt $billing, Collection $rows, User $actor): Collection
     {
-        return $receipt->delivery_ids !== null
+        if (! $actor->can('update_associate::receipt') || ! $this->isUnissuedDraft($billing)) {
+            return collect();
+        }
+        $groups = $rows->whereNotNull('associate_receipt_id')->groupBy('associate_receipt_id');
+        if ($groups->isEmpty()) {
+            return collect();
+        }
+        $reserved = $this->documentReservations($billing, $rows->whereNotNull('associate_receipt_id'), allowCurrentMemberReceipt: true);
+
+        return AssociateReceipt::withoutGlobalScopes()->where('tenant_id', $billing->tenant_id)
+            ->whereIn('id', $groups->keys())->with('project')
+            ->withCount(['distributions' => fn (Builder $query) => $query->withoutGlobalScopes()])
+            ->get()->filter(fn (AssociateReceipt $receipt) => (int) $receipt->distributions_count === $groups[$receipt->id]->count()
+                && $this->canReuse($receipt, $groups[$receipt->id], $reserved, $actor))
+            ->groupBy(fn (AssociateReceipt $receipt) => $receipt->sales_project_id.':'.$receipt->associate_id);
+    }
+
+    private function canReuse(AssociateReceipt $receipt, Collection $current, array $reserved, User $actor): bool
+    {
+        return in_array($receipt->status, [ReceiptStatus::DRAFT, ReceiptStatus::PENDING_PAYMENT], true)
+            && $receipt->canBeOperationallyUpdated()
+            && Gate::forUser($actor)->allows('update', $receipt)
+            && $current->isNotEmpty()
+            && $receipt->delivery_ids !== null
             && collect($receipt->delivery_ids)->map(fn ($id) => (int) $id)->sort()->values()->all()
-                === $liveIds->map(fn ($id) => (int) $id)->sort()->values()->all();
+                === $current->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all()
+            && $current->every(fn (ProductionDelivery $row) => (int) $row->sales_project_id === (int) $receipt->sales_project_id
+                && (int) $row->associate_id === (int) $receipt->associate_id
+                && $this->unavailableReason($row, $reserved, allowCurrentMemberReceipt: true) === null);
     }
 
     /** Processa a seleção por membro e projeto em uma única transação. */
@@ -154,15 +210,19 @@ class BillingAssociateReceiptService
         return DB::transaction(function () use ($billing, $ids, $issuedAt, $targets, $actor): Collection {
             $billing = CustomerBillingReceipt::withoutGlobalScopes()->where('tenant_id', $billing->tenant_id)
                 ->lockForUpdate()->findOrFail($billing->id);
+            if (array_filter($targets) && (! $actor?->can('update_associate::receipt') || ! $this->isUnissuedDraft($billing))) {
+                throw new \RuntimeException('Somente uma folha ainda não emitida pode receber distribuições em um comprovante existente.');
+            }
             $ids = collect($ids)->map(fn ($id): int => (int) $id)->unique()->sort()->values();
             if ($ids->isEmpty()) {
                 throw new \RuntimeException('Selecione ao menos uma distribuição disponível.');
             }
-            $rows = $this->documentDistributions($billing)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            $rows = $this->documentDistributions($billing)->whereIn('id', $ids)
+                ->with(['parentDelivery', 'associateReceipt.project'])->orderBy('id')->lockForUpdate()->get();
             if ($rows->count() !== $ids->count()) {
                 throw new \RuntimeException('A seleção do faturamento mudou. Atualize a página e confira novamente.');
             }
-            $reserved = $this->reservedIds($billing, $rows);
+            $reserved = $this->documentReservations($billing, $rows);
             $conflicts = $this->quantityConflicts($billing, $ids, lock: true);
             foreach ($rows as $row) {
                 if ($reason = $conflicts[$row->id] ?? $this->unavailableReason($row, $reserved)) {
@@ -183,7 +243,7 @@ class BillingAssociateReceiptService
                     throw new \RuntimeException('Um dos projetos não está disponível nesta organização.');
                 }
                 if (! empty($targets[$key])) {
-                    $created->push($this->append($billing, $project, $group, (int) $targets[$key], $actor));
+                    $created->push($this->addToDraftReceipt($billing, $project, $group, (int) $targets[$key], $actor));
                     continue;
                 }
                 $receipt = AssociateReceipt::create([
@@ -205,41 +265,30 @@ class BillingAssociateReceiptService
         }, 5);
     }
 
-    private function append(CustomerBillingReceipt $billing, SalesProject $project, Collection $group, int $receiptId, ?User $actor): AssociateReceipt
+    private function addToDraftReceipt(CustomerBillingReceipt $billing, SalesProject $project, Collection $group, int $receiptId, User $actor): AssociateReceipt
     {
         $receipt = AssociateReceipt::withoutGlobalScopes()->where('tenant_id', $billing->tenant_id)
             ->where('sales_project_id', $project->id)->where('associate_id', $group->first()->associate_id)
             ->lockForUpdate()->find($receiptId);
-        if ($receipt === null || $actor === null) {
-            throw new \RuntimeException('Comprovante indisponível para regularização nesta folha.');
+        $current = $this->documentDistributions($billing)->where('associate_receipt_id', $receiptId)
+            ->with('parentDelivery')->orderBy('id')->lockForUpdate()->get();
+        $linkedCount = ProductionDelivery::withoutGlobalScopes()->where('associate_receipt_id', $receiptId)->count();
+        $reserved = $this->documentReservations($billing, $current, allowCurrentMemberReceipt: true);
+        if (! $receipt || $current->count() !== $linkedCount || ! $this->canReuse($receipt, $current, $reserved, $actor)) {
+            throw new \RuntimeException('O comprovante selecionado deixou de ser elegível para esta folha. Atualize a página e confira os vínculos.');
         }
-        Gate::forUser($actor)->authorize('update', $receipt);
-        if ($receipt->status === ReceiptStatus::OBSOLETE || ! $receipt->canBeOperationallyUpdated()) {
-            throw new \RuntimeException('O comprovante está bloqueado para regularização.');
-        }
-        $current = $receipt->distributions()->where('tenant_id', $billing->tenant_id)->orderBy('id')->lockForUpdate()->get();
-        $currentIds = $current->pluck('id');
-        if ($currentIds->isEmpty() || ! $this->selectionMatches($receipt, $currentIds)
-            || $this->documentDistributions($billing)->whereIn('id', $currentIds)->count() !== $currentIds->count()) {
-            throw new \RuntimeException('O comprovante contém itens fora desta folha ou vínculos divergentes. Revise pelo fluxo de edição.');
-        }
-        if ($this->quantityConflicts($billing, $currentIds, lock: true) !== []) {
-            throw new \RuntimeException('Os itens do comprovante divergem da folha documental. Revise a conferência antes de atualizar.');
-        }
-
-        $receipts = app(AssociateReceiptService::class);
-        if ($receipt->status !== ReceiptStatus::DRAFT) {
-            $currentTotals = $receipts->computeSnapshot($current, $project);
+        $service = app(AssociateReceiptService::class);
+        if ($receipt->status === ReceiptStatus::PENDING_PAYMENT) {
+            $totals = $service->computeSnapshot($current, $project);
             foreach (['total_gross', 'total_fees', 'total_net'] as $field) {
-                if (bccomp((string) ($receipt->{$field} ?? 0), $currentTotals[$field], 4) !== 0) {
-                    throw new \RuntimeException('Os valores atuais dos itens já vinculados divergem do comprovante. Revise pelo fluxo de edição antes de adicionar distribuições.');
+                if (bccomp((string) ($receipt->{$field} ?? 0), $totals[$field], 4) !== 0) {
+                    throw new \RuntimeException('Os valores dos itens já vinculados divergem do comprovante. Revise o documento antes de acrescentar distribuições.');
                 }
             }
         }
-
         $rows = $current->concat($group);
         $receipt->forceFill(['from_date' => $rows->min('delivery_date'), 'to_date' => $rows->max('delivery_date')])->saveQuietly();
-        $receipts->replaceDistributions($receipt, $rows->pluck('id')->all(), $project);
+        $service->replaceDistributions($receipt, $rows->pluck('id')->all(), $project);
 
         return $receipt->refresh();
     }

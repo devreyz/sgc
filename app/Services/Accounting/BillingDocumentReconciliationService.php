@@ -133,7 +133,7 @@ final class BillingDocumentReconciliationService
 
         $missing = $billingIds->reject(fn ($id) => isset($occurrences[$id]))->values()->all();
         if ($missing !== []) {
-            $add('billing_only_distributions', count($missing).' distribuição(ões) da folha não aparecem em comprovantes ativos dos membros.', 'Use “Criar comprovantes dos membros” a partir deste faturamento ou revise os comprovantes existentes.', $missing);
+            $add('billing_only_distributions', count($missing).' distribuição(ões) da folha não aparecem em comprovantes ativos dos membros.', 'Abra “Regularizar comprovantes pendentes” para conferir os itens livres e os motivos dos bloqueios. Se a folha ainda não foi emitida, a tela indica quando é possível reaproveitar um comprovante da própria folha.', $missing);
         }
         $duplicates = array_keys(array_filter($occurrences, fn ($count) => $count > 1));
         if ($duplicates !== []) {
