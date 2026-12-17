@@ -48,7 +48,10 @@ class InvitationSecurityHeaders
             $portalSources = "; font-src 'self' https://cdn.jsdelivr.net https://fonts.bunny.net; worker-src 'self' blob:";
         }
         $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src {$scriptSources}; style-src {$styleSources}; img-src 'self' data:; connect-src {$connectSources}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'{$scannerSources}{$portalSources}");
-        $response->headers->set('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera='.($isCardScanner ? '(self)' : '()').', microphone=(), geolocation=()');
+        $isCardPortal = $request->routeIs('member-card.index', 'member-card.admin')
+            && $request->isMethod('GET') && $response->isSuccessful() && $request->user()
+            && $request->attributes->get('lume_panel_rendered') === true;
+        $response->headers->set('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera='.($isCardScanner ? '(self)' : '()').', microphone='.($isCardPortal ? '(self)' : '()').', geolocation=()');
 
         return $response;
     }

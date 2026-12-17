@@ -3,8 +3,16 @@
 #dotPanel [aria-pressed=true]{background:var(--lime)!important;color:#113228!important}
 #dotPanel{position:fixed;inset:var(--dot-top,64px) auto auto max(0px,calc((100% - 760px)/2));margin:0;padding:0;width:min(760px,100%);max-width:100%;max-height:none;background:var(--app-surface,#fffef8);color:var(--app-text,#142f25);border:0;border-radius:0 0 23px 23px;box-shadow:0 22px 65px #001e2044;overflow:hidden}
 #dotPanel:not([open]),#dotPanel [hidden]{display:none!important}
-#dotPanel::backdrop {
-    background: #061c1754;
+#dotPanel::backdrop { background: transparent; }
+#dotPanel { box-shadow: 0 22px 36px -28px #021c18aa; }
+.lume-shade { display: none; }
+#dotPanel[open] + .lume-shade {
+    display: block;
+    position: fixed;
+    inset: var(--app-header-rendered-height, 54px) 0 0;
+    z-index: calc(var(--app-layer-header, 700) - 1);
+    pointer-events: none;
+    background: #061c1747;
     -webkit-backdrop-filter: blur(12px) saturate(.8);
     backdrop-filter: blur(12px) saturate(.8);
 }
@@ -14,11 +22,10 @@ html[data-lume-open] { overflow: hidden; }
 
 #dotPanel[open] { animation: lume-open .29s cubic-bezier(.16,1,.3,1); }
 @keyframes lume-open { from { opacity: 0; translate: 0 -15px; } to { opacity: 1; translate: 0; } }
-html[data-lume-open] .campo-night__field { background: #092c22; }
 .dot-sky {
     position: relative;
     isolation: isolate;
-    background: #092c22;
+    background: linear-gradient(112deg,#092c22,#153f31);
     color: #faffef;
     padding: 12px clamp(16px, 4vw, 26px) 20px;
     overflow-wrap: anywhere;
@@ -28,22 +35,59 @@ html[data-lume-open] .campo-night__field { background: #092c22; }
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(90deg,#092c22 0%,#092c22de 32%,#092c2233 90%),
-        linear-gradient(0deg,#092c2299,transparent 80%),
-        url(campo-vaga-lumes.svg) right bottom / auto 100% no-repeat;
+    background:
+        radial-gradient(circle at 92% 72%,#f4ffae 1px,#d8ef7440 3px,transparent 10px),
+        radial-gradient(circle at 74% 27%,#dcf884 1px,#d8ef7426 2px,transparent 8px),
+        radial-gradient(circle at 81% 89%,#f4ffae 1px,#d8ef7433 2px,transparent 9px),
+        radial-gradient(ellipse 43% 120% at 90% 110%,#95bc453b,transparent);
 }
 #dotPanel:is([data-review],[data-phase=error]) .dot-sky::before { opacity: .45; }
 #dotPanel .dot-sky button { min-width: 36px; min-height: 36px; padding: 6px; font-size: 17px; }
 #dotPanel .dot-sky [data-dot=calendar] { font-size: 12px; }
 #dotPreferences { border-top: 1px solid var(--app-border); }
 #dotPanel #dotHints:empty,#dotChoices:empty,#dotStats:empty,#dotResults:empty { display:none; }
-#dotPanel #dotHints :is(button,a) { border-radius: 20px; min-height: 36px; }
+#lumeLinks:not(:empty) {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 14px 16px 6px;
+}
+#dotPanel #lumeLinks a {
+    flex: none;
+    flex-direction: row-reverse;
+    border-radius: 24px;
+    min-height: 38px;
+    padding-inline: 13px;
+    font-size: 12px;
+}
+#lumeLinks i { color: var(--app-success); font-size: 18px; }
+#dotPanel #dotHints:not(:empty) { display: grid; gap: 0; margin: 4px 16px 10px; }
+#dotPanel #dotHints button {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    font-weight: 500;
+    padding: 10px 2px;
+    text-align: left;
+    justify-content: space-between;
+}
+#dotPanel #dotHints button + button { border-top: 1px solid var(--app-border); }
+#dotHints button::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: 0 6px;
+    flex: none;
+    border: solid var(--app-text-secondary,currentColor);
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+}
 #dotPanel .dot-scroll { padding-bottom: 0; }
 #dotPanel #dotComposer [data-dot=mic] { background: #123d30; color: #e3fa82; border-radius: 50%; }
 #dotPanel #dotComposer [aria-pressed=true] { box-shadow: 0 0 0 4px #95b64045; }
 #dotPanel #dotComposer button[type=submit] { border-radius: 50%; }
 @media(prefers-reduced-motion:reduce){ #dotPanel[open] { animation: none; } }
-#dotPanel[data-review] #dotHints{display:none}
+#dotPanel[data-review] :is(#dotHints,#lumeLinks):not(:empty){display:none}
 .dot-row,#dotHints,#dotChoices,.dot-settings,#dotReview,#dotComposer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .dot-sky strong{margin-right:auto;color:var(--lime);font-size:14px}
 #dotPanel button,#dotPanel a{color:inherit;background:var(--app-surface-soft,#edf3ea);border:1px solid var(--app-border,#dbe7de);text-decoration:none}
@@ -86,7 +130,14 @@ html[data-lume-open] .campo-night__field { background: #092c22; }
 #dotPanel .dot-row strong{white-space:nowrap}
 #dotPanel #dotChoices button{max-width:100%;overflow-wrap:anywhere}
 #dotPanel #dotChoices img{width:32px;height:32px;flex:none}
-#dotPanel #dotCommand{width:0}
+#dotComposer {
+    background: var(--app-surface-soft,#edf3ea);
+    border: 1px solid var(--app-border,#dce4da);
+    border-radius: 28px;
+    padding: 4px;
+}
+#dotComposer:focus-within { border-color: var(--app-success,#468252); }
+#dotPanel #dotCommand { width: 0; border: none !important; background: transparent !important; box-shadow: none !important; padding: 8px 2px; }
 @media(max-width:355px){
     #dotPanel .dot-sky{padding-inline:10px}
     #dotPanel .dot-sky button{padding-inline:7px}

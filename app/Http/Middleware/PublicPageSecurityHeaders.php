@@ -34,7 +34,11 @@ class PublicPageSecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('X-Frame-Options', 'DENY');
-        $response->headers->set('Permissions-Policy', 'camera=(), geolocation=(), microphone=(), payment=(), usb=()');
+        // The public landing page, tenant picker and authenticated hub share GET /.
+        $hub = $request->routeIs('home') && $request->isMethod('GET') && $request->user()
+            && $response->isSuccessful() && $request->attributes->get('lume_panel_rendered') === true;
+        $microphone = $hub ? '(self)' : '()';
+        $response->headers->set('Permissions-Policy', "camera=(), geolocation=(), microphone={$microphone}, payment=(), usb=()");
 
         return $response;
     }

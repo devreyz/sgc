@@ -66,7 +66,7 @@ function start(panel) {
         const viewport=window.visualViewport;
         const height=viewport?.height || innerHeight;
         const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
-        const top = height < 460 ? 0 : Math.max(0, headerBottom - (viewport?.offsetTop || 0));
+        const top = Math.max(0, headerBottom - (viewport?.offsetTop || 0));
         panel.style.setProperty('--dot-top',top+'px');
         panel.style.setProperty('--dot-height',height+'px');
         panel.style.transform='translateY('+(viewport?.offsetTop||0)+'px)';
@@ -141,7 +141,16 @@ function start(panel) {
             const value=document.createElement('b');value.textContent=row.value;stat.append(value);
             return stat;
         }));
-        el('dotHints').replaceChildren(...(data.links||[]).map(item),...(data.examples||[]).slice(0,3).map(t=>button(t,()=>dispatch(t))));
+        const icons={'Início':'house','Produtos e preços':'basket','Ordens de serviço':'wrench','Minhas entregas':'package','Entregas':'truck'};
+        el('lumeLinks').replaceChildren(...(data.links||[]).map(link=>{
+            const node=item(link);
+            const icon=document.createElement('i');
+            icon.className='ph ph-'+(icons[link.label]||'arrow-up-right');
+            icon.setAttribute('aria-hidden','true');
+            node.append(icon);
+            return node;
+        }));
+        el('dotHints').replaceChildren(...(data.examples||[]).slice(0,3).map(t=>button(t,()=>dispatch(t))));
         panel.querySelector('.dot-scroll').scrollTop=0;
         if(data.saved){
             document.dispatchEvent(new CustomEvent('dot:saved',{detail:{...data.saved,manual:!!data.saved.manual}}));

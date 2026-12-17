@@ -1,5 +1,6 @@
 @if($authenticatedUser || $memberCard)
     @php
+        request()->attributes->set('lume_panel_rendered', true);
         $dotTenant = $memberCard?->tenant ?? $currentTenant;
         $dotSlug = $dotTenant?->slug;
         $dotRoute = $memberCard ? 'associate.dot' : 'dot.turn';
@@ -39,7 +40,8 @@
                 <div id="dotResults"></div>
                 <div id="dotChoices"></div>
                 <div id="dotCalendar" hidden></div>
-                <div id="dotHints"></div>
+                <nav id="lumeLinks" aria-label="Atalhos do Lume"></nav>
+                <div id="dotHints" aria-label="Sugestões de comandos"></div>
                 <div id="dotPreferences" hidden>
                     <div class="dot-row dot-options">
                         <button type="button" data-dot="examples">Exemplos</button>
@@ -69,5 +71,6 @@
             </footer>
         </div>
     </dialog>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume6') }}"></script>
+    <div class="lume-shade" aria-hidden="true"></div>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume7') }}"></script>
 @endif

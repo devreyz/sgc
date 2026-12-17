@@ -1407,6 +1407,18 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_lume_microphone_policy_distinguishes_the_hub_from_public_home(): void
+    {
+        $this->withoutVite();
+        $this->get('/')->assertOk()
+            ->assertHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(), payment=(), usb=()');
+        [$user] = $this->fixture();
+        DB::table('tenant_user')->where('user_id', $user->id)->delete();
+        $this->actingAs($user)->get('/')->assertOk()
+            ->assertSee('id="dotPanel"', false)
+            ->assertHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self), payment=(), usb=()');
+    }
+
     public function test_hub_delivery_month_renders_every_day_and_respects_the_current_scope(): void
     {
         [$user, $tenantId, $associate] = $this->fixture();
@@ -1674,6 +1686,7 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertSessionHas('sgc.passkeys.authentication.purpose', 'reauthentication')
             ->assertSessionHas('sgc.passkeys.authentication.user_id', $admin->id);
         $this->actingAs($admin)->get(route('member-card.admin', ['tenant' => 'tenant-a', 'associate' => $associate->id]))
+            ->assertHeader('Permissions-Policy', 'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(), microphone=(self), geolocation=()')
             ->assertOk()->assertSee('Editar')->assertSee('Abrir ou imprimir');
         $credential->update(['code_hash' => \App\Support\CampoDot::hash($credential->identifier, $code)]);
         $this->assertFalse($access->hasPdf($credential));
