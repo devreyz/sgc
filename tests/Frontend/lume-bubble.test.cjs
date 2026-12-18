@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function fixture(status=200) {
+function fixture(status=200, storage=new Map()) {
     const nodes = new Map();
     const requests = [];
     let activate;
@@ -18,6 +18,7 @@ function fixture(status=200) {
         removeAttribute(name) { this.attributes.delete(name); }
         toggleAttribute(name, value) { value ? this.setAttribute(name) : this.removeAttribute(name); }
         append() {}
+        contains() { return false; }
         replaceChildren() {}
         querySelector(selector) { return get(selector); }
         show() { this.open = true; this.modal = false; }
@@ -32,7 +33,7 @@ function fixture(status=200) {
     panel.dataset.context = JSON.stringify({endpoint:'/demo/dot',today:'2026-12-17'});
     const document = Object.assign(new Element(), {
         documentElement:new Element(), getElementById:get, createElement:()=>new Element(),
-        querySelectorAll:()=>[], querySelector:selector=>selector.startsWith('meta')?{content:'csrf'}:null,
+        querySelectorAll:selector=>selector.startsWith('body >')?[get('main')]:[], querySelector:selector=>selector.startsWith('meta')?{content:'csrf'}:null,
     });
     const window = Object.assign(new Element(), {matchMedia:()=>({matches:true}),
         location:{href:'https://example.test/',origin:'https://example.test',assign:url=>requests.push(url)},
@@ -45,6 +46,7 @@ function fixture(status=200) {
     const speech=fs.readFileSync('public/assets/dot/speech.js','utf8').replace('export class','class');
     vm.runInNewContext(speech+'\n'+source, {
         document, window, navigator:{onLine:true}, innerHeight:780, AbortController, URL,
+        localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
         CustomEvent:class extends Event {}, clearTimeout, setTimeout:(fn,ms)=>{
             timers.push({fn,ms});
             return setTimeout(fn,ms).unref();
@@ -73,6 +75,35 @@ function fixture(status=200) {
         get('dotComposer').dispatchEvent(new Event('submit'));
     }};
 }
+
+test('navigation is quiet and shade closes without repeating the greeting',async()=>{
+    const f=fixture();
+    assert.equal(f.get('dotStatus').textContent,'');
+    assert.deepEqual(f.requests,[]);
+    f.activate();await tick();
+    assert.equal(f.get('main').inert,true);
+    assert.ok(f.document.documentElement.hasAttribute('data-lume-open'));
+    f.get('lumeShade').dispatchEvent(new Event('click'));await tick();
+    assert.equal(f.panel.open,false);
+    assert.equal(f.get('main').inert,false);
+    assert.equal(f.get('dotStatus').textContent,'');
+    assert.ok(!f.document.documentElement.hasAttribute('data-lume-open'));
+});
+
+test('dock survives navigation and restores without opening the panel',async()=>{
+    const storage=new Map();
+    const f=fixture(200,storage);
+    f.activate();await tick();
+    f.get('[data-dot="dock"]').dispatchEvent(new Event('click'));await tick();
+    assert.equal(f.panel.open,false);
+    assert.equal(f.get('dotStage').hidden,true);
+    const next=fixture(200,storage);
+    assert.equal(next.get('lumeDock').hidden,false);
+    next.get('lumeDock').dispatchEvent(new Event('click'));
+    assert.equal(next.get('dotStage').hidden,false);
+    assert.deepEqual(next.requests,[]);
+    assert.equal(fixture(200,storage).get('lumeDock').hidden,true);
+});
 
 test('double tap listens and replies outside the dialog; stop ends listening',async()=>{
     const f=fixture();

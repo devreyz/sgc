@@ -3274,7 +3274,7 @@
     </style>
 
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=lume10') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=lume12') }}">
     <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=lume6') }}">
     @stack('head')
 </head>
@@ -3401,6 +3401,12 @@
             </div>
 
             <div class="app-header__actions">
+                @if($authenticatedUser || $memberCard)
+                    <button type="button" hidden class="app-header-action" id="lumeDock"
+                        aria-label="Restaurar Lume flutuante" title="Restaurar Lume flutuante">
+                        <img src="{{ asset('assets/dot/lume-128.png') }}" width="36" height="36" alt="">
+                    </button>
+                @endif
                 <button type="button" class="app-header-action sgc-theme-toggle" data-sgc-theme-toggle
                     aria-label="Ativar tema escuro" title="Alternar tema claro ou escuro" aria-pressed="false">
                     <i class="ph ph-moon" data-sgc-theme-icon aria-hidden="true"></i>

@@ -5,10 +5,16 @@
 #dotPanel:not([open]),#dotPanel [hidden]{display:none!important}
 #dotPanel::backdrop { background: transparent; }
 #dotPanel { box-shadow: 0 22px 36px -28px #021c18aa; }
-.lume-shade { display: none; }
+#lumeDock[hidden], #dotStage[hidden] { display:none!important; }
+.lume-shade { display:none; }
+#lumeDock img { width:36px; height:36px; object-fit:contain; }
+html[data-lume-open] #dotStage[data-chat] { z-index:calc(var(--app-layer-header,700) + 3); }
 #dotPanel[open][data-floating] + .lume-shade {
-    display:block; position:fixed; inset:var(--app-header-rendered-height,54px) 0 0;
-    z-index:calc(var(--app-layer-header,700) - 3); pointer-events:none;
+    display:block; position:fixed; inset:0; touch-action:none;
+    z-index:calc(var(--app-layer-header,700) + 1); pointer-events:auto;
+}
+#dotPanel[open][data-floating] + .lume-shade::after {
+    content:""; position:absolute; inset:var(--app-header-rendered-height,54px) 0 0;
     background:#061f1a36; backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
 }
 #dotPanel .dot-sky > .dot-row { flex-wrap:nowrap; gap:3px; }
@@ -377,7 +383,7 @@ body > .app-header .app-header__title { white-space: nowrap; overflow: hidden; t
     inset: var(--chat-y) auto auto var(--chat-x);
     transform: translateY(var(--chat-shift));
     width: var(--chat-width);
-    z-index: calc(var(--app-layer-header,700) - 2);
+    z-index: calc(var(--app-layer-header,700) + 2);
     border-radius: 23px;
     box-shadow: 0 12px 36px #06261b2b, 0 2px 6px #06261b14;
     outline: 1px solid #173b2921;

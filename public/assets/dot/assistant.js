@@ -1,5 +1,5 @@
 import { createLumeAvatar, setLumePhase, pauseLume } from './lume-avatar.js?v=lume5';
-import { mountLumePosition } from './lume-position.js?v=lume10';
+import { mountLumePosition } from './lume-position.js?v=lume12';
 import { SpeechAdapter } from './speech.js?v=lume11';
 
 const el = id => document.getElementById(id);
@@ -23,6 +23,9 @@ function start(panel) {
     const events=new AbortController();
     const on=(node,event,fn)=>node?.addEventListener(event,fn,{signal:events.signal});
     const launcher = el('dotVoice');
+    const dock = el('lumeDock');
+    const dockKey = context.positionKey + '.docked';
+    let docked = false;
     const launcherAvatar = el('lumeLauncherAvatar');
     const panelAvatar = el('lumePanelAvatar');
     const avatar = createLumeAvatar(el('lumeArtwork'), 'campo-lume');
@@ -43,7 +46,7 @@ function start(panel) {
         el('lumePanelStatus').textContent = text;
         if(hands)el('lumeFreeState').textContent=text==='Pronto'?'Mãos livres':text;
 
-        if(!stage.hasAttribute('data-reply'))el('dotStatus').textContent=text==='Pronto'?'Como posso ajudar?':text;
+        if(!stage.hasAttribute('data-reply'))el('dotStatus').textContent=text==='Pronto'?'':text;
         el('lumeSpeaking').hidden=text!=='Falando';
         stage.toggleAttribute('data-live',live);
         control('mic').setAttribute('aria-pressed',String(live));
@@ -51,11 +54,11 @@ function start(panel) {
     function clearBubble(){
         clearTimeout(bubbleTimer);
         stage.removeAttribute('data-reply');
-        el('dotStatus').textContent='Como posso ajudar?';
+        el('dotStatus').textContent='';
     }
     function showBubble(text, duration=Math.min(12000,Math.max(4500,text?.length*75 || 0))){
         clearBubble();
-        if(!text || document.hidden){stage.setAttribute('data-quiet','');return}
+        if(!text || document.hidden || docked){stage.setAttribute('data-quiet','');return}
         stage.removeAttribute('data-quiet');
         stage.setAttribute('data-reply','');
         el('dotStatus').textContent=text;
@@ -154,7 +157,10 @@ function start(panel) {
     }
     function examples(){
         panel.setAttribute('data-examples','');
-        el('dotHints').replaceChildren(...Object.entries(pageTools()).map(([label,run])=>button(label,()=>runTool(run))),
+        const shortcuts = Array.from(document.querySelectorAll('template[data-lume-shortcuts]'))
+            .flatMap(template=>Array.from(template.content.querySelectorAll('[data-dot-start]'),
+                node=>button(node.textContent.trim(),()=>dispatch(node.dataset.dotStart))));
+        el('dotHints').replaceChildren(...shortcuts,...Object.entries(pageTools()).map(([label,run])=>button(label,()=>runTool(run))),
             ...(turn.examples||[]).map(t=>button(t,()=>dispatch(t))));
     }
     function renderHands(data){
@@ -194,7 +200,7 @@ function start(panel) {
         if(panel.open){
             switching++;panel.close();settings(false);
             stage.removeAttribute('data-expanded');
-            document.documentElement.removeAttribute('data-lume-open');
+            lockPage(false);
             launcherAvatar.append(avatar);
         }
         interrupt();clearBubble();
@@ -340,6 +346,7 @@ function start(panel) {
                 return;
             }
             show(data);
+            if(mode==='open' && !data.token && !data.items?.length && !data.stats?.length)reply='';
             if(voice && visible()){
                 const choices=(data.choices||data.items||[]).slice(0,4).map((row,index)=>row.label && (data.choices?(index+1)+'. ':'')+row.label).filter(Boolean);
                 const spoken=[data.projectTitle,data.message,...(data.stats||[]).map(x=>x.label+' '+x.value),...choices,
@@ -432,13 +439,27 @@ function start(panel) {
         }
         send('ask',{command:text},voice);
     }
+    const blockedNodes = new Set();
+    function lockPage(active){
+        document.documentElement.toggleAttribute('data-lume-open',active);
+        if(active){
+            for(const node of document.querySelectorAll('body > :not(script,style,template,[inert])')){
+                if(node.contains(panel) || node.contains(stage) || node.id==='lumeShade')continue;
+                node.inert=true;
+                blockedNodes.add(node);
+            }
+        }else{
+            for(const node of blockedNodes)node.inert=false;
+            blockedNodes.clear();
+        }
+    }
     function present(floating){
         // Changing a dialog's modality queues a close event. Keep the same conversation.
         if(panel.open){switching++;panel.close()}
         panel.toggleAttribute('data-floating',floating);
         stage.toggleAttribute('data-expanded',!floating);
         stage.setAttribute('data-chat','');
-        document.documentElement.toggleAttribute('data-lume-open',!floating);
+        lockPage(true);
         if(floating){
             panel.style.transform='';
             launcherAvatar.append(avatar);
@@ -457,6 +478,7 @@ function start(panel) {
         }
     }
     function open(mode='open',data={}){
+        if(docked)setDocked(false);
         if(hands)endHands();
         if(panel.open){
             if(mode==='ask' && !busy && !uncertain)dispatch(data.command);
@@ -517,20 +539,51 @@ function start(panel) {
         });
     });
     let beforeDrag = 'Pronto';
+    function setDocked(value, animate=false){
+        const from = value ? (panel.open && !panel.hasAttribute('data-floating') ? panelAvatar : launcher) : dock;
+        const target = value ? dock : launcher;
+        const start = animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && from.getBoundingClientRect();
+        docked = value;
+        if(value){
+            endHands();
+            opener=dock;
+            if(panel.open)panel.close();
+        }
+        showBubble('');
+        stage.hidden=value;
+        if(dock)dock.hidden=!value;
+        positioning.enable(!value);
+        pauseLume(avatar,value || document.hidden);
+        if(!animate)return;
+        try { localStorage.setItem(dockKey,value?'1':'0'); } catch {}
+        target.focus?.({preventScroll:true});
+        if(start && start.width && target.animate){
+            const end=target.getBoundingClientRect();
+            const x=start.left-end.left+(start.width-end.width)/2;
+            const y=start.top-end.top+(start.height-end.height)/2;
+            target.animate([{transform:'translate('+x+'px,'+y+'px) scale('+start.width/end.width+')'},{transform:'none'}],
+                {duration:340,easing:'cubic-bezier(.22,.8,.24,1)'});
+        }
+    }
     const positioning = mountLumePosition({
         host: stage, button: launcher, safeArea: el('lumeSafe'), key: context.positionKey,
         onPaint: placeConversation,
         onActivate: activate,
+        onDock: dock ? ()=>setDocked(true,true) : null,
         onDrag: active => {
             clearTimeout(tapTimer);tapTimer=null;
             if (active) beforeDrag = el('lumePanelStatus').textContent;
             state(active ? 'Movendo' : beforeDrag);
         },
     });
-    positioning.enable(true);
+    let minimized=false;
+    try { minimized=!!dock && localStorage.getItem(dockKey)==='1'; } catch {}
+    setDocked(minimized);
+    control('dock').hidden=!dock;
+    on(control('dock'),'click',()=>setDocked(true,true));
+    on(dock,'click',()=>setDocked(false,true));
     stage.dataset.ready = 'true';
     state('Pronto');
-    showBubble(navigator.onLine?'Como posso ajudar?':'Sem conexão',5000);
     on(window, 'offline', () => {
         interrupt();
         reply='';
@@ -579,6 +632,11 @@ function start(panel) {
     on(control('settings'),'click',()=>settings(preferences.hidden));
     on(el('lumeSpeaking'),'click',stop);
     on(panel,'click',event=>{if(event.target===panel)panel.close()});
+    on(el('lumeShade'),'click',event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        if(panel.open)panel.close();
+    });
     on(control('stop'),'click',()=>{interrupt();if(uncertain)error('Reabra o Lume para conferir o resultado.')});
     on(control('mic'),'click',mic);
     on(control('clear'),'click',()=>{field.value='';send('clear')});
@@ -628,7 +686,7 @@ function start(panel) {
         }
         const status = el('lumePanelStatus').textContent;
         settings(false);
-        document.documentElement.removeAttribute('data-lume-open');
+        lockPage(false);
         stage.removeAttribute('data-expanded');
         stage.removeAttribute('data-chat');
         interrupt();
@@ -662,7 +720,7 @@ function start(panel) {
         on(window,'pagehide',()=>channel.close());
     }
     const syncVisibility = () => {
-        pauseLume(avatar, document.hidden);
+        pauseLume(avatar, document.hidden || docked);
         document.documentElement.toggleAttribute('data-lume-paused', document.hidden);
         if (document.hidden) {
             endHands();
@@ -678,6 +736,7 @@ function start(panel) {
     on(document,'visibilitychange',syncVisibility);
     on(window,'pagehide',()=>{clearBubble();reply='';interrupt();if(panel.open)panel.close();hideReview()});
     events.signal.addEventListener('abort',clearBubble,{once:true});
+    events.signal.addEventListener('abort',()=>lockPage(false),{once:true});
     on(document,'livewire:navigating',()=>{interrupt();positioning.destroy();events.abort();observe?.disconnect();delete panel.dataset.mounted});
 }
 const mount=()=>start(el('dotPanel'));

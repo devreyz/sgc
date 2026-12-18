@@ -18,7 +18,7 @@ export function pointFromPosition(position, bounds) {
  * based on env(safe-area-inset-*). Put the host directly under body.
  * Supply a storage key scoped by the real authenticated user/device.
  */
-export function mountLumePosition({ host, button, safeArea, key, onMove = () => {}, onDrag = () => {}, onActivate = () => {}, onPaint = () => {} }) {
+export function mountLumePosition({ host, button, safeArea, key, onMove = () => {}, onDrag = () => {}, onActivate = () => {}, onPaint = () => {}, onDock }) {
     const preferred = { x: 0.94, y: 0.82 };
     let position = { ...preferred };
     try {
@@ -103,13 +103,15 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
     }
     function finish(event, cancel = false) {
         if (!dragging || (event && dragging.id !== event.pointerId)) return;
-        const { id, moved, original } = dragging;
+        const { id, moved, original, shake } = dragging;
         dragging = null;
         if (button.hasPointerCapture?.(id)) button.releasePointerCapture(id);
         if (moved) {
             blocked = true;
-            if (cancel) { position = original; paint(); } else save();
+            const dock = !cancel && onDock && shake?.strokes >= 4;
+            if (cancel || dock) { position = original; if (!dock) paint(); } else save();
             onDrag(false);
+            if (dock) onDock();
         }
     }
     listen(button, 'pointerdown', event => {
@@ -124,6 +126,25 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
         const dx = event.clientX - dragging.x, dy = event.clientY - dragging.y;
         if (!dragging.moved && Math.hypot(dx, dy) < 6) return;
         if (!dragging.moved) { dragging.moved = true; blocked = true; onDrag(true, dx); }
+        // Count deliberate swings on one axis, ignoring jitter and slow corrections.
+        if (onDock) {
+            let shake = dragging.shake;
+            if (!shake || event.timeStamp - shake.start > 850) {
+                shake = dragging.shake = { start:event.timeStamp, x:shake ? dx : 0, y:shake ? dy : 0, strokes:0 };
+            }
+            const x = dx - shake.x, y = dy - shake.y;
+            if (!shake.axis && Math.max(Math.abs(x), Math.abs(y)) >= 24)
+                shake.axis = Math.abs(x) >= Math.abs(y) ? 'x' : 'y';
+            if (shake.axis) {
+                const delta = shake.axis === 'x' ? x : y;
+                const direction = Math.sign(delta);
+                if (direction === shake.direction || Math.abs(delta) >= 24) {
+                    if (direction !== shake.direction) shake.strokes++;
+                    shake.direction = direction;
+                    shake[shake.axis] = shake.axis === 'x' ? dx : dy;
+                }
+            }
+        }
         setPoint(dragging.left + dx, dragging.top + dy);
     }
     listen(window, 'pointermove', track, { passive: true });
@@ -133,6 +154,7 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
     listen(button, 'contextmenu', event => { if (enabled) event.preventDefault(); });
     listen(button, 'dragstart', event => event.preventDefault());
     listen(button, 'click', event => {
+        if (!enabled) return;
         if (blocked && event.detail !== 0) { blocked = false; event.preventDefault(); return; }
         onActivate(event);
     });
@@ -159,7 +181,10 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
             finish(null, true);
             enabled = !!value;
             blocked = false;
-            if (enabled) paint(); else { host.style.removeProperty('left'); host.style.removeProperty('top'); }
+            if (enabled) paint(); else {
+                clearTimeout(restoreTimer); avoid=null;
+                host.style.removeProperty('left'); host.style.removeProperty('top');
+            }
         },
         moveToCenter(x, y) { setPoint(x - host.offsetWidth / 2, y - host.offsetHeight / 2); save(); },
         reset() { avoid=null;position = { ...preferred }; paint(); save(); },

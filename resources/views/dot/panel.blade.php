@@ -57,6 +57,7 @@
                 <div id="dotHints" aria-label="Sugestões de comandos"></div>
                 <div id="dotPreferences" hidden>
                     <div class="dot-row dot-options">
+                        <button type="button" data-dot="dock"><i class="ph ph-arrow-line-up" aria-hidden="true"></i> Minimizar no cabeçalho</button>
                         <button type="button" data-dot="hands">Mãos livres</button>
                         <button type="button" data-dot="examples">Exemplos</button>
                         <button type="button" data-dot="repeat">Repetir</button>
@@ -91,6 +92,6 @@
             </footer>
         </div>
     </dialog>
-    <div class="lume-shade" aria-hidden="true"></div>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume11') }}"></script>
+    <div class="lume-shade" id="lumeShade" aria-hidden="true"></div>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume12') }}"></script>
 @endif
