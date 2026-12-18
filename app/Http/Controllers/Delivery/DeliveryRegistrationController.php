@@ -853,7 +853,11 @@ class DeliveryRegistrationController extends Controller
      */
     public function deleteDistribution(Request $request)
     {
-        $distributionId = (int) $request->route('distribution');
+        return $this->applyDistributionDeletion($request, (int) $request->route('distribution'));
+    }
+
+    public function applyDistributionDeletion(Request $request, int $distributionId)
+    {
         $tenantId = session('tenant_id');
 
         if (! $tenantId) {
@@ -1063,7 +1067,11 @@ class DeliveryRegistrationController extends Controller
 
     public function updateDistribution(Request $request)
     {
-        $distributionId = (int) $request->route('distribution');
+        return $this->applyDistributionUpdate($request, (int) $request->route('distribution'));
+    }
+
+    public function applyDistributionUpdate(Request $request, int $distributionId)
+    {
         $tenantId = session('tenant_id');
 
         if (! $tenantId) {
@@ -1294,7 +1302,11 @@ class DeliveryRegistrationController extends Controller
      */
     public function deleteDelivery(Request $request)
     {
-        $deliveryId = (int) $request->route('delivery');
+        return $this->applyDeliveryDeletion($request, (int) $request->route('delivery'));
+    }
+
+    public function applyDeliveryDeletion(Request $request, int $deliveryId)
+    {
         $tenantId = session('tenant_id');
 
         if (! $tenantId) {

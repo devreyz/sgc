@@ -4456,6 +4456,11 @@ function updateProjectFilterOptions(filters) {
     });
 }
 
+document.addEventListener('dot:tools', event => {
+    event.detail['Distribuições excluídas'] = () => loadDeletedDistributionHistory();
+    event.detail['Conferir integridade'] = () => openIntegrityModal();
+    event.detail['Atualizar entregas'] = () => loadDeliveryPage(true);
+});
 document.addEventListener('dot:saved', () => loadDeliveryPage(true));
     async function loadDeliveryPage(silent = false) {
     projectListState.abort?.abort();

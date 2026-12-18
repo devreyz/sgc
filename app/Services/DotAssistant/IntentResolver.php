@@ -26,6 +26,7 @@ final class IntentResolver
     {
         $t = self::normalize($text);
         $t = preg_replace('/^(?:ei |oi )?(?:lume|dot|dote|doti|dodge) /', '', $t);
+        $t = preg_replace(['/\bp a a\b/', '/\bp n a e\b/'], ['paa', 'pnae'], $t);
         $date = CarbonImmutable::parse($today);
         $range = null;
         $day = null;
@@ -67,6 +68,27 @@ final class IntentResolver
         $unit = $this->unit($amount[2] ?? null);
 
         return ['text' => $t, 'day' => $day, 'range' => $range, 'quantity' => $amount[1] ?? null, 'unit' => $unit];
+    }
+
+    public function filters(string $text): array
+    {
+        $filters = [];
+        $text = trim(preg_replace('/\b(?:n?ess[ae]|nest[ae]|dest[ae]|est[ae]|da|do)?\s*\b(?:semana|mes)(?: passad[ao])?\b/', '', $text));
+        $text = preg_replace('/\b(paa|pnae) (?:do|da) (?!agricultor|produtor|associad)([a-z])/', '$1 do agricultor $2', $text);
+        if (preg_match('/\b(?:projeto (?!s\b)|(?=paa\b|pnae\b))(.+?)(?= (?:do |da |de )?(?:produtor|agricultor|associad[oa]|para |entregas|distribuicoes)|$)/', $text, $m)) {
+            $filters['projectTerm'] = trim($m[1]);
+            $text = trim(preg_replace('/\s+/', ' ', str_replace($m[0], '', $text)));
+            $text = preg_replace('/\b(?:do|da|de|no|na) (d[aoe] )/', '$1', $text);
+        }
+        if (preg_match('/\b(?:agricultor[a]?|produtor[a]?|associad[oa]|(?:entregas|distribuicoes)(?: pendentes| aprovadas)? d[aoe]) (.+)$/', $text, $m)) {
+            $m[1] = preg_replace('/^(?:produtor[a]?|agricultor[a]?|associad[ao]) /', '', $m[1]);
+            $name = trim(preg_replace('/ (?:d[aoe]|n[oa]|em|para)$/', '', $m[1]));
+            if (! in_array($name, ['', 'semana', 'mes', 'todos', 'projeto', 'dia', 'ontem', 'hoje'], true)) {
+                $filters['associateTerm'] = $name;
+            }
+        }
+
+        return $filters;
     }
 
     private function unit(?string $unit): ?string

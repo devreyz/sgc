@@ -56,12 +56,16 @@ function fixture(status=200) {
             requests.push(mode);
             if(status!==200)return {ok:false,status};
             const data = mode==='open' ? {message:'Como posso ajudar?',links:[{label:'Produtos e preços',url:'/demo/products'}]} :
+                command==='lista' ? {type:'result',message:'Entregas',items:[{text:'Lote A'},{text:'Lote B'}]} :
+                command==='excluir' ? {type:'preview',message:'Excluir?',token:'test',challengeUrl:'/confirmation'} :
                 command==='registrar' ? {type:'preview',token:'test',message:'Confirme a entrega.'} :
                 {type:'result',message:'Entregas de hoje',stats:[{label:'Total',value:'25 kg'}]};
             return {ok:true,json:async()=>data};
         },
     });
-    return {get, requests, panel, activate, document, timers, say(text){
+    return {get, requests, panel, activate, document, timers, dictate(text){
+        window.engine.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:text}}]});
+    }, say(text){
         get('[data-dot="mic"]').dispatchEvent(new Event('click'));
         window.engine.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:text}}]});
     }, submit(text) {
@@ -70,6 +74,40 @@ function fixture(status=200) {
     }};
 }
 
+test('double tap listens and replies outside the dialog; stop ends listening',async()=>{
+    const f=fixture();
+    f.activate({detail:1}); f.activate({detail:2});
+    assert.equal(f.get('lumeFree').hidden,false);
+    assert.ok(!f.panel.open);
+    f.dictate('Liste as entregas');await tick();
+    assert.match(f.get('lumeTranscript').textContent,/25 kg/);
+    assert.deepEqual(f.requests,['ask']);
+    f.get('lumeRetry').dispatchEvent(new Event('click'));
+    f.dictate('Parar');
+    assert.equal(f.get('lumeFree').hidden,true);
+    assert.ok(!f.panel.open);
+});
+test('detail opens automatically, a simple answer returns to floating',async()=>{
+    const f=fixture();
+    f.activate();await tick();
+    f.submit('lista');await tick();
+    assert.equal(f.panel.modal,true);
+    f.submit('entregas');await tick();
+    assert.equal(f.panel.modal,false);
+    assert.deepEqual(f.requests,['open','ask','ask']);
+});
+test('hands-free never opens the modal or confirms deletion by voice',async()=>{
+    const f=fixture();
+    f.activate({detail:1});f.activate({detail:1});
+    f.dictate('excluir');await tick();
+    f.get('lumeRetry').dispatchEvent(new Event('click'));
+    f.dictate('Confirmar');await tick();
+    assert.deepEqual(f.requests,['ask']);
+    assert.ok(!f.panel.open);
+    f.document.hidden=true;
+    f.document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(f.get('lumeFree').hidden,true);
+});
 const tick = () => new Promise(resolve=>setImmediate(resolve));
 test('an unavailable endpoint still allows local commands without retrying a POST', async()=>{
     for(const status of [404,405]){
@@ -94,6 +132,8 @@ test('spoken shortcuts use available links and a time answer disappears automati
     const f=fixture();
     f.activate(); await tick();
     f.say('Abrir produtos.');
+    assert.deepEqual(f.requests,['open']);
+    f.say('Abrir agora');
     assert.deepEqual(f.requests,['open','https://example.test/demo/products']);
     f.say('Que horas são?'); await tick();
     f.activate(); await tick();

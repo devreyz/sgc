@@ -10,6 +10,7 @@
         $dotProject = request()->routeIs('delivery.*') ? request()->route('project') : null;
         $dotData = [
             'endpoint' => $dotEndpoint,
+            'audio' => config('lume.audio'),
             'scope' => \App\Services\DotAssistant\DotContext::scope(request(), $dotTenant),
             'organization' => $dotTenant?->name,
             'project' => (int) (is_object($dotProject) ? $dotProject->id : $dotProject),
@@ -21,6 +22,15 @@
         ];
     @endphp
     @include('dot.launcher')
+    <aside id="lumeFree" hidden aria-label="Lume em mãos livres">
+        <header><strong><i class="ph ph-waveform"></i> <span id="lumeFreeState">Mãos livres</span></strong>
+            <button type="button" id="lumeRetry" aria-label="Falar novamente"><i class="ph ph-microphone"></i></button>
+            <button type="button" id="lumeDetails" aria-label="Ver conversa"><i class="ph ph-arrows-out-simple"></i></button>
+            <button type="button" id="lumeEnd" aria-label="Encerrar mãos livres"><i class="ph ph-x"></i></button>
+        </header>
+        <div id="lumeTranscript" role="status"></div>
+        <div id="lumeOptions"></div>
+    </aside>
     <dialog id="dotPanel" aria-labelledby="dotHeading" data-context="{{ json_encode($dotData) }}">
         <div class="dot-shell">
             <section class="dot-scroll">
@@ -47,6 +57,7 @@
                 <div id="dotHints" aria-label="Sugestões de comandos"></div>
                 <div id="dotPreferences" hidden>
                     <div class="dot-row dot-options">
+                        <button type="button" data-dot="hands">Mãos livres</button>
                         <button type="button" data-dot="examples">Exemplos</button>
                         <button type="button" data-dot="repeat">Repetir</button>
                         <button type="button" data-dot="stop">Parar</button>
@@ -61,6 +72,12 @@
                 </div>
             </section>
             <footer>
+                <div id="lumeProof" hidden>
+                    <button type="button" id="lumeIssue">Solicitar código de exclusão</button>
+                    <label hidden id="lumeProofLabel">Digite <b id="lumeCode"></b> para excluir
+                        <input id="lumeProofInput" maxlength="8" autocomplete="off" spellcheck="false">
+                    </label>
+                </div>
                 <div id="dotReview" hidden>
                     <button type="button" data-dot="cancel">Cancelar</button>
                     <button type="button" data-dot="correct">Corrigir</button>
@@ -75,5 +92,5 @@
         </div>
     </dialog>
     <div class="lume-shade" aria-hidden="true"></div>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume9') }}"></script>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume11') }}"></script>
 @endif

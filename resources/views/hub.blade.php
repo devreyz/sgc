@@ -443,6 +443,36 @@
 @media (prefers-reduced-motion:reduce) {
     .campo-home *, .campo-home *::before, .campo-home *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+body:has([data-home-root]) .app-header .campo-night__field {background:linear-gradient(100deg,#061d19,#103829 74%,#092c22)}
+.campo-home .home-feature {
+    position:relative;overflow:hidden;border-radius:24px;gap:1.1rem;
+    padding:clamp(1rem,3vw,2rem);
+    background:linear-gradient(100deg,#082b22 4%,#0b3126db 44%,#123b2d42),url('{{ asset("assets/dot/campo-vaga-lumes.svg") }}') center 59%/cover;
+}
+.home-feature.home-rings::before {background:radial-gradient(circle at 65% 15%,#e3ff90 1px,transparent 3px),radial-gradient(circle at 88% 56%,#e9ff94 1px,transparent 3px),radial-gradient(circle at 53% 44%,#eaff9b 1px,transparent 2px);opacity:.75}
+.home-welcome p {display:flex;gap:.4rem;align-items:center;color:#d9edac;font-weight:650;font-size:.8rem;margin-bottom:.4rem}
+.home-welcome p::first-letter{text-transform:uppercase}
+.home-welcome i {font-size:1.2rem}
+.home-feature .home-switch-org {border-radius:20px;background:#06241f96;justify-content:center}
+.campo-home .home-lume-bar {grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.home-lume-bar :is(button,a) {display:inline-flex;gap:7px;align-items:center;justify-content:center;border-radius:32px;padding:.65rem .95rem;min-height:42px;font-weight:750;font-size:.82rem;border:1px solid #ffffff45;color:#fff;background:#06241fa8}
+.home-lume-bar button {background:var(--home-accent);color:var(--home-on-accent);border:none}
+.home-lume-bar i {font-size:1.12rem}
+.campo-home .home-quickitem {border-radius:19px;align-items:center;gap:.4rem}
+.campo-home .home-quickicon,.campo-home .home-portal-icon {border-radius:50%;background:var(--home-soft)}
+.campo-home .home-portal {border-radius:18px;position:relative}
+.campo-home .home-portal:hover {border-color:var(--ui-color-primary)}
+@media(min-width:700px){
+    .campo-home .home-portal {flex-direction:row;justify-content:flex-start;text-align:left;min-height:84px;padding:1rem;gap:.85rem}
+    .campo-home .home-portal-icon {flex:none}
+    .campo-home .home-portal-copy small {display:block;color:var(--home-muted);font-size:.77rem;line-height:1.4;margin-top:4px}
+    .campo-home [data-home-portal-group] nav {grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+}
+@media(max-width:480px){
+    .home-feature .home-switch-org {max-width:106px;font-size:.7rem;line-height:1.25}
+    .home-lume-bar :is(button,a) {font-size:.74rem;padding-inline:.65rem;flex:auto}
+    .home-welcome p {font-size:.71rem}
+}
 </style>
 
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
@@ -450,9 +480,18 @@
         @include('dot.shortcuts', ['commands' => ['Agenda de hoje' => 'Minhas ordens de hoje', 'Próxima ordem' => 'Próxima ordem']])
     @endif
     <section class="home-feature home-rings" aria-labelledby="home-greeting">
-        <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
+        <div class="home-welcome">
+            <p><i class="ph ph-sun-horizon" aria-hidden="true"></i> {{ today($currentTenant?->timezone ?: config('app.timezone'))->locale('pt_BR')->translatedFormat('l, d \\d\\e F') }}</p>
+            <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
+        </div>
         @if($currentTenant || $isSystemContext)
             <a class="home-switch-org" href="{{ route('tenant.select') }}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i>{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }}</a>
+        @endif
+        @if($currentTenant)
+            <div class="home-lume-bar dot-shortcuts" hidden>
+                <button type="button" data-dot-start="Ajuda"><i class="ph ph-waveform"></i> Pergunte ao Lume</button>
+                <a href="#home-tools"><i class="ph ph-squares-four"></i> Ferramentas</a>
+            </div>
         @endif
     </section>
 

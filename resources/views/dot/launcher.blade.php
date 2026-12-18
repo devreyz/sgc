@@ -8,5 +8,5 @@
     </button>
     <span class="lume-status"><i aria-hidden="true"></i><span id="dotStatus" aria-live="polite" aria-atomic="true">Como posso ajudar?</span></span>
 </div>
-<span class="sr-only" id="lumePositionHint">Arraste ou use as setas para mover. Home restaura a posição.</span>
+<span class="sr-only" id="lumePositionHint">Dois toques ativam ou encerram o modo mãos livres. Arraste ou use as setas para mover. Home restaura a posição.</span>
 <template id="lumeArtwork">@include('dot.avatar')</template>

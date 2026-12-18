@@ -9013,6 +9013,23 @@ function syncKeyboardStage() {
 }
 
 /* ─── Submit ─────────────────────────────────────── */
+// Lume can open the existing controls. Commit still goes through the review path.
+document.addEventListener('dot:tools', event => {
+    const tools = {
+        'Escolher agricultor': () => openModal('assoc'),
+        'Escolher produto': () => openModal('product'),
+        'Calendário de registro': () => openCalendarSheet(),
+        'Substituir produto': () => openProductSubstitution(),
+        'Cotas do produto': () => openQuickQuota(),
+        'Filtros do histórico': () => {if ($('history-filter-toggle')?.getAttribute('aria-expanded') !== 'true') toggleHistoryFilters();$('history-filter')?.scrollIntoView({block:'center'});},
+        'Histórico em tabela': () => setHistoryView('table'),
+        'Histórico em cartões': () => setHistoryView('cards'),
+        'Conferir integridade': () => {if ($('reg-integrity-list')?.hidden) toggleRegisterIntegrity();$('reg-integrity-list')?.scrollIntoView({block:'center'});},
+        'Revisar formulário': () => submitEntry(true),
+    };
+    if (!S.project) tools['Escolher projeto'] = () => openModal('project');
+    Object.assign(event.detail, tools);
+});
 document.addEventListener('dot:context', event => {
     if (S.project) event.detail.project = Number(S.project.id);
     event.detail.date = $('f-date').value;

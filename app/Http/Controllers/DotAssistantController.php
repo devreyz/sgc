@@ -18,6 +18,7 @@ final class DotAssistantController extends Controller
         $data = $request->validate([
             'scope' => 'required|string|size:64', 'command' => 'nullable|string|max:360', 'page' => 'nullable|string|max:150',
             'mode' => 'required|in:open,ask,clear,confirm,cancel,choose,date,manual,correct,status',
+            'confirmation_id' => 'nullable|uuid', 'confirmation_code' => 'nullable|string|max:16',
             'token' => 'nullable|uuid', 'value' => 'nullable|integer|min:0', 'project' => 'nullable|integer|min:0', 'table' => 'nullable|integer|min:1',
             'date' => 'nullable|date_format:Y-m-d', 'manual' => 'sometimes|array:associate_id,product_id,project_demand_id,quantity,delivery_date,quality_grade,notes',
             'manual.associate_id' => 'required_with:manual|integer|min:1', 'manual.product_id' => 'required_with:manual|integer|min:1',

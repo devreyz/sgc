@@ -19,8 +19,8 @@ final class DotSession
         $state = $saved ? json_decode(Crypt::decryptString($saved), true, flags: JSON_THROW_ON_ERROR) : [];
         $mode = $request['mode'];
         $project = (int) ($request['project'] ?? 0);
-        if ($project && $project !== ($state['project'] ?? null)) {
-            $state = ['project' => $project];
+        if ($project && ($mode === 'manual' || $project !== ($state['pageProject'] ?? null))) {
+            $state = ['project' => $project, 'pageProject' => $project];
         }
         $state += ['date' => $ctx->today];
         $actions = $this->registry->available($ctx);
@@ -31,6 +31,9 @@ final class DotSession
             if (isset($ctx->permissions[$permission])) {
                 $links[] = ['url' => $ctx->url($route), 'label' => $label];
             }
+        }
+        if (isset($ctx->permissions['deliveries'])) {
+            $links[] = ['url'=>$ctx->url('delivery.projects-list'), 'label'=>'Projetos'];
         }
         if (isset($state['turn']) && $state['turn']['expires'] < time()) {
             unset($state['turn']);
@@ -99,20 +102,40 @@ final class DotSession
             $text = $parsed['text'];
             $action = $this->registry->resolve($actions, $text);
             $input = $parsed;
+            if ($mode === 'ask' && isset($turn['field']) && ! empty($turn['options']) &&
+                preg_match('/^(?:a )?(?:opcao|numero|opcao numero) (\d+)$/', $text, $choice)) {
+                $index = (int) $choice[1] - 1;
+                abort_unless(isset($turn['options'][$index]), 422, 'Escolha uma das opções exibidas.');
+                $mode = 'choose';
+                $request['value'] = $turn['options'][$index];
+                $request['token'] = $turn['token'];
+            }
+            if ($mode === 'ask' && ($turn['field'] ?? '') === 'project' && preg_match('/^(paa|pnae)\b/', $text)) {
+                $action = null;
+            }
             if ($action === 'products.price' && ! empty($request['table'])) {
                 $input['table'] = (int) $request['table'];
             }
-            if ($page === 'associate' && isset($actions['member.summary']) && $action === 'deliveries.summary') {
+            if ($page === 'associate' && isset($actions['member.summary']) && $action === 'deliveries.summary' && ! $this->resolver->filters($text)) {
                 $action = 'member.summary';
             }
             if (isset($request['date']) && ! $turn && $mode === 'ask' && $page === 'delivery') {
                 $state['date'] = $request['date'];
             }
             $recent = $state['recent'] ?? [];
+            if ($mode === 'ask' && ! $turn && isset($actions['deliveries.summary']) && $recent && ($parsed['range'] || preg_match('/^e (?:d[aoe]|n[oa]) /', $text)) && ! $action) {
+                $action = 'deliveries.summary';
+                $input += array_intersect_key($recent, array_flip(['associate','project']));
+                $input['day'] = $parsed['day'] ?? $recent['day'] ?? $state['date'];
+            }
             if (in_array($mode, ['ask', 'manual', 'date']) && isset($turn['digest'])) {
                 unset($state['turn']);
                 Cache::put($key, Crypt::encryptString(json_encode($state, JSON_THROW_ON_ERROR)), now()->addMinutes(10));
             }
+            if ($mode === 'ask' && in_array($text, ['ajuda','exemplos','o que voce faz'], true) && ! $turn) {
+                return $base + ['type'=>'help','message'=>'Toque em uma sugestão ou diga o que deseja fazer.', 'date'=>$state['date']];
+            }
+            $answering = false;
             if ($mode === 'manual') {
                 abort_unless(isset($request['manual'],$actions['deliveries.register']) && $project, 403);
                 $m = $request['manual'];
@@ -136,6 +159,7 @@ final class DotSession
                 $action = 'deliveries.summary';
             } elseif ($mode === 'open' || $mode === 'choose' || ($turn && (preg_match('/^(corrig|na verdade|eram |foram )/', $text) || (! $action && isset($turn['field']))))) {
                 abort_unless($turn && $turn['expires'] >= time(), 409, 'Essa pergunta expirou. Comece novamente.');
+                $answering = true;
                 $action = $turn['action'];
                 $input = $turn['input'];
                 if ($mode !== 'open') {
@@ -168,6 +192,8 @@ final class DotSession
                         }
                     } elseif ($value) {
                         $input[$field] = $value;
+                    } elseif ($field === 'project') {
+                        $input['projectTerm'] = preg_replace('/^(?:o )?projeto /', '', $text);
                     } elseif (in_array($field, ['product', 'associate'])) {
                         $input[$field.'Term'] = $text;
                     } elseif ($field === 'term') {
@@ -179,14 +205,20 @@ final class DotSession
                         }
                     }
                 }
-            } elseif (str_starts_with($text, 'abrir')) {
-                foreach ($links as $link) {
-                    if (str_contains($text, IntentResolver::normalize($link['label'])) || ($link['label'] === 'Produtos e preços' && str_contains($text, 'produtos')) || ($link['label'] === 'Ordens de serviço' && str_contains($text, 'ordens'))) {
-                        return $base + ['message' => 'Abrir '.$link['label'].'?', 'url' => $link['url']];
+            } elseif ($action !== 'deliveries.project' && preg_match('/^(?:abrir|abra|ir para|va para|acesse) (?:a |o |as |os )?(.+)$/', $text, $target)) {
+                if (! $ctx->request->attributes->has('member_identity')) {
+                    foreach (app(\App\Services\PortalDirectory::class)->forUser($ctx->request->user(), $ctx->tenant) as $portal) {
+                        $links[] = ['label'=>$portal['name'], 'url'=>$portal['url']];
                     }
                 }
-                $action = null;
-            } elseif ($action === 'distributions.allocate' || $action === 'deliveries.edit' || $action === 'deliveries.approve' || preg_match('/\b(ela|ele|dela|dele)\b/', $text)) {
+                foreach ($links as $link) {
+                    $destination = ['produtos'=>'produtos e precos', 'ordens'=>'ordens de servico', 'financeiro'=>'gestao financeira', 'mensalidades'=>'contribuicoes da organizacao', 'pdv'=>'pdv ponto de venda', 'portal do membro'=>'membro', 'carteirinha'=>'carteirinhas'][$target[1]] ?? $target[1];
+                    if ($destination === IntentResolver::normalize($link['label'])) {
+                        return $base + ['message'=>'Abrir '.$link['label'].'?', 'url'=>$link['url'], 'navigation'=>true];
+                    }
+                }
+                return $base + ['message'=>'Escolha um dos acessos disponíveis.', 'items'=>collect($links)->unique('url')->values()->all(), 'navigation'=>true];
+            } elseif (in_array($action, ['distributions.allocate','deliveries.edit','deliveries.approve','distributions.edit','distributions.move','deliveries.adjust'], true) || preg_match('/\b(ela|ele|dela|dele)\b/', $text)) {
                 if ($parsed['day'] && $parsed['day'] !== ($recent['day'] ?? null)) {
                     unset($recent['receipt'],$recent['day']);
                 }
@@ -204,7 +236,33 @@ final class DotSession
             if ($action) {
                 unset($state['turn']);
                 Cache::forget($key);
-                if (! empty($state['project'])) {
+                if ($mode === 'ask' && $action === 'deliveries.summary' && ! isset($input['projectTerm']) && ! $answering) {
+                    $filters = $this->resolver->filters(preg_replace('/^e d[aoe] /', 'entregas de ', $text));
+                    if (isset($filters['associateTerm'])) unset($input['associate'], $input['receipt']);
+                    if (isset($filters['projectTerm'])) unset($input['project'], $input['receipt'], $state['project'], $state['recent']);
+                    $input += $filters;
+                }
+                if ($action === 'deliveries.project' && $mode === 'ask' && ! $answering) {
+                    unset($state['recent'], $state['project']);
+                    $input += $this->resolver->filters($text);
+                }
+                if ($mode === 'ask' && ($actions[$action]['risk'] ?? null) === 'write' && ! $answering && preg_match('/\b(?:projeto |paa\b|pnae\b)/', $text)) {
+                    $filters=$this->resolver->filters($text);
+                    if (isset($filters['projectTerm'])) {
+                        unset($input['project'], $input['receipt'], $input['associate'], $input['product'], $state['recent'], $state['project']);
+                        $input['projectTerm']=$filters['projectTerm'];
+                        $input['text'] = trim(preg_replace('/\s+(?:(?:no|do|para o) )?(?:projeto |paa\b|pnae\b).*$/', '', $text));
+                        if ($action === 'distributions.allocate') $input['destinations'] = $this->resolver->destinations($input['text']);
+                        $input['quantity']=$this->resolver->parse($input['text'], $ctx->today)['quantity'];
+                    }
+                }
+                if ($mode === 'ask' && ! $answering && in_array($action, ['deliveries.adjust','deliveries.approve','deliveries.edit','deliveries.delete','distributions.edit','distributions.delete'],true)) {
+                    if (preg_match('/\b(?:entrega|distribuicao) d[aoe] (.+?)(?= para | no projeto |$)/', $text, $person)) {
+                        unset($input['associate'],$input['receipt'],$input['product']);
+                        $input['associateTerm'] = preg_replace('/^(?:agricultor|produtor|associado) /', '', $person[1]);
+                    }
+                }
+                if (! empty($state['project']) && $action !== 'deliveries.project' && ! isset($input['projectTerm'])) {
                     $input['project'] ??= $state['project'];
                 }
                 $input['day'] ??= $state['date'];
@@ -213,14 +271,20 @@ final class DotSession
                 }
                 $reply = $this->registry->execute($ctx, $action, $input);
                 $reply['type'] ??= 'result';
+                if (isset($reply['remember']['project'])) $reply['selectedProject'] = $reply['remember']['project'];
                 if ($mode === 'date') $reply['dateChanged'] = true;
                 $input = array_replace($input, $reply['remember'] ?? []);
-                if (str_starts_with($action, 'deliveries.') || $action === 'distributions.allocate') {
+                if (str_starts_with($action, 'deliveries.') || str_starts_with($action, 'distributions.')) {
                     $base['operational'] = true;
                     if (isset($input['project'])) {
+                        if (($state['project'] ?? null) !== $input['project']) unset($state['recent']);
                         $state['project'] = $input['project'];
                     }
-                    if ($action === 'deliveries.summary' && $reply['type'] === 'result') {
+                    if ($action === 'deliveries.summary' && $reply['type'] === 'result') unset($state['recent']);
+                    if ($action === 'deliveries.summary' && $reply['type'] === 'result' && isset($reply['stats'])) {
+                        if (! str_contains($input['text'], 'todas') && ($input['range'][0] ?? $input['day']) === ($input['range'][1] ?? $input['day'])) {
+                            $reply['suggestions'] = ['Aprovar entrega','Distribuir','Editar entrega','Editar distribuição'];
+                        }
                         $state['recent'] = array_intersect_key($input, array_flip(['project', 'associate', 'product', 'day']));
                     }
                 }
@@ -230,6 +294,7 @@ final class DotSession
                     $state['turn'] = ['action' => $action, 'input' => $input, 'expires' => time() + 300, 'field' => $reply['field'] ?? null,
                         'token' => $token, 'options' => $choices->pluck('value')->all(), 'labels' => $choices->pluck('label', 'value')->all()];
                     if ($reply['type'] === 'preview') {
+                        $reply['canCorrect'] = ! in_array($action, ['deliveries.delete','deliveries.approve','distributions.delete','distributions.move','distributions.restore'],true);
                         $state['turn']['digest'] = DeliveryActions::digest($reply);
                         $reply['date'] = $input['day'];
                         $reply['organization'] = $ctx->tenant->name;

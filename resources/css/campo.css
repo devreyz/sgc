@@ -231,17 +231,17 @@ html[data-theme='dark'],
     --ui-color-primary-muted: #2d4432;
     --ui-color-primary-border: #49643a;
 
-    --ui-color-canvas: #111418;
-    --ui-color-canvas-deep: #101317;
-    --ui-color-surface: #191e24;
-    --ui-color-surface-soft: #212830;
-    --ui-color-surface-muted: #2b343d;
-    --ui-color-surface-raised: #232b34;
-    --ui-color-border: #323c47;
-    --ui-color-border-strong: #495564;
-    --ui-color-text: #edf2f6;
-    --ui-color-text-secondary: #afbac6;
-    --ui-color-text-muted: #94a2ae;
+    --ui-color-canvas: #0b1514;
+    --ui-color-canvas-deep: #081210;
+    --ui-color-surface: #13231f;
+    --ui-color-surface-soft: #1a302a;
+    --ui-color-surface-muted: #243f36;
+    --ui-color-surface-raised: #1e362f;
+    --ui-color-border: #304940;
+    --ui-color-border-strong: #51695e;
+    --ui-color-text: #eff7f1;
+    --ui-color-text-secondary: #b7cbbf;
+    --ui-color-text-muted: #9bb4a7;
     --ui-color-focus: #cfe866;
     --ui-color-overlay: rgb(0 0 0 / 0.72);
 
@@ -311,8 +311,8 @@ html[data-theme='dark'],
 }
 html[data-theme='dark'],
 [data-theme='dark'] {
-    --sgc-rail: #14251e;
-    --sgc-rail-hover: #203c2d;
+    --sgc-rail: #0c2c23;
+    --sgc-rail-hover: #1b4434;
     --sgc-rail-text: #f2f5f7;
     --sgc-rail-muted: #a4b0bb;
     --sgc-rail-divider: rgb(255 255 255 / 9%);

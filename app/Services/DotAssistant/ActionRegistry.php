@@ -24,6 +24,9 @@ final class ActionRegistry
 
     public function resolve(array $actions, string $text): ?string
     {
+        if (isset($actions['deliveries.summary']) && preg_match('/^(?:liste|listar|mostre|mostrar|buscar|pesquisar|ver|consultar) .*\b(?:entregas|distribuicoes)\b/', $text) && ! str_contains($text, 'minhas entregas')) {
+            return 'deliveries.summary';
+        }
         foreach ($actions as $id => $action) {
             if (preg_match($action['pattern'], $text)) {
                 return $id;

@@ -1339,6 +1339,27 @@ class PreDistributionFoundationTest extends TestCase
         $result=$session->handle($ctx,['mode'=>'status','token'=>$plan['token']]);
         self::assertSame($done['saved'],$result['saved']);
         self::assertNotSame('preview',$ask('Bia entregou 5 maços de banana')['type']);
+        DB::table('sales_projects')->where('id',1)->update(['title'=>'PAA Dezembro']);
+        $session->handle($ctx,['mode'=>'clear']);
+        $global = fn ($text) => $session->handle($ctx,['mode'=>'ask','page'=>'home','command'=>$text]);
+        $menu = $global('Abrir projeto PAA');
+        self::assertTrue($menu['navigation']);
+        self::assertSame(1,$menu['selectedProject']);
+        self::assertCount(5,$menu['items']);
+        $all = $global('Liste todas as entregas do PAA');
+        self::assertStringContainsString('Todo o projeto',$all['message']);
+        self::assertStringContainsString('Sem data',implode(' ',array_column($all['items'],'text')));
+        $filtered = $global('Liste as entregas do PAA do agricultor Bia ontem');
+        self::assertSame('90 kg',$filtered['stats'][0]['value'],json_encode($filtered));
+        self::assertSame('associate',$global('Liste as entregas do agricultor inexistente ontem')['field']);
+        $session->handle($ctx,['mode'=>'clear']);
+        self::assertArrayNotHasKey('stats',$global('Liste as entregas do PNAE ontem'));
+        $line = $global('Editar distribuição ontem');
+        self::assertSame('distribution',$line['field'],json_encode($line));
+        $quantity = $session->handle($ctx,['mode'=>'choose','token'=>$line['token'],'value'=>$line['choices'][0]['value']]);
+        self::assertSame('quantity',$quantity['field']);
+        self::assertSame('preview',$global('40 kg')['type']);
+        $session->handle($ctx,['mode'=>'cancel']);
         DB::table('associates')->insert(['id'=>11,'tenant_id'=>1,'user_id'=>1,'nickname'=>'Bia']);
         $ambiguous=$ask('Bia entregou 10 kg de banana hoje');
         self::assertSame('associate',$ambiguous['field']);
@@ -1357,6 +1378,23 @@ class PreDistributionFoundationTest extends TestCase
         $expectStatus(409,fn ()=>$confirm($manual['token']));
         $session->handle($ctx,['mode'=>'cancel']);
         $expectStatus(409,fn ()=>$confirm($manual['token']));
+        $remove=$global('Excluir distribuição ontem');
+        self::assertSame('distribution',$remove['field']);
+        $review=$global('opção um');
+        self::assertSame('preview',$review['type']);
+        self::assertStringContainsString('/confirmation',$review['challengeUrl']);
+        self::assertArrayNotHasKey('confirmation_code',$review);
+        $expectStatus(422,fn ()=>$session->handle($ctx,['mode'=>'confirm','token'=>$review['token']]));
+        $request->merge(['confirmation_id'=>(string) Str::uuid(),'confirmation_code'=>'INVALID']);
+        try {
+            $session->handle($ctx,['mode'=>'confirm','token'=>$review['token']]);
+            self::fail('Exclusão sem desafio deveria ser recusada.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            self::assertNotEmpty($e->errors());
+        }
+        self::assertEquals([60,30],DB::table('production_deliveries')->where('parent_delivery_id',$receipt)->orderBy('id')->pluck('quantity')->all());
+        $session->handle($ctx,['mode'=>'cancel']);
+        self::assertSame(2,DB::table('dot_operations')->count());
         $this->checkDotReadScopes($request, $tenant);
         $newScope=\App\Services\DotAssistant\DotContext::scope($request,$tenant);
         self::assertNotSame($scope,$newScope);

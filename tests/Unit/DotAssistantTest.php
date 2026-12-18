@@ -49,6 +49,18 @@ class DotAssistantTest extends TestCase
         self::assertSame('deliveries.summary', $this->intent('Quanto ela entregou?'));
     }
 
+    public function test_spoken_project_and_farmer_filters_are_independent(): void
+    {
+        $resolver = new IntentResolver;
+        foreach (['Liste as entregas do P A A do agricultor João ontem', 'Entregas do João no projeto PAA', 'Entregas do PAA do João'] as $command) {
+            $parsed = $resolver->parse($command, '2026-12-17');
+            self::assertSame(['projectTerm'=>'paa','associateTerm'=>'joao'], $resolver->filters($parsed['text']));
+        }
+        self::assertSame('deliveries.summary',$this->intent('Buscar as entregas do produtor José'));
+        self::assertSame('distributions.move',$this->intent('Trocar destino da distribuição'));
+        self::assertSame('deliveries.project',$this->intent('Ir para o projeto PNAE'));
+    }
+
     private function intent(string $text): ?string
     {
         $actions = [];
