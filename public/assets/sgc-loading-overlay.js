@@ -3,7 +3,7 @@
 
     /*
     |--------------------------------------------------------------------------
-    | SGC GLOBAL REQUEST LOADER
+    | Sinorb GLOBAL REQUEST LOADER
     |--------------------------------------------------------------------------
     |
     | O loader representa somente requisições assíncronas iniciadas pelo
@@ -91,7 +91,7 @@
             <section class="sgc-offline-card">
                 <strong>Sem conexão com a internet</strong>
                 <p>Você pode continuar nos portais preparados para uso offline.</p>
-                <a class="sgc-offline-open" href="/provider-offline.html#inicio">Abrir SGC offline</a>
+                <a class="sgc-offline-open" href="/provider-offline.html#inicio">Abrir Sinorb offline</a>
                 <button type="button" id="sgc-offline-retry">Tentar novamente</button>
             </section>
         `;
@@ -547,7 +547,7 @@
 
             /*
              * Remove as propriedades
-             * exclusivas do SGC.
+             * exclusivas do Sinorb.
              */
             const {
                 globalLoader,

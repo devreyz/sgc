@@ -110,7 +110,7 @@
                             <a href="{{ $tenantSlug ? route('cashier.confirm', ['tenant' => $tenantSlug, 'sale' => $sale->id]) : url('/') }}" class="btn btn-primary" style="padding:0.375rem 0.75rem;font-size:0.75rem;">
                                 ✅ Confirmar
                             </a>
-                            <form action="{{ $tenantSlug ? route('cashier.cancel', ['tenant' => $tenantSlug, 'sale' => $sale->id]) : url('/') }}" method="POST" onsubmit="return confirm('Tem certeza que deseja cancelar?')">
+                            <form action="{{ $tenantSlug ? route('cashier.cancel', ['tenant' => $tenantSlug, 'sale' => $sale->id]) : url('/') }}" method="POST" data-campo-confirm="Tem certeza que deseja cancelar?" onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">
                                 @csrf
                                 <button type="submit" class="btn" style="padding:0.375rem 0.75rem;font-size:0.75rem;background:var(--color-danger);color:white;">
                                     ❌ Cancelar

@@ -284,7 +284,7 @@
 
 <style>
     /*
- * SGC CAMPO · Serviço / ordem de execução · redesign v3
+ * Sinorb CAMPO · Serviço / ordem de execução · redesign v3
  * Integração com theme.css e design-system.css.
  * Escopo: somente .service-execution. Sem alterar os contratos do Laravel/JS.
  * Design: Campo Claro + Grafite & Lima. As cores vivem no tema global.
@@ -336,7 +336,7 @@
 /* 01 / Cabeçalho editorial de operação, sem cards soltos e sem gradientes. */
 .service-execution .svc-top {min-width:0;display:grid;gap:0;overflow:visible;border:1px solid var(--svc-border);border-radius:14px;background:var(--svc-surface);box-shadow:var(--svc-shadow)}
 .service-execution .svc-header {--status-tone:var(--svc-neutral);--status-soft:var(--svc-slate-soft);position:relative;display:flex;align-items:stretch;justify-content:space-between;gap:26px;min-width:0;overflow:hidden;padding:27px 30px 29px;background:var(--svc-hero);color:var(--svc-hero-ink);border-radius:13px 13px 0 0}
-.service-execution .svc-header::after {content:'SGC  /  CAMPO';position:absolute;right:28px;bottom:-9px;opacity:.055;font-size:clamp(35px,6vw,80px);font-weight:950;letter-spacing:-.075em;line-height:1;pointer-events:none;white-space:nowrap}
+.service-execution .svc-header::after {content:'Sinorb  /  CAMPO';position:absolute;right:28px;bottom:-9px;opacity:.055;font-size:clamp(35px,6vw,80px);font-weight:950;letter-spacing:-.075em;line-height:1;pointer-events:none;white-space:nowrap}
 .service-execution .svc-header.is-rejected {--status-tone:var(--svc-red);--status-soft:var(--svc-red-soft)}
 .service-execution .svc-header.is-progress {--status-tone:var(--svc-cyan);--status-soft:var(--svc-cyan-soft)}
 .service-execution .svc-header.is-submitted {--status-tone:var(--svc-amber);--status-soft:var(--svc-amber-soft)}

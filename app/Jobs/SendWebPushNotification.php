@@ -58,7 +58,7 @@ class SendWebPushNotification implements ShouldQueue
         $webPush = new WebPush(['VAPID' => config('notifications.vapid')], timeout: 7, clientOptions: ['allow_redirects' => false]);
         $priority = $record->data['priority'] ?? 'normal';
         $body = json_encode([
-            'title' => 'SGC',
+            'title' => config('brand.name'),
             'body' => 'Você tem uma nova notificação.',
             'tag' => 'sgc-'.$this->notificationId,
             'url' => route('notifications.open', ['tenant' => $tenantSlug, 'notification' => $this->notificationId], false),

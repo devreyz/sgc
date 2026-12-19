@@ -984,6 +984,7 @@
         .dialog-head { background: var(--hero); }
         .btn.primary { border-color: transparent; background: #cfe866; color: #173c2e; }
     </style>
+    @include('partials.campo-lume')
 </head>
 
 <body>

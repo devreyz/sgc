@@ -381,12 +381,12 @@
     {{-- ═══ FOOTER ═══ --}}
     @unless($suppress_internal_footer)
     <div class="pdf-footer">
-        <span class="footer-org">{{ $tenant->name ?? 'SGC' }}</span>
+        <span class="footer-org">{{ $tenant->name ?? 'Sinorb' }}</span>
         @if($tenant && $tenant->cnpj) — CNPJ: {{ $tenant->cnpj }} @endif
         <br>
         {{ $title ?? 'Relatório' }}@unless($suppress_generation_timestamp ?? false) — Gerado em {{ $generated_at ?? now()->format('d/m/Y H:i') }}@endunless
         <br>
-        <span style="font-size:6px;">SGC — Sistema de Gestão Cooperativa</span>
+        <span style="font-size:6px;">Sinorb — {{ config('brand.description') }}</span>
         <br>
         @unless($suppress_internal_pagination ?? false)Página <span class="pdf-pgnum"></span> / <span class="pdf-pgtot"></span>@endunless
     </div>

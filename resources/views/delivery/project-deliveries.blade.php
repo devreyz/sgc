@@ -2180,7 +2180,7 @@
 
 <style id="pd-standardized-ux">
 /* ================================================================
-   Project deliveries — padrão operacional SGC
+   Project deliveries — padrão operacional Sinorb
    Mantém a camada funcional existente e reduz informação passiva.
    ================================================================ */
 .pd-page,
@@ -5567,7 +5567,7 @@ function installComponentUxOverrides() {
 
     /*
      * O componente legado ainda possui dois confirm() nativos.
-     * Interceptamos apenas esses fluxos e usamos o confirm do SGC.
+     * Interceptamos apenas esses fluxos e usamos o confirm do Sinorb.
      */
     if (window.DistModal?.editExisting && window.DistModal?.saveExistingEdit) {
         const originalEditExisting = window.DistModal.editExisting.bind(window.DistModal);

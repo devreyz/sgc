@@ -65,7 +65,7 @@ class ProductResource extends Resource
                                 $set('global_suggestion', null);
                             }),
                         Forms\Components\Select::make('global_product_id')
-                            ->label('Catálogo do SGC')
+                            ->label('Catálogo do Sinorb')
                             ->relationship('globalProduct', 'name', fn (Builder $query) => $query->where('active', true))
                             ->getSearchResultsUsing(fn (string $search) => \App\Models\GlobalProduct::where('active', true)->search($search)->orderBy('name')->limit(30)->pluck('name', 'id')->all())
                             ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {

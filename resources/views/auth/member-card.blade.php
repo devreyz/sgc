@@ -43,7 +43,7 @@
         </form>
         <p class="mt-3 text-sm">Peça uma nova via para acessar pela câmera.</p>
     @elseif($validCard)
-        <p class="campo-auth-notice">Para acessar pela câmera, solicite à organização uma via com o marcador de acesso. Você também pode usar sua conta no SGC.</p>
+        <p class="campo-auth-notice">Para acessar pela câmera, solicite à organização uma via com o marcador de acesso. Você também pode usar sua conta no Sinorb.</p>
     @else
         <a class="campo-button campo-button--accent" href="{{ route('member-card.access') }}">Ler outra carteirinha</a>
     @endif

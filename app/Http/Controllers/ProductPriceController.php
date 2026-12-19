@@ -370,7 +370,7 @@ class ProductPriceController extends Controller
         try {
             $header = fgetcsv($handle, 0, ';', '"', '');
             if (! $header || count($header) !== 3 || $normalize(str_replace("\xEF\xBB\xBF", '', $header[0])) !== 'produto' || $normalize($header[1]) !== 'unidade') {
-                throw \Illuminate\Validation\ValidationException::withMessages(['file' => 'Use o CSV exportado pelo SGC (Produto;Unidade;Preço unitário).']);
+                throw \Illuminate\Validation\ValidationException::withMessages(['file' => 'Use o CSV exportado pelo Sinorb (Produto;Unidade;Preço unitário).']);
             }
             for ($line = 2; ($row = fgetcsv($handle, 0, ';', '"', '')) !== false; $line++) {
                 if ($line > 501) throw \Illuminate\Validation\ValidationException::withMessages(['file' => 'Importe até 500 itens por vez.']);

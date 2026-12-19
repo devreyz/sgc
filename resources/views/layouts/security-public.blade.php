@@ -22,7 +22,7 @@
     @include('components.campo-public-theme')
 
     <title>
-        @yield('title', 'Acesso seguro') - {{ config('app.name', 'ZeCoop SGC') }}
+        @yield('title', 'Acesso seguro') - {{ config('brand.name') }}
     </title>
 
     @vite([
@@ -702,6 +702,7 @@
     @if(isset($campoAuthFlow))
         <link rel="stylesheet" href="{{ asset('css/campo-auth-flow.css') }}?v=2">
     @endif
+    @include('partials.campo-lume')
 </head>
 
 <body>
@@ -725,7 +726,7 @@
 
                             <span class="security-brand-copy">
                                 <span class="security-brand-name">
-                                    {{ config('app.name', 'ZeCoop SGC') }}
+                                    {{ config('brand.name') }}
                                 </span>
 
                                 <span class="security-brand-description">

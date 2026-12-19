@@ -35,7 +35,7 @@
 @include('services._financial-status-style')
 
 <style>
-/* SGC CAMPO / Gestão de serviços: CSS local, sem alterar a shell ou outros módulos. */
+/* Sinorb CAMPO / Gestão de serviços: CSS local, sem alterar a shell ou outros módulos. */
 .cm-page {
     --cm-bg: var(--ui-color-canvas, #f4f4ef);
     --cm-panel: #fffefb;
@@ -772,7 +772,7 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
         const notes = form.querySelector('[data-purge-notes]');
         const descriptions = {
             reopen: 'A ordem volta para edição com o mesmo número. Revise os valores e finalize novamente depois de corrigir.',
-            purge: 'Despesas e arquivos serão desvinculados. Pagamentos avulsos serão estornados no SGC e manterão o número no histórico. Sem pagamentos, o número será liberado.',
+            purge: 'Despesas e arquivos serão desvinculados. Pagamentos avulsos serão estornados no Sinorb e manterão o número no histórico. Sem pagamentos, o número será liberado.',
             cancel: 'A ordem fica na lista de anuladas e mantém seu número.',
             delete: 'A ordem sai da lista principal. O número fica reservado.',
             cancel_replace: 'A ordem original fica anulada e uma nova ordem é criada.',

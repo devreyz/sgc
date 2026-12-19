@@ -226,7 +226,7 @@
 
             throw new Error(
                 expired
-                    ? "Sua sessão expirou. Entre no SGC novamente."
+                    ? "Sua sessão expirou. Entre no Sinorb novamente."
                     : Object.values(body.errors || {}).flat()[0] ||
                       body.message ||
                       "O Drive está indisponível no momento."

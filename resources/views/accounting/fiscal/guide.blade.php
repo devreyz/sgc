@@ -1,6 +1,6 @@
 <section class="acc-panel">
     <h2>Conferência de produtos para NF-e</h2>
-    <p>Referências em {{ \Carbon\Carbon::parse($guide['date'])->format('d/m/Y') }}. Confira com a contabilidade o enquadramento, os benefícios e a tributação de cada item. O SGC não calcula impostos nem transmite a nota.</p>
+    <p>Referências em {{ \Carbon\Carbon::parse($guide['date'])->format('d/m/Y') }}. Confira com a contabilidade o enquadramento, os benefícios e a tributação de cada item. O Sinorb não calcula impostos nem transmite a nota.</p>
     @if($errors->any())<p class="acc-alert" role="alert">{{ $errors->first() }}</p>@endif
     <form method="get" class="acc-filters grid gap-3 sm:grid-cols-2">
         <label>Data prevista<input type="date" class="ui-input w-full" name="date" value="{{ $guide['date'] }}" required></label>

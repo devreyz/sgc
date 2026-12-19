@@ -1999,7 +1999,7 @@
             const fallbackName = disposition.match(/filename="?([^";]+)"?/i)?.[1];
             const fileName = encodedName ? decodeURIComponent(encodedName) : (fallbackName || `relatorio.${format}`);
             if (format === 'pdf' && window.SgcDocuments) {
-                await window.SgcDocuments.openPdf(blob, fileName, 'Relatório SGC');
+                await window.SgcDocuments.openPdf(blob, fileName, 'Relatório Sinorb');
             } else {
                 const link = document.createElement('a');
                 link.href = URL.createObjectURL(blob);

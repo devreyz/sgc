@@ -338,7 +338,7 @@ class NotificationManagement extends Page implements HasForms
             ->where('notifications_enabled', true)->whereNull('revoked_at')->exists();
 
         $dispatcher->dispatch('manual.message', $tenantId, [$user], [
-            'title' => 'Teste de notificações do SGC',
+            'title' => 'Teste de notificações do Sinorb',
             'body' => 'A central interna e a entrega Android estão sendo verificadas.',
             'url' => route('notifications.index', ['tenant' => (string) session('tenant_slug')], false),
             'icon' => 'bell-ring',

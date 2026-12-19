@@ -26,7 +26,7 @@ class AndroidAppEntryContractTest extends TestCase
 
         $response->assertOk()
             ->assertSee('data-app-entry', false)
-            ->assertSee('Entrar no SGC')
+            ->assertSee('Entrar no Sinorb')
             ->assertDontSee('Gestão cooperativa com clareza');
     }
 
@@ -36,7 +36,7 @@ class AndroidAppEntryContractTest extends TestCase
             ->assertOk()
             ->assertSee('Gestão cooperativa com clareza')
             ->assertDontSee('data-app-entry', false)
-            ->assertDontSee('SGC · Aplicativo');
+            ->assertDontSee('Sinorb · Aplicativo');
     }
 
     public function test_android_registers_an_internal_pdf_viewer_and_download_action(): void

@@ -230,7 +230,7 @@
 
     @unless($suppress_internal_footer ?? false)
     <div class="footer">
-        SGC - Sistema de Gestão Cooperativa | Relatório de Movimentos de Caixa@unless($suppress_generation_timestamp ?? false) | {{ $generated_at }}@endunless
+        Sinorb - {{ config('brand.description') }} | Relatório de Movimentos de Caixa@unless($suppress_generation_timestamp ?? false) | {{ $generated_at }}@endunless
     </div>
     @endunless
 </body>

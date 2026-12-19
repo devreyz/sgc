@@ -55,7 +55,7 @@
 @endonce
 
 <style>
-/* SGC Campo | Nova ordem — regras locais, sem sobrescrever o tema global */
+/* Sinorb Campo | Nova ordem — regras locais, sem sobrescrever o tema global */
 .svc-create,
 .svc-dialog {
   --svc-canvas: var(--ui-color-canvas, #f4f4ef);

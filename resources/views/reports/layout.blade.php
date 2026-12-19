@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? config('app.name') }}</title>
+    <title>{{ $title ?? config('brand.name') }}</title>
     <style>
         /* ── Reset & Base ── */
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -343,7 +343,7 @@
 
     {{-- ── Rodapé ── --}}
     <div class="report-footer">
-        <span>{{ $tenant->name ?? config('app.name') }} — Sistema de Gestão</span>
+        <span>{{ $tenant->name ?? config('brand.name') }} — {{ config('brand.description') }}</span>
         <span>{{ now()->format('d/m/Y H:i') }}</span>
     </div>
 

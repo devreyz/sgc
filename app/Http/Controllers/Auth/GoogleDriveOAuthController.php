@@ -28,7 +28,7 @@ class GoogleDriveOAuthController extends Controller
         $this->authorizeTenantAdmin($request, $tenant);
         $connection = $this->connection($tenant);
         if (! $clients->hasManagedCredentials()) {
-            Notification::make()->danger()->title('A conexão com o Google Drive ainda precisa ser ativada no servidor do SGC')->send();
+            Notification::make()->danger()->title('A conexão com o Google Drive ainda precisa ser ativada no servidor do Sinorb')->send();
 
             return $this->settings();
         }

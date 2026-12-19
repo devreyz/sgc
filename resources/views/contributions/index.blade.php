@@ -68,7 +68,7 @@
             <form method="post" action="{{ route('contributions.enroll', $params) }}">@csrf
                 <h2 id="enroll-title">Vincular membro</h2>
                 <label>Plano<select name="plan_id" required>@foreach($plans->where('active', true) as $plan)<option value="{{ $plan->id }}">{{ $plan->name }} · R$ {{ number_format($plan->amount_cents/100,2,',','.') }}</option>@endforeach</select></label>
-                <label>Membro<select name="associate_id" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
+                <label>Membro<select data-campo-search="Buscar associado" name="associate_id" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
                 <label>Primeiro vencimento<input name="first_due_on" type="date" required></label>
                 <label>Último dia de cobrança, se houver<input name="end_on" type="date"></label>
                 <p class="text-sm">As datas partem do primeiro vencimento. Em meses curtos, o vencimento usa o último dia do mês.</p>
@@ -87,7 +87,7 @@
     <section class="member-panel" id="cobrancas">
         <div class="member-panel-heading"><h2>Cobranças</h2><span class="member-chip">{{ $charges->total() }} encontradas</span></div>
         <form method="get" action="{{ route('contributions.index', $params) }}#cobrancas" class="my-3 grid gap-2 sm:grid-cols-3">
-            <label>Membro<select name="associate"><option value="">Todos</option>@foreach($associates as $associate)<option value="{{ $associate->id }}" @selected(request('associate') == $associate->id)>{{ $associate->display_name }}</option>@endforeach</select></label>
+            <label>Membro<select data-campo-search="Buscar associado" name="associate"><option value="">Todos</option>@foreach($associates as $associate)<option value="{{ $associate->id }}" @selected(request('associate') == $associate->id)>{{ $associate->display_name }}</option>@endforeach</select></label>
             <label>Plano<select name="plan"><option value="">Todos</option>@foreach($plans as $plan)<option value="{{ $plan->id }}" @selected(request('plan') == $plan->id)>{{ $plan->name }}</option>@endforeach</select></label>
             <label>Mês de vencimento<input type="month" name="month" value="{{ request('month') }}"></label>
             <label>Situação<select name="status">
@@ -170,12 +170,12 @@
         <summary>Outras opções de impressão de carteira</summary>
         <form method="get" data-sgc-pdf-form="Carteirinha do membro" data-sgc-pdf-browser action="{{ route('contributions.card', $params) }}" target="_blank" class="grid gap-3 sm:grid-cols-3">
             <input type="hidden" name="preview" value="1">
-            <label>Membro<select name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
+            <label>Membro<select data-campo-search="Buscar associado" name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
             <label>Ano do encarte<input type="number" name="year" min="2000" max="2099" value="{{ today('America/Sao_Paulo')->year }}"></label>
             <button class="member-button self-end">Prévia sem código de acesso</button>
         </form>
         <form method="post" data-sgc-pdf-form="Carteirinha com acesso" data-sgc-pdf-browser target="_blank" action="{{ route('contributions.card.issue', [...$params, 'preview' => 1]) }}" class="mt-4 grid gap-3">@csrf
-            <label>Membro<select name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
+            <label>Membro<select data-campo-search="Buscar associado" name="associate" required>@foreach($associates as $associate)<option value="{{ $associate->id }}">{{ $associate->display_name }}</option>@endforeach</select></label>
             <label>Ano do encarte<input type="number" name="year" min="2000" max="2099" value="{{ today('America/Sao_Paulo')->year }}"></label>
             <p class="text-sm">Reimprime a carteira ativa com o mesmo código. Se ainda não houver carteira ativa, emite a primeira via.</p>
             <button class="member-button">Abrir ou emitir carteira com acesso</button>

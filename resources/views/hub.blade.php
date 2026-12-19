@@ -19,7 +19,7 @@
     ];
     $portals = collect($roles ?? []);
     if ($hasSuperAdmin) {
-        $portals->push(['key' => 'system', 'name' => 'Super Admin', 'description' => 'Organizações e gestão global do SGC', 'icon' => 'crown', 'url' => url('super-admin')]);
+        $portals->push(['key' => 'system', 'name' => 'Super Admin', 'description' => 'Organizações e gestão global do Sinorb', 'icon' => 'crown', 'url' => url('super-admin')]);
     }
     $portals = $portals->unique('url')->values();
     $tenantSlug = $currentTenant?->slug;
@@ -225,7 +225,7 @@
 
 @section('content')
 <style>
-/* SGC Campo — Hub. A navegação global continua sendo definida pelo PortalNavigation. */
+/* Sinorb Campo — Hub. A navegação global continua sendo definida pelo PortalNavigation. */
 .campo-home {
     --home-bg: var(--ui-color-bg, var(--color-bg, #f4f4ef));
     --home-surface: var(--ui-color-surface, var(--color-surface, #fffefb));

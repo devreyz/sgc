@@ -57,7 +57,7 @@
     </div>
 
     <div class="footer">
-        Sistema de Gestão Cooperativa - SGC | {{ $title }} | Página 1
+        {{ config('brand.description') }} - Sinorb | {{ $title }} | Página 1
     </div>
 </body>
 </html>

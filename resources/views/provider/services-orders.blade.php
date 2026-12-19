@@ -54,7 +54,7 @@
 
 @section('content')
 <style>
-/* SGC Campo — Lista de ordens. Componentes isolados do CSS do shell. */
+/* Sinorb Campo — Lista de ordens. Componentes isolados do CSS do shell. */
 .orders-page {
     --ow-bg: var(--ui-color-canvas, #f4f4ef);
     --ow-surface: var(--ui-color-surface, #fffefb);

@@ -23,7 +23,7 @@
     $date = \App\Services\Accounting\AnalyticalDeliveryReport::dateLabel(...);
 @endphp
 <h1>{{ $reportTitle ?? 'Relatório de pré-transmissão PAA' }}</h1>
-<p>Conferência interna · SGC</p>
+<p>Conferência interna · Sinorb</p>
 @if($is_system_pdf_sample ?? false)<p><strong>Amostra sem valor documental</strong></p>@endif
 <p><strong>{{ $tenant->name }}</strong> · {{ $report['project'] }}</p>
 @if($report['contract'])<p>Contrato {{ $report['contract'] }}</p>@endif

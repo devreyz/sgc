@@ -58,7 +58,7 @@ class DocumentGeneratorService
     {
         $tenant = $template->tenant;
 
-        $this->variables['{{cooperativa.nome}}'] = $tenant?->name ?? config('app.name', 'SGC');
+        $this->variables['{{cooperativa.nome}}'] = $tenant?->name ?? config('brand.name');
         $this->variables['{{cooperativa.cnpj}}'] = $tenant?->cnpj ?? '';
         $this->variables['{{cooperativa.endereco}}'] = $tenant?->full_address ?? '';
         $this->variables['{{cooperativa.cidade}}'] = $tenant?->city ?? '';

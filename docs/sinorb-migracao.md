@@ -1,0 +1,246 @@
+# Sinorb · Campo Lume
+
+Esta é uma migração parcial. O inventário registra 351 views e fragmentos antes das mudanças. As contagens são sinais de revisão e incluem comentários. A coluna tratamento identifica o alcance direto da edição. Uma view que herda o layout ainda pode ter estilos próprios.
+
+## O que mudou
+
+- A assinatura vem dos vetores recebidos. O nome e a descrição provisória estão em config/brand.php. Os ícones de aplicativo usam a arte adaptável. Para regenerar execute node scripts/build-sinorb.cjs e depois node scripts/build-android-brand.cjs.
+- Login, apresentação, seleção de organização, páginas de segurança, portais e Filament receberam a marca ou a camada comum. A folha campo-lume.css compartilha cores, botões, foco e estados. Os dois painéis Filament mantêm seus componentes nativos.
+- Contribuições e planejamento receberam filtros em listas longas. A busca preserva o valor selecionado. O usuário precisa selecionar o resultado.
+- Ações de convites, caixa, entregas, limites, publicação de preços, despesas e editor da secretaria usam confirmações com foco inicial em Voltar. O controlador de histórico já existente continua responsável pelo fechamento.
+- Relatórios e PDFs com a marca anterior tiveram textos atualizados. Logotipos das organizações permanecem independentes.
+
+## Compatibilidade
+
+Preservados o pacote br.rzin.sgc, o domínio, os esquemas de links, as rotas, os identificadores de passkey, o agente SGCAndroid, os cabeçalhos X-SGC, os nomes de cache e armazenamento, os códigos financeiros SGC_*, as pastas Download/SGC e Drive e as chaves de modelos Base SGC. O service worker teve alteração no título visível de notificação. APP_NAME continua separado do nome visual. Configurações explícitas de WEBAUTHN_RP_NAME prevalecem. Não há migration nem substituição de documentos históricos.
+
+## Verificações e pendências
+
+Build Vite concluído. Passaram 55 testes de frontend e 147 testes PHP selecionados com 2.202 asserções. O teste de concorrência em MySQL foi pulado por exigir banco descartável. O login e o início foram renderizados com dados fictícios em 375 px claro e 1080 px escuro. A prévia do início não consulta os dados financeiros do servidor. O formulário isolado preservou o botão de envio e o Voltar fechou a confirmação.
+
+Priorizar a revisão individual dos painéis contábeis, planejamento nutricional, formulários de recibos, despesas de serviços, secretaria, PDV, calendários, relatórios e telas administrativas. Conferir os seletores restantes e CSS fixo pelo inventário. Faltam a matriz inversa de temas e larguras, dispositivos Android reais, TalkBack, teclado virtual, instalação e cache offline, autenticação externa, sessões de diferentes perfis e impressão de documentos reais. Os testes não cobrem toda a aplicação.
+
+## Arquivos desta mudança
+
+- M android/app/src/main/assets/offline.html
+- M android/app/src/main/assets/onboarding.html
+- M android/app/src/main/java/br/rzin/sgc/NativeAuthPlugin.java
+- M android/app/src/main/java/br/rzin/sgc/NativeDocumentPlugin.java
+- M android/app/src/main/java/br/rzin/sgc/NativeSharePlugin.java
+- M android/app/src/main/res/drawable-land-hdpi/splash.png
+- M android/app/src/main/res/drawable-land-ldpi/splash.png
+- M android/app/src/main/res/drawable-land-mdpi/splash.png
+- M android/app/src/main/res/drawable-land-night-hdpi/splash.png
+- M android/app/src/main/res/drawable-land-night-ldpi/splash.png
+- M android/app/src/main/res/drawable-land-night-mdpi/splash.png
+- M android/app/src/main/res/drawable-land-night-xhdpi/splash.png
+- M android/app/src/main/res/drawable-land-night-xxhdpi/splash.png
+- M android/app/src/main/res/drawable-land-night-xxxhdpi/splash.png
+- M android/app/src/main/res/drawable-land-xhdpi/splash.png
+- M android/app/src/main/res/drawable-land-xxhdpi/splash.png
+- M android/app/src/main/res/drawable-land-xxxhdpi/splash.png
+- M android/app/src/main/res/drawable-night/splash.png
+- M android/app/src/main/res/drawable-port-hdpi/splash.png
+- M android/app/src/main/res/drawable-port-ldpi/splash.png
+- M android/app/src/main/res/drawable-port-mdpi/splash.png
+- M android/app/src/main/res/drawable-port-night-hdpi/splash.png
+- M android/app/src/main/res/drawable-port-night-ldpi/splash.png
+- M android/app/src/main/res/drawable-port-night-mdpi/splash.png
+- M android/app/src/main/res/drawable-port-night-xhdpi/splash.png
+- M android/app/src/main/res/drawable-port-night-xxhdpi/splash.png
+- M android/app/src/main/res/drawable-port-night-xxxhdpi/splash.png
+- M android/app/src/main/res/drawable-port-xhdpi/splash.png
+- M android/app/src/main/res/drawable-port-xxhdpi/splash.png
+- M android/app/src/main/res/drawable-port-xxxhdpi/splash.png
+- M android/app/src/main/res/drawable/splash.png
+- M android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+- M android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png
+- M android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
+- M android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+- M android/app/src/main/res/mipmap-ldpi/ic_launcher.png
+- M android/app/src/main/res/mipmap-ldpi/ic_launcher_background.png
+- M android/app/src/main/res/mipmap-ldpi/ic_launcher_foreground.png
+- M android/app/src/main/res/mipmap-ldpi/ic_launcher_round.png
+- M android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+- M android/app/src/main/res/mipmap-mdpi/ic_launcher_background.png
+- M android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+- M android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+- M android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+- M android/app/src/main/res/mipmap-xhdpi/ic_launcher_background.png
+- M android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
+- M android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+- M android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+- M android/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png
+- M android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+- M android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+- M android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+- M android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png
+- M android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+- M android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+- M android/app/src/main/res/values/ic_launcher_background.xml
+- M android/app/src/main/res/values/strings.xml
+- M app/Actions/Passkeys/GenerateSecureRegistrationOptions.php
+- M app/Filament/Pages/NotificationManagement.php
+- M app/Filament/Pages/OrganizationSettingsPage.php
+- M app/Filament/Resources/ProductResource.php
+- M app/Http/Controllers/Auth/GoogleDriveOAuthController.php
+- M app/Http/Controllers/ProductPriceController.php
+- M app/Http/Controllers/PublicFormController.php
+- M app/Jobs/SendWebPushNotification.php
+- M app/Providers/Filament/AdminPanelProvider.php
+- M app/Providers/Filament/SuperAdminPanelProvider.php
+- M app/Services/DocumentGeneratorService.php
+- M app/Services/TemplatedPdfService.php
+- M app/Support/NotificationEventCatalog.php
+- M assets/icon-background.png
+- M assets/icon-foreground.png
+- M assets/icon-only.png
+- M assets/splash-dark.png
+- M assets/splash.png
+- M capacitor.config.json
+- M config/passkeys.php
+- M public/assets/dot/assistant.js
+- M public/assets/dot/lume-position.js
+- M public/assets/dot/speech.js
+- M public/assets/drive-portal.js
+- M public/assets/favicon-16.png
+- M public/assets/favicon-180.png
+- M public/assets/favicon-192.png
+- M public/assets/favicon-32.png
+- M public/assets/favicon-512.png
+- M public/assets/favicon-64.png
+- M public/assets/favicon-dark-16.png
+- M public/assets/favicon-dark-32.png
+- M public/assets/favicon.ico
+- M public/assets/icons/campo-dark-192.png
+- M public/assets/icons/campo-dark-512.png
+- M public/assets/icons/campo-light-192.png
+- M public/assets/icons/campo-light-512.png
+- M public/assets/icons/icon-128.webp
+- M public/assets/icons/icon-192.webp
+- M public/assets/icons/icon-256.webp
+- M public/assets/icons/icon-48.webp
+- M public/assets/icons/icon-512.webp
+- M public/assets/icons/icon-72.webp
+- M public/assets/icons/icon-96.webp
+- M public/assets/identity-passkey.js
+- M public/assets/legal-config.js
+- M public/assets/logo-horizontal.webp
+- M public/assets/og-sgc.webp
+- M public/assets/sgc-brand-dark.png
+- M public/assets/sgc-brand-light.png
+- M public/assets/sgc-loading-overlay.js
+- M public/assets/sgc-mark-dark.png
+- M public/assets/sgc-mark-light.png
+- M public/assets/sgc-native-share.js
+- M public/assets/sgc-symbol.png
+- M public/assets/splash-dark.webp
+- D public/build/assets/resources/css/app-CSrnHRtj.css
+- D public/build/assets/resources/js/app.js-BBgNYot4.js
+- M public/build/manifest.json
+- M public/js/campodot-scanner.js
+- M public/legal/acessibilidade.html
+- M public/legal/cookies.html
+- M public/legal/direitos.html
+- M public/legal/dpa.html
+- M public/legal/exclusao.html
+- M public/legal/index.html
+- M public/legal/privacidade.html
+- M public/legal/seguranca.html
+- M public/legal/subprocessadores.html
+- M public/legal/termos.html
+- M public/legal/uso-aceitavel.html
+- M public/manifest-dark.json
+- M public/manifest.json
+- M public/provider-offline.html
+- M public/sw.js
+- M resources/js/app.js
+- M resources/views/accounting/fiscal/guide.blade.php
+- M resources/views/accounting/fiscal/settings.blade.php
+- M resources/views/accounting/program-document-review.blade.php
+- M resources/views/app/portal.blade.php
+- M resources/views/associate/project-workspace.blade.php
+- M resources/views/auth/access-invitations-admin.blade.php
+- M resources/views/auth/google-drive-destination.blade.php
+- M resources/views/auth/login.blade.php
+- M resources/views/auth/member-card.blade.php
+- M resources/views/auth/security.blade.php
+- M resources/views/cashier/dashboard.blade.php
+- M resources/views/components/delivery/edit-delivery-modal.blade.php
+- M resources/views/contributions/index.blade.php
+- M resources/views/delivery/all-deliveries.blade.php
+- M resources/views/delivery/dashboard.blade.php
+- M resources/views/delivery/partials/report-export-modal.blade.php
+- M resources/views/delivery/project-deliveries.blade.php
+- M resources/views/delivery/project-planning.blade.php
+- M resources/views/delivery/project-product-limits.blade.php
+- M resources/views/delivery/register.blade.php
+- M resources/views/dot/panel.blade.php
+- M resources/views/errors/campo.blade.php
+- M resources/views/filament/logo.blade.php
+- M resources/views/filament/pages/notification-management.blade.php
+- M resources/views/financial-documents/show.blade.php
+- M resources/views/hub.blade.php
+- M resources/views/layouts/campo.blade.php
+- M resources/views/layouts/security-public.blade.php
+- M resources/views/mcp/sandbox.blade.php
+- M resources/views/offline.blade.php
+- M resources/views/partials/report.blade.php
+- M resources/views/pdf/associate-statement.blade.php
+- M resources/views/pdf/cash-movement-report.blade.php
+- M resources/views/pdf/delivery-conference-sheet.blade.php
+- M resources/views/pdf/document_321633d2.blade.php
+- M resources/views/pdf/document_d1c42d18.blade.php
+- M resources/views/pdf/document_ee064db1.blade.php
+- M resources/views/pdf/folha-campo.blade.php
+- M resources/views/pdf/partials/header.blade.php
+- M resources/views/pdf/partials/theme.blade.php
+- M resources/views/pdf/pre-distributions.blade.php
+- M resources/views/pdf/program-delivery-report.blade.php
+- M resources/views/pdf/service-order.blade.php
+- M resources/views/pdf/service-provider-statement.blade.php
+- M resources/views/pdf/service-providers-report.blade.php
+- M resources/views/pdv/index.blade.php
+- M resources/views/product-prices/catalog.blade.php
+- M resources/views/product-prices/index.blade.php
+- M resources/views/product-prices/show.blade.php
+- M resources/views/provider/service-expense-detail.blade.php
+- M resources/views/provider/services-create.blade.php
+- M resources/views/provider/services-dashboard.blade.php
+- M resources/views/provider/services-orders.blade.php
+- M resources/views/provider/services-show.blade.php
+- M resources/views/reports/layout.blade.php
+- M resources/views/secretary/editor.blade.php
+- M resources/views/secretary/system-index.blade.php
+- M resources/views/services/management-index.blade.php
+- M resources/views/tenant/select.blade.php
+- M resources/views/welcome.blade.php
+- M scripts/build-android-brand.cjs
+- M tests/Feature/AccessInvitationSecurityTest.php
+- M tests/Feature/NotificationSecurityTest.php
+- M tests/Unit/AndroidAppEntryContractTest.php
+- ?? android/app/src/main/assets/sinorb.svg
+- ?? config/brand.php
+- ?? docs/sinorb-inventario.csv
+- ?? public/assets/campo-controls.js
+- ?? public/assets/campo-lume.css
+- ?? public/assets/sinorb/adaptavel.svg
+- ?? public/assets/sinorb/favicon.svg
+- ?? public/assets/sinorb/icone.svg
+- ?? public/assets/sinorb/si-branco.svg
+- ?? public/assets/sinorb/si-campo.svg
+- ?? public/assets/sinorb/si-noturno.svg
+- ?? public/assets/sinorb/si-preto.svg
+- ?? public/assets/sinorb/si-uma-cor.svg
+- ?? public/assets/sinorb/sinorb-branco.svg
+- ?? public/assets/sinorb/sinorb-campo.svg
+- ?? public/assets/sinorb/sinorb-noturno.svg
+- ?? public/assets/sinorb/sinorb-preto.svg
+- ?? public/assets/sinorb/sinorb-uma-cor.svg
+- ?? public/build/assets/resources/css/app-BA3hw-CW.css
+- ?? public/build/assets/resources/js/app.js-DAALKtHC.js
+- ?? public/favicon.ico
+- ?? resources/views/components/sinorb.blade.php
+- ?? resources/views/partials/campo-lume.blade.php
+- ?? scripts/build-sinorb.cjs
+- docs/sinorb-migracao.md

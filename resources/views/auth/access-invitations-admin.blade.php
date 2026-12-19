@@ -1141,7 +1141,7 @@
                         <a class="btn secondary" href="{{ request()->fullUrlWithQuery(['filter' => $key, 'page' => 1]) }}" @if($filter === $key) aria-current="page" @endif>{{ $label }}</a>
                     @endforeach
                     @if($allowed['revoke'] && $activeInvitations > 0)
-                        <form method="POST" action="{{ $revokeAllUrl }}" onsubmit="return confirm('Revogar todos os convites ativos deste membro? Os links e códigos deixarão de funcionar.')">
+                        <form method="POST" action="{{ $revokeAllUrl }}" data-campo-confirm="Revogar todos os convites ativos deste membro? Os links e códigos deixarão de funcionar." onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">
                             @csrf
                             @method('DELETE')
                             <button class="btn secondary danger" type="submit">Revogar todos os ativos</button>
@@ -1684,7 +1684,7 @@
                             if (navigator.share) {
                                 await navigator.share({
                                     title:
-                                        'Link de acesso ao SGC',
+                                        'Link de acesso ao Sinorb',
 
                                     text:
                                         'Use este link para iniciar seu acesso. '

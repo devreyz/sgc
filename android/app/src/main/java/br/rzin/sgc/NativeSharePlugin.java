@@ -52,7 +52,7 @@ public class NativeSharePlugin extends Plugin {
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("image/png");
             shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
-            shareIntent.putExtra(Intent.EXTRA_SUBJECT, call.getString("title", "Imagem do SGC"));
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, call.getString("title", "Imagem do Sinorb"));
             shareIntent.putExtra(Intent.EXTRA_TEXT, call.getString("text", ""));
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 

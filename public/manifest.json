@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "SGC — Sistema de Gestão Cooperativa",
+  "name": "Sinorb",
   "version": "0.7",
-  "short_name": "SGC",
+  "short_name": "Sinorb",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#173c2e",
-  "theme_color": "#173c2e",
+  "background_color": "#0a3c30",
+  "theme_color": "#0a3c30",
   "icons": [
     {
       "purpose": "any maskable",

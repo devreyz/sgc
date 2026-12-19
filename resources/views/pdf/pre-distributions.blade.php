@@ -4,7 +4,7 @@
 <p style="margin:8px 0">Período: {{ \Illuminate\Support\Carbon::parse(collect($snapshot['sources'])->min('operational_date'))->format('d/m/Y') }} a {{ \Illuminate\Support\Carbon::parse(collect($snapshot['sources'])->max('operational_date'))->format('d/m/Y') }}</p>
 <div style="border-left:4px solid #a16207;background:#fffbeb;padding:10px;margin:12px 0">
     <strong>PRELIMINAR</strong><br>
-    Documento preliminar para conferência e preparação de faturamento. As quantidades e valores apresentados estão sujeitos à validação das entregas e distribuições oficiais do SGC. Este documento não constitui nota fiscal nem comprovante de distribuição validada.
+    Documento preliminar para conferência e preparação de faturamento. As quantidades e valores apresentados estão sujeitos à validação das entregas e distribuições oficiais do Sinorb. Este documento não constitui nota fiscal nem comprovante de distribuição validada.
 </div>
 @foreach(collect($snapshot['groups'])->groupBy('project_id') as $projectRows)
     <div class="section-title">{{ $projectRows->first()['project'] }}</div>

@@ -84,7 +84,7 @@ body { margin: 0; color: #111; font-family: 'DejaVu Sans', Arial, sans-serif; fo
 </head>
 <body>
 <div class="footer">
-    SGC · Folha de Conferência de Entregas
+    Sinorb · Folha de Conferência de Entregas
     @unless($suppress_internal_pagination ?? false)
         · Página <span class="pagenum"></span>
     @endunless

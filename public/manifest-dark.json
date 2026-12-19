@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "SGC — Sistema de Gestão Cooperativa",
-  "short_name": "SGC",
+  "name": "Sinorb",
+  "short_name": "Sinorb",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

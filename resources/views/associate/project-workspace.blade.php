@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
 
 <style>
-/* SGC Campo — Portal do associado / Detalhes do projeto.
+/* Sinorb Campo — Portal do associado / Detalhes do projeto.
    Todos os estilos operacionais estão isolados no workspace.
    Estados: informação azul, sucesso verde, atenção âmbar,
    bloqueio vermelho e neutro grafite. Lima/ouro apenas identidade. */

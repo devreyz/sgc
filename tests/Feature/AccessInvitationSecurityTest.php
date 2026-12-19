@@ -1959,7 +1959,7 @@ class AccessInvitationSecurityTest extends TestCase
         $this->assertNull(app(\App\Services\MemberCardIdentity::class)->resolveToken($token));
         $this->post(route('member-card.logout'))->assertStatus(303)->assertRedirect(route('login'))
             ->assertCookieExpired(\App\Services\MemberCardIdentity::COOKIE);
-        $this->get(route('login'))->assertOk()->assertSee('Entrar no SGC');
+        $this->get(route('login'))->assertOk()->assertSee('Entrar no Sinorb');
         $this->get(route('member-card.portal', ['section' => 'card']))->assertRedirect(route('member-card.access'));
     }
 
@@ -1994,7 +1994,7 @@ class AccessInvitationSecurityTest extends TestCase
             ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
         $this->get(route('identity.confirm'))->assertOk()->assertSee('Confirme sua identidade')->assertSee('Sair da conta');
         $this->getJson(route('identity.status'))->assertOk()->assertJsonPath('confirmation_required', true);
-        $this->get(route('offline'))->assertOk()->assertSee('Voltar ao SGC')
+        $this->get(route('offline'))->assertOk()->assertSee('Voltar ao Sinorb')
             ->assertSessionHas('identity.return', '/test-admin-entry?section=reports');
         $this->getJson(route('session.csrf-token'))->assertOk()->assertJsonStructure(['csrf_token']);
         $this->assertAuthenticatedAs($admin);

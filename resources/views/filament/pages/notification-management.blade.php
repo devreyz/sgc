@@ -6,7 +6,7 @@
     <x-filament::section>
         <x-slot name="heading">Como as notificações funcionam</x-slot>
         <div class="grid gap-4 text-sm text-gray-600 dark:text-gray-300 md:grid-cols-3">
-            <div><strong class="block text-gray-950 dark:text-white">1. Central interna</strong>Guarda o histórico no SGC, mesmo quando o celular está desligado.</div>
+            <div><strong class="block text-gray-950 dark:text-white">1. Central interna</strong>Guarda o histórico no Sinorb, mesmo quando o celular está desligado.</div>
             <div><strong class="block text-gray-950 dark:text-white">2. Android</strong>Entrega pelo Firebase em todos os aparelhos registrados desse usuário. Cada aparelho mantém seu próprio vínculo.</div>
             <div><strong class="block text-gray-950 dark:text-white">3. Destinatários</strong>Os papéis selecionados definem quem recebe cada tipo de evento.</div>
         </div>

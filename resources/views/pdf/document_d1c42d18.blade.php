@@ -232,7 +232,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>{{ config('app.name', 'SGC') }}</h1>
+        <h1>{{ config('brand.name') }}</h1>
         <div class="subtitle">RELATÓRIO FINAL DE PROJETO</div>
         <div class="meta">
             Projeto: {{ $project->title }} | Contrato: {{ $project->contract_number ?? 'N/A' }}
@@ -375,7 +375,7 @@
         <div class="signature-box">
             <div class="signature-line">
                 Responsável Técnico<br>
-                <small>{{ config('app.name', 'SGC') }}</small>
+                <small>{{ config('brand.name') }}</small>
             </div>
         </div>
         <div class="signature-box" style="margin-left: 8%;">
@@ -388,7 +388,7 @@
 
     @unless($suppress_internal_footer ?? false)
     <div class="footer">
-        {{ config('app.name', 'SGC') }} - Sistema de Gestão de Cooperativas | Relatório Final | Página 1
+        {{ config('brand.name') }} - {{ config('brand.description') }} | Relatório Final | Página 1
     </div>
     @endunless
 </body>

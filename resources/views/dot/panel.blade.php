@@ -68,7 +68,7 @@
                     <div class="dot-settings">
                         <label>Voz <select id="dotMode"><option value="tap">Toque para falar</option><option value="free">Mãos livres</option><option value="wake">Ei, Lume</option></select></label>
                         <label><input type="checkbox" id="dotLocal"> Apenas no aparelho</label>
-                        <small>O serviço de voz pode usar reconhecimento remoto. O SGC recebe apenas o texto final.</small>
+                        <small>O serviço de voz pode usar reconhecimento remoto. O Sinorb recebe apenas o texto final.</small>
                     </div>
                 </div>
             </section>
@@ -93,5 +93,5 @@
         </div>
     </dialog>
     <div class="lume-shade" id="lumeShade" aria-hidden="true"></div>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume13') }}"></script>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume14') }}"></script>
 @endif

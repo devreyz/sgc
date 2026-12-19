@@ -1259,7 +1259,7 @@
                             <h2>Contas vinculadas</h2>
 
                             <p>
-                                Use Google ou Yahoo para entrar no SGC.
+                                Use Google ou Yahoo para entrar no Sinorb.
                             </p>
                         </div>
                     </div>

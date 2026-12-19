@@ -19,7 +19,7 @@
         <a class="secretary-heading-icon" href="{{ route('secretary.index', ['tenant' => $tenant->slug]) }}" aria-label="Voltar aos documentos da organização"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
         <div class="secretary-heading-main">
             <h1>Documentos do sistema</h1>
-            <p>Relatórios, comprovantes e formulários gerados pelo SGC.</p>
+            <p>Relatórios, comprovantes e formulários gerados pelo Sinorb.</p>
         </div>
         <a class="secretary-action" href="{{ route('secretary.library.index', ['tenant' => $tenant->slug]) }}">
             <i class="ph ph-books" aria-hidden="true"></i> Biblioteca global

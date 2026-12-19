@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="theme-color" content="#173c2e">
-<meta name="description" content="Acesse o SGC com sua chave de acesso ou conta Google.">
+<meta name="description" content="Acesse o Sinorb com sua chave de acesso ou conta Google.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="/manifest.json?v=campo">
 <link rel="icon" href="/assets/favicon.ico?v=campo-light" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png?v=campo-mark">
-<title>{{ isset($cardDetails) ? 'Carteira de associado' : 'Entrar' }} - {{ config('app.name', 'SGC') }}</title>
+<title>{{ isset($cardDetails) ? 'Carteira de associado' : 'Entrar' }} - {{ config('brand.name') }}</title>
 @include('components.campo-public-theme')
 <style>
 
@@ -154,6 +154,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
 }
 @endif
 </style>
+    @include('partials.campo-lume')
 </head>
 @php
     $confirmingSession = isset($cardDetails) && auth('web')->check();
@@ -180,11 +181,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
     <div class="login-accent" aria-hidden="true"></div>
     <div class="login-content">
       <header class="login-brand">
-        <span class="brand-mark" aria-hidden="true">
-          <img class="brand-light" src="{{ asset('assets/sgc-mark-light.png') }}" alt="" width="44" height="44">
-          <img class="brand-dark" src="{{ asset('assets/sgc-mark-dark.png') }}" alt="" width="44" height="44">
-        </span>
-        <span class="brand-copy"><strong>SGC</strong><small>Sistema de Gestão Cooperativa</small></span>
+        <span class="brand-copy"><strong><x-sinorb class="brand-light" width="100" /><x-sinorb class="brand-dark" variant="noturno" width="100" /></strong><small>{{ config('brand.description') }}</small></span>
         <span class="brand-actions">
           <a class="icon-button" href="{{ url('/') }}" title="Voltar ao início" aria-label="Voltar ao início"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></a>
         </span>
@@ -206,7 +203,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
           @endif
         </section>
       @else
-        <h1 class="heading" id="login-title">Entrar no SGC</h1>
+        <h1 class="heading" id="login-title">Entrar no Sinorb</h1>
         <p class="lead">Escolha uma forma de acesso.</p>
       @endif
       @if(session('status') || session('error') || $errors->any())
@@ -255,7 +252,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
       @unless(isset($cardDetails))
       <details class="passkey-help">
         <summary><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Como funciona a biometria?<svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-        <div class="help-copy"><p>Confirme com sua digital, rosto ou PIN. Seus dados biométricos não são enviados ao SGC.</p></div>
+        <div class="help-copy"><p>Confirme com sua digital, rosto ou PIN. Seus dados biométricos não são enviados ao Sinorb.</p></div>
       </details>
       <footer class="login-footer">
         <span class="footer-actions">
@@ -559,7 +556,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
                 }).then(jsonResponse);
                 setStatus({
                     title: 'Identidade confirmada',
-                    message: 'Acesso autorizado. Abrindo o SGC...',
+                    message: 'Acesso autorizado. Abrindo o Sinorb...',
                     type: 'success'
                 });
                 showSuccessAndRedirect(result.redirect || '/');
@@ -630,7 +627,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
                 if (!result.redirect) throw new Error('Não foi possível confirmar o acesso. Tente novamente.');
                 setStatus({
                     title: 'Identidade confirmada',
-                    message: 'Acesso autorizado. Abrindo o SGC...',
+                    message: 'Acesso autorizado. Abrindo o Sinorb...',
                     type: 'success'
                 });
                 showSuccessAndRedirect(result.redirect);
@@ -649,7 +646,7 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
                 const friendlyMessage = offline
                     ? 'Sem conexão com a internet. Conecte-se e tente novamente.'
                     : errorCode === 'NO_PASSKEY'
-                        ? 'Nenhuma chave de acesso está disponível para o SGC neste dispositivo.'
+                        ? 'Nenhuma chave de acesso está disponível para o Sinorb neste dispositivo.'
                         : errorCode === 'CREDENTIAL_MANAGER_UNAVAILABLE'
                             ? 'O gerenciador de credenciais não está disponível neste aparelho.'
                             : (error.message || 'Tente novamente ou use o Google.');

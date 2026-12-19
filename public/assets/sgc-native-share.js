@@ -13,7 +13,7 @@
         reader.readAsDataURL(file);
     });
 
-    async function shareImage({ file, title = "Imagem do SGC", text = "" }) {
+    async function shareImage({ file, title = "Imagem do Sinorb", text = "" }) {
         if (!(file instanceof Blob)) {
             throw new TypeError("Uma imagem válida é obrigatória para compartilhar.");
         }

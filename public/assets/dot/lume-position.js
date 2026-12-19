@@ -44,7 +44,33 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
         return { left: x, top: y, width: Math.max(0, right - x - host.offsetWidth), height: Math.max(0, bottom - y - host.offsetHeight) };
     }
     // The temporary offset never enters the saved position.
-    let avoid=null, hoverTimer, restoreTimer;
+    let avoid=null, hoverTimer, restoreTimer, settleTimer;
+    const controls='input,select,textarea,a,button,[contenteditable=true],[role=alert],[role=status],[role=button],[aria-invalid=true]';
+    function settle() {
+        if (!enabled || dragging || typeof document === 'undefined' || !document.elementsFromPoint) return;
+        clearTimeout(settleTimer);
+        settleTimer=setTimeout(()=>{
+            if (!enabled || dragging || host.hasAttribute('data-chat') || document.hidden) return;
+            const area=bounds(), preferredPoint=pointFromPosition(position,area);
+            const width=host.offsetWidth, height=host.offsetHeight;
+            const clear=({x,y})=>[[.5,.5],[.2,.3],[.8,.3],[.2,.7],[.8,.7]].every(([dx,dy])=>
+                !document.elementsFromPoint(x+width*dx,y+height*dy).some(node=>
+                    !host.contains(node) && node.closest(controls)));
+            const options=[preferredPoint];
+            for(const distance of [height+10,2*height+20]){
+                for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
+                    const x=preferredPoint.x+distance*dx, y=preferredPoint.y+distance*dy;
+                    if(x>=area.left && x<=area.left+area.width && y>=area.top && y<=area.top+area.height)options.push({x,y});
+                }
+            }
+            const free=options.find(clear);
+            if(!free)return;
+            clearTimeout(restoreTimer);
+            avoid=free===preferredPoint ? null : normalizePosition(free,area);
+            paint();
+        },160);
+    }
+    listen(window,'scroll',settle,{passive:true,capture:true});
     function yieldSpace(event){
         clearTimeout(hoverTimer);
         if(!enabled || dragging || host.hasAttribute('data-chat') || host.contains(event.target))return;
@@ -171,7 +197,7 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
         const step = event.shiftKey ? 36 : 12;
         setPoint(p.x + step * direction[0], p.y + step * direction[1]); save();
     });
-    function resize() { finish(null, true); paint(); }
+    function resize() { finish(null, true); paint(); settle(); }
     listen(window, 'resize', resize);
     listen(window, 'blur', () => finish(null, true));
     listen(window.visualViewport, 'resize', resize);
@@ -181,13 +207,13 @@ export function mountLumePosition({ host, button, safeArea, key, onMove = () => 
             finish(null, true);
             enabled = !!value;
             blocked = false;
-            if (enabled) paint(); else {
+            if (enabled) { paint(); settle(); } else {
                 clearTimeout(restoreTimer); avoid=null;
                 host.style.removeProperty('left'); host.style.removeProperty('top');
             }
         },
         moveToCenter(x, y) { setPoint(x - host.offsetWidth / 2, y - host.offsetHeight / 2); save(); },
         reset() { avoid=null;position = { ...preferred }; paint(); save(); },
-        destroy() { clearTimeout(hoverTimer);clearTimeout(restoreTimer);finish(null, true); controller.abort(); }
+        destroy() { clearTimeout(settleTimer);clearTimeout(hoverTimer);clearTimeout(restoreTimer);finish(null, true); controller.abort(); }
     };
 }

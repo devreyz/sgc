@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#173c2e">
-  <meta name="description" content="SGC — Sistema de Gestão Cooperativa. Pessoas, projetos, entregas, financeiro e prestação de contas em uma gestão conectada.">
+  <meta name="description" content="Sinorb — {{ config('brand.description') }}. Pessoas, projetos, entregas, financeiro e prestação de contas em uma gestão conectada.">
   <meta name="robots" content="index,follow">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SGC — Sistema de Gestão Cooperativa">
+  <meta property="og:title" content="Sinorb — {{ config('brand.description') }}">
   <meta property="og:description" content="Da rotina à prestação de contas. Tudo no seu lugar.">
   <meta property="og:locale" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="SGC — Sistema de Gestão Cooperativa">
+  <meta name="twitter:title" content="Sinorb — {{ config('brand.description') }}">
   <meta name="twitter:description" content="Gestão integrada para organizações, projetos, pessoas e operações.">
-  <title>SGC — Gestão cooperativa com clareza</title>
+  <title>Sinorb — Gestão cooperativa com clareza</title>
   <script src="{{ asset('assets/pwa-entry.js') }}?v=2"></script>
   <style id="sgc-campo-welcome" nonce="{{ request()->attributes->get('welcome_style_nonce') }}">
 .campo-landing {
@@ -453,6 +453,7 @@ body { margin:0; background:#f4f4ef; }
 
     .campo-landing .lp-shot-mark img { width: 24px; height: 24px; object-fit: contain; }
   </style>
+    @include('partials.campo-lume')
 </head>
 <body>
   <input id="sgcDarkMode" class="theme-toggle-input" type="checkbox" aria-label="Ativar tema escuro">
@@ -486,9 +487,8 @@ body { margin:0; background:#f4f4ef; }
 
   <header id="top" class="lp-header">
     <div class="lp-container lp-header-inner">
-      <a class="lp-logo" href="#inicio" aria-label="SGC, voltar ao início">
-        <span class="lp-logo-mark" aria-hidden="true"><img src="{{ asset('assets/sgc-mark-light.png') }}" alt="" width="32" height="32"></span>
-        <span class="lp-logo-copy"><strong>SGC<span class="lp-logo-dot">.</span></strong><small>GESTÃO COOPERATIVA</small></span>
+      <a class="lp-logo" href="#inicio" aria-label="Sinorb, voltar ao início">
+        <x-sinorb width="112" />
       </a>
       <nav class="lp-main-nav" aria-label="Navegação principal">
         <a class="nav-link" href="#recursos">Recursos</a>
@@ -509,7 +509,7 @@ body { margin:0; background:#f4f4ef; }
             <a href="#seguranca">Segurança</a>
             <a href="#faq">Perguntas frequentes</a>
             <a href="#contato">Contato</a>
-            <a href="/login">Entrar no SGC</a>
+            <a href="/login">Entrar no Sinorb</a>
           </nav>
         </details>
       </div>
@@ -524,11 +524,11 @@ body { margin:0; background:#f4f4ef; }
           <h1>Da entrega à <span>prestação de contas.</span></h1>
           <p class="lp-lead">Registre o que cada produtor entrega, acompanhe a distribuição para escolas e outros clientes e confira os valores antes de emitir recibos. Gerencie também as ordens de serviço e os pagamentos aos prestadores.</p>
           <div class="lp-hero-cta">
-            <a href="#contato" class="lp-button lp-button-primary">Conversar sobre o SGC <svg class="lp-icon" aria-hidden="true"><use href="#lp-arrow"/></svg></a>
+            <a href="#contato" class="lp-button lp-button-primary">Conversar sobre o Sinorb <svg class="lp-icon" aria-hidden="true"><use href="#lp-arrow"/></svg></a>
             <a href="#plataforma" class="lp-button lp-button-outline">Explorar a plataforma</a>
           </div>
         </div>
-        <div class="lp-product-stage" aria-label="Exemplo de fluxo de entregas no SGC">
+        <div class="lp-product-stage" aria-label="Exemplo de fluxo de entregas no Sinorb">
           <div class="lp-stage-label">EXEMPLO DE USO <span>/ PROJETO PNAE</span></div>
           <div class="lp-app-shot">
             <aside class="lp-shot-side" aria-hidden="true">
@@ -556,7 +556,7 @@ body { margin:0; background:#f4f4ef; }
 
     <section id="recursos" class="lp-section lp-features">
       <div class="lp-container">
-        <div class="lp-section-heading lp-heading-split"><div><span class="lp-eyebrow">O QUE O SGC REÚNE</span><h2>Uma gestão só.<br><em>Sem informações soltas.</em></h2></div><p>Um cadastro alimenta a próxima etapa. Cada movimentação mantém o contexto da organização, do projeto e das pessoas envolvidas.</p></div>
+        <div class="lp-section-heading lp-heading-split"><div><span class="lp-eyebrow">O QUE O Sinorb REÚNE</span><h2>Uma gestão só.<br><em>Sem informações soltas.</em></h2></div><p>Um cadastro alimenta a próxima etapa. Cada movimentação mantém o contexto da organização, do projeto e das pessoas envolvidas.</p></div>
         <div class="lp-feature-list">
           <article class="lp-feature-row"><span class="lp-feature-number">01</span><span class="lp-feature-icon"><svg class="lp-icon"><use href="#lp-users"/></svg></span><div><h3>Pessoas e organizações</h3><p>Associados, clientes, equipes, vínculos, acessos e responsabilidades em um lugar só.</p></div><span class="lp-feature-tag">CADASTROS</span></article>
           <article class="lp-feature-row"><span class="lp-feature-number">02</span><span class="lp-feature-icon"><svg class="lp-icon"><use href="#lp-box"/></svg></span><div><h3>Projetos e entregas</h3><p>Registros, quantidades, destinos e distribuições acompanhados de ponta a ponta.</p></div><span class="lp-feature-tag">OPERAÇÃO</span></article>
@@ -602,7 +602,7 @@ body { margin:0; background:#f4f4ef; }
 
     <section id="seguranca" class="lp-section lp-assurance">
       <div class="lp-container lp-assurance-layout">
-        <div><span class="lp-eyebrow">CONFIANÇA NO PROCESSO</span><h2>Controle e simplicidade podem andar juntos.</h2><p>Uma boa interface mantém o trabalho direto sem perder os cuidados necessários para operações responsáveis.</p><a href="#contato" class="lp-button lp-button-gold">Conversar sobre o SGC <svg class="lp-icon"><use href="#lp-arrow"/></svg></a></div>
+        <div><span class="lp-eyebrow">CONFIANÇA NO PROCESSO</span><h2>Controle e simplicidade podem andar juntos.</h2><p>Uma boa interface mantém o trabalho direto sem perder os cuidados necessários para operações responsáveis.</p><a href="#contato" class="lp-button lp-button-gold">Conversar sobre o Sinorb <svg class="lp-icon"><use href="#lp-arrow"/></svg></a></div>
         <div class="lp-assurance-list"><div><svg class="lp-icon"><use href="#lp-shield"/></svg><span><strong>Separação entre organizações</strong><small>Operações dentro do contexto e das permissões corretas.</small></span></div><div><svg class="lp-icon"><use href="#lp-archive"/></svg><span><strong>Histórico e rastreabilidade</strong><small>Informações relacionadas à origem dos registros.</small></span></div><div><svg class="lp-icon"><use href="#lp-check"/></svg><span><strong>Conferência antes de avançar</strong><small>Validações e etapas adequadas a cada fluxo.</small></span></div><div><svg class="lp-icon"><use href="#lp-lock"/></svg><span><strong>Acesso por responsabilidade</strong><small>Cada perfil visualiza o que precisa para trabalhar.</small></span></div></div>
       </div>
     </section>
@@ -611,7 +611,7 @@ body { margin:0; background:#f4f4ef; }
       <div class="lp-container lp-faq-grid">
         <div><span class="lp-eyebrow">PERGUNTAS FREQUENTES</span><h2>Antes de começar.</h2><p>O essencial sobre como a plataforma funciona e para quem foi pensada.</p><a class="lp-text-link" href="#contato">Ainda tem alguma dúvida? <svg class="lp-icon"><use href="#lp-arrow"/></svg></a></div>
         <div class="lp-faq-list">
-          <details><summary>O SGC é somente para associações rurais?<svg class="lp-icon"><use href="#lp-chevron"/></svg></summary><p>Não. A plataforma pode atender cooperativas, associações e organizações que precisam coordenar pessoas, projetos, operações, documentos e finanças. Os módulos dependem do contexto de cada implantação.</p></details>
+          <details><summary>O Sinorb é somente para associações rurais?<svg class="lp-icon"><use href="#lp-chevron"/></svg></summary><p>Não. A plataforma pode atender cooperativas, associações e organizações que precisam coordenar pessoas, projetos, operações, documentos e finanças. Os módulos dependem do contexto de cada implantação.</p></details>
           <details><summary>É possível usar pelo celular?<svg class="lp-icon"><use href="#lp-chevron"/></svg></summary><p>Sim. A interface é responsiva e prioriza ações e informações operacionais no celular, sem perder a organização de uma tela grande.</p></details>
           <details><summary>Como funcionam os módulos?<svg class="lp-icon"><use href="#lp-chevron"/></svg></summary><p>Os módulos compartilham o contexto das informações para evitar controles isolados e manter a relação entre cadastros, entregas, documentos e valores.</p></details>
           <details><summary>Uma organização pode ter diferentes perfis?<svg class="lp-icon"><use href="#lp-chevron"/></svg></summary><p>Sim. O acesso pode ser configurado por responsabilidades e permissões, respeitando a separação de dados por organização.</p></details>
@@ -623,19 +623,19 @@ body { margin:0; background:#f4f4ef; }
     <section id="contato" class="lp-section lp-contact">
       <div class="lp-container lp-contact-grid">
         <div class="lp-contact-copy">
-          <h2>Conheça o SGC na sua operação.</h2>
+          <h2>Conheça o Sinorb na sua operação.</h2>
           <p>Conte como sua organização acompanha entregas, serviços ou pagamentos para conversar sobre a implantação.</p>
         </div>
         <div>
-          <a class="lp-button lp-button-primary" href="mailto:suporte@rzin.com.br?subject=Conhecer%20o%20SGC">Conversar por e-mail <svg class="lp-icon" aria-hidden="true"><use href="#lp-arrow"/></svg></a>
+          <a class="lp-button lp-button-primary" href="mailto:suporte@rzin.com.br?subject=Conhecer%20o%20Sinorb">Conversar por e-mail <svg class="lp-icon" aria-hidden="true"><use href="#lp-arrow"/></svg></a>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="lp-footer">
-    <div class="lp-container lp-footer-top"><div><a class="lp-logo" href="#top"><span class="lp-logo-mark" aria-hidden="true"><img src="{{ asset('assets/sgc-mark-light.png') }}" alt="" width="32" height="32"></span><span class="lp-logo-copy"><strong>SGC<span class="lp-logo-dot">.</span></strong><small>GESTÃO COOPERATIVA</small></span></a><p>O trabalho de muita gente, com a informação no lugar certo.</p></div><div class="lp-footer-links"><div><strong>Plataforma</strong><a href="#recursos">Recursos</a><a href="#plataforma">A plataforma</a><a href="#seguranca">Segurança</a><a href="#contato">Contato</a></div><div><strong>Informações legais</strong><a href="legal/index.html">Central Legal</a><a href="legal/privacidade.html">Privacidade</a><a href="legal/termos.html">Termos</a><a href="legal/cookies.html">Cookies</a></div></div></div>
-    <div class="lp-container lp-footer-bottom"><span>© 2026 SGC — Sistema de Gestão Cooperativa.</span><div><a href="legal/direitos.html">Direitos LGPD</a><a href="legal/exclusao.html">Excluir conta/dados</a></div></div>
+    <div class="lp-container lp-footer-top"><div><a class="lp-logo" href="#top"><x-sinorb width="112" variant="noturno" /></a><p>O trabalho de muita gente, com a informação no lugar certo.</p></div><div class="lp-footer-links"><div><strong>Plataforma</strong><a href="#recursos">Recursos</a><a href="#plataforma">A plataforma</a><a href="#seguranca">Segurança</a><a href="#contato">Contato</a></div><div><strong>Informações legais</strong><a href="legal/index.html">Central Legal</a><a href="legal/privacidade.html">Privacidade</a><a href="legal/termos.html">Termos</a><a href="legal/cookies.html">Cookies</a></div></div></div>
+    <div class="lp-container lp-footer-bottom"><span>© 2026 Sinorb — {{ config('brand.description') }}.</span><div><a href="legal/direitos.html">Direitos LGPD</a><a href="legal/exclusao.html">Excluir conta/dados</a></div></div>
   </footer>
   </div>
 </body>

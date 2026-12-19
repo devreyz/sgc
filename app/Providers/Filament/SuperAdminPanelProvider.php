@@ -28,7 +28,7 @@ class SuperAdminPanelProvider extends PanelProvider
             ->id('super-admin')
             ->path('super-admin')
             ->colors([
-                'primary' => Color::Purple,
+                'primary' => Color::hex('#12644f'),
                 'danger' => Color::Rose,
                 'gray' => Color::Slate,
                 'info' => Color::Blue,
@@ -36,9 +36,10 @@ class SuperAdminPanelProvider extends PanelProvider
                 'warning' => Color::Amber,
             ])
             ->font('Inter')
-            ->brandName('SGC - Super Admin')
+            ->brandName(config('brand.name') . ' · Super Admin')
+            ->renderHook(\Filament\View\PanelsRenderHook::HEAD_END, fn () => view('partials.campo-lume'))
             ->brandLogo(fn () => view('filament.logo'))
-            ->favicon(asset('favicon.ico'))
+            ->favicon(asset('assets/favicon.ico'))
             ->discoverResources(in: app_path('Filament/SuperAdmin/Resources'), for: 'App\\Filament\\SuperAdmin\\Resources')
             ->discoverPages(in: app_path('Filament/SuperAdmin/Pages'), for: 'App\\Filament\\SuperAdmin\\Pages')
             ->middleware([

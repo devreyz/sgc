@@ -157,7 +157,7 @@
 
     @unless($suppress_internal_footer ?? false)
     <div class="footer">
-        <p>Documento gerado pelo Sistema de Gestão de Cooperativa (SGC)</p>
+        <p>Documento gerado pelo {{ config('brand.description') }}</p>
         <p>{{ now()->format('d/m/Y H:i:s') }}</p>
     </div>
     @endunless

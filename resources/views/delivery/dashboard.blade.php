@@ -21,7 +21,7 @@
 
 
 <style>
-/* SGC Campo — Painel de Entregas. Estilos escopados à view. */
+/* Sinorb Campo — Painel de Entregas. Estilos escopados à view. */
 .delivery-dashboard, .delivery-dashboard .dp-modal-overlay, .delivery-dashboard #dp-toasts {
   --dp-canvas:var(--sgc-canvas,var(--ui-color-canvas,#f4f4ef));
   --dp-surface: var(--ui-color-surface);

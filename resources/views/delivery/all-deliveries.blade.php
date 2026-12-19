@@ -1978,7 +1978,7 @@ document.addEventListener('click', async function(e) {
     const id     = btn.dataset.id;
     const action = approveBtn ? 'approve' : 'reject';
 
-    if (!confirm(action === 'approve' ? 'Aprovar esta entrega?' : 'Rejeitar esta entrega?')) return;
+    if (!await (window.campoConfirm || window.confirm)(action === 'approve' ? 'Aprovar esta entrega?' : 'Rejeitar esta entrega?')) return;
 
     btn.disabled = true;
     const row     = document.getElementById('row-' + id);
@@ -2026,7 +2026,7 @@ document.addEventListener('click', async function(e) {
     const btn = e.target.closest('.btn-delete-approved');
     if (!btn) return;
     const id = btn.dataset.id;
-    if (!confirm('Excluir esta entrega aprovada? Esta ação também removerá as distribuições associadas e não pode ser desfeita.')) return;
+    if (!await (window.campoConfirm || window.confirm)('Excluir esta entrega aprovada? Esta ação também removerá as distribuições associadas e não pode ser desfeita.')) return;
     btn.disabled = true;
     const row = document.getElementById('row-' + id);
     try {

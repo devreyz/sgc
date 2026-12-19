@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F6F7F4">
   <meta name="color-scheme" content="light">
-  <title>SGC • Offline</title>
+  <title>Sinorb • Offline</title>
 
   <style>
     :root {
@@ -656,6 +656,7 @@
       }
     }
   </style>
+    @include('partials.campo-lume')
 </head>
 
 <body>
@@ -727,8 +728,8 @@
 
         <header class="header">
           <div class="brand">
-            <strong>SGC</strong>
-            <span>Sistema de Gestão de Cooperativas</span>
+            <strong>Sinorb</strong>
+            <span>{{ config('brand.description') }}</span>
           </div>
 
           <button class="back-btn" id="backButton" type="button" aria-label="Voltar">
@@ -746,7 +747,7 @@
 
               <p class="eyebrow">Modo offline</p>
 
-              <h1 id="mainTitle">Sem conexão com o SGC.</h1>
+              <h1 id="mainTitle">Sem conexão com o Sinorb.</h1>
 
               <p id="mainText">
                 Tentaremos novamente automaticamente.
@@ -785,7 +786,7 @@
                 <div class="row-icon" aria-hidden="true">
                   <svg class="icon"><use href="#i-server"></use></svg>
                 </div>
-                <div class="row-label">SGC</div>
+                <div class="row-label">Sinorb</div>
                 <div class="row-value" id="serverValue">Aguardando</div>
               </div>
 
@@ -804,7 +805,7 @@
         <footer class="footer">
           <div class="footer-part">
             <svg class="icon"><use href="#i-lock"></use></svg>
-            <span>SGC • Modo offline</span>
+            <span>Sinorb • Modo offline</span>
           </div>
 
           <div class="footer-part">
@@ -823,7 +824,7 @@
         <svg class="icon"><use href="#i-check"></use></svg>
       </div>
       <h2>Conexão restabelecida</h2>
-      <a class="primary-btn" id="resumeLink" href="/app">Voltar ao SGC</a>
+      <a class="primary-btn" id="resumeLink" href="/app">Voltar ao Sinorb</a>
     </div>
   </div>
 
@@ -928,7 +929,7 @@
         els.retryIcon.classList.remove("spin");
         els.retryLabel.textContent = "Tentar novamente";
 
-        els.mainTitle.textContent = "Sem conexão com o SGC.";
+        els.mainTitle.textContent = "Sem conexão com o Sinorb.";
         els.mainText.textContent = "Tentaremos novamente automaticamente.";
 
         els.serverValue.textContent = "Sem resposta";

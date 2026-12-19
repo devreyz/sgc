@@ -139,7 +139,7 @@ function base64FromBlob(blob) {
     });
 }
 
-function documentTitle(fileName, fallback = 'Documento SGC') {
+function documentTitle(fileName, fallback = 'Documento Sinorb') {
     const normalizedFallback = documentText(fallback).trim();
     if (normalizedFallback && !/^(documento|comprovante)\s+sgc$/i.test(normalizedFallback)) {
         return normalizedFallback;
@@ -151,7 +151,7 @@ function documentTitle(fileName, fallback = 'Documento SGC') {
         .replace(/\s+/g, ' ')
         .trim();
 
-    return name ? name.replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Documento SGC';
+    return name ? name.replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Documento Sinorb';
 }
 
 let navigationLoading = null;
@@ -595,7 +595,7 @@ async function renderPdfPages(viewer, state, preserveScroll = false) {
 }
 
 window.SgcDocuments = {
-    async openPdf(blob, fileName, title = 'Documento SGC', options = {}) {
+    async openPdf(blob, fileName, title = 'Documento Sinorb', options = {}) {
         const native = window.Capacitor?.Plugins?.NativeDocument;
         const resolvedTitle = documentTitle(fileName, options.documentTitle || title);
         if (isNativeAndroid() && native?.openPdf) {
@@ -623,7 +623,7 @@ window.SgcDocuments = {
         }
         downloadInBrowser(blob, fileName);
     },
-    async sharePdf(blob, fileName, title = 'Documento SGC') {
+    async sharePdf(blob, fileName, title = 'Documento Sinorb') {
         const native = window.Capacitor?.Plugins?.NativeDocument;
         if (isNativeAndroid() && native?.sharePdf) {
             await native.sharePdf({ base64: await base64FromBlob(blob), fileName, title });
@@ -640,12 +640,12 @@ window.SgcDocuments = {
         // O visualizador nativo contém a ação de impressão; no navegador o
         // próprio leitor de PDF oferece o diálogo de impressão.
         if (isNativeAndroid()) {
-            await this.openPdf(blob, fileName, 'Documento SGC');
+            await this.openPdf(blob, fileName, 'Documento Sinorb');
             return;
         }
-        openInBrowser(blob, fileName, 'Documento SGC');
+        openInBrowser(blob, fileName, 'Documento Sinorb');
     },
-    async fetchPdf(url, title = 'Documento SGC', options = {}) {
+    async fetchPdf(url, title = 'Documento Sinorb', options = {}) {
         const headers = new Headers(options.headers);
         if (!headers.has('Accept')) headers.set('Accept', 'application/pdf');
         headers.set('Cache-Control', 'no-cache');
@@ -776,7 +776,7 @@ function installLivewirePdfDownloadBridge() {
             .then((blob) => window.SgcDocuments.openPdf(
                 blob,
                 fileName || 'documento-sgc.pdf',
-                fileName.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' ') || 'Documento SGC',
+                fileName.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' ') || 'Documento Sinorb',
                 { relativePath: defaultDocumentPath(document.title) },
             ))
             .catch(() => originalClick.call(this));
@@ -914,7 +914,7 @@ document.addEventListener('click', async (event) => {
     link.dataset.sgcPdfHandled = 'true';
     showNavigationLoading('Abrindo documento', 'Buscando o arquivo');
     try {
-        const documentPdf = await window.SgcDocuments.fetchPdf(href.toString(), link.getAttribute('title') || 'Documento SGC');
+        const documentPdf = await window.SgcDocuments.fetchPdf(href.toString(), link.getAttribute('title') || 'Documento Sinorb');
         if (documentPdf) await window.SgcDocuments.openPdf(documentPdf.blob, documentPdf.fileName, documentPdf.title, { relativePath: documentPdf.relativePath, origin: documentPdf.origin });
         else window.location.assign(href.toString());
     } catch (error) {

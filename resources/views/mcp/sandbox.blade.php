@@ -3,16 +3,17 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ambiente de teste MCP · SGC</title>
+    <title>Ambiente de teste MCP · Sinorb</title>
     @if(is_file(public_path('build/manifest.json')) && ! is_file(public_path('hot')))
         @vite('resources/css/app.css')
     @endif
     <script src="{{ asset('assets/mcp-sandbox.js') }}" nonce="{{ $nonce }}" defer></script>
+    @include('partials.campo-lume')
 </head>
 <body class="min-h-screen bg-stone-50 px-4 py-10 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
     <main id="mcp-sandbox" data-endpoint="{{ route('mcp.sandbox', absolute: false) }}" class="mx-auto max-w-3xl space-y-6">
         <header>
-            <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">SGC · Integrações</p>
+            <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Sinorb · Integrações</p>
             <h1 class="mt-2 text-3xl font-semibold tracking-tight">Ambiente de teste MCP</h1>
             <p class="mt-2 text-sm text-stone-600 dark:text-stone-300">Consulte projetos, entregas e distribuições fictícias. A área funciona somente em leitura.</p>
         </header>

@@ -264,7 +264,7 @@ class NotificationSecurityTest extends TestCase
             ->assertSee('data-notification-device-settings', false)
             ->assertSee('data-push-permission-entry="false"', false)
             ->assertDontSee('Outro tenant')
-            ->assertDontSee('Ativar sons no SGC')
+            ->assertDontSee('Ativar sons no Sinorb')
             ->assertDontSee('Configurar avisos no navegador');
     }
 

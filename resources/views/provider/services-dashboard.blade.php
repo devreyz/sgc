@@ -22,7 +22,7 @@
 
 <style>
 /*
- * SGC CAMPO | Painel de serviços do prestador
+ * Sinorb CAMPO | Painel de serviços do prestador
  * - Tokens do tema global: Campo Claro + Grafite & Lima
  * - Estilos totalmente isolados em .svc-dashboard / .svc-bottom
  * - Nenhuma alteração de dados, rotas, permissões ou contratos de serviço

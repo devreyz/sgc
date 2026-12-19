@@ -142,7 +142,7 @@ textarea.em-input { resize: vertical; min-height: 56px; }
 
 
 <style>
-/* Refinamento visual SGC — mantém HTML e JS funcionais intactos */
+/* Refinamento visual Sinorb — mantém HTML e JS funcionais intactos */
 #em-overlay{--em-blue: var(--ui-color-info);--em-blue-soft: var(--ui-color-info-soft);--em-violet: var(--ui-color-primary);--em-violet-soft: var(--ui-color-primary-soft);--em-green: var(--ui-color-primary);--em-green-soft: var(--ui-color-primary-soft);--em-amber: var(--ui-color-warning);--em-amber-soft: var(--ui-color-warning-soft);--em-red: var(--ui-color-danger);--em-red-soft: var(--ui-color-danger-soft);--em-slate:#64748b;--em-slate-soft:var(--ui-color-neutral-soft);--em-border: var(--ui-color-border);--em-text: var(--ui-color-text);--em-text-2: var(--ui-color-text-secondary);--em-text-3:var(--color-text-muted,#809087);background:rgba(15,23,42,.46);backdrop-filter:blur(4px);padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
 #em-overlay *,#em-overlay *::before,#em-overlay *::after{box-sizing:border-box}
 .em-box{width:min(620px,100%);max-height:min(92dvh,820px);border:1px solid var(--em-border);border-radius:15px;background:var(--color-surface,#fff);box-shadow:0 24px 68px rgba(15,23,42,.22)}
@@ -444,7 +444,7 @@ window.closeEditModal = ()    => EditModal.close();
 
 <style>
 /* ==========================================================================
-   EDIT DELIVERY MODAL — tema SGC / Project Deliveries
+   EDIT DELIVERY MODAL — tema Sinorb / Project Deliveries
    ========================================================================== */
 
 #em-overlay,

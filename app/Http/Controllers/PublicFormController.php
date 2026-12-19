@@ -15,7 +15,7 @@ class PublicFormController extends Controller
         Mail::raw($this->messageBody('Novo contato comercial', $data), function ($message) use ($data): void {
             $message->to(config('legal.contact_email'))
                 ->replyTo($data['email'], $data['name'])
-                ->subject('[SGC] Novo contato comercial');
+                ->subject('[Sinorb] Novo contato comercial');
         });
 
         return response()->json([
@@ -30,14 +30,14 @@ class PublicFormController extends Controller
         Mail::raw($this->messageBody($data['request_type'], $data), function ($message) use ($data): void {
             $message->to(config('legal.privacy_email'))
                 ->replyTo($data['email'], $data['name'])
-                ->subject('[SGC] '.$data['request_type']);
+                ->subject('[Sinorb] '.$data['request_type']);
         });
 
         Mail::raw(
             "Recebemos sua solicitação. Nossa equipe analisará o pedido e responderá por este e-mail.\n\nTipo de solicitação: {$data['request_type']}",
             function ($message) use ($data): void {
                 $message->to($data['email'])
-                    ->subject('[SGC] Confirmação de recebimento');
+                    ->subject('[Sinorb] Confirmação de recebimento');
             }
         );
 

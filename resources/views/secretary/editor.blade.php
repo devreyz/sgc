@@ -72,7 +72,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
 @endonce
 <style>
-/* SGC Campo — Secretaria | Editor de documentos. Escopo: apenas a view. */
+/* Sinorb Campo — Secretaria | Editor de documentos. Escopo: apenas a view. */
 html:has(.se-shell),body:has(.se-shell){overscroll-behavior-y:none}
 body:has(.se-shell) .bento-container{min-width:0}
 .se-shell,.se-head,.se-sheet,.se-dialog{
@@ -1654,7 +1654,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         }
         tableDialog.close();
     });
-    tableDialog.querySelectorAll('[data-table-action]').forEach(button => button.addEventListener('click', () => {
+    tableDialog.querySelectorAll('[data-table-action]').forEach(button => button.addEventListener('click', async () => {
         const cell = currentTableCell;
         const row = cell.parentElement;
         const table = cell.closest('table');
@@ -1674,7 +1674,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
             case 'remove-row': {
                 if (table.rows.length <= 1) return;
                 const next = table.rows[row.rowIndex + 1] ?? table.rows[row.rowIndex - 1];
-                if (!confirm('Remover esta linha e seu conteúdo?')) return;
+                if (!await (window.campoConfirm || window.confirm)('Remover esta linha e seu conteúdo?')) return;
                 row.remove();
                 currentTableCell = next.cells[Math.min(index, next.cells.length - 1)];
                 break;
@@ -1687,7 +1687,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 }
                 break;
             case 'remove-column':
-                if ([...table.rows].some(item => item.cells.length <= 1) || !confirm('Remover esta coluna e seu conteúdo?')) return;
+                if ([...table.rows].some(item => item.cells.length <= 1) || !await (window.campoConfirm || window.confirm)('Remover esta coluna e seu conteúdo?')) return;
                 for (const item of table.rows) item.cells[index]?.remove();
                 currentTableCell = row.cells[Math.min(index, row.cells.length - 1)];
                 break;
@@ -1848,7 +1848,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                     byId('se-image-storage').textContent = 'Remova a imagem do texto e salve o rascunho antes de limpar a biblioteca.';
                     return;
                 }
-                if (!confirm('Remover a imagem da biblioteca da organização?')) return;
+                if (!await (window.campoConfirm || window.confirm)('Remover a imagem da biblioteca da organização?')) return;
                 remove.disabled = true;
                 try {
                     await request(image.url, {method:'DELETE'});
@@ -2439,8 +2439,8 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
             button.type = 'button';
             button.className = 'se-btn';
             button.textContent = 'Recuperar cópia local';
-            button.addEventListener('click', () => {
-                if (recovery.revision !== revision && !window.confirm('Existe uma versão mais recente no servidor. Deseja recuperar a cópia local para revisar?')) return;
+            button.addEventListener('click', async () => {
+                if (recovery.revision !== revision && !await (window.campoConfirm || window.confirm)('Existe uma versão mais recente no servidor. Deseja recuperar a cópia local para revisar?')) return;
                 const {fields} = recovery;
                 for (const [id, value] of Object.entries({'se-title':fields.title,'se-paper':fields.paper_size,'se-orientation':fields.paper_orientation,'se-header':fields.header_layout_id,'se-footer':fields.footer_layout_id,'se-requested-sequence':fields.requested_sequence})) {
                     byId(id).value = value ?? '';

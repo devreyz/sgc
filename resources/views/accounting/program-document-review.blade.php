@@ -9,7 +9,7 @@
     $format = $isInvoice ? 'XML' : 'PDF';
     $externalProducts = collect($snapshot['external']['rows'])->unique(fn ($row) => ($row['code'] ?? '')."\n".$row['product']);
     $localProducts = collect($snapshot['report']['members'])->pluck('rows')->collapse()->unique('product_id')->sortBy('product');
-    $labels = ['matched' => 'Coincidente', 'divergent' => 'Divergência', 'ambiguous' => 'Produto ambíguo', 'identity_mismatch' => 'CPF inválido', 'missing_external' => 'Ausente no '.$format, 'missing_internal' => 'Ausente no SGC'];
+    $labels = ['matched' => 'Coincidente', 'divergent' => 'Divergência', 'ambiguous' => 'Produto ambíguo', 'identity_mismatch' => 'CPF inválido', 'missing_external' => 'Ausente no '.$format, 'missing_internal' => 'Ausente no Sinorb'];
     $display = static function ($value) {
         if (is_array($value)) {
             $scale = max(4, strlen(rtrim(explode('.', $value['quantity'], 2)[1] ?? '', '0')));
@@ -49,7 +49,7 @@
         @endif
         @if($canManage && $document->status === 'review' && $differences > 0)
             <details class="text-sm">
-                <summary class="cursor-pointer">Relacionar produto do {{ $format }} ao SGC</summary>
+                <summary class="cursor-pointer">Relacionar produto do {{ $format }} ao Sinorb</summary>
                 <form method="POST" class="mt-2 grid gap-2" action="{{ route('accounting.program-documents.map-product', [$tenant->slug, $document->id]) }}">
                     @csrf
                     <label class="grid gap-1">Produto no {{ $format }}
@@ -95,7 +95,7 @@
     </nav>
     <div class="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
         <table class="w-full text-left text-sm">
-            <thead><tr><th class="p-3">Registro</th><th class="p-3">SGC</th><th class="p-3">{{ $format }}</th><th class="p-3">Resultado</th></tr></thead>
+            <thead><tr><th class="p-3">Registro</th><th class="p-3">Sinorb</th><th class="p-3">{{ $format }}</th><th class="p-3">Resultado</th></tr></thead>
             <tbody>
             @forelse($results as $item)
                 <tr class="border-t border-[var(--color-border)]">

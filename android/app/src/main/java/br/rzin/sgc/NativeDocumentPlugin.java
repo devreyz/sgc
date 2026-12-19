@@ -36,7 +36,7 @@ public class NativeDocumentPlugin extends Plugin {
 
             Intent intent = new Intent(getContext(), PdfViewerActivity.class);
             intent.putExtra(PdfViewerActivity.EXTRA_FILE_PATH, pdf.getAbsolutePath());
-            intent.putExtra(PdfViewerActivity.EXTRA_TITLE, call.getString("title", "Documento SGC"));
+            intent.putExtra(PdfViewerActivity.EXTRA_TITLE, call.getString("title", "Documento Sinorb"));
             intent.putExtra(PdfViewerActivity.EXTRA_RELATIVE_PATH, safeRelativePath(call.getString("relativePath", "Documentos")));
             intent.putExtra(PdfViewerActivity.EXTRA_ORIGIN, call.getString("origin", ""));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

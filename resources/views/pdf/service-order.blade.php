@@ -240,7 +240,7 @@
 
     {{-- Footer --}}
     <div class="footer">
-        @unless($suppress_generation_timestamp ?? false)Documento gerado em {{ now()->format('d/m/Y H:i') }} | @endunless{{ $tenant->name ?? 'SGC' }}
+        @unless($suppress_generation_timestamp ?? false)Documento gerado em {{ now()->format('d/m/Y H:i') }} | @endunless{{ $tenant->name ?? 'Sinorb' }}
     </div>
 </body>
 </html>

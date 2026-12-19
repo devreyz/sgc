@@ -383,7 +383,7 @@ class OrganizationSettingsPage extends Page implements HasForms
                                         if (! $connection || ! $connection->hasOAuthConfiguration()) {
                                             return $this->googleDriveConfigured()
                                                 ? 'Pronto para conectar com uma conta Google'
-                                                : 'Configuração pendente no servidor do SGC';
+                                                : 'Configuração pendente no servidor do Sinorb';
                                         }
 
                                         if ($connection->status === 'revoked') {
@@ -412,7 +412,7 @@ class OrganizationSettingsPage extends Page implements HasForms
                                     ->content(fn (): string => (string) $this->googleDriveConnection()?->google_account_email),
                                 Forms\Components\Placeholder::make('google_drive_scope')
                                     ->label('Privacidade')
-                                    ->content('O SGC usa acesso por arquivo para trabalhar com os itens que cria ou que você autoriza.'),
+                                    ->content('O Sinorb usa acesso por arquivo para trabalhar com os itens que cria ou que você autoriza.'),
                                 Forms\Components\Actions::make([
                                     Forms\Components\Actions\Action::make('connect_google_drive')
                                         ->label(fn (): string => $this->googleDriveConnection()?->status === 'active'
@@ -425,7 +425,7 @@ class OrganizationSettingsPage extends Page implements HasForms
                                             'tenant' => $this->currentTenant()->slug,
                                         ])),
                                     Forms\Components\Actions\Action::make('open_google_drive_folder')
-                                        ->label('Abrir pasta do SGC')
+                                        ->label('Abrir pasta do Sinorb')
                                         ->icon('heroicon-o-folder-open')
                                         ->visible(fn (): bool => (bool) $this->googleDriveConnection()?->root_folder_id)
                                         ->url(fn (): string => 'https://drive.google.com/drive/folders/'.rawurlencode((string) $this->googleDriveConnection()?->root_folder_id), true),

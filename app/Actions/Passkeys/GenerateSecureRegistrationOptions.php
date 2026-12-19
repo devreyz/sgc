@@ -11,7 +11,7 @@ class GenerateSecureRegistrationOptions extends GenerateRegistrationOptions
     protected function relyingParty(): PublicKeyCredentialRpEntity
     {
         return PublicKeyCredentialRpEntity::create(
-            name: (string) config('passkeys.relying_party_name', 'ZeCoop SGC'),
+            name: (string) config('passkeys.relying_party_name', 'Sinorb'),
             id: Passkeys::relyingPartyId(),
         );
     }

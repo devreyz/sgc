@@ -16,8 +16,8 @@
         429 => ['Muitas solicitações seguidas', 'Espere um momento antes de tentar novamente.'],
         451 => ['Conteúdo indisponível', 'O acesso a este conteúdo está restrito por exigência legal.'],
         500 => ['Ocorreu um erro no servidor', 'Não conseguimos concluir a operação. Se você estava salvando algo, confira o registro antes de tentar novamente.'],
-        502 => ['O serviço não respondeu corretamente', 'Aguarde um momento antes de voltar ao SGC.'],
-        503 => ['Serviço temporariamente indisponível', 'O SGC pode estar em manutenção. Tente acessar novamente em alguns instantes.'],
+        502 => ['O serviço não respondeu corretamente', 'Aguarde um momento antes de voltar ao Sinorb.'],
+        503 => ['Serviço temporariamente indisponível', 'O Sinorb pode estar em manutenção. Tente acessar novamente em alguns instantes.'],
         504 => ['O serviço demorou a responder', 'Se você estava salvando algo, confira o registro antes de tentar novamente.'],
     ];
     [$defaultHeading, $defaultDescription] = $messages[$status] ?? ($status >= 500
@@ -34,7 +34,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#173c2e">
-    <title>{{ $heading }} · SGC</title>
+    <title>{{ $heading }} · Sinorb</title>
     <link rel="icon" href="/assets/favicon.ico">
     <link rel="stylesheet" href="/assets/campo-errors.css?v=1">
     @include('components.campo-public-theme')
@@ -44,7 +44,7 @@
         <div class="campo-error-art" aria-hidden="true">
             <div class="campo-error-brand">
                 <span class="campo-public-brand">@include('components.campo-mark')</span>
-                <span>SGC</span>
+                <span>Sinorb</span>
             </div>
             <div class="campo-error-lines"></div>
             <span class="campo-error-number">{{ $status }}</span>
@@ -58,7 +58,7 @@
             <p class="campo-error-description">{{ $description }}</p>
             <div class="campo-error-actions">
                 @if ($needsLogin)
-                    <a class="campo-error-button" href="/login">Entrar no SGC</a>
+                    <a class="campo-error-button" href="/login">Entrar no Sinorb</a>
                     <a class="campo-error-secondary" href="/">Ir para o início</a>
                 @else
                     <a class="campo-error-button" href="/">Voltar ao início</a>

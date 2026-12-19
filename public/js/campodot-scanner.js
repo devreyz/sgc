@@ -355,7 +355,7 @@ async function beginNativeQr() {
         const result = await native.scan({ batch: false });
         const target = qrTarget(result?.code || result?.codes?.[0]);
         if (target) moveToFront(target);
-        else status('QR não reconhecido', 'Use o QR Code de uma carteirinha do SGC.');
+        else status('QR não reconhecido', 'Use o QR Code de uma carteirinha do Sinorb.');
     } catch (error) {
         if (error.code === 'SCAN_CANCELLED') status('Leitura encerrada', 'Abra a câmera para tentar novamente.');
         else cameraError(error);
@@ -392,11 +392,11 @@ $('torch').onclick=async()=>{
 $('zoom').onchange=e=>{const t=stream?.getVideoTracks()[0];if(t)applyOption(t,'zoom',Number(e.target.value));};
 function cameraError(error){
     const message={
-        NotAllowedError:'Permita que o SGC use a câmera e toque em Abrir câmera.',
+        NotAllowedError:'Permita que o Sinorb use a câmera e toque em Abrir câmera.',
         NotReadableError:'A câmera ainda está ocupada. Aguarde um instante e toque em Abrir câmera.',
         NotFoundError:'Nenhuma câmera foi encontrada neste dispositivo.',
         OverconstrainedError:'Troque a lente ou toque em Abrir câmera para tentar de novo.',
-    }[error?.name] || 'Toque em Abrir câmera para tentar de novo. Verifique se o SGC tem acesso à câmera.';
+    }[error?.name] || 'Toque em Abrir câmera para tentar de novo. Verifique se o Sinorb tem acesso à câmera.';
     status('Câmera indisponível',message,0,'error');
 }
 function startFrontWhenVisible(){

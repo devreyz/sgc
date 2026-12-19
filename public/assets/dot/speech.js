@@ -79,7 +79,7 @@ export class SpeechAdapter {
                 this.native=null;
                 this.stop();
                 const reasons={
-                    DENIED:'Autorize o microfone em Configurações → Aplicativos → SGC → Permissões.',
+                    DENIED:'Autorize o microfone em Configurações → Aplicativos → Sinorb → Permissões.',
                     LOCAL:'Reconhecimento local indisponível. Instale o idioma português no aparelho.',
                     SERVICE:'O serviço de reconhecimento de voz do Android não iniciou. Confira o serviço de voz padrão do aparelho.',
                     LANGUAGE:'O serviço de voz não tem português do Brasil disponível. Confira o idioma instalado.',
@@ -90,17 +90,17 @@ export class SpeechAdapter {
                     EMPTY:'Não entendi a fala. Toque no microfone e repita.',
                     TIMEOUT:'O Android demorou para responder. Toque no microfone para tentar novamente.',
                     LIMIT:'O Android limitou as tentativas de voz. Aguarde um pouco antes de repetir.',
-                    ORIGIN:'O microfone do app só está disponível no endereço oficial do SGC.',
+                    ORIGIN:'O microfone do app só está disponível no endereço oficial do Sinorb.',
                     STOPPED:'Escuta interrompida pelo Android. Toque no microfone para retomar.',
                 };
-                this.error(reasons[failure?.code] || 'O serviço de voz não respondeu. Verifique se o app SGC está atualizado.');
+                this.error(reasons[failure?.code] || 'O serviço de voz não respondeu. Verifique se o app Sinorb está atualizado.');
             }
             return;
         }
         if(bridge?.getPlatform?.()==='android' || /SGCAndroid\//.test(window.navigator?.userAgent||'')){
             return this.error('Este app não carregou o leitor de voz do Lume. Atualize o aplicativo Android e abra novamente.');
         }
-        if(window.isSecureContext===false)return this.error('Abra o SGC por HTTPS para usar o microfone.');
+        if(window.isSecureContext===false)return this.error('Abra o Sinorb por HTTPS para usar o microfone.');
         const policy=document.permissionsPolicy || document.featurePolicy;
         if(policy?.allowsFeature?.('microphone')===false)return this.error('A política desta página impede o uso do microfone. Use o ditado do teclado.');
         const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;

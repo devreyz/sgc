@@ -7,7 +7,7 @@
     <header class="price-hero">
         <div><p>{{ $tenant->name }}</p><h1>Produtos e preços</h1><p>Gerencie o catálogo e prepare pesquisas para envio.</p></div>
         @if($products)
-            <a class="ui-btn ui-btn--soft" href="{{ route('product-prices.catalog', $tenant) }}">Catálogo do SGC</a>
+            <a class="ui-btn ui-btn--soft" href="{{ route('product-prices.catalog', $tenant) }}">Catálogo do Sinorb</a>
             @can('create', \App\Models\Product::class)
                 <button type="button" class="ui-btn ui-btn--primary" data-price-dialog="new-product"><i class="ph ph-plus" aria-hidden="true"></i> Novo produto</button>
             @endcan

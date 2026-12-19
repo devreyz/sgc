@@ -55,10 +55,10 @@ class NotificationEventCatalog
         $group = self::get($key)['group'] ?? 'Administracao';
 
         return match ($group) {
-            'Financeiro', 'Autorizações' => 'Ha uma nova atualizacao financeira no SGC.',
-            'Comprovantes' => 'Um novo documento esta disponivel no SGC.',
-            'Entregas', 'Estoque' => 'Ha uma nova atualizacao operacional no SGC.',
-            default => 'Ha uma nova atualizacao no SGC.',
+            'Financeiro', 'Autorizações' => 'Ha uma nova atualizacao financeira no Sinorb.',
+            'Comprovantes' => 'Um novo documento esta disponivel no Sinorb.',
+            'Entregas', 'Estoque' => 'Ha uma nova atualizacao operacional no Sinorb.',
+            default => 'Ha uma nova atualizacao no Sinorb.',
         };
     }
 

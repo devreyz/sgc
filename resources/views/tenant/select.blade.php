@@ -18,7 +18,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png?v=campo-mark">
     @include('components.campo-public-theme')
 
-    <title>Escolher organização - {{ config('app.name', 'ZeCoop SGC') }}</title>
+    <title>Escolher organização - {{ config('brand.name') }}</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800" rel="stylesheet">
@@ -817,6 +817,7 @@ button, input { min-width: 0; font: inherit; }
         .heading-icon .select-icon, .empty-icon .select-icon { width: 22px; height: 22px; }
     </style>
     @include('components.campo-public-style')
+    @include('partials.campo-lume')
 </head>
 
 @php
@@ -846,7 +847,7 @@ button, input { min-width: 0; font: inherit; }
                     </span>
 
                     <span class="brand-copy">
-                        <strong>{{ config('app.name', 'ZeCoop SGC') }}</strong>
+                        <strong>{{ config('brand.name') }}</strong>
                         <span>Conectado como {{ $userName }}</span>
                     </span>
 

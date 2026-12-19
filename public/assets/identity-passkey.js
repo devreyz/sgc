@@ -60,8 +60,8 @@
             const result = await method();
             if (!result.redirect) throw new Error('Não foi possível confirmar o acesso. Tente novamente.');
             const target = new URL(result.redirect, location.origin);
-            if (target.origin !== location.origin) throw new Error('Não foi possível abrir o SGC.');
-            if (withPasskey) passkeyStage('Identidade confirmada. Abrindo o SGC…');
+            if (target.origin !== location.origin) throw new Error('Não foi possível abrir o Sinorb.');
+            if (withPasskey) passkeyStage('Identidade confirmada. Abrindo o Sinorb…');
             location.replace(target.href);
         } catch (error) {
             if (progress?.open) progress.close();

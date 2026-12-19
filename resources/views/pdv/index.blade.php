@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>PDV - {{ config('app.name', 'SGC') }}</title>
+    <title>PDV - {{ config('brand.name') }}</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
@@ -1714,7 +1714,7 @@
 
 
         /* ============================================================
-           SGC PDV — REDESIGN 2026
+           Sinorb PDV — REDESIGN 2026
            Mais colorido, profissional e deliberadamente mais quadrado
            que as telas comuns do app para manter a sensação de caixa.
            ============================================================ */
@@ -1776,7 +1776,7 @@
                 linear-gradient(180deg, #eef7f1 0%, #edf3ef 100%);
         }
 
-        /* Header: mantém a identidade verde do SGC, mas com desenho de PDV */
+        /* Header: mantém a identidade verde do Sinorb, mas com desenho de PDV */
         .pdv-header {
             min-height: var(--header-height);
             border-bottom: 0;
@@ -2463,6 +2463,56 @@
         }
 
     </style>
+    @include('partials.campo-lume')
+    <script defer src="{{ asset('assets/overlay-back.js') }}"></script>
+@include('components.campo-public-theme')
+    <style>
+        @media screen {
+            html:root {
+                --bg:var(--campo-paper); --surface:var(--campo-panel);
+                --surface-2:var(--campo-soft); --surface-3:var(--campo-line);
+                --text:var(--campo-ink); --text-muted:var(--campo-secondary); --text-light:var(--campo-secondary);
+                --border:var(--campo-line); --border-strong:var(--campo-secondary);
+                --primary:#12644f; --primary-hover:var(--campo-forest);
+                --primary-soft:var(--campo-soft); --primary-border:var(--campo-line);
+                --radius:var(--campo-radius); --radius-sm:var(--campo-gap);
+            }
+            body {font-family:var(--campo-font);background:var(--bg);color:var(--text)}
+            body .search-section {background:var(--campo-panel)}
+            body :is(.search-shortcut,.scan-status,.product-counter,.search-wrapper > i) {color:var(--campo-link)}
+            @media(max-width:1200px) {
+                body .search-section {grid-template-columns:minmax(0,1fr)}
+                body .product-toolbar .price-table-control {flex:1;max-width:none}
+            }
+            body .search-input {padding-right:5.5rem}
+            body .search-input::placeholder {color:var(--campo-secondary);opacity:1}
+            body :is(.cart-header,.product-table-head,.price-table-control,.payment-summary,.modal-header,.product-row.is-selected) {
+                background:var(--campo-soft);color:var(--campo-ink);border-color:var(--campo-line)
+            }
+            body .price-table-control #priceTableSelect,body .price-table-copy small,
+            body .cart-header small,body .product-table-head > * {color:var(--campo-ink)}
+            body #discountSection {background:var(--campo-soft)!important}
+            body .pdv-header {background:var(--campo-forest);padding-top:env(safe-area-inset-top)}
+            .pdv-header .pdv-brand-mark {background:transparent}
+            body :is(.search-input,.cart-panel,.cart-footer,.panel-searchbar,.shortcut-item,.product-card,.modal) {
+                background:var(--campo-panel);color:var(--campo-ink);border-color:var(--campo-line)
+            }
+            body :is(.btn-pdv.btn-pay,.pdv-tab-btn.active):not(:disabled) {
+                background:var(--campo-accent);color:var(--campo-forest);border-color:transparent
+            }
+            body :is(.modal-close,.btn-pdv,.product-toolbar button) {min-height:44px;min-width:44px}
+            body .modal {max-height:calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain}
+            .cart-footer {padding-bottom:max(12px,env(safe-area-inset-bottom))}
+            html[data-theme=dark] {
+                --primary:#399973; --primary-hover:#297757;
+                --danger-soft:#442428; --danger-border:#904047; --amber-soft:#443420;
+                --blue-soft:#1a3548; --purple-soft:#342848; --cyan-soft:#143942;
+            }
+            html[data-theme=dark] :is(.product-card,.modal,.cart-panel,.panel-searchbar) :is(input,select,textarea) {
+                background:var(--campo-soft);color:var(--campo-ink);border-color:var(--campo-line)
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="pdv-layout" id="pdvApp">
@@ -2470,11 +2520,11 @@
         <header class="pdv-header">
             <div class="pdv-brand">
                 <span class="pdv-brand-mark" aria-hidden="true">
-                    <i class="ph-fill ph-storefront"></i>
+                    <x-sinorb compact variant="noturno" width="34" decorative />
                 </span>
                 <span class="pdv-brand-copy">
                     <strong>PDV de Vendas</strong>
-                    <span>{{ config('app.name', 'SGC') }} · Caixa</span>
+                    <span>{{ config('brand.name') }} · Caixa</span>
                 </span>
             </div>
 
@@ -2542,7 +2592,7 @@
                                 type="text"
                                 class="search-input"
                                 id="searchInput"
-                                placeholder="Buscar por nome, código ou escanear código de barras"
+                                placeholder="Nome ou código" aria-label="Buscar por nome, código ou escanear código de barras"
                                 autocomplete="off"
                             >
                             <span class="search-shortcut"><span class="key">F1</span> buscar</span>
@@ -2651,7 +2701,7 @@
                             <button class="icon-btn" type="button" onclick="clearCart()" title="Limpar carrinho (Ctrl+Delete)">
                                 <i class="ph ph-trash"></i>
                             </button>
-                            <button class="modal-close" type="button" onclick="closeCart()" style="display:none" id="cartCloseBtn" title="Fechar">
+                            <button class="modal-close" type="button" onclick="closeCart()" style="display:none" id="cartCloseBtn" aria-label="Fechar carrinho" title="Fechar">
                                 <i class="ph ph-x"></i>
                             </button>
                         </div>
@@ -2770,10 +2820,10 @@
 
     <!-- SHORTCUT HELP MODAL -->
     <div class="modal-overlay" id="shortcutModal">
-        <div class="modal shortcut-modal">
+        <div class="modal shortcut-modal" role="dialog" aria-modal="true" aria-labelledby="shortcutModalTitle">
             <div class="modal-header">
                 <div>
-                    <h2><i class="ph-fill ph-keyboard"></i> Atalhos do PDV</h2>
+                    <h2 id="shortcutModalTitle"><i class="ph-fill ph-keyboard"></i> Atalhos do PDV</h2>
                     <div style="font-size:.68rem;color:var(--text-muted);margin-top:2px">Operação mais rápida pelo teclado</div>
                 </div>
                 <button class="modal-close" type="button" onclick="closeShortcutHelp()" aria-label="Fechar">
@@ -2837,10 +2887,10 @@
 
     <!-- PAYMENT MODAL -->
     <div class="modal-overlay" id="paymentModal">
-        <div class="modal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
             <div class="modal-header">
-                <h2><i class="ph-fill ph-credit-card"></i> Finalizar venda</h2>
-                <button class="modal-close" onclick="closePayment()"><i class="ph ph-x"></i></button>
+                <h2 id="paymentModalTitle"><i class="ph-fill ph-credit-card"></i> Finalizar venda</h2>
+                <button class="modal-close" type="button" aria-label="Fechar" onclick="closePayment()"><i class="ph ph-x"></i></button>
             </div>
 
             <div class="modal-body">
@@ -2982,10 +3032,10 @@
 
     <!-- NEW CUSTOMER MODAL -->
     <div class="modal-overlay" id="newCustomerModal">
-        <div class="modal" style="max-width: 420px;">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="newCustomerModalTitle" style="max-width: 420px;">
             <div class="modal-header">
-                <h2><i class="ph-fill ph-user-plus"></i> Novo cliente</h2>
-                <button class="modal-close" onclick="closeNewCustomer()"><i class="ph ph-x"></i></button>
+                <h2 id="newCustomerModalTitle"><i class="ph-fill ph-user-plus"></i> Novo cliente</h2>
+                <button class="modal-close" type="button" aria-label="Fechar" onclick="closeNewCustomer()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body">
                 <div class="form-group">
@@ -3052,6 +3102,21 @@
         const closeButton = document.getElementById('cartCloseBtn');
 
         function syncResponsiveCart() {
+            const cart = document.getElementById('cartPanel');
+            const syncCartRole = () => {
+                if (window.innerWidth < 1024 && cart.classList.contains('open')) {
+                    cart.setAttribute('role','dialog');
+                    cart.setAttribute('aria-modal','true');
+                } else {
+                    cart.removeAttribute('role');
+                    cart.removeAttribute('aria-modal');
+                }
+            };
+            syncCartRole();
+            if (!cart.dataset.observed) {
+                cart.dataset.observed = 'true';
+                new MutationObserver(syncCartRole).observe(cart,{attributes:true,attributeFilter:['class']});
+            }
             if (closeButton) {
                 closeButton.style.display = window.innerWidth < 1024 ? 'grid' : 'none';
             }
@@ -3121,16 +3186,8 @@
         }
 
         if (event.key === 'Escape') {
-            closePayment();
-            closeNewCustomer();
-            closeShortcutHelp();
+            if (window.sgcOverlayBack?.()) { event.preventDefault(); return; }
             closeCart();
-            closePayFiado?.();
-            closeSaleDetail?.();
-            closeClienteDetail?.();
-            closeEditCliente?.();
-            closeCancelModal?.();
-            closePriceTableConfirm?.();
             document.getElementById('searchResults')?.classList.remove('active');
             return;
         }
@@ -4760,13 +4817,13 @@
 
     <!-- MODAL: RECEBER A PRAZO -->
     <div class="modal-overlay" id="payFiadoModal">
-        <div class="modal" style="max-width:560px">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payFiadoModalTitle" style="max-width:560px">
             <div class="modal-header">
                 <div>
-                    <h2>Receber Pagamento — A Prazo</h2>
+                    <h2 id="payFiadoModalTitle">Receber Pagamento — A Prazo</h2>
                     <div style="font-size:0.8125rem;color:var(--text-muted);margin-top:2px" id="pfClientName"></div>
                 </div>
-                <button class="modal-close" onclick="closePayFiado()"><i class="ph ph-x"></i></button>
+                <button class="modal-close" type="button" aria-label="Fechar" onclick="closePayFiado()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body">
 
@@ -4865,10 +4922,10 @@
 
     <!-- MODAL: DETALHE DA VENDA -->
     <div class="modal-overlay" id="saleDetailModal">
-        <div class="modal" style="max-width:600px">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="saleDetailModalTitle" style="max-width:600px">
             <div class="modal-header">
-                <h2>Detalhes da Venda</h2>
-                <button class="modal-close" onclick="closeSaleDetail()"><i class="ph ph-x"></i></button>
+                <h2 id="saleDetailModalTitle">Detalhes da Venda</h2>
+                <button class="modal-close" type="button" aria-label="Fechar" onclick="closeSaleDetail()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body" id="saleDetailBody"></div>
             <div class="modal-footer" id="saleDetailActions" style="flex-wrap:wrap"></div>
@@ -4877,10 +4934,10 @@
 
     <!-- MODAL: DETALHE DO CLIENTE -->
     <div class="modal-overlay" id="clienteDetailModal">
-        <div class="modal" style="max-width:520px">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clienteDetailModalTitle" style="max-width:520px">
             <div class="modal-header">
-                <h2>Ficha do Cliente</h2>
-                <button class="modal-close" onclick="closeClienteDetail()"><i class="ph ph-x"></i></button>
+                <h2 id="clienteDetailModalTitle">Ficha do Cliente</h2>
+                <button class="modal-close" type="button" aria-label="Fechar" onclick="closeClienteDetail()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body" id="clienteDetailBody"></div>
         </div>
@@ -4888,10 +4945,10 @@
 
     <!-- MODAL: EDITAR CLIENTE -->
     <div class="modal-overlay" id="editClienteModal">
-        <div class="modal" style="max-width:460px">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editClienteModalTitle" style="max-width:460px">
             <div class="modal-header">
-                <h2>Editar Cliente</h2>
-                <button class="modal-close" onclick="closeEditCliente()"><i class="ph ph-x"></i></button>
+                <h2 id="editClienteModalTitle">Editar Cliente</h2>
+                <button class="modal-close" type="button" aria-label="Fechar" onclick="closeEditCliente()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body">
                 <div class="form-group"><label class="form-label">Nome *</label><input type="text" class="form-input" id="editCustName"></div>
@@ -4912,10 +4969,10 @@
 
     <!-- MODAL: CANCELAR VENDA -->
     <div class="modal-overlay" id="cancelSaleModal">
-        <div class="modal" style="max-width:420px">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cancelSaleModalTitle" style="max-width:420px">
             <div class="modal-header">
-                <h2>Cancelar Venda</h2>
-                <button class="modal-close" onclick="closeCancelModal()"><i class="ph ph-x"></i></button>
+                <h2 id="cancelSaleModalTitle">Cancelar Venda</h2>
+                <button class="modal-close" type="button" aria-label="Fechar" onclick="closeCancelModal()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body">
                 <div style="color:var(--danger);font-size:0.875rem;margin-bottom:1rem;"><i class="ph ph-warning"></i> Esta ação cancela a venda e retorna os itens ao estoque.</div>

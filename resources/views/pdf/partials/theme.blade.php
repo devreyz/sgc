@@ -8,7 +8,7 @@
     $pdfThemeHighlight = '#f3f6f4';
 @endphp
 
-/* SGC operational PDF design system. Keep selectors DomPDF-compatible. */
+/* Sinorb operational PDF design system. Keep selectors DomPDF-compatible. */
 @page {
     margin: 16mm 15mm 18mm 15mm !important;
 }

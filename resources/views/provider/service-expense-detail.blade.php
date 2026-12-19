@@ -69,7 +69,7 @@
                 <div class="detail-attachment">
                     <a class="detail-link" target="_blank" rel="noopener" href="{{ route($base.'.documents.show', ['tenant' => $tenant->slug, 'document' => $document->id]) }}">{{ $document->original_name }}</a>
                     @if($record->status->value !== 'cancelled' && str_starts_with((string) $document->mime_type, 'image/'))
-                        <form action="{{ $url }}" method="post" onsubmit="return confirm('Remover esta imagem da despesa?')">
+                        <form action="{{ $url }}" method="post" data-campo-confirm="Remover esta imagem da despesa?" onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">
                             @csrf @method('PATCH')
                             <input type="hidden" name="document_id" value="{{ $document->id }}">
                             <button class="detail-button detail-danger" type="submit" name="action" value="remove_image" aria-label="Remover imagem {{ $document->original_name }}">
@@ -141,7 +141,7 @@
                     </select>
                 </label>
                 <div class="detail-actions detail-full">
-                    <button class="detail-button" type="submit" name="action" value="convert" onclick="return confirm('Registrar esta despesa como abatimento no valor a receber da ordem?')">Transformar em recurso</button>
+                    <button class="detail-button" type="submit" name="action" value="convert" data-campo-confirm="Registrar esta despesa como abatimento no valor a receber da ordem?" onclick="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">Transformar em recurso</button>
                 </div>
             </form>
         @endif
@@ -150,7 +150,7 @@
     @if($editable)
         <form action="{{ $url }}" method="post" class="detail-actions">
             @csrf @method('PATCH')
-            <button class="detail-button detail-danger" type="submit" name="action" value="delete" onclick="return confirm('Excluir esta despesa? Os arquivos permanecem no Drive.')">Excluir despesa</button>
+            <button class="detail-button detail-danger" type="submit" name="action" value="delete" data-campo-confirm="Excluir esta despesa? Os arquivos permanecem no Drive." onclick="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">Excluir despesa</button>
         </form>
     @endif
 </section>

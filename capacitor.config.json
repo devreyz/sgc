@@ -1,6 +1,6 @@
 {
   "appId": "br.rzin.sgc",
-  "appName": "SGC",
+  "appName": "Sinorb",
   "server": {
     "url": "https://sgc.rzin.com.br/app",
     "clearText": false

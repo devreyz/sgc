@@ -32,7 +32,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-    <title>{{ config('app.name', 'SGC') }} - @yield('title')</title>
+    <title>{{ config('brand.name') }} - @yield('title')</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800" rel="stylesheet">
@@ -2964,7 +2964,7 @@
 
 
         /* ------------------------------------------------------------------
-           SGC CAMPO v3 · shell. Overrides only presentation, no route or DOM flow.
+           Sinorb CAMPO v3 · shell. Overrides only presentation, no route or DOM flow.
            Desktop sidebar / tablet rail / mobile bottom dock.
            ------------------------------------------------------------------ */
         html { background: var(--app-bg); color: var(--app-text); }
@@ -3277,6 +3277,8 @@
     <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=lume12') }}">
     <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=lume6') }}">
     @stack('head')
+    @include('partials.campo-lume')
+    <script defer src="{{ asset('assets/campo-controls.js') }}"></script>
 </head>
 
 @php
@@ -3394,7 +3396,7 @@
                 <div class="app-header__titles">
                     <p class="app-header__eyebrow">
                         <span class="app-header__eyebrow-dot" aria-hidden="true"></span>
-                        <span>{{ $currentTenant?->name ?? config('app.name', 'SGC') }}</span>
+                        <span>{{ $currentTenant?->name ?? config('brand.name') }}</span>
                     </p>
                     <h1 class="app-header__title">@yield('page-title', 'Dashboard')</h1>
                 </div>
@@ -3626,7 +3628,7 @@
 
                         <span class="user-menu-text">
                             <h4>Instalar aplicativo</h4>
-                            <p>Adicionar o SGC a este dispositivo</p>
+                            <p>Adicionar o Sinorb a este dispositivo</p>
                         </span>
                         <i
                             class="ph ph-caret-right user-menu-arrow"
@@ -3793,10 +3795,10 @@
                     </span>
                     <h2 id="pushPermissionTitle">Ativar notificações</h2>
                 </div>
-                <p id="pushPermissionDescription">Receba comunicados e lembretes do SGC neste dispositivo.</p>
+                <p id="pushPermissionDescription">Receba comunicados e lembretes do Sinorb neste dispositivo.</p>
                 @if(request()->routeIs('notifications.index'))
                     <label class="push-permission-sound" data-notification-sounds hidden>
-                        Sons no SGC <input type="checkbox">
+                        Sons no Sinorb <input type="checkbox">
                     </label>
                 @endif
                 <p class="push-permission-feedback" data-push-permission-feedback role="status" hidden></p>

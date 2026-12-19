@@ -2307,7 +2307,7 @@
 
     async function selectProduct(productId) {
         if (hasChanges()) {
-            const discard = window.confirm(
+            const discard = await (window.campoConfirm || window.confirm)(
                 'Há alterações não salvas. Trocar de produto e descartá-las?'
             );
 

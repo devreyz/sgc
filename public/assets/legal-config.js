@@ -1,8 +1,8 @@
 window.SGC_LEGAL_CONFIG = {
-  productName: "SGC",
+  productName: "Sinorb",
   productFullName: "Sistema de Gestão Cooperativa",
 
-  // Dados públicos de identificação e contato do responsável pelo SGC.
+  // Dados públicos de identificação e contato do responsável pelo Sinorb.
   providerName: "José Reis",
   providerDocument: "Em processo de emissão",
   providerAddress: "Miravânia - MG",
@@ -13,7 +13,7 @@ window.SGC_LEGAL_CONFIG = {
   dpoEmail: "suporte@rzin.com.br",
   jurisdiction: "Miravânia - MG",
 
-  // Fornecedores que tratam dados em nome do SGC.
+  // Fornecedores que tratam dados em nome do Sinorb.
   hostingRegion: "Brasil",
   dataRetentionAccount: "Enquanto a conta estiver ativa e pelo período necessário após o encerramento para cumprir obrigações legais, contratuais ou exercer direitos.",
   dataRetentionSupport: "Pelo período necessário para atender a solicitação e manter histórico de suporte compatível com obrigações legais e contratuais.",

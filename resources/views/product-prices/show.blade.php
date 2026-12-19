@@ -24,7 +24,7 @@
             @endcan
             @can('update', $record)
                 @if(!$record->published_at)
-                    <form method="post" action="{{ route('product-prices.publish', [$tenant, $record]) }}" onsubmit="return confirm('Publicar e bloquear alterações nesta versão?')">@csrf<button class="ui-btn ui-btn--primary">Publicar</button></form>
+                    <form method="post" action="{{ route('product-prices.publish', [$tenant, $record]) }}" data-campo-confirm="Publicar e bloquear alterações nesta versão?" onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">@csrf<button class="ui-btn ui-btn--primary">Publicar</button></form>
                 @elseif(!$record->superseded_at)
                     @can('create', \App\Models\PriceTable::class)
                         <form method="post" action="{{ route('product-prices.revise', [$tenant, $record]) }}">@csrf<button class="ui-btn ui-btn--soft">Criar revisão</button></form>

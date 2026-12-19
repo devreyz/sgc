@@ -252,7 +252,7 @@ public class NativeAuthPlugin extends Plugin {
             reject(call, "SIGN_IN_CANCELLED", "Login cancelado.");
         } else if (exception instanceof NoCredentialException) {
             if (operation == PendingOperation.PASSKEY) {
-                reject(call, "NO_PASSKEY", "Nenhuma chave de acesso está disponível para o SGC neste dispositivo.");
+                reject(call, "NO_PASSKEY", "Nenhuma chave de acesso está disponível para o Sinorb neste dispositivo.");
             } else {
                 reject(call, "NO_GOOGLE_ACCOUNT", "Nenhuma conta Google está disponível neste dispositivo.");
             }

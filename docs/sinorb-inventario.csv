@@ -1,0 +1,352 @@
+arquivo,layout,marca,cores,select,modal,confirm,summary,tratamento,validacao
+resources/views/accounting/access/index.blade.php,layouts.campo,0,0,6,0,0,0,herda layout,pendente visual
+resources/views/accounting/analytical-deliveries.blade.php,layouts.campo,0,0,3,0,0,0,herda layout,pendente visual
+resources/views/accounting/billings/editor.blade.php,layouts.campo,0,0,4,2,0,0,herda layout,pendente visual
+resources/views/accounting/fiscal/guide.blade.php,fragmento/autonoma,1,0,0,0,0,0,marca ou texto,pendente visual
+resources/views/accounting/fiscal/index.blade.php,layouts.campo,0,0,4,0,0,0,herda layout,pendente visual
+resources/views/accounting/fiscal/settings.blade.php,layouts.campo,3,0,3,0,0,1,marca ou texto,pendente visual
+resources/views/accounting/fiscal/show.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/accounting/index.blade.php,layouts.campo,0,26,0,0,0,0,herda layout,pendente visual
+resources/views/accounting/processes/index.blade.php,layouts.campo,0,38,7,0,0,1,herda layout,pendente visual
+resources/views/accounting/processes/show.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/accounting/program-document-review.blade.php,layouts.campo,3,0,2,0,0,3,marca ou texto,pendente visual
+resources/views/accounting/program-documents.blade.php,layouts.campo,0,0,1,0,0,2,herda layout,pendente visual
+resources/views/accounting/source-receipts/from-billing.blade.php,layouts.campo,0,10,1,0,0,0,herda layout,pendente visual
+resources/views/accounting/source-receipts/index.blade.php,layouts.campo,0,0,2,2,0,0,herda layout,pendente visual
+resources/views/app/portal.blade.php,fragmento/autonoma,9,1,0,0,0,0,tema direto,pendente visual
+resources/views/associate/_ajax.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/associate/_campo.blade.php,fragmento/autonoma,0,11,0,0,0,0,revisao individual,pendente visual
+resources/views/associate/_heading.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/associate/contributions.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/associate/dashboard.blade.php,layouts.campo,0,16,0,0,0,1,herda layout,pendente visual
+resources/views/associate/deliveries.blade.php,layouts.campo,0,0,1,0,0,2,herda layout,pendente visual
+resources/views/associate/ledger.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/associate/no-profile.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/associate/project-details.blade.php,layouts.campo,0,26,1,0,0,2,herda layout,pendente visual
+resources/views/associate/project-simulator.blade.php,layouts.campo,0,70,1,1,0,2,herda layout,pendente visual
+resources/views/associate/project-workspace.blade.php,layouts.campo,1,43,2,1,0,0,marca ou texto,pendente visual
+resources/views/associate/projects.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/associate/services.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/auth/_app-identity.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/auth/_provider-icon.blade.php,fragmento/autonoma,0,5,0,0,0,0,revisao individual,pendente visual
+resources/views/auth/access-invitations-admin.blade.php,layouts.campo,1,0,1,2,1,0,controles individuais,pendente visual
+resources/views/auth/campodot-scanner.blade.php,fragmento/autonoma,0,0,1,0,0,1,revisao individual,pendente visual
+resources/views/auth/confirm-identity.blade.php,layouts.security-public,0,0,0,1,0,0,herda layout,pendente visual
+resources/views/auth/google-drive-destination.blade.php,layouts.security-public,2,0,0,0,0,0,marca ou texto,pendente visual
+resources/views/auth/invitation-passkey.blade.php,layouts.security-public,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/auth/invitation-verify.blade.php,layouts.security-public,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/auth/login.blade.php,fragmento/autonoma,12,46,0,0,0,1,tema direto,previa local
+resources/views/auth/member-card-admin.blade.php,layouts.campo,0,0,0,0,0,2,herda layout,pendente visual
+resources/views/auth/member-card.blade.php,layouts.security-public,1,0,0,0,0,0,marca ou texto,pendente visual
+resources/views/auth/security.blade.php,layouts.campo,2,0,0,2,0,0,marca ou texto,pendente visual
+resources/views/buyer/authorizations/index.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/buyer/authorizations/show.blade.php,layouts.campo,0,2,0,2,0,0,herda layout,pendente visual
+resources/views/buyer/dashboard.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/buyer/project-show.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/buyer/projects.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/buyer/report.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/buyer/request-create.blade.php,layouts.campo,0,0,3,0,0,0,herda layout,pendente visual
+resources/views/buyer/request-show.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/cashier/create-sale.blade.php,layouts.campo,0,0,2,0,0,0,controles individuais,pendente visual
+resources/views/cashier/dashboard.blade.php,layouts.campo,0,1,0,0,1,0,controles individuais,pendente visual
+resources/views/components/accounting/qr-batch-scanner.blade.php,fragmento/autonoma,0,0,0,1,0,0,revisao individual,pendente visual
+resources/views/components/campo-account-style.blade.php,fragmento/autonoma,0,5,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-avatar.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-icon-picker.blade.php,fragmento/autonoma,0,0,1,0,0,0,controles individuais,pendente visual
+resources/views/components/campo-mark.blade.php,fragmento/autonoma,4,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-product-icon.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-product-images.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-product-select.blade.php,fragmento/autonoma,0,0,0,0,0,0,controles individuais,pendente visual
+resources/views/components/campo-public-style.blade.php,fragmento/autonoma,2,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-public-theme.blade.php,fragmento/autonoma,0,2,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-public-toggle.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/campo-verification.blade.php,fragmento/autonoma,0,6,0,0,0,0,revisao individual,pendente visual
+resources/views/components/contributions/charges.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/contributions/upcoming.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/delivery/dist-modal.blade.php,fragmento/autonoma,0,8,1,1,0,0,revisao individual,pendente visual
+resources/views/components/delivery/edit-delivery-modal.blade.php,fragmento/autonoma,2,8,0,1,0,0,marca ou texto,pendente visual
+resources/views/components/delivery/notes-modal.blade.php,fragmento/autonoma,0,4,0,1,0,0,revisao individual,pendente visual
+resources/views/components/delivery/quantity-adjustment-modal.blade.php,fragmento/autonoma,0,9,0,0,0,0,revisao individual,pendente visual
+resources/views/components/fiscal-context.blade.php,fragmento/autonoma,0,0,2,0,0,0,revisao individual,pendente visual
+resources/views/components/hub-disclosure.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/member-card/header.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/portal/nav.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/components/sgc-brand.blade.php,fragmento/autonoma,4,0,0,0,0,0,revisao individual,pendente visual
+resources/views/contributions/index.blade.php,layouts.campo,0,0,11,7,0,1,controles individuais,pendente visual
+resources/views/delivery-viewer/associate.blade.php,layouts.campo,0,40,0,0,0,0,herda layout,pendente visual
+resources/views/delivery-viewer/index.blade.php,layouts.campo,0,2,1,0,0,0,herda layout,pendente visual
+resources/views/delivery-viewer/product.blade.php,layouts.campo,0,8,0,0,0,0,herda layout,pendente visual
+resources/views/delivery-viewer/show.blade.php,layouts.campo,0,39,1,0,0,0,herda layout,pendente visual
+resources/views/delivery/_campo-style.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/delivery/all-deliveries.blade.php,layouts.campo,0,1,1,0,2,0,controles individuais,pendente visual
+resources/views/delivery/associate-product-limits.blade.php,layouts.campo,0,8,0,1,0,0,herda layout,pendente visual
+resources/views/delivery/associate-project.blade.php,layouts.campo,0,10,2,0,0,0,herda layout,pendente visual
+resources/views/delivery/conference-sheets/index.blade.php,layouts.campo,0,8,3,0,0,0,herda layout,pendente visual
+resources/views/delivery/conference-sheets/show.blade.php,layouts.campo,0,11,2,0,0,0,herda layout,pendente visual
+resources/views/delivery/dashboard.blade.php,layouts.campo,1,27,1,3,0,0,marca ou texto,pendente visual
+resources/views/delivery/partials/menu-analysis.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/delivery/partials/menu-item-fields.blade.php,fragmento/autonoma,0,0,3,0,0,0,revisao individual,pendente visual
+resources/views/delivery/partials/menu-planning.blade.php,fragmento/autonoma,0,0,3,0,0,3,controles individuais,pendente visual
+resources/views/delivery/partials/nutrition-planning.blade.php,fragmento/autonoma,0,0,8,0,0,5,controles individuais,pendente visual
+resources/views/delivery/partials/project-delivery-mobile-card.blade.php,fragmento/autonoma,0,41,0,0,0,0,revisao individual,pendente visual
+resources/views/delivery/partials/project-delivery-row.blade.php,fragmento/autonoma,0,14,0,0,0,0,revisao individual,pendente visual
+resources/views/delivery/partials/report-export-modal.blade.php,fragmento/autonoma,1,12,6,1,0,4,marca ou texto,pendente visual
+resources/views/delivery/pre-distributions.blade.php,layouts.campo,0,0,3,1,0,0,herda layout,pendente visual
+resources/views/delivery/project-associates.blade.php,layouts.campo,0,5,1,1,0,0,herda layout,pendente visual
+resources/views/delivery/project-deliveries.blade.php,layouts.campo,4,13,4,3,1,0,marca ou texto,pendente visual
+resources/views/delivery/project-menu.blade.php,layouts.campo,0,6,0,0,0,2,herda layout,pendente visual
+resources/views/delivery/project-planning.blade.php,layouts.campo,0,7,14,0,0,3,controles individuais,pendente visual
+resources/views/delivery/project-producers.blade.php,layouts.campo,0,6,7,2,0,3,herda layout,pendente visual
+resources/views/delivery/project-product-limits.blade.php,layouts.campo,0,5,0,3,1,0,controles individuais,pendente visual
+resources/views/delivery/projects-list.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/delivery/register.blade.php,layouts.campo,4,144,4,5,0,0,marca ou texto,pendente visual
+resources/views/delivery/sheet-selector.blade.php,layouts.campo,0,0,2,0,0,0,herda layout,pendente visual
+resources/views/document/verification-result.blade.php,layouts.security-public,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/documents/quick-verification.blade.php,layouts.campo,0,0,0,1,0,1,herda layout,pendente visual
+resources/views/dot/avatar.blade.php,fragmento/autonoma,0,42,0,0,0,0,revisao individual,pendente visual
+resources/views/dot/launcher.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/dot/panel.blade.php,fragmento/autonoma,1,0,1,1,0,0,marca ou texto,pendente visual
+resources/views/dot/shortcuts.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/drive/index.blade.php,layouts.campo,0,0,0,1,0,0,herda layout,pendente visual
+resources/views/errors/401.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/402.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/403.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/404.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/405.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/408.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/409.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/410.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/413.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/415.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/419.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/422.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/423.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/429.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/451.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/4xx.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/500.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/502.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/503.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/504.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/5xx.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/errors/campo.blade.php,fragmento/autonoma,5,1,0,0,0,0,marca ou texto,pendente visual
+resources/views/errors/filament-dialog.blade.php,fragmento/autonoma,0,0,0,1,0,0,controles individuais,pendente visual
+resources/views/errors/no-tenant.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/forms/customer-billing-qr-scanner.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/infolists/activity-changes.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/infolists/activity-json.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/logo.blade.php,fragmento/autonoma,1,0,0,0,0,0,marca ou texto,pendente visual
+resources/views/filament/modals/billing-distributions.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/modals/customer-billing-conference-sheets.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/modals/customer-billing-distributions.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/modals/receipt-payments-history.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/pages/notification-management.blade.php,fragmento/autonoma,1,0,0,0,0,0,marca ou texto,pendente visual
+resources/views/filament/pages/organization-settings.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/pages/pdv-dashboard.blade.php,fragmento/autonoma,0,44,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/pages/pdv-sale-view.blade.php,fragmento/autonoma,0,17,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/pages/pdv.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/pages/service-order-dossier.blade.php,fragmento/autonoma,0,3,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/pages/service-orders-payment-report.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/pages/system-jobs.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/partials/native-runtime.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/resources/distribution-billing/create.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/resources/price-table/manage-items.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/sales-project-distribution-price-report.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/filament/widgets/tenant-selector.blade.php,fragmento/autonoma,0,0,1,0,0,0,revisao individual,pendente visual
+resources/views/finance/dashboard.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/finance/management/index.blade.php,layouts.campo,0,0,0,1,0,0,herda layout,pendente visual
+resources/views/finance/management/show.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/finance/partials/styles.blade.php,fragmento/autonoma,0,55,0,0,0,0,revisao individual,pendente visual
+resources/views/finance/receipts/form.blade.php,layouts.campo,0,0,4,0,0,0,herda layout,pendente visual
+resources/views/finance/receipts/index.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/finance/receipts/show.blade.php,layouts.campo,0,0,0,1,0,0,herda layout,pendente visual
+resources/views/financial-documents/show.blade.php,fragmento/autonoma,0,68,3,4,0,1,tema direto,pendente visual
+resources/views/hub.blade.php,layouts.campo,2,22,0,0,0,0,marca ou texto,previa local
+resources/views/hub/agenda.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/hub/delivery-month.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/hub/finance-month.blade.php,fragmento/autonoma,0,0,1,0,0,0,revisao individual,pendente visual
+resources/views/hub/finance-placeholder.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/hub/finances.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/layouts/campo.blade.php,fragmento/autonoma,9,63,0,2,0,0,tema direto,pendente visual
+resources/views/layouts/security-public.blade.php,fragmento/autonoma,2,4,0,0,0,0,tema direto,pendente visual
+resources/views/mcp/sandbox.blade.php,fragmento/autonoma,2,0,1,0,0,0,tema direto,pendente visual
+resources/views/member-card/_booklet-form.blade.php,fragmento/autonoma,0,0,2,0,0,0,revisao individual,pendente visual
+resources/views/member-card/index.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/member-card/invalid.blade.php,layouts.security-public,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/member-card/valid.blade.php,layouts.security-public,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/notifications/index.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/notifications/settings.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/offline.blade.php,fragmento/autonoma,7,25,0,0,0,0,tema direto,pendente visual
+resources/views/partials/report.blade.php,fragmento/autonoma,1,0,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/analytical-delivery-report.blade.php,pdf.partials.header,0,5,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/associate-payment-statement.blade.php,pdf.partials.header,0,25,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/associate-portal-receipt.blade.php,fragmento/autonoma,0,23,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/associate-receipt-payments.blade.php,fragmento/autonoma,0,5,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/associate-statement.blade.php,fragmento/autonoma,1,32,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/billing-acceptance-term.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/billing-document-register.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/billing-member-deliveries.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/cash-movement-report.blade.php,fragmento/autonoma,1,33,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/consumption-report.blade.php,fragmento/autonoma,0,4,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/customer-billing-receipt.blade.php,fragmento/autonoma,0,39,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/customer-delivery-statement.blade.php,fragmento/autonoma,0,13,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/customer-organization-receipt.blade.php,fragmento/autonoma,0,36,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/deliveries-by-associate.blade.php,pdf.partials.header,0,2,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/deliveries-by-product.blade.php,pdf.partials.header,0,2,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/deliveries-report-v2.blade.php,pdf.partials.header,0,1,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/delivery-conference-sheet.blade.php,fragmento/autonoma,1,6,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/delivery-operational-report.blade.php,pdf.partials.header,0,18,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/delivery-sheet.blade.php,fragmento/autonoma,0,6,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/distributions-by-customer.blade.php,fragmento/autonoma,0,11,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/document_321633d2.blade.php,fragmento/autonoma,1,4,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/document_d1c42d18.blade.php,fragmento/autonoma,3,32,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/document_ee064db1.blade.php,fragmento/autonoma,2,19,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/finance-record-detail.blade.php,fragmento/autonoma,0,7,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/financial-receipt.blade.php,fragmento/autonoma,0,29,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/folha-campo.blade.php,fragmento/autonoma,1,20,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/generic-export.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/menu-report.blade.php,fragmento/autonoma,0,4,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/associate-receipt-table-head.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/billing-dossier-report-body.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/billing-member-product-table.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/billing-report-product-table.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/delivery-sheet-via.blade.php,fragmento/autonoma,0,1,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/financial-document-qr.blade.php,fragmento/autonoma,0,6,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/header.blade.php,fragmento/autonoma,2,46,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/partials/nutrition-report.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/organization-header.blade.php,fragmento/autonoma,0,4,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/receipt-consent.blade.php,fragmento/autonoma,0,2,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/receipt-quantity-summary.blade.php,fragmento/autonoma,0,6,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/receipt-quantity-total.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/receipt-report-annotations.blade.php,fragmento/autonoma,0,7,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/service-document-style.blade.php,fragmento/autonoma,0,8,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/service-negotiation-body.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/service-order-beneficiary.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/service-order-body.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/service-order-copies.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/partials/theme.blade.php,fragmento/autonoma,1,30,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/pnae-supplier-delivery-report.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/pre-distribution-sheet.blade.php,pdf.partials.header,0,4,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/pre-distributions.blade.php,pdf.partials.header,1,3,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/program-delivery-report.blade.php,fragmento/autonoma,1,3,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/project-associate-receipt.blade.php,fragmento/autonoma,0,46,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/project-final-report-v2.blade.php,pdf.partials.header,0,3,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/secretary-official-letter.blade.php,fragmento/autonoma,0,9,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-accountability.blade.php,pdf.partials.header,0,2,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-conference.blade.php,pdf.partials.header,0,5,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-execution.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-internal-note.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-issued-document.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-negotiation.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-order.blade.php,fragmento/autonoma,1,36,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/service-payment-receipt.blade.php,pdf.partials.header,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/pdf/service-provider-statement.blade.php,fragmento/autonoma,1,33,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdf/service-providers-report.blade.php,fragmento/autonoma,1,27,0,0,0,0,marca ou texto,pendente visual
+resources/views/pdv/history.blade.php,layouts.campo,0,3,1,0,0,0,herda layout,pendente visual
+resources/views/pdv/index.blade.php,fragmento/autonoma,4,130,3,1,0,0,tema direto,pendente visual
+resources/views/pdv/receipt.blade.php,fragmento/autonoma,0,7,0,0,0,0,revisao individual,pendente visual
+resources/views/product-prices/adjustment.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/product-prices/appearance.blade.php,fragmento/autonoma,0,4,0,0,0,0,controles individuais,pendente visual
+resources/views/product-prices/catalog.blade.php,layouts.campo,3,0,0,2,0,0,marca ou texto,pendente visual
+resources/views/product-prices/compare.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/product-prices/feedback.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/product-prices/fiscal.blade.php,layouts.campo,0,0,1,1,0,0,herda layout,pendente visual
+resources/views/product-prices/import.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/product-prices/index.blade.php,layouts.campo,1,0,0,2,0,0,marca ou texto,pendente visual
+resources/views/product-prices/pdf.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/product-prices/product-detail.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/product-prices/product-form.blade.php,fragmento/autonoma,0,0,1,0,0,0,revisao individual,pendente visual
+resources/views/product-prices/research.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/product-prices/show.blade.php,layouts.campo,0,0,1,1,1,0,controles individuais,pendente visual
+resources/views/product-prices/studies.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/product-prices/study-pdf.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/product-prices/study.blade.php,layouts.campo,0,0,1,0,0,0,controles individuais,pendente visual
+resources/views/profile/show.blade.php,layouts.campo,0,1,0,1,0,0,herda layout,pendente visual
+resources/views/provider/_agenda-month.blade.php,fragmento/autonoma,0,0,0,0,0,1,revisao individual,pendente visual
+resources/views/provider/_dashboard-agenda.blade.php,fragmento/autonoma,0,0,0,1,0,0,revisao individual,pendente visual
+resources/views/provider/_dashboard-order-list.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/provider/_expense-attachments.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/provider/_service-evidence-input.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/provider/_service-fields.blade.php,fragmento/autonoma,0,0,2,0,0,0,revisao individual,pendente visual
+resources/views/provider/create-order.blade.php,layouts.campo,0,0,2,0,0,0,herda layout,pendente visual
+resources/views/provider/dashboard.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/provider/edit-order.blade.php,layouts.campo,0,9,3,0,0,0,herda layout,pendente visual
+resources/views/provider/financial.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/provider/no-profile.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/provider/orders.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/provider/register-payment.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/provider/request-payment.blade.php,layouts.campo,0,4,0,0,0,0,herda layout,pendente visual
+resources/views/provider/service-expense-detail.blade.php,layouts.campo,0,0,2,0,3,0,controles individuais,pendente visual
+resources/views/provider/services-create.blade.php,layouts.campo,1,32,3,3,0,0,marca ou texto,pendente visual
+resources/views/provider/services-dashboard.blade.php,layouts.campo,1,36,0,0,0,0,marca ou texto,pendente visual
+resources/views/provider/services-expenses.blade.php,layouts.campo,0,2,4,3,0,1,herda layout,pendente visual
+resources/views/provider/services-financial.blade.php,layouts.campo,0,24,0,0,0,0,herda layout,pendente visual
+resources/views/provider/services-orders.blade.php,layouts.campo,1,66,0,0,0,0,marca ou texto,pendente visual
+resources/views/provider/services-show.blade.php,layouts.campo,2,23,0,1,0,1,marca ou texto,pendente visual
+resources/views/provider/show-order.blade.php,layouts.campo,0,45,2,0,0,0,herda layout,pendente visual
+resources/views/provider/work-form.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/provider/works.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/reports/associate-deliveries.blade.php,reports.layout,0,4,0,0,0,0,revisao individual,pendente visual
+resources/views/reports/layout.blade.php,fragmento/autonoma,0,20,0,0,0,0,marca ou texto,pendente visual
+resources/views/secretary/document-library.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/secretary/editor.blade.php,layouts.campo,1,71,14,13,4,3,controles individuais,pendente visual
+resources/views/secretary/index.blade.php,layouts.campo,0,3,2,1,0,0,herda layout,pendente visual
+resources/views/secretary/letter-inline-field.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/secretary/letter-paper.blade.php,fragmento/autonoma,0,0,2,0,0,0,revisao individual,pendente visual
+resources/views/secretary/official-letter-fields.blade.php,fragmento/autonoma,0,0,1,0,0,2,revisao individual,pendente visual
+resources/views/secretary/system-editor.blade.php,layouts.campo,0,4,5,0,0,2,herda layout,pendente visual
+resources/views/secretary/system-index.blade.php,layouts.campo,1,0,0,0,0,0,marca ou texto,pendente visual
+resources/views/secretary/table-styles.blade.php,fragmento/autonoma,0,6,0,0,0,0,revisao individual,pendente visual
+resources/views/secretary/workspace-style.blade.php,fragmento/autonoma,0,4,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_accountability.blade.php,fragmento/autonoma,0,2,0,0,0,6,revisao individual,pendente visual
+resources/views/services/_agreement-create.blade.php,fragmento/autonoma,0,0,0,0,0,1,revisao individual,pendente visual
+resources/views/services/_agreement-detail.blade.php,fragmento/autonoma,0,0,2,4,0,1,revisao individual,pendente visual
+resources/views/services/_beneficiary-editor.blade.php,fragmento/autonoma,0,0,0,1,0,0,revisao individual,pendente visual
+resources/views/services/_campo-style.blade.php,fragmento/autonoma,0,5,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_catalog-edit-action.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_catalog-editor-behavior.blade.php,fragmento/autonoma,0,2,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_catalog-name-editor.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_catalog-remove.blade.php,fragmento/autonoma,0,0,0,1,0,0,revisao individual,pendente visual
+resources/views/services/_correct-receipt-account.blade.php,fragmento/autonoma,0,0,1,1,0,0,revisao individual,pendente visual
+resources/views/services/_execution-review-meter.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_execution-review.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_financial-actions.blade.php,fragmento/autonoma,0,0,0,2,0,0,revisao individual,pendente visual
+resources/views/services/_financial-resource-history.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_financial-rule-editor.blade.php,fragmento/autonoma,0,0,8,0,0,0,revisao individual,pendente visual
+resources/views/services/_financial-status-style.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_financial-status.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_management-index-style.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_meter-pauses.blade.php,fragmento/autonoma,0,10,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_order-action-dialogs.blade.php,fragmento/autonoma,0,0,2,3,0,0,revisao individual,pendente visual
+resources/views/services/_order-details-form.blade.php,fragmento/autonoma,0,1,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_order-field.blade.php,fragmento/autonoma,0,0,2,0,0,0,revisao individual,pendente visual
+resources/views/services/_order-rate-editor.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_order-review-summary.blade.php,fragmento/autonoma,0,1,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_order-value.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_order-view-switch.blade.php,fragmento/autonoma,0,1,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_resource-wizard.blade.php,fragmento/autonoma,0,8,2,1,0,2,revisao individual,pendente visual
+resources/views/services/_workspace-messages.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/services/_workspace-style.blade.php,fragmento/autonoma,0,22,0,0,0,0,revisao individual,pendente visual
+resources/views/services/agreements.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/services/catalog-form.blade.php,layouts.campo,0,4,4,0,0,0,herda layout,pendente visual
+resources/views/services/catalog-index.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/services/catalog-preview.blade.php,layouts.campo,0,0,4,0,0,0,herda layout,pendente visual
+resources/views/services/catalog-show.blade.php,layouts.campo,0,0,14,2,0,2,herda layout,pendente visual
+resources/views/services/internal-note-template.blade.php,fragmento/autonoma,0,3,0,0,0,0,revisao individual,pendente visual
+resources/views/services/management-create.blade.php,layouts.campo,0,4,5,1,0,2,herda layout,pendente visual
+resources/views/services/management-details.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
+resources/views/services/management-index.blade.php,layouts.campo,2,87,2,2,0,2,marca ou texto,pendente visual
+resources/views/services/management-show.blade.php,layouts.campo,0,0,2,4,0,2,herda layout,pendente visual
+resources/views/services/providers-form.blade.php,layouts.campo,0,0,2,0,0,0,herda layout,pendente visual
+resources/views/services/providers-index.blade.php,layouts.campo,0,0,1,0,0,0,herda layout,pendente visual
+resources/views/services/reports.blade.php,layouts.campo,0,0,5,0,0,3,herda layout,pendente visual
+resources/views/services/simulations-index.blade.php,layouts.campo,0,0,4,1,0,0,herda layout,pendente visual
+resources/views/services/simulations-show.blade.php,layouts.campo,0,1,0,1,0,0,herda layout,pendente visual
+resources/views/tenant/select.blade.php,fragmento/autonoma,5,8,0,0,0,0,tema direto,pendente visual
+resources/views/vendor/pagination/bento.blade.php,fragmento/autonoma,0,8,0,0,0,0,revisao individual,pendente visual
+resources/views/wallet/_booklet-style.blade.php,fragmento/autonoma,0,4,0,0,0,0,revisao individual,pendente visual
+resources/views/wallet/_booklet.blade.php,fragmento/autonoma,0,0,0,0,0,0,revisao individual,pendente visual
+resources/views/wallet/booklet-pdf.blade.php,fragmento/autonoma,0,1,0,0,0,0,revisao individual,pendente visual
+resources/views/wallet/card-pdf.blade.php,fragmento/autonoma,0,17,0,0,0,0,revisao individual,pendente visual
+resources/views/wallet/show.blade.php,layouts.campo,0,7,0,0,0,0,herda layout,pendente visual
+resources/views/welcome.blade.php,fragmento/autonoma,19,38,0,0,0,6,tema direto,pendente visual

@@ -38,7 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->colors([
-                'primary' => Color::Emerald,
+                'primary' => Color::hex('#12644f'),
                 'danger' => Color::Rose,
                 'gray' => Color::Slate,
                 'info' => Color::Blue,
@@ -46,9 +46,10 @@ class AdminPanelProvider extends PanelProvider
                 'warning' => Color::Amber,
             ])
             ->font('Inter')
-            ->brandName('SGC - Sistema de Gestão de Cooperativa')
+            ->brandName(config('brand.name'))
+            ->renderHook(\Filament\View\PanelsRenderHook::HEAD_END, fn () => view('partials.campo-lume'))
             ->brandLogo(fn () => view('filament.logo'))
-            ->favicon(asset('favicon.ico'))
+            ->favicon(asset('assets/favicon.ico'))
             ->userMenuItems([
                 MenuItem::make()
                     ->label('Seguranca e acesso')
@@ -144,7 +145,7 @@ class AdminPanelProvider extends PanelProvider
                     <meta name="theme-color" content="#2563eb">
                     <meta name="apple-mobile-web-app-capable" content="yes">
                     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-                    <meta name="apple-mobile-web-app-title" content="SGC">
+                    <meta name="apple-mobile-web-app-title" content="Sinorb">
                     <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
                     <style>
                         /* Grid paper background for Filament panel */

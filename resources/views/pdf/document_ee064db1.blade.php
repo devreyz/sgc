@@ -172,7 +172,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>{{ config('app.name', 'SGC') }}</h1>
+        <h1>{{ config('brand.name') }}</h1>
         <div class="subtitle">{{ $title ?? 'Relatório de Entregas de Produção' }}</div>
         <div class="generated">Gerado em: {{ $generated_at }}</div>
     </div>
@@ -295,7 +295,7 @@
 
     @unless($suppress_internal_footer ?? false)
     <div class="footer">
-        {{ config('app.name', 'SGC') }} - Sistema de Gestão de Cooperativas | Página 1
+        {{ config('brand.name') }} - {{ config('brand.description') }} | Página 1
     </div>
     @endunless
 </body>

@@ -5618,7 +5618,7 @@ body.register-sheet-open #delivery-notes-overlay.open {
 </style>
 
 <style id="register-campo-workbench">
-/* SGC Campo | Registro de entregas — workbench operacional
+/* Sinorb Campo | Registro de entregas — workbench operacional
  * Contratos Laravel, distribuicao, pagamentos e eventos permanecem no Blade.
  * Escopo: apenas a tela e os modais relacionados. Sem resets globais.
  */
@@ -7664,7 +7664,7 @@ installDistModalHistoryBridge();
 /*
  * O componente unificado ainda possui confirmações nativas em fluxos
  * legados de edição/remoção. Interceptamos somente esses pontos para
- * manter toda a experiência dentro do padrão visual do SGC.
+ * manter toda a experiência dentro do padrão visual do Sinorb.
  */
 if (
     window.DistModal?.editExisting

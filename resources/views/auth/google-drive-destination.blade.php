@@ -10,7 +10,7 @@
 
 @section('content')
     <p>Conta Google que receberá os arquivos <strong>{{ $accountEmail }}</strong></p>
-    <p>Você pode usar uma conta Google diferente da que usa para entrar no SGC.</p>
+    <p>Você pode usar uma conta Google diferente da que usa para entrar no Sinorb.</p>
     @if($existingRoot)
         <p>Os novos documentos vão para a pasta da organização que já pertence a esta conta.</p>
     @elseif($folderToReauthorize)
@@ -20,7 +20,7 @@
             <p>Confira se a pasta está disponível no Meu Drive antes de reconectar.</p>
         @endunless
     @else
-        <p>O SGC vai organizar os documentos em uma pasta própria no seu Drive.</p>
+        <p>O Sinorb vai organizar os documentos em uma pasta própria no seu Drive.</p>
     @endif
 
     <form method="post" action="{{ route('settings.google-drive.destination.save', ['tenant' => $tenant->slug]) }}">

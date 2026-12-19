@@ -1,5 +1,5 @@
 import { createLumeAvatar, setLumePhase, pauseLume } from './lume-avatar.js?v=lume5';
-import { mountLumePosition } from './lume-position.js?v=lume12';
+import { mountLumePosition } from './lume-position.js?v=lume14';
 import { SpeechAdapter } from './speech.js?v=lume11';
 
 const el = id => document.getElementById(id);

@@ -1,12 +1,12 @@
 @extends('layouts.campo')
-@section('title', 'Catálogo do SGC')
-@section('page-title', 'Catálogo do SGC')
+@section('title', 'Catálogo do Sinorb')
+@section('page-title', 'Catálogo do Sinorb')
 @include('product-prices.appearance')
 @section('content')
 <div class="price-portal">
     <a class="ui-btn ui-btn--ghost justify-self-start" href="{{ route('product-prices.index', $tenant) }}">Voltar a produtos e preços</a>
     <header class="price-hero">
-        <h1>Catálogo do SGC</h1>
+        <h1>Catálogo do Sinorb</h1>
         <div class="flex flex-wrap gap-2">
             @if($proposals->total())
                 <a class="ui-btn ui-btn--soft" href="#requests">Solicitações ({{ $proposals->total() }})</a>

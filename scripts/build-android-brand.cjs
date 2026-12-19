@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 const root = path.resolve(__dirname, '..');
-const green = '#173c2e', lime = '#d9f172', graphite = '#111418';
-const markPath = path.join(root, 'public/assets/sgc-mark-light.png');
+const green = '#0a3c30', lime = '#d9f172', graphite = '#111418';
+const markPath = path.join(root, 'public/assets/sinorb/si-noturno.svg');
 const pwaIconPath = path.join(root, 'public/assets/icons/campo-light-512.png');
 
 function pwaIcon(size) {
@@ -35,21 +35,9 @@ async function adaptiveForeground(size, backgroundPixel) {
         .composite([{input: data, raw: {width: info.width, height: info.height, channels: info.channels}, gravity: 'centre'}])
         .png().toBuffer();
 }
-async function mark(size, color) {
-    const alpha = await sharp(markPath).trim().resize(size, size, {fit:'inside',kernel:'lanczos3'}).ensureAlpha().extractChannel('alpha').toBuffer();
-    const meta = await sharp(alpha).metadata();
-    return sharp({create:{width:meta.width,height:meta.height,channels:3,background:color}}).joinChannel(alpha).png().toBuffer();
-}
-async function canvas(size, background, glyph, ratio = .62, round = false) {
-    const image = await mark(Math.round(size * ratio), glyph);
-    let result = sharp({create:{width:size,height:size,channels:4,background}}).composite([{input:image,gravity:'centre'}]);
-    if (round) {
-        const png = await result.png().toBuffer();
-        result = sharp(png).composite([{input:Buffer.from(`<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${size*.23}" fill="white"/></svg>`),blend:'dest-in'}]);
-    }
-    return result.png().toBuffer();
-}
-(async () => {
+async function mark(size) {
+    return sharp(markPath,{density:300}).resize(size,size,{fit:'inside'}).png().toBuffer();
+}(async () => {
     const resources = path.join(root,'android/app/src/main/res');
     const backgroundPixel = await sharp(pwaIconPath).extract({left: 0, top: 0, width: 1, height: 1}).removeAlpha().raw().toBuffer();
     const launcherBackground = '#'+backgroundPixel.toString('hex');
@@ -78,10 +66,6 @@ async function canvas(size, background, glyph, ratio = .62, round = false) {
         const target=path.join(root,'assets',name);const {width,height}=await sharp(target).metadata();
         await sharp({create:{width,height,channels:4,background}}).composite([{input:await mark(Math.round(Math.min(width,height)*.24),lime),gravity:'centre'}]).png().toFile(target);
     }
-    fs.writeFileSync(path.join(root,'public/assets/sgc-brand-dark.png'),await canvas(512,lime,green,.72,true));
-    fs.writeFileSync(path.join(root,'public/assets/sgc-mark-dark.png'),await canvas(256,'#00000000',lime,.92));
-    for (const size of [16,32]) fs.writeFileSync(path.join(root,`public/assets/favicon-dark-${size}.png`),await canvas(size,lime,green,.72));
     await sharp(path.join(root,'assets/splash-dark.png')).webp({quality:95}).toFile(path.join(root,'public/assets/splash-dark.webp'));
-    for (const size of [192,512]) fs.writeFileSync(path.join(root,`public/assets/icons/campo-dark-${size}.png`),await canvas(size,lime,green,.62));
     console.log('Android launcher densities, splash screens and dark brand regenerated.');
 })().catch(error=>{console.error(error);process.exit(1)});

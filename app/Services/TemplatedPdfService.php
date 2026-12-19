@@ -333,7 +333,7 @@ HTML;
             $tenant = session('tenant_id') ? Tenant::find(session('tenant_id')) : null;
         }
 
-        $orgName = $tenant?->name ?? config('app.name', 'SGC');
+        $orgName = $tenant?->name ?? config('brand.name');
         $orgCnpj = $tenant?->cnpj ?? '';
         $logoHtml = str_replace(['max-width:150px', 'max-width:54px'], 'max-width:48px', (string) ($allVars['{{cooperativa.logo_img}}'] ?? ''));
 
@@ -704,7 +704,7 @@ HTMLDOC;
         $logoImg = $this->tenantLogoHtml($tenant);
 
         $base = [
-            '{{cooperativa.nome}}' => $tenant?->name ?? config('app.name', 'SGC'),
+            '{{cooperativa.nome}}' => $tenant?->name ?? config('brand.name'),
             '{{cooperativa.cnpj}}' => $tenant?->cnpj ?? '',
             '{{cooperativa.endereco}}' => $address,
             '{{cooperativa.cidade}}' => $tenant?->city ?? '',

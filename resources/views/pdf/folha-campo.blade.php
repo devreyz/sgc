@@ -173,7 +173,7 @@
 
     @unless($suppress_internal_footer ?? false)
     <div class="footer">
-        SGC - Sistema de Gestão Cooperativa | Folha de Campo | {{ $date }}
+        Sinorb - {{ config('brand.description') }} | Folha de Campo | {{ $date }}
     </div>
     @endunless
 </body>

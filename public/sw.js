@@ -110,7 +110,7 @@ self.addEventListener('push', event => {
     event.waitUntil(self.clients.matchAll({ type: 'window' }).then(clients => {
         const foreground = clients.filter(client => client.visibilityState === 'visible');
         foreground.forEach(client => client.postMessage({ type: 'SGC_NOTIFICATION' }));
-        return self.registration.showNotification('SGC', {
+        return self.registration.showNotification('Sinorb', {
             body: 'Você tem uma nova notificação.',
             icon: '/assets/favicon-180.png',
             tag: payload.tag,
