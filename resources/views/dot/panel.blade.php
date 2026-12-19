@@ -93,5 +93,5 @@
         </div>
     </dialog>
     <div class="lume-shade" id="lumeShade" aria-hidden="true"></div>
-    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume12') }}"></script>
+    <script type="module" src="{{ asset('assets/dot/assistant.js?v=lume13') }}"></script>
 @endif

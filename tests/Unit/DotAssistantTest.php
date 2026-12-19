@@ -61,6 +61,64 @@ class DotAssistantTest extends TestCase
         self::assertSame('deliveries.project',$this->intent('Ir para o projeto PNAE'));
     }
 
+    public function test_word_order_and_domain_take_precedence_over_generic_verbs(): void
+    {
+        $resolver = new IntentResolver;
+        foreach ([
+            'PAA, mostre as entregas da Bia' => 'deliveries.summary',
+            'Da Bia liste entregas do PAA' => 'deliveries.summary',
+            'As entregas da Bia no PAA, pode listar?' => 'deliveries.summary',
+            'A distribuição eu quero editar' => 'distributions.edit',
+            'Pode aprovar a entrega por favor?' => 'deliveries.approve',
+            'Para a creche 60 kg e para a escola o restante' => 'distributions.allocate',
+            'Bia no PAA entregou 15 kg de banana' => 'deliveries.register',
+            'Mostre os serviços da semana' => 'services.today',
+            'Pode buscar as ordens de amanhã?' => 'services.today',
+            'Minhas últimas entregas' => 'member.summary',
+            'Mostre as entregsa do PAA da Bia' => 'deliveries.summary',
+            'Liste as distribuicoes do PNAE' => 'deliveries.summary',
+            'Buscar as ordes de serviço' => 'services.today',
+            'Qual o preçoo da banana?' => 'products.price',
+            'Aprovar distribuição' => null,
+            'Aprovadas' => 'deliveries.summary',
+            'A entrega da Bia quero editar' => 'deliveries.edit',
+            'Da Bia excluir a entrega' => 'deliveries.delete',
+            'Não apague a entrega' => null,
+            'Como excluir uma entrega?' => null,
+            'Aprovar ou excluir entrega' => null,
+        ] as $command => $expected) {
+            $text = $resolver->parse($command, '2026-12-19')['text'];
+            self::assertSame($expected, $this->intent($text), $command);
+            if (str_contains($command, 'Bia') && $expected === 'deliveries.summary') {
+                self::assertSame(['projectTerm'=>'paa','associateTerm'=>'bia'], $resolver->filters($text), $command);
+            }
+            if (in_array($expected, ['deliveries.edit','deliveries.delete'], true)) {
+                self::assertSame(['associateTerm'=>'bia'], $resolver->filters($text), $command);
+            }
+        }
+        foreach (['A banana quanto custa?', 'Lume, pode me dizer o preço da banana?', 'Banana, qual é o valor?'] as $command) {
+            $text = $resolver->parse($command, '2026-12-19')['text'];
+            self::assertSame('products.price', $this->intent($text));
+            self::assertSame('banana', $resolver->productTerm($text));
+        }
+    }
+
+    public function test_short_replies_preserve_only_the_selected_query(): void
+    {
+        $resolver = new IntentResolver;
+        $parse = fn ($text) => $resolver->parse($text, '2026-12-19');
+        $query = ['action'=>'services.today','input'=>$parse('Minhas ordens agendadas hoje')];
+        [$action,$input] = $resolver->followUp($query, $parse('E amanhã?'));
+        self::assertSame('services.today', $action);
+        self::assertSame(['2026-12-20','2026-12-20'], $input['range']);
+        self::assertSame('minhas ordens agendadas', $input['text']);
+        $query = ['action'=>'products.price','input'=>['text'=>'preco da banana','product'=>7,'table'=>2]];
+        [$action,$input] = $resolver->followUp($query, $parse('E a manga?'));
+        self::assertSame('products.price', $action);
+        self::assertSame(['text'=>'a manga','table'=>2], $input);
+        self::assertNull($resolver->followUp($query, $parse('Minhas ordens')));
+    }
+
     private function intent(string $text): ?string
     {
         $actions = [];

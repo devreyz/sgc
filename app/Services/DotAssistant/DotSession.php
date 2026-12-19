@@ -36,7 +36,7 @@ final class DotSession
             $links[] = ['url'=>$ctx->url('delivery.projects-list'), 'label'=>'Projetos'];
         }
         if (isset($state['turn']) && $state['turn']['expires'] < time()) {
-            unset($state['turn']);
+            unset($state['turn'], $state['query']);
         }
         $turn = $state['turn'] ?? null;
         if (! $turn && ! empty($request['date']) && $mode === 'open') {
@@ -100,30 +100,46 @@ final class DotSession
         } else {
             $parsed = $this->resolver->parse($request['command'] ?? '', $ctx->today);
             $text = $parsed['text'];
+            if ($mode === 'ask' && preg_match('/\b(?:nao|nunca|evite|desista|cancelar|cancele)\b/', $text)) {
+                unset($state['turn']);
+                Cache::put($key, Crypt::encryptString(json_encode($state, JSON_THROW_ON_ERROR)), now()->addMinutes(10));
+                return $base + ['type'=>'result', 'message'=>$turn ? 'Proposta cancelada.' : 'Nenhuma ação realizada.', 'date'=>$state['date']];
+            }
             $action = $this->registry->resolve($actions, $text);
             $input = $parsed;
+            $continuation = false;
+            if ($mode === 'ask' && ! $turn && isset($state['query']) &&
+                isset($actions[$state['query']['action']]) && $actions[$state['query']['action']]['risk'] === 'read' &&
+                (! $action || ($action === 'deliveries.summary' && preg_match('/\b(?:semana|mes|pendentes?|aprovadas|entregas|distribuicoes)\b/', $text)) ||
+                    ($action === 'deliveries.project' && str_starts_with($text, 'e ')))) {
+                $follow = $this->resolver->followUp($state['query'], $parsed);
+                if ($follow) {
+                    [$action, $input] = $follow;
+                    $continuation = true;
+                }
+            }
             if ($mode === 'ask' && isset($turn['field']) && ! empty($turn['options']) &&
-                preg_match('/^(?:a )?(?:opcao|numero|opcao numero) (\d+)$/', $text, $choice)) {
-                $index = (int) $choice[1] - 1;
+                preg_match('/^(?:a |o )?(?:(?:opcao|numero|opcao numero) (\d+)|(primeir|segund|terceir|quart|quint)[ao](?: opcao)?)$/', $text, $choice)) {
+                $index = isset($choice[2]) ? array_search($choice[2], ['primeir','segund','terceir','quart','quint'], true) : (int) $choice[1] - 1;
                 abort_unless(isset($turn['options'][$index]), 422, 'Escolha uma das opções exibidas.');
                 $mode = 'choose';
                 $request['value'] = $turn['options'][$index];
                 $request['token'] = $turn['token'];
             }
-            if ($mode === 'ask' && ($turn['field'] ?? '') === 'project' && preg_match('/^(paa|pnae)\b/', $text)) {
+            if ($mode === 'ask' && ($turn['field'] ?? '') === 'project' && $action === 'deliveries.project' && preg_match('/^(paa|pnae)\b/', $text)) {
                 $action = null;
             }
             if ($action === 'products.price' && ! empty($request['table'])) {
                 $input['table'] = (int) $request['table'];
             }
-            if ($page === 'associate' && isset($actions['member.summary']) && $action === 'deliveries.summary' && ! $this->resolver->filters($text)) {
+            if (! $continuation && $page === 'associate' && isset($actions['member.summary']) && $action === 'deliveries.summary' && ! $this->resolver->filters($text)) {
                 $action = 'member.summary';
             }
             if (isset($request['date']) && ! $turn && $mode === 'ask' && $page === 'delivery') {
                 $state['date'] = $request['date'];
             }
             $recent = $state['recent'] ?? [];
-            if ($mode === 'ask' && ! $turn && isset($actions['deliveries.summary']) && $recent && ($parsed['range'] || preg_match('/^e (?:d[aoe]|n[oa]) /', $text)) && ! $action) {
+            if ($mode === 'ask' && ! $turn && ! isset($state['query']) && isset($actions['deliveries.summary']) && $recent && ($parsed['range'] || preg_match('/^e (?:d[aoe]|n[oa]) /', $text)) && ! $action) {
                 $action = 'deliveries.summary';
                 $input += array_intersect_key($recent, array_flip(['associate','project']));
                 $input['day'] = $parsed['day'] ?? $recent['day'] ?? $state['date'];
@@ -151,7 +167,7 @@ final class DotSession
                 $date = $mode === 'date' ? ($request['date'] ?? null) : $parsed['day'];
                 if ($date) {
                     $state['date'] = $date;
-                    unset($state['turn'],$state['recent']);
+                    unset($state['turn'],$state['recent'],$state['query']);
                 }
                 $reply = ['message' => 'Dia de registro · '.Carbon::parse($state['date'])->format('d/m/Y'), 'date' => $state['date'], 'dateChanged' => (bool) $date];
                 $action = null;
@@ -236,7 +252,7 @@ final class DotSession
             if ($action) {
                 unset($state['turn']);
                 Cache::forget($key);
-                if ($mode === 'ask' && $action === 'deliveries.summary' && ! isset($input['projectTerm']) && ! $answering) {
+                if ($mode === 'ask' && $action === 'deliveries.summary' && ! $continuation && ! $answering) {
                     $filters = $this->resolver->filters(preg_replace('/^e d[aoe] /', 'entregas de ', $text));
                     if (isset($filters['associateTerm'])) unset($input['associate'], $input['receipt']);
                     if (isset($filters['projectTerm'])) unset($input['project'], $input['receipt'], $state['project'], $state['recent']);
@@ -247,19 +263,20 @@ final class DotSession
                     $input += $this->resolver->filters($text);
                 }
                 if ($mode === 'ask' && ($actions[$action]['risk'] ?? null) === 'write' && ! $answering && preg_match('/\b(?:projeto |paa\b|pnae\b)/', $text)) {
-                    $filters=$this->resolver->filters($text);
-                    if (isset($filters['projectTerm'])) {
+                    [$projectName, $body] = $this->resolver->projectParts($text);
+                    if ($projectName) {
                         unset($input['project'], $input['receipt'], $input['associate'], $input['product'], $state['recent'], $state['project']);
-                        $input['projectTerm']=$filters['projectTerm'];
-                        $input['text'] = trim(preg_replace('/\s+(?:(?:no|do|para o) )?(?:projeto |paa\b|pnae\b).*$/', '', $text));
+                        $input['projectTerm']=$projectName;
+                        $input['text'] = $body;
                         if ($action === 'distributions.allocate') $input['destinations'] = $this->resolver->destinations($input['text']);
                         $input['quantity']=$this->resolver->parse($input['text'], $ctx->today)['quantity'];
                     }
                 }
                 if ($mode === 'ask' && ! $answering && in_array($action, ['deliveries.adjust','deliveries.approve','deliveries.edit','deliveries.delete','distributions.edit','distributions.delete'],true)) {
-                    if (preg_match('/\b(?:entrega|distribuicao) d[aoe] (.+?)(?= para | no projeto |$)/', $text, $person)) {
+                    $person = $this->resolver->filters($input['text'])['associateTerm'] ?? null;
+                    if ($person) {
                         unset($input['associate'],$input['receipt'],$input['product']);
-                        $input['associateTerm'] = preg_replace('/^(?:agricultor|produtor|associado) /', '', $person[1]);
+                        $input['associateTerm'] = $person;
                     }
                 }
                 if (! empty($state['project']) && $action !== 'deliveries.project' && ! isset($input['projectTerm'])) {
@@ -274,6 +291,12 @@ final class DotSession
                 if (isset($reply['remember']['project'])) $reply['selectedProject'] = $reply['remember']['project'];
                 if ($mode === 'date') $reply['dateChanged'] = true;
                 $input = array_replace($input, $reply['remember'] ?? []);
+                unset($state['query']);
+                if ($reply['type'] === 'result' && in_array($action, ['services.today','member.summary','products.price','products.search','deliveries.summary'], true)
+                    && ($action !== 'deliveries.summary' || isset($reply['stats']))) {
+                    $state['query'] = ['action'=>$action, 'input'=>array_intersect_key($input,
+                        array_flip(['text','range','day','project','associate','product','table']))];
+                }
                 if (str_starts_with($action, 'deliveries.') || str_starts_with($action, 'distributions.')) {
                     $base['operational'] = true;
                     if (isset($input['project'])) {

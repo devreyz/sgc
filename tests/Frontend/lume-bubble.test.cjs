@@ -159,6 +159,15 @@ test('voice works during the initial request and ignores the stale greeting',asy
     assert.match(f.get('dotMessage').textContent,/\d{4}/);
     assert.deepEqual(f.requests,['open']);
 });
+test('polite and inverted requests still use the local clock and available links',async()=>{
+    const f=fixture();
+    f.activate();await tick();
+    f.say('Lume, agora são que horas, por favor?');
+    assert.match(f.get('dotMessage').textContent,/\d\d:\d\d/);
+    f.say('Hoje é que dia?');
+    assert.match(f.get('dotMessage').textContent,/\d{4}/);
+    assert.deepEqual(f.requests,['open']);
+});
 test('spoken shortcuts use available links and a time answer disappears automatically', async()=>{
     const f=fixture();
     f.activate(); await tick();

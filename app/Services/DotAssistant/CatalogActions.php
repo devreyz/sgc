@@ -17,7 +17,7 @@ final class CatalogActions
     {
         $search = $id === 'products.search';
         $tenant = $ctx->tenant->id;
-        $term = trim(preg_replace('/^.*?(?:buscar|procurar|pesquisar|produtos?|preco|quanto custa|valor)\s*(?:d[aeo] |a |o )?/', '', $input['productTerm'] ?? $input['text']));
+        $term = $input['productTerm'] ?? (new IntentResolver)->productTerm($input['text']);
         if (! isset($input['product']) && in_array($term, ['', 'produto', 'produtos'], true)) {
             return ActionRegistry::ask('term', 'Qual o nome ou apelido do produto?');
         }

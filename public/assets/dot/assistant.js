@@ -390,8 +390,10 @@ function start(panel) {
         if(uncertain)return send('status',{token:uncertain});
         if(!turn.token && !panel.hasAttribute('data-review')){
             const normalize=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-            const plain=normalize(command);
-            const destination=plain.replace(/^(?:abrir|abra|ir para|acesse|va para) (?:o |a |as |os )?/,'');
+            const plain=normalize(command).replace(/[,;:]/g,' ').replace(/\b(?:por favor|por gentileza)\b/g,' ')
+                .replace(/\s+/g,' ').trim().replace(/^(?:(?:ei )?lume |voce pode |pode |poderia |me diga |quero saber )+/,'');
+            const destination=plain.replace(/^(?:abrir|abra|ir para|acesse|va para|me lev[ae] (?:para|ate)|navegar ate) (?:o |a |as |os )?/,'')
+                .replace(/ (?:abrir|abra|acesse)$/,'');
             const tool=Object.entries(pageTools()).find(([label])=>normalize(label)===destination);
             if(tool)return runTool(tool[1]);
             if(destination!==plain && destination.length>2 && !turn.navigation && !/^(projeto|entregas|distribuicoes)/.test(destination)){
@@ -427,8 +429,8 @@ function start(panel) {
                 state('Resposta');
                 return;
             }
-            const time=/^(que horas sao|que horas|hora atual|qual a hora)$/.test(plain);
-            if(time || /^(que dia e hoje|qual (?:e )?a data de hoje|data de hoje)$/.test(plain)){
+            const time=/^(?:agora )?(?:que horas(?: sao)?|hora atual|qual (?:e )?a hora|sao que horas)(?: agora)?$/.test(plain);
+            if(time || /^(que dia e hoje|hoje e que dia|qual (?:e )?a data(?: de hoje)?|data de hoje)$/.test(plain)){
                 const now=new Date();
                 const answer=time ? now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
                     : now.toLocaleDateString('pt-BR',{dateStyle:'full'});

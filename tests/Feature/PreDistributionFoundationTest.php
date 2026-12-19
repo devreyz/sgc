@@ -1351,6 +1351,16 @@ class PreDistributionFoundationTest extends TestCase
         self::assertStringContainsString('Sem data',implode(' ',array_column($all['items'],'text')));
         $filtered = $global('Liste as entregas do PAA do agricultor Bia ontem');
         self::assertSame('90 kg',$filtered['stats'][0]['value'],json_encode($filtered));
+        $reordered = $global('Lume, no PAA mostre as entregas de ontem da Bia por favor');
+        self::assertSame('90 kg', $reordered['stats'][0]['value'], json_encode($reordered));
+        self::assertSame('90 kg', $global('E só as aprovadas?')['stats'][0]['value']);
+        self::assertSame('associate', $global('E do agricultor inexistente?')['field']);
+        $session->handle($ctx,['mode'=>'cancel']);
+        $draft = $global('No PAA a Bia entregou 15 kg de banana ontem');
+        self::assertSame('preview', $draft['type'], json_encode($draft));
+        self::assertStringContainsString('15 kg', $draft['message']);
+        self::assertSame('Proposta cancelada.', $global('Não confirme')['message']);
+        $expectStatus(409,fn ()=>$confirm($draft['token']));
         self::assertSame('associate',$global('Liste as entregas do agricultor inexistente ontem')['field']);
         $session->handle($ctx,['mode'=>'clear']);
         self::assertArrayNotHasKey('stats',$global('Liste as entregas do PNAE ontem'));

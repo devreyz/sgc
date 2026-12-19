@@ -30,10 +30,10 @@ final class DeliveryActions
         'distributions.move' => ['deliveries', '/^(?:trocar|alterar|mudar) (?:o )?destino/', ['Trocar destino da distribuição'], ['project','receipt','distribution','destination'], [], 'write', ['delivery']],
         'distributions.edit' => ['deliveries', '/^(?:editar|corrigir|alterar) (?:a )?distribuicao/', ['Editar distribuição'], ['project','receipt','quantity'], [], 'write', ['delivery']],
         'distributions.allocate' => ['deliveries', '/(?:distribu(?:ir|a|i |icao (?:do|para))|(?:\d|restante|sobrou|saldo|resto) ?(?:kg )?para )/', ['Distribuir', 'Distribua o restante para a escola'], ['project', 'associate', 'product', 'destinations'], ['day', 'receipt'], 'write', ['delivery']],
-        'deliveries.approve' => ['deliveries', '/^aprov/', ['Aprovar entrega'], ['project', 'receipt'], ['day'], 'write', ['delivery']],
+        'deliveries.approve' => ['deliveries', '/^(?:aprovar|aprove|aprova)\b/', ['Aprovar entrega'], ['project', 'receipt'], ['day'], 'write', ['delivery']],
         'deliveries.summary' => ['deliveries', '/quanto|saldo|resumo|confer|pendente|mostr|consult|distribuido|distribuicoes|entregas|semana|este mes/', ['Liste as entregas do PAA', 'Listar distribuições', 'Saldo de hoje', 'Quanto a Bia entregou ontem?'], ['project'], ['associate', 'product', 'range'], 'read', ['delivery', 'home']],
         'deliveries.edit' => ['deliveries', '/^editar entrega|^corrig|^na verdade/', ['Editar entrega'], ['project', 'receipt', 'quantity'], [], 'write', ['delivery']],
-        'deliveries.register' => ['deliveries', '/entregou|recebi|registr|lancar|nova entrega|trouxe/', ['Registrar entrega', 'Bia entregou 100 quilos de banana ontem'], ['project', 'associate', 'product', 'quantity'], ['day'], 'write', ['delivery']],
+        'deliveries.register' => ['deliveries', '/\b(?:entregou|recebi|registrar|registre|registra|lancar|lance|nova entrega|trouxe)\b/', ['Registrar entrega', 'Bia entregou 100 quilos de banana ontem'], ['project', 'associate', 'product', 'quantity'], ['day'], 'write', ['delivery']],
     ];
 
     private function match($list, string $term, callable $names)
@@ -302,7 +302,7 @@ final class DeliveryActions
                     $title = 'Alterar distribuição #'.$line->id.' · '.$line->customer->name.' de '.self::format($line->quantity).' para ';
                     $limit = bcadd($this->balance($row), $line->quantity, 4);
                 } else {
-                    $reject = str_starts_with($text, 'rejeit');
+                    $reject = preg_match('/\brejeit/', $text) === 1;
                     abort_if($reject !== ($row->status->value === 'pending'), 422, 'Rejeite entregas pendentes ou devolva as aprovadas.');
                     $title = $reject ? 'Rejeitar ' : 'Devolver ';
                     $limit = $this->balance($row);
