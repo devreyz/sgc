@@ -3,7 +3,7 @@
     <button type="button" id="dotVoice" aria-controls="dotPanel" aria-expanded="false"
         aria-label="Abrir Lume" aria-describedby="lumePositionHint dotStatus">
         <span id="lumeLauncherAvatar" class="lume-avatar" aria-hidden="true">
-            <img src="{{ asset('assets/dot/lume-128.png') }}" width="64" height="64" alt="">
+            <img src="{{ asset('assets/dot/orb.svg') }}" width="64" height="64" alt="">
         </span>
     </button>
     <span class="lume-status"><i aria-hidden="true"></i><span id="dotStatus" aria-live="polite" aria-atomic="true"></span></span>

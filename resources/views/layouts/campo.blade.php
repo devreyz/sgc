@@ -3274,8 +3274,8 @@
     </style>
 
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=lume12') }}">
-    <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=lume6') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=orb1') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=orb1') }}">
     @stack('head')
     @include('partials.campo-lume')
     <script defer src="{{ asset('assets/campo-controls.js') }}"></script>
@@ -3377,11 +3377,6 @@
         @yield('app-header')
     @elseif(! $__env->hasSection('hide-app-header'))
     <header class="app-header">
-        <div class="campo-night__field" aria-hidden="true">
-            @for ($fly = 0; $fly < 36; $fly++)
-                <i style="left:{{ ($fly * 137 + 13) % 1000 / 10 }}%;top:{{ 9 + ($fly * 43 + $fly * $fly * 7) % 82 }}%;animation-delay:-{{ $fly * 1.37 }}s"></i>
-            @endfor
-        </div>
         <div class="app-header__content">
             <div class="app-header__left">
                 @if($hasBentoNavigation)
@@ -3390,7 +3385,7 @@
                     </button>
                 @endif
                 <a href="{{ $memberCard ? route('associate.dashboard', ['tenant' => $currentTenantSlug]) : route('home') }}" class="app-home-button" aria-label="Ir para o início" title="Início">
-                    @include('components.sgc-brand')
+                    <svg class="campo-home-icon" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10 12 3 21 10V20H15V14H9V20H3Z"/></svg>
                     <span class="app-home-cue" aria-hidden="true"><i class="ph ph-arrow-left"></i></span>
                 </a>
                 <div class="app-header__titles">
@@ -3406,7 +3401,7 @@
                 @if($authenticatedUser || $memberCard)
                     <button type="button" hidden class="app-header-action" id="lumeDock"
                         aria-label="Restaurar Lume flutuante" title="Restaurar Lume flutuante">
-                        <img src="{{ asset('assets/dot/lume-128.png') }}" width="36" height="36" alt="">
+                        <img src="{{ asset('assets/dot/orb.svg') }}" width="36" height="36" alt="">
                     </button>
                 @endif
                 <button type="button" class="app-header-action sgc-theme-toggle" data-sgc-theme-toggle

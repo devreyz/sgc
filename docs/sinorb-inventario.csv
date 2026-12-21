@@ -243,7 +243,7 @@ resources/views/pdf/service-payment-receipt.blade.php,pdf.partials.header,0,0,0,
 resources/views/pdf/service-provider-statement.blade.php,fragmento/autonoma,1,33,0,0,0,0,marca ou texto,pendente visual
 resources/views/pdf/service-providers-report.blade.php,fragmento/autonoma,1,27,0,0,0,0,marca ou texto,pendente visual
 resources/views/pdv/history.blade.php,layouts.campo,0,3,1,0,0,0,herda layout,pendente visual
-resources/views/pdv/index.blade.php,fragmento/autonoma,4,130,3,1,0,0,tema direto,pendente visual
+resources/views/pdv/index.blade.php,fragmento/autonoma,4,130,3,1,0,0,tema direto,prévia 375 claro e 1080 escuro sem produtos
 resources/views/pdv/receipt.blade.php,fragmento/autonoma,0,7,0,0,0,0,revisao individual,pendente visual
 resources/views/product-prices/adjustment.blade.php,layouts.campo,0,0,0,0,0,0,herda layout,pendente visual
 resources/views/product-prices/appearance.blade.php,fragmento/autonoma,0,4,0,0,0,0,controles individuais,pendente visual

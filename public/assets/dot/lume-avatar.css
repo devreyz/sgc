@@ -1,57 +1,22 @@
-.lume-art{--lu-flap:1.58s;--lu-breathe:2.8s;--lu-hover:4.4s;overflow:visible}
-.lume-art .lu-shadow{transform-origin:66px 111px;animation:luSH var(--lu-hover) ease-in-out infinite}
-.lume-art .lu-float{animation:luFloat var(--lu-hover) ease-in-out infinite;transform-origin:66px 58px}
-.lume-art .lu-lean{transform-origin:66px 59px;transition:transform .36s cubic-bezier(.2,.84,.34,1.6)}
-.lume-art .lu-front{transform-origin:43px 61px;animation:luFlap var(--lu-flap) ease-in-out infinite}
-.lume-art .lu-back{transform-origin:43px 64px;animation:luFold var(--lu-flap) -.18s ease-in-out infinite}
-.lume-art .lu-feeler{transform-origin:55px 32px;animation:luSense 3.5s ease-in-out infinite}
-.lume-art .lu-glow,.lume-art .lu-glint{transform-origin:66px 89px;animation:luBlink var(--lu-breathe) ease-in-out infinite}
-.lume-art .lu-glint{animation-delay:-.18s}
-.lume-art .lu-eyes{transform-origin:66px 56px;animation:luClose 5.65s infinite}
-.lume-art .lu-gaze{transition:transform .22s ease-out}
-.lume-art .lu-smile,.lume-art .lu-talk{display:none}
-.lume-art .lu-pollen circle{animation:luDrift 4.8s linear infinite;opacity:0}
-.lume-art .lu-pollen circle:nth-child(2){animation-delay:-2.35s}
-.lume-art .lu-pollen circle:nth-child(3){animation-delay:-1.1s}
-.lume-art .lu-pollen circle:nth-child(4){animation-delay:-3.68s}
-.lume-art[data-phase=listen]{--lu-hover:2.7s;--lu-flap:.67s;--lu-breathe:1.2s}
-.lume-art[data-phase=listen] .lu-lean{transform:rotate(-9deg) scale(1.04)}
-.lume-art[data-phase=listen] .lu-feeler{animation:luListen .9s infinite alternate ease-in-out}
-.lume-art[data-phase=listen] .lu-gaze{transform:translateY(-1.4px)}
-.lume-art[data-phase=think]{--lu-flap:1.14s;--lu-breathe:1.1s}
-.lume-art[data-phase=think] .lu-lean{transform:rotate(8deg)}
-.lume-art[data-phase=think] .lu-gaze{animation:luLook 2.3s linear infinite}
-.lume-art[data-phase=think] .lu-pollen circle{animation-duration:2.4s}
-.lume-art[data-phase=answer],.lume-art[data-phase=voice]{--lu-hover:2.9s;--lu-flap:.94s;--lu-breathe:1.12s}
-.lume-art:is([data-phase=answer],[data-phase=voice]) .lu-eyes{display:none}
-.lume-art:is([data-phase=answer],[data-phase=voice]) .lu-smile,.lume-art:is([data-phase=answer],[data-phase=voice]) .lu-talk{display:inline}
-.lume-art .lu-talk path{transform-origin:66px 65px;animation:luSyllable .43s ease-in-out infinite alternate}
-.lume-art .lu-talk path:nth-child(2){animation-delay:-.25s}
-.lume-art .lu-talk path:nth-child(3){animation-delay:-.13s}
-.lume-art[data-phase=drag] .lu-lean{transform:rotate(var(--lu-turn,8deg))}
-.lume-art[data-phase=drag]{--lu-flap:.5s}
-@keyframes luFloat{0%,100%{transform:translate(0,1px) rotate(-1deg)}48%{transform:translate(1px,-5px) rotate(1.4deg)}}
-@keyframes luSH{0%,100%{opacity:.85}48%{opacity:.42;transform:scaleX(.7)}}
-@keyframes luFlap{0%,100%{transform:rotate(-9deg) scaleX(.92)}50%{transform:rotate(10deg) scaleX(.97)}}
-@keyframes luFold{0%,100%{transform:rotate(8deg) scaleX(.94)}50%{transform:rotate(-5deg)}}
-@keyframes luSense{0%,100%{transform:rotate(-7deg)}46%{transform:rotate(4deg)}}
-@keyframes luListen{0%{transform:rotate(-29deg)}100%{transform:rotate(-12deg)}}
-@keyframes luBlink{0%,100%{opacity:.21;transform:scale(.78)}52%{opacity:.96;transform:scale(1.13)}}
-@keyframes luClose{0%,60%,66%,100%{transform:scaleY(1)}62.5%,63.5%{transform:scaleY(.07)}}
-@keyframes luLook{0%,42%,100%{transform:translate(2.7px,-3.3px)}53%,87%{transform:translate(-2.7px,-3.3px)}}
-@keyframes luDrift{0%{transform:translate(0,4px);opacity:0}37%{opacity:.84}80%{opacity:.32}100%{transform:translate(-4px,-19px);opacity:0}}
-@keyframes luSyllable{0%{transform:scaleY(.25)}52%{transform:scaleY(.94)}100%{transform:scaleY(.38)}}
-@media(prefers-reduced-motion:reduce){.lume-art *{animation:none!important;transition:none!important}.lume-art .lu-glow,.lume-art .lu-glint{opacity:.48}}
-
-
-.lume-art[data-phase=success] .lu-eyes{display:none}
-.lume-art[data-phase=success] .lu-smile{display:inline}
-.lume-art[data-phase=success] .lu-glow{opacity:.92}
-.lume-art[data-phase=success] .lu-lean{transform:scale(1.04)}
-.lume-art[data-phase=error] .lu-glow,.lume-art[data-phase=offline] .lu-glow,.lume-art[data-phase=offline] .lu-glint{opacity:.16;animation:none}
-.lume-art[data-phase=error] .lu-gaze{transform:translateY(2px)}
-.lume-art[data-phase=error] .lu-lean{transform:rotate(-5deg)}
-.lume-art[data-phase=offline] .lu-float,.lume-art[data-phase=offline] .lu-front,.lume-art[data-phase=offline] .lu-back,.lume-art[data-phase=offline] .lu-feeler{animation:none}
-.lume-art[data-phase=offline] .lu-float{opacity:.75}
-html[data-lume-paused] .lume-art *, .lume-art[data-paused] *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.lume-art *{animation:none!important;transition:none!important}}
+.campo-orb {--top:#dfec6a;--high:#5ee6a7;--mid:#2db89b;--main:#00825f;--deep:#125c4d;--glint:#51cb7f;--aura:#239c6b5e;overflow:visible;filter:drop-shadow(0 4px 6px var(--aura))}
+.campo-orb :is(g,use,path) { transform-box:fill-box;transform-origin:center }
+.campo-orb [id$="-meter"],.campo-orb [id$="-stars"] { transition:opacity .16s }
+.campo-orb:is([data-phase="listen"],[data-phase="voice"]) [id$="-stars"] {opacity:0}
+.campo-orb:is([data-phase="listen"],[data-phase="voice"]) [id$="-meter"] {opacity:1}
+.campo-orb[data-phase="error"] {--main:#ad4936;--mid:#dd785a;--deep:#732f26;--high:#f59971}
+.campo-orb[data-phase="offline"] {filter:grayscale(.95)}
+@media (prefers-reduced-motion:no-preference) {
+    .campo-orb[data-phase="rest"] [id$="-shell"] {animation:orb-breathe 6s ease-in-out infinite}
+    .campo-orb[data-phase="think"] [id$="-shell"] {animation:orb-turn 2s linear infinite}
+    .campo-orb:is([data-phase="listen"],[data-phase="voice"]) [id$="-meter"] path {animation:orb-level .72s ease-in-out infinite alternate}
+    .campo-orb [id$="-meter"] path:nth-child(2) {animation-delay:-.38s!important}
+    .campo-orb [id$="-meter"] path:nth-child(3) {animation-delay:-.58s!important}
+    .campo-orb [id$="-meter"] path:nth-child(4) {animation-delay:-.2s!important}
+    .campo-orb:is([data-phase="success"],[data-phase="answer"]) [id$="-stars"] {animation:orb-reply .46s ease-out}
+    .campo-orb[data-phase="drag"] {transform:scale(.93)}
+    .campo-orb[data-paused] * {animation-play-state:paused!important}
+}
+@keyframes orb-breathe {50% {transform:rotate(5deg) scale(1.02,.98)}}
+@keyframes orb-turn {to {transform:rotate(360deg)}}
+@keyframes orb-level {from {transform:scaleY(.38)} to {transform:scaleY(1.08)}}
+@keyframes orb-reply {0% {transform:scale(.75)} 60% {transform:scale(1.14)}}

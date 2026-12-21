@@ -443,13 +443,12 @@
 @media (prefers-reduced-motion:reduce) {
     .campo-home *, .campo-home *::before, .campo-home *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
-body:has([data-home-root]) .app-header .campo-night__field {background:linear-gradient(100deg,#061d19,#103829 74%,#092c22)}
 .campo-home .home-feature {
     position:relative;overflow:hidden;border-radius:24px;gap:1.1rem;
     padding:clamp(1rem,3vw,2rem);
-    background:linear-gradient(100deg,#082b22 4%,#0b3126db 44%,#123b2d42),url('{{ asset("assets/dot/campo-vaga-lumes.svg") }}') center 59%/cover;
+    background:#103c30;
 }
-.home-feature.home-rings::before {background:radial-gradient(circle at 65% 15%,#e3ff90 1px,transparent 3px),radial-gradient(circle at 88% 56%,#e9ff94 1px,transparent 3px),radial-gradient(circle at 53% 44%,#eaff9b 1px,transparent 2px);opacity:.75}
+.home-feature.home-rings::before {content:none}
 .home-welcome p {display:flex;gap:.4rem;align-items:center;color:#d9edac;font-weight:650;font-size:.8rem;margin-bottom:.4rem}
 .home-welcome p::first-letter{text-transform:uppercase}
 .home-welcome i {font-size:1.2rem}

@@ -66,7 +66,8 @@ class PortalNavigationTest extends TestCase
 
         $hub->assertSee('data-portal-nav="hub"', false);
         $hub->assertSee('<header class="app-header">', false);
-        $hub->assertSee('class="campo-night__field" aria-hidden="true"', false);
+        $hub->assertDontSee('campo-night__field', false);
+        $hub->assertSee('class="campo-home-icon"', false);
         // The night scene also renders without an authenticated assistant.
         $hub->assertDontSee('id="dotVoice"', false);
         $hub->assertSee('id="userMenuToggle"', false)->assertSee('notification-header-link', false);

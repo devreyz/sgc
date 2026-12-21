@@ -10,15 +10,17 @@ Esta é uma migração parcial. O inventário registra 351 views e fragmentos an
 - Ações de convites, caixa, entregas, limites, publicação de preços, despesas e editor da secretaria usam confirmações com foco inicial em Voltar. O controlador de histórico já existente continua responsável pelo fechamento.
 - Relatórios e PDFs com a marca anterior tiveram textos atualizados. Logotipos das organizações permanecem independentes.
 
+- O PDV recebeu ajustes na busca, no seletor de preços, no contraste, nos nomes acessíveis dos controles e no fechamento de modais. A prévia usou um caixa sem produtos em 375 px claro e 1080 px escuro. Ainda falta testar uma venda completa e modais sobrepostos.
+
 ## Compatibilidade
 
 Preservados o pacote br.rzin.sgc, o domínio, os esquemas de links, as rotas, os identificadores de passkey, o agente SGCAndroid, os cabeçalhos X-SGC, os nomes de cache e armazenamento, os códigos financeiros SGC_*, as pastas Download/SGC e Drive e as chaves de modelos Base SGC. O service worker teve alteração no título visível de notificação. APP_NAME continua separado do nome visual. Configurações explícitas de WEBAUTHN_RP_NAME prevalecem. Não há migration nem substituição de documentos históricos.
 
 ## Verificações e pendências
 
-Build Vite concluído. Passaram 55 testes de frontend e 147 testes PHP selecionados com 2.202 asserções. O teste de concorrência em MySQL foi pulado por exigir banco descartável. O login e o início foram renderizados com dados fictícios em 375 px claro e 1080 px escuro. A prévia do início não consulta os dados financeiros do servidor. O formulário isolado preservou o botão de envio e o Voltar fechou a confirmação.
+Build Vite concluído. Passaram 55 testes de frontend e 246 dos 248 testes PHP selecionados com 3.249 asserções. Dois ficaram sem execução por dependerem de MySQL descartável e da referência privada da CONAB. O login e o início foram renderizados com dados fictícios em 375 px claro e 1080 px escuro. A prévia do início não consulta os dados financeiros do servidor. O formulário isolado preservou o botão de envio e o Voltar fechou a confirmação.
 
-Priorizar a revisão individual dos painéis contábeis, planejamento nutricional, formulários de recibos, despesas de serviços, secretaria, PDV, calendários, relatórios e telas administrativas. Conferir os seletores restantes e CSS fixo pelo inventário. Faltam a matriz inversa de temas e larguras, dispositivos Android reais, TalkBack, teclado virtual, instalação e cache offline, autenticação externa, sessões de diferentes perfis e impressão de documentos reais. Os testes não cobrem toda a aplicação.
+Priorizar a revisão individual dos painéis contábeis, planejamento nutricional, formulários de recibos, despesas de serviços, secretaria, calendários, relatórios e telas administrativas. Conferir os seletores restantes e CSS fixo pelo inventário. Faltam a matriz inversa de temas e larguras, dispositivos Android reais, TalkBack, teclado virtual, instalação e cache offline, autenticação externa, sessões de diferentes perfis e impressão de documentos reais. Os testes não cobrem toda a aplicação.
 
 ## Arquivos desta mudança
 

@@ -2530,20 +2530,20 @@
 
             <div class="pdv-header-center">
                 <div class="pdv-tabs" id="mainTabs" role="tablist" aria-label="Áreas do PDV">
-                    <button class="pdv-tab-btn active tone-sale" type="button" onclick="switchTab('venda')" id="tabBtnVenda" role="tab" aria-selected="true" aria-controls="panelVenda" title="Venda (F1)">
+                    <button class="pdv-tab-btn active tone-sale" type="button" onclick="switchTab('venda')" id="tabBtnVenda" role="tab" aria-selected="true" aria-controls="panelVenda" aria-label="Venda" title="Venda (F1)">
                         <i class="ph-fill ph-shopping-cart-simple"></i>
                         <span class="hide-sm">Venda</span>
                     </button>
-                    <button class="pdv-tab-btn tone-credit" type="button" onclick="switchTab('fiado')" id="tabBtnFiado" role="tab" aria-selected="false" aria-controls="panelFiado" title="A prazo (F4)">
+                    <button class="pdv-tab-btn tone-credit" type="button" onclick="switchTab('fiado')" id="tabBtnFiado" role="tab" aria-selected="false" aria-controls="panelFiado" aria-label="A prazo" title="A prazo (F4)">
                         <i class="ph-fill ph-clock-counter-clockwise"></i>
                         <span class="hide-sm">A prazo</span>
                         <span class="pdv-tab-badge" id="fiadoBadge" style="display:none">0</span>
                     </button>
-                    <button class="pdv-tab-btn tone-client" type="button" onclick="switchTab('clientes')" id="tabBtnClientes" role="tab" aria-selected="false" aria-controls="panelClientes" title="Clientes (F3)">
+                    <button class="pdv-tab-btn tone-client" type="button" onclick="switchTab('clientes')" id="tabBtnClientes" role="tab" aria-selected="false" aria-controls="panelClientes" aria-label="Clientes" title="Clientes (F3)">
                         <i class="ph-fill ph-users-three"></i>
                         <span class="hide-sm">Clientes</span>
                     </button>
-                    <button class="pdv-tab-btn tone-history" type="button" onclick="switchTab('historico')" id="tabBtnHistorico" role="tab" aria-selected="false" aria-controls="panelHistorico" title="Histórico (F6)">
+                    <button class="pdv-tab-btn tone-history" type="button" onclick="switchTab('historico')" id="tabBtnHistorico" role="tab" aria-selected="false" aria-controls="panelHistorico" aria-label="Histórico" title="Histórico (F6)">
                         <i class="ph-fill ph-receipt"></i>
                         <span class="hide-sm">Histórico</span>
                     </button>
@@ -2567,11 +2567,11 @@
 
             <div class="pdv-header-actions">
 
-                <button class="header-icon-btn" type="button" onclick="openShortcutHelp()" title="Atalhos do teclado (F10)">
+                <button class="header-icon-btn" type="button" onclick="openShortcutHelp()" aria-label="Atalhos do teclado" title="Atalhos do teclado (F10)">
                     <i class="ph ph-keyboard"></i>
                     <span>Atalhos</span>
                 </button>
-                <a href="{{ route('home') }}" class="nav-link" title="Sair do PDV">
+                <a href="{{ route('home') }}" class="nav-link" aria-label="Sair do PDV" title="Sair do PDV">
                     <i class="ph ph-sign-out"></i>
                     <span>Sair</span>
                 </a>
@@ -2649,28 +2649,28 @@
                     </div>
 
                     <div class="shortcut-strip" aria-label="Ações e atalhos rápidos">
-                        <button class="shortcut-item tone-blue" type="button" onclick="document.getElementById('searchInput')?.focus()" title="Buscar produto (F1)">
+                        <button class="shortcut-item tone-blue" type="button" onclick="document.getElementById('searchInput')?.focus()" aria-label="Buscar produto" title="Buscar produto (F1)">
                             <i class="ph ph-magnifying-glass"></i><span>Buscar</span><span class="key">F1</span>
                         </button>
-                        <button class="shortcut-item tone-green" type="button" onclick="openPayment()" title="Finalizar pagamento (F2)">
+                        <button class="shortcut-item tone-green" type="button" onclick="openPayment()" aria-label="Finalizar pagamento" title="Finalizar pagamento (F2)">
                             <i class="ph ph-credit-card"></i><span>Pagamento</span><span class="key">F2</span>
                         </button>
-                        <button class="shortcut-item tone-cyan" type="button" onclick="switchTab('clientes')" title="Clientes (F3)">
+                        <button class="shortcut-item tone-cyan" type="button" onclick="switchTab('clientes')" aria-label="Clientes" title="Clientes (F3)">
                             <i class="ph ph-users-three"></i><span>Clientes</span><span class="key">F3</span>
                         </button>
-                        <button class="shortcut-item tone-amber" type="button" onclick="switchTab('fiado')" title="Vendas a prazo (F4)">
+                        <button class="shortcut-item tone-amber" type="button" onclick="switchTab('fiado')" aria-label="Vendas a prazo" title="Vendas a prazo (F4)">
                             <i class="ph ph-clock-counter-clockwise"></i><span>A prazo</span><span class="key">F4</span>
                         </button>
-                        <button class="shortcut-item tone-purple" type="button" onclick="switchTab('historico')" title="Histórico (F6)">
+                        <button class="shortcut-item tone-purple" type="button" onclick="switchTab('historico')" aria-label="Histórico" title="Histórico (F6)">
                             <i class="ph ph-receipt"></i><span>Histórico</span><span class="key">F6</span>
                         </button>
-                        <button class="shortcut-item tone-amber" type="button" onclick="focusDiscount()" title="Desconto (F7)">
+                        <button class="shortcut-item tone-amber" type="button" onclick="focusDiscount()" aria-label="Desconto" title="Desconto (F7)">
                             <i class="ph ph-percent"></i><span>Desconto</span><span class="key">F7</span>
                         </button>
-                        <button class="shortcut-item tone-red" type="button" onclick="clearCart()" title="Limpar carrinho (Ctrl+Delete)">
+                        <button class="shortcut-item tone-red" type="button" onclick="clearCart()" aria-label="Limpar carrinho" title="Limpar carrinho (Ctrl+Delete)">
                             <i class="ph ph-trash"></i><span>Limpar</span><span class="key">Ctrl+Del</span>
                         </button>
-                        <button class="shortcut-item tone-neutral" type="button" onclick="openShortcutHelp()" title="Ver todos os atalhos (F10)">
+                        <button class="shortcut-item tone-neutral" type="button" onclick="openShortcutHelp()" aria-label="Ver todos os atalhos" title="Ver todos os atalhos (F10)">
                             <i class="ph ph-keyboard"></i><span>Atalhos</span><span class="key">F10</span>
                         </button>
                     </div>
