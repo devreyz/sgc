@@ -199,17 +199,11 @@ html[data-lume-open] { overflow: hidden; }
 .dot-shortcuts button{padding:8px 12px;min-height:42px;background:var(--app-surface);border:1px solid var(--app-border);border-radius:16px;font-weight:600;color:inherit}
 .dot-shortcuts button:is(:hover,:focus-visible){background:#cfe969;color:#113228}
 
-body > .app-header { isolation:isolate; background:#10392f; color:white; }
-body > .app-header .app-header__eyebrow-dot { display:none; }
-body > .app-header .app-home-button { display:grid;place-items:center;color:white;background:transparent;border-color:transparent; }
+body > .app-header { isolation:isolate; background:var(--app-surface); color:var(--app-text); border-bottom:1px solid var(--app-border); }
+body > .app-header .app-home-button { display:grid; place-items:center; }
 .app-home-button:is(:focus-visible,:active,.is-leaving) .campo-home-icon {opacity:0}
 @media(hover:hover) { .app-home-button:hover .campo-home-icon {opacity:0} }
 body > .app-header .app-header__content { min-height: 54px; padding-block: calc(4px + var(--safe-top, 0px)) 4px; }
-body > .app-header :is(.app-header__title,.app-profile-name) { color: #fff !important; }
-body > .app-header :is(.app-header__eyebrow,.app-profile-role) { color: #cee1d8 !important; }
-body > .app-header :is(.app-header-action,.app-profile-button) {
-    color: #faffef !important; background: #103029d9 !important; border-color: #ffffff24 !important;
-}
 body > .app-header .app-header__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .lume-safe {

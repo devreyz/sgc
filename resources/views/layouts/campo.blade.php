@@ -2973,9 +2973,9 @@
         :is(button, a, input, textarea, select):focus-visible { outline-color: var(--ui-color-focus); }
 
         .app-header {
-            background: #071f1b;
-            color: #fff;
-            border-bottom: 1px solid #cfe96933;
+            background: var(--app-surface);
+            color: var(--app-text);
+            border-bottom: 1px solid var(--app-border);
             box-shadow: none;
         }
         .app-header__content { max-width: none; padding-inline: clamp(15px, 2.1vw, 34px); }
@@ -2994,7 +2994,7 @@
             backdrop-filter: none;
             transform: none;
         }
-        .app-home-button { overflow: hidden; padding: 0; background: var(--sgc-rail); }
+        .app-home-button { overflow: hidden; padding: 0; background: var(--app-surface-soft); color: var(--app-text); }
         .app-home-button > img {
             display: block;
             width: 100%;
@@ -3009,8 +3009,8 @@
             inset: 0;
             display: grid;
             place-items: center;
-            background: var(--sgc-rail);
-            color: var(--sgc-accent);
+            background: var(--app-surface-muted);
+            color: var(--app-text);
             opacity: 0;
             pointer-events: none;
             transform: translateX(6px);
@@ -3274,7 +3274,7 @@
     </style>
 
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=orb1') }}">
+    <link rel="stylesheet" href="{{ asset('assets/dot/campo.css?v=orb2') }}">
     <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=orb1') }}">
     @stack('head')
     @include('partials.campo-lume')
