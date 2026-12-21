@@ -297,6 +297,70 @@ final class DeliveryCommands
         }
     }
 
+    public function distributeGroup(Request $request, int $deliveryId)
+    {
+        $tenantId = (int) session('tenant_id');
+        abort_unless($tenantId && $request->user(), 403);
+        $data = $request->validate([
+            'operation_key' => 'required|uuid',
+            'project_id' => 'required|integer|min:1',
+            'product_id' => 'required|integer|min:1',
+            'customer_id' => 'required|integer|min:1',
+            'quantity' => 'required|numeric|min:0.001|decimal:0,4',
+            'allocations' => 'required|array|list|min:1|max:100',
+            'allocations.*' => 'array:id,associate_id,quantity,balance',
+            'allocations.*.id' => 'required|integer|min:1|distinct',
+            'allocations.*.associate_id' => 'required|integer|min:1',
+            'allocations.*.quantity' => 'required|numeric|min:0.001|decimal:0,4',
+            'allocations.*.balance' => 'required|numeric|min:0.001|decimal:0,4',
+        ]);
+        abort_unless((int) $data['allocations'][0]['id'] === $deliveryId, 422);
+        $operation = new DeliveryDistributionOperation($tenantId, $deliveryId, (int) $request->user()->id,
+            $data['operation_key'], ['group' => $data]);
+
+        return DB::transaction(function () use ($tenantId, $data, $operation, $request) {
+            SalesProject::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($data['project_id']);
+            if ($previous = $operation->replay()) {
+                return response()->json($previous);
+            }
+            $rows = $data['allocations'];
+            $sources = ProductionDelivery::where('tenant_id', $tenantId)
+                ->where('sales_project_id', $data['project_id'])->where('product_id', $data['product_id'])
+                ->whereNull('parent_delivery_id')->where('status', DeliveryStatus::APPROVED->value)
+                ->whereIn('id', array_column($rows, 'id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            // Keep the reviewed split intact even if another operator distributed meanwhile.
+            $total = '0';
+            foreach ($rows as $row) {
+                $source = $sources->get((int) $row['id']);
+                abort_unless($source && (int) $source->associate_id === (int) $row['associate_id'], 409,
+                    'Uma entrega mudou ou está indisponível. Atualize os saldos.');
+                $balance = bcsub((string) $source->quantity, $this->lockedDistributionQuantity($tenantId, $source->id), 4);
+                abort_if(bccomp($balance, (string) $row['balance'], 4) !== 0
+                    || bccomp($balance, (string) $row['quantity'], 4) < 0, 409,
+                    'Saldo alterado na entrega #'.$source->id.'. Atualize e revise a divisão.');
+                $total = bcadd($total, (string) $row['quantity'], 4);
+            }
+            abort_unless(bccomp($total, (string) $data['quantity'], 4) === 0, 422, 'A soma diverge do total solicitado.');
+
+            foreach ($rows as $row) {
+                $entry = Request::create('/', 'POST', ['distributions' => [[
+                    'customer_id' => $data['customer_id'], 'quantity' => $row['quantity'],
+                ]]]);
+                $entry->setUserResolver($request->getUserResolver());
+                $response = $this->distribute($entry, (int) $row['id']);
+                if (! $response->isSuccessful() || ! $response->getData(true)['success']) {
+                $reason = $response->getStatusCode() < 500 ? $response->getData(true)['message'] : 'Falha ao registrar. Tente novamente.';
+                    throw ValidationException::withMessages(['allocations' => 'Entrega #'.$row['id'].': '.$reason]);
+                }
+            }
+            $result = ['success' => true, 'count' => count($rows), 'quantity' => $total];
+            $operation->record($result);
+
+            return response()->json($result);
+        });
+    }
+
     public function distribute(Request $request, int $deliveryId)
     {
         $tenantId = session('tenant_id');

@@ -881,6 +881,38 @@ class PreDistributionFoundationTest extends TestCase
         self::assertSame(0, DB::table('pre_distribution_operations')->count());
     }
 
+    public function test_grouped_distribution_checks_sources_balances_totals_and_replays(): void
+    {
+        (require database_path('migrations/2026_11_25_000001_create_delivery_distribution_operations.php'))->up();
+        $this->officialSchema();
+        $this->officialEngines(2);
+        DB::table('production_deliveries')->insert(['id' => 101, 'tenant_id' => 1, 'sales_project_id' => 1,
+            'associate_id' => 8, 'product_id' => 1, 'quantity' => 5]);
+        $payload = ['operation_key' => (string) Str::uuid(), 'project_id' => 1, 'customer_id' => 1,
+            'product_id' => 1, 'quantity' => '7.1234', 'allocations' => [
+                ['id' => 101, 'associate_id' => 8, 'balance' => 5, 'quantity' => 5],
+                ['id' => 100, 'associate_id' => 7, 'balance' => 500, 'quantity' => '2.1234'],
+            ]];
+        $url = '/tenant-a/delivery/deliveries/101/distribute';
+        $this->postJson($url, ['quantity' => 8] + $payload)->assertUnprocessable();
+        $this->postJson($url, ['product_id' => 2] + $payload)->assertConflict();
+        $invalid = $payload;
+        $invalid['allocations'][1]['balance'] = 499;
+        $this->postJson($url, $invalid)->assertConflict();
+        $children = DB::table('production_deliveries')->whereNotNull('parent_delivery_id');
+        $reverse = $payload;
+        $reverse['allocations'] = array_reverse($payload['allocations']);
+        // Missing producer on the second row must roll back the first distribution.
+        $this->postJson('/tenant-a/delivery/deliveries/100/distribute', $reverse)->assertUnprocessable();
+        $this->assertSame(0, $children->count());
+        DB::table('associates')->insert(['id' => 8, 'tenant_id' => 1, 'user_id' => 1]);
+        $this->postJson($url, $payload)->assertOk()->assertJsonPath('count', 2);
+        $this->postJson($url, $payload)->assertOk();
+        $this->postJson($url, ['quantity' => 6] + $payload)->assertConflict();
+        $this->assertSame(2, $children->count());
+        $this->assertEquals(5, $children->where('parent_delivery_id', 101)->value('quantity'));
+    }
+
     public function test_manual_distribution_replays_full_balance_and_rejects_changed_payload(): void
     {
         (require database_path('migrations/2026_11_25_000001_create_delivery_distribution_operations.php'))->up();

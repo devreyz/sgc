@@ -3967,7 +3967,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 <div class="form-grid">
                     <div>
                         <label class="field-label" for="f-qty">Quantidade <span id="f-unit-lbl"></span></label>
-                        <input class="field-input" type="number" id="f-qty" min="0.001" step="0.001" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="reg-qty-hint">
+                        <input class="field-input" type="number" id="f-qty" enterkeyhint="send" min="0.001" step="0.001" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="reg-qty-hint">
                         <small class="reg-field-hint" id="reg-qty-hint">Informe a quantidade recebida.</small>
                     </div>
                     <div>
@@ -4099,6 +4099,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 </div>
             </div>
         </div>
+        @include('delivery.partials.group-distribution')
         <div class="reg-integrity" id="reg-integrity" hidden>
             <div class="reg-integrity-head">
                 <div>
@@ -8977,9 +8978,18 @@ function toggleHistoryFilters() {
 
 function bindQtyInput() {
     $('f-qty').addEventListener('input', checkFormReady);
+    $('f-qty').addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented || hasOpenModal()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat || S.submitting) return;
+        if (batch) $('batch-add').click();
+        else submitEntry();
+    });
 }
 
 @include('delivery.partials.product-batch')
+@include('delivery.partials.group-distribution-script')
 
 function checkFormReady() {
     const hasProject = !!S.project;
@@ -10427,7 +10437,7 @@ function selectProject(proj) {
 
 /* ─── Keyboard ─────────────────────────────────── */
 function hasOpenModal() {
-    return !!document.querySelector('.modal-overlay.open');
+    return !!document.querySelector('.modal-overlay.open, dialog[open]');
 }
 
 function isTypingField(el) {

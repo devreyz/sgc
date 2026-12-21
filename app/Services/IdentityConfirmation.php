@@ -33,8 +33,10 @@ final class IdentityConfirmation
 
     public static function current(Request $request): bool
     {
-        return self::fresh($request, 12 * 3600)
-            && (int) $request->session()->get('identity.confirmation.activity', 0) >= now()->timestamp - 15 * 60;
+        $confirmation = $request->session()->get('identity.confirmation', []);
+
+        return ($confirmation['user'] ?? null) === $request->user()?->id
+            && (int) ($confirmation['at'] ?? 0) > 0;
     }
 
     public static function destination(Request $request): string

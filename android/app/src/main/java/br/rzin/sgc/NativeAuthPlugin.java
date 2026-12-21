@@ -1,7 +1,9 @@
 package br.rzin.sgc;
 
+import android.app.Activity;
 import android.os.CancellationSignal;
 import android.os.Build;
+import android.os.SystemClock;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
@@ -35,9 +37,14 @@ import com.google.firebase.messaging.FirebaseMessaging;
 
 @CapacitorPlugin(name = "NativeAuth")
 public class NativeAuthPlugin extends Plugin {
+    private static final long STALE_OPERATION_TIMEOUT_MS = 60_000L;
+
     private PluginCall pendingCall;
     private CancellationSignal cancellationSignal;
     private PendingOperation pendingOperation;
+    private long pendingOperationId;
+    private long pendingStartedAtMs;
+    private long operationSequence;
 
     private enum PendingOperation {
         GOOGLE,
@@ -79,9 +86,14 @@ public class NativeAuthPlugin extends Plugin {
     }
 
     @PluginMethod
+    public synchronized void cancelPending(PluginCall call) {
+        clearPendingWithCancel();
+        call.resolve();
+    }
+
+    @PluginMethod
     public synchronized void googleSignIn(PluginCall call) {
-        if (pendingCall != null) {
-            reject(call, "SIGN_IN_IN_PROGRESS", "Um login Google já está em andamento.");
+        if (!prepareForNewOperation(call, "Um login Google já está em andamento.")) {
             return;
         }
 
@@ -97,7 +109,13 @@ public class NativeAuthPlugin extends Plugin {
             return;
         }
 
-        beginOperation(call, PendingOperation.GOOGLE);
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            reject(call, "GOOGLE_SIGN_IN_FAILED", "Não foi possível abrir o login Google neste momento.");
+            return;
+        }
+
+        long operationId = beginOperation(call, PendingOperation.GOOGLE);
 
         GetSignInWithGoogleOption googleOption = new GetSignInWithGoogleOption.Builder(serverClientId)
             .setNonce(nonce)
@@ -106,29 +124,35 @@ public class NativeAuthPlugin extends Plugin {
             .addCredentialOption(googleOption)
             .build();
 
-        CredentialManager.create(getContext()).getCredentialAsync(
-            getActivity(),
-            request,
-            cancellationSignal,
-            ContextCompat.getMainExecutor(getContext()),
-            new CredentialManagerCallback<>() {
-                @Override
-                public void onResult(GetCredentialResponse result) {
-                    handleCredentialResponse(result);
-                }
+        try {
+            CredentialManager.create(getContext()).getCredentialAsync(
+                activity,
+                request,
+                cancellationSignal,
+                ContextCompat.getMainExecutor(getContext()),
+                new CredentialManagerCallback<>() {
+                    @Override
+                    public void onResult(GetCredentialResponse result) {
+                        handleCredentialResponse(operationId, result);
+                    }
 
-                @Override
-                public void onError(@NonNull GetCredentialException exception) {
-                    handleCredentialError(exception);
+                    @Override
+                    public void onError(@NonNull GetCredentialException exception) {
+                        handleCredentialError(operationId, exception);
+                    }
                 }
+            );
+        } catch (RuntimeException exception) {
+            PluginCall failed = takePendingCall(operationId);
+            if (failed != null) {
+                reject(failed, "GOOGLE_SIGN_IN_FAILED", "Não foi possível iniciar o login com o Google.");
             }
-        );
+        }
     }
 
     @PluginMethod
     public synchronized void passkeySignIn(PluginCall call) {
-        if (pendingCall != null) {
-            reject(call, "SIGN_IN_IN_PROGRESS", "Uma autenticação já está em andamento.");
+        if (!prepareForNewOperation(call, "Uma autenticação já está em andamento.")) {
             return;
         }
 
@@ -138,38 +162,50 @@ public class NativeAuthPlugin extends Plugin {
             return;
         }
 
-        beginOperation(call, PendingOperation.PASSKEY);
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            reject(call, "PASSKEY_SIGN_IN_FAILED", "Não foi possível abrir a confirmação por biometria neste momento.");
+            return;
+        }
 
         final GetPublicKeyCredentialOption passkeyOption;
         try {
             passkeyOption = new GetPublicKeyCredentialOption(requestJson);
         } catch (RuntimeException exception) {
-            takePendingCall();
             reject(call, "INVALID_PASSKEY_REQUEST", "O servidor retornou uma solicitação de biometria inválida.");
             return;
         }
+
+        long operationId = beginOperation(call, PendingOperation.PASSKEY);
 
         GetCredentialRequest request = new GetCredentialRequest.Builder()
             .addCredentialOption(passkeyOption)
             .build();
 
-        CredentialManager.create(getContext()).getCredentialAsync(
-            getActivity(),
-            request,
-            cancellationSignal,
-            ContextCompat.getMainExecutor(getContext()),
-            new CredentialManagerCallback<>() {
-                @Override
-                public void onResult(GetCredentialResponse result) {
-                    handleCredentialResponse(result);
-                }
+        try {
+            CredentialManager.create(getContext()).getCredentialAsync(
+                activity,
+                request,
+                cancellationSignal,
+                ContextCompat.getMainExecutor(getContext()),
+                new CredentialManagerCallback<>() {
+                    @Override
+                    public void onResult(GetCredentialResponse result) {
+                        handleCredentialResponse(operationId, result);
+                    }
 
-                @Override
-                public void onError(@NonNull GetCredentialException exception) {
-                    handleCredentialError(exception);
+                    @Override
+                    public void onError(@NonNull GetCredentialException exception) {
+                        handleCredentialError(operationId, exception);
+                    }
                 }
+            );
+        } catch (RuntimeException exception) {
+            PluginCall failed = takePendingCall(operationId);
+            if (failed != null) {
+                reject(failed, "PASSKEY_SIGN_IN_FAILED", "Não foi possível iniciar a confirmação por biometria.");
             }
-        );
+        }
     }
 
     @PluginMethod
@@ -192,9 +228,12 @@ public class NativeAuthPlugin extends Plugin {
         );
     }
 
-    private synchronized void handleCredentialResponse(GetCredentialResponse response) {
+    private synchronized void handleCredentialResponse(long operationId, GetCredentialResponse response) {
+        if (operationId != pendingOperationId) {
+            return;
+        }
         PendingOperation operation = pendingOperation;
-        PluginCall call = takePendingCall();
+        PluginCall call = takePendingCall(operationId);
         if (call == null) {
             return;
         }
@@ -241,9 +280,12 @@ public class NativeAuthPlugin extends Plugin {
         }
     }
 
-    private synchronized void handleCredentialError(GetCredentialException exception) {
+    private synchronized void handleCredentialError(long operationId, GetCredentialException exception) {
+        if (operationId != pendingOperationId) {
+            return;
+        }
         PendingOperation operation = pendingOperation;
-        PluginCall call = takePendingCall();
+        PluginCall call = takePendingCall(operationId);
         if (call == null) {
             return;
         }
@@ -277,18 +319,62 @@ public class NativeAuthPlugin extends Plugin {
         }
     }
 
-    private void beginOperation(PluginCall call, PendingOperation operation) {
-        pendingCall = call;
-        pendingOperation = operation;
-        cancellationSignal = new CancellationSignal();
+    private boolean prepareForNewOperation(PluginCall call, String inProgressMessage) {
+        if (pendingCall == null) {
+            return true;
+        }
+
+        long elapsed = SystemClock.elapsedRealtime() - pendingStartedAtMs;
+        if (elapsed >= STALE_OPERATION_TIMEOUT_MS) {
+            clearPendingWithCancel();
+            return true;
+        }
+
+        reject(call, "SIGN_IN_IN_PROGRESS", inProgressMessage);
+        return false;
     }
 
-    private PluginCall takePendingCall() {
+    private long beginOperation(PluginCall call, PendingOperation operation) {
+        long operationId = ++operationSequence;
+        pendingCall = call;
+        pendingOperation = operation;
+        pendingOperationId = operationId;
+        pendingStartedAtMs = SystemClock.elapsedRealtime();
+        cancellationSignal = new CancellationSignal();
+        return operationId;
+    }
+
+    private PluginCall takePendingCall(long operationId) {
+        if (operationId != pendingOperationId) {
+            return null;
+        }
         PluginCall call = pendingCall;
         pendingCall = null;
         pendingOperation = null;
+        pendingOperationId = 0L;
+        pendingStartedAtMs = 0L;
         cancellationSignal = null;
         return call;
+    }
+
+    private void clearPendingWithCancel() {
+        CancellationSignal signal = cancellationSignal;
+        PluginCall call = pendingCall;
+        pendingCall = null;
+        pendingOperation = null;
+        pendingOperationId = 0L;
+        pendingStartedAtMs = 0L;
+        cancellationSignal = null;
+        if (signal != null) {
+            try {
+                signal.cancel();
+            } catch (RuntimeException ignored) {
+                // O sinal pode já ter sido finalizado pelo sistema.
+            }
+        }
+        if (call != null) {
+            reject(call, "SIGN_IN_CANCELLED", "Login cancelado.");
+        }
     }
 
     private void reject(PluginCall call, String code, String message) {
@@ -315,15 +401,7 @@ public class NativeAuthPlugin extends Plugin {
 
     @Override
     protected synchronized void handleOnDestroy() {
-        if (cancellationSignal != null) {
-            cancellationSignal.cancel();
-        }
-        if (pendingCall != null) {
-            reject(pendingCall, "SIGN_IN_CANCELLED", "Login cancelado.");
-        }
-        pendingCall = null;
-        pendingOperation = null;
-        cancellationSignal = null;
+        clearPendingWithCancel();
         super.handleOnDestroy();
     }
 }

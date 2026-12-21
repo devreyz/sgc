@@ -844,6 +844,10 @@ class DeliveryRegistrationController extends Controller
      */
     public function distribute(Request $request)
     {
+        if ($request->has('allocations')) {
+            return app(\App\Services\DeliveryCommands::class)->distributeGroup($request, (int) $request->route('delivery'));
+        }
+
         return app(\App\Services\DeliveryCommands::class)->distribute($request, (int) $request->route('delivery'));
     }
 
@@ -1599,6 +1603,7 @@ class DeliveryRegistrationController extends Controller
                 return [
                     'id' => $d->id,
                     'projectId' => $d->sales_project_id,
+                    'productId' => $d->product_id,
                     'associateId' => $associateId,
                     'productName' => $productName,
                     'productUnit' => $productUnit,
