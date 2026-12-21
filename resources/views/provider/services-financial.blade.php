@@ -1527,6 +1527,13 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     });
 
+    const originalButton = submitButton?.innerHTML;
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted || !submitButton?.classList.contains('loading')) return;
+        submitButton.classList.remove('loading');
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalButton;
+    });
     form.addEventListener(
         'submit',
         () => {

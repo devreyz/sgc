@@ -27,13 +27,39 @@ class FinanceManagementController extends Controller
     public function data(Request $request, Tenant $tenant, string $module): JsonResponse
     {
         $config = $this->authorizeModule($request, $tenant, $module, 'view_any');
-        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'between:10,50']]);
+        $rules = [
+            'q' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'between:10,50'],
+        ];
+        if ($config['period_column']) {
+            $rules['from'] = ['nullable', 'date_format:Y-m-d'];
+            $rules['until'] = ['nullable', 'date_format:Y-m-d'];
+            if ($request->filled('from')) {
+                $rules['until'][] = 'after_or_equal:from';
+            }
+        }
+        foreach ($config['list_filters'] as $field => $definition) {
+            $rules[$field] = ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys($definition['options']))];
+        }
+        $filters = $request->validate($rules);
         $model = $config['model'];
         $columns = array_values(array_unique(array_merge(['id'], $config['columns'], array_keys($config['fields']))));
         $query = $model::query()->where('tenant_id', $tenant->id)->select($columns);
+        if (filled($filters['from'] ?? null)) {
+            $query->where($config['period_column'], '>=', $filters['from']);
+        }
+        if (filled($filters['until'] ?? null)) {
+            $query->where($config['period_column'], '<', \Carbon\CarbonImmutable::parse($filters['until'])->addDay()->toDateString());
+        }
+        foreach ($config['list_filters'] as $field => $definition) {
+            if (filled($filters[$field] ?? null)) {
+                $query->where($field, $filters[$field]);
+            }
+        }
         if (filled($filters['q'] ?? null)) {
             $search = str_replace(['%', '_'], ['\\%', '\\_'], $filters['q']);
-            $searchable = array_values(array_intersect(['name', 'description', 'code', 'document_number', 'cpf', 'cpf_cnpj', 'cnpj'], $columns));
+            $searchable = array_values(array_intersect(['name', 'description', 'code', 'document_number', 'cpf', 'cpf_cnpj', 'cnpj', 'receipt_number', 'service_order_id', 'identifier'], $columns));
             $query->where(function ($query) use ($searchable, $search): void {
                 foreach ($searchable as $index => $column) {
                     $method = $index === 0 ? 'where' : 'orWhere';

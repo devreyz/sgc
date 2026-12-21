@@ -3278,6 +3278,7 @@
     <link rel="stylesheet" href="{{ asset('assets/dot/lume-avatar.css?v=orb1') }}">
     @stack('head')
     @include('partials.campo-lume')
+    <script defer src="{{ asset('assets/quick-flow.js') }}"></script>
     <script defer src="{{ asset('assets/campo-controls.js') }}"></script>
 </head>
 

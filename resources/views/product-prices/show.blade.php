@@ -62,7 +62,7 @@
         @endif
         </div>
         @if(!$record->published_at && Gate::allows('update', $record))
-            <form method="post" action="{{ route('product-prices.price', [$tenant, $record]) }}" class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-end">
+            <form data-quick-once method="post" action="{{ route('product-prices.price', [$tenant, $record]) }}" class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-end">
                 @csrf
                 <label class="grid min-w-0 gap-1 text-sm">Produto
                     <x-campo-product-select /><select data-campo-select class="ui-input w-full" name="product_id" required>
@@ -76,7 +76,8 @@
                 <button class="ui-btn ui-btn--primary">Adicionar preço</button>
             </form>
         @endif
-        <ul class="grid divide-y divide-[var(--ui-color-border)]">
+        <x-quick-filter target="quick-prices" label="Buscar produto nesta página" />
+        <ul id="quick-prices" class="grid divide-y divide-[var(--ui-color-border)]">
             @forelse($items as $item)
                 <li class="flex flex-wrap items-center justify-between gap-2 py-3">
                     <span class="flex items-center gap-2 min-w-0 break-words"><x-campo-product-icon :product="$item->product" /><span><strong>{{ $item->product?->name ?? 'Produto indisponível' }}</strong> {{ $item->product?->unit }}</span></span>
@@ -86,7 +87,7 @@
                                 <form method="post" action="{{ route('product-prices.price', [$tenant, $record]) }}" class="flex flex-wrap items-center gap-2">
                                     @csrf
                                     <input type="hidden" name="product_id" value="{{ $item->product_id }}">
-                                    <input class="ui-input w-28" name="price" inputmode="decimal" aria-label="Preço unitário de {{ $item->product->name }}" value="{{ number_format((float) $item->sale_price, 4, ',', '') }}" required>
+                                    <input class="ui-input w-28" name="price" inputmode="decimal" data-quick-price aria-label="Preço unitário de {{ $item->product->name }}" value="{{ number_format((float) $item->sale_price, 4, ',', '') }}" required>
                                     <button class="ui-btn ui-btn--soft">Salvar</button>
                                 </form>
                             @else

@@ -40,6 +40,7 @@
             <section class="{{ $panel }} grid gap-4" aria-labelledby="report-scope">
                 <h2 id="report-scope" class="text-base font-semibold">Período e projetos</h2>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <x-quick-period start="[name=date_from]" end="[name=date_to]" />
                     <label class="grid min-w-0 gap-1 text-sm font-medium">
                         Data inicial
                         <input class="{{ $control }}" type="date" name="date_from" required value="{{ $oldValue('date_from', $today->copy()->startOfYear()->toDateString()) }}">
@@ -75,7 +76,7 @@
                     </label>
                     <label class="grid min-w-0 gap-1 text-sm font-medium">
                         {{ $tenant->associateTerm() }}
-                        <select class="{{ $control }}" name="associate_id">
+                        <select class="{{ $control }}" data-campo-search="Buscar associado" name="associate_id">
                             <option value="">Todos</option>
                             @foreach ($options['associates'] as $id => $name)
                                 <option value="{{ $id }}" @selected($oldValue('associate_id') === (string) $id)>{{ $name }}</option>
@@ -84,7 +85,7 @@
                     </label>
                     <label class="grid min-w-0 gap-1 text-sm font-medium">
                         Destino
-                        <select class="{{ $control }}" name="recipient">
+                        <select class="{{ $control }}" data-campo-search="Buscar destinatário" name="recipient">
                             <option value="">Todos</option>
                             @foreach (['organizations' => ['Organizações compradoras', 'organization'], 'customers' => ['Clientes', 'customer']] as $key => [$label, $kind])
                                 @if ($options[$key]->isNotEmpty())

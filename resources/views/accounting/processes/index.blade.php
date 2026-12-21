@@ -871,6 +871,7 @@
         </header>
 
         <form class="acc-filters" data-process-filters>
+                <x-quick-period start="[name=from]" end="[name=until]" />
             <label class="acc-field">
                 <span>
                     <i class="ph ph-magnifying-glass" aria-hidden="true"></i>

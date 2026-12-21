@@ -25,6 +25,9 @@
             </label>
             <div class="flex flex-wrap items-center gap-2 self-end">
                 <button class="ui-btn ui-btn--primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Buscar</button>
+            @if(request()->anyFilled(['q','status']))
+                <a href="{{ route('member-card.index', $tenant->slug) }}" class="ui-btn">Limpar filtros</a>
+            @endif
                 @if($search || $status)<a class="ui-btn ui-btn--ghost" href="{{ route('member-card.index', $tenant->slug) }}">Limpar</a>@endif
             </div>
         </form>

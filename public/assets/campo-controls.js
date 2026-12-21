@@ -41,8 +41,11 @@
     }, true);
 
     // Preserve the original select, its validation and its submitted value.
-    document.querySelectorAll('select[data-campo-search]').forEach(select => {
+    const prepared = new WeakSet();
+    window.campoSearchSelects = root => root.querySelectorAll('select[data-campo-search]').forEach(select => {
+        if (prepared.has(select)) return;
         if (select.options.length < 12 || select.multiple || select.disabled) return;
+        prepared.add(select);
         const input = document.createElement('input');
         input.type = 'search';
         input.placeholder = select.dataset.campoSearch;
@@ -70,11 +73,12 @@
             if (event.key === 'Enter') { event.preventDefault(); select.focus(); }
         });
         select.addEventListener('change',()=>{ input.value=''; filter(); });
-        select.form?.addEventListener('reset',()=>queueMicrotask(filter));
+        if (root === document) select.form?.addEventListener('reset',()=>queueMicrotask(filter));
         const label = select.closest('label');
         const wrapper = document.createElement('div');
         wrapper.className = 'campo-filter-group';
         wrapper.append(input,hint);
         (label || select).before(wrapper);
     });
+    window.campoSearchSelects(document);
 })();

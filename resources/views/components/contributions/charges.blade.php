@@ -1,5 +1,6 @@
 @props(['charges'])
-<div class="grid gap-3">
+<x-quick-filter target="quick-charges" label="Filtrar por descrição, vencimento ou situação nesta página" />
+<div id="quick-charges" class="grid gap-3">
     @forelse($charges as $charge)
         <article class="rounded-xl border border-[var(--ui-color-border)] p-4">
             <div class="flex flex-wrap justify-between gap-2"><h2 class="font-bold">{{ $charge->description }}</h2><span class="text-sm">{{ $charge->status_label }}</span></div>

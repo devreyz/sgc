@@ -932,6 +932,7 @@
         </header>
 
         <div class="queue-wrap">
+            <x-quick-filter target="quick-queue" label="Filtrar pendências por assunto" />
             <div class="queue-table">
                 <div
                     class="queue-table-head"
@@ -945,7 +946,7 @@
 
                 <div
                     class="acc-queue"
-                    data-queue-list
+                    id="quick-queue" data-queue-list
                     aria-live="polite"
                 ></div>
             </div>

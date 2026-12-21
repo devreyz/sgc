@@ -59,11 +59,11 @@
     </section>
     @can('create', \App\Models\PriceTable::class)
         @if(!$research->approved_at && $quotes->isNotEmpty())
-            <form class="price-panel grid gap-3" method="post" action="{{ route('price-studies.approve', [$tenant, $research->id]) }}">
+            <form data-quick-once data-campo-confirm="Aprovar os valores adotados e criar uma tabela inativa? Confira os preços e a justificativa antes de confirmar." class="price-panel grid gap-3" method="post" action="{{ route('price-studies.approve', [$tenant, $research->id]) }}">
                 @csrf
                 <h2 class="font-bold">Aprovar e criar tabela inativa</h2>
                 @foreach($quotes as $id => $group)
-                    <label class="price-paper-row"><span><x-campo-product-icon :name="$group->first()->product_name" :size="26" /> {{ $group->first()->product_name }} · R$</span><input class="ui-input w-full" name="adopted[{{ $id }}]" value="{{ old('adopted.'.$id) }}" inputmode="decimal" required></label>
+                    <label class="price-paper-row"><span><x-campo-product-icon :name="$group->first()->product_name" :size="26" /> {{ $group->first()->product_name }}<small class="block text-sm">Média R$ {{ number_format($statistics[$id]['mean'], 4, ',', '.') }} · Mediana R$ {{ number_format($statistics[$id]['median'], 4, ',', '.') }}</small>Preço adotado (R$)</span><input class="ui-input w-full" aria-label="Preço adotado de {{ $group->first()->product_name }} em reais" name="adopted[{{ $id }}]" value="{{ old('adopted.'.$id) }}" inputmode="decimal" required></label>
                 @endforeach
                 <label class="grid gap-1">Metodologia e justificativa<textarea class="ui-input" name="methodology" maxlength="3000" required>{{ old('methodology') }}</textarea></label>
                 <button class="ui-btn ui-btn--primary justify-self-start">Aprovar pesquisa</button>

@@ -409,7 +409,7 @@
                 <label class="ow-sr-only" for="ow-search-field">Buscar beneficiário, serviço ou número da ordem</label>
                 <div class="ow-search">
                     <svg class="ow-icon" aria-hidden="true"><use href="#ow-search"/></svg>
-                    <input id="ow-search-field" type="search" placeholder="Beneficiário ou número da OS" autocomplete="off" spellcheck="false">
+                    <input id="ow-search-field" type="search" placeholder="Pessoa, serviço ou número da OS" autocomplete="off" spellcheck="false">
                     <button type="button" id="ow-search-clear" class="ow-search-clear" aria-label="Limpar busca" title="Limpar busca" hidden>
                         <svg class="ow-icon ow-icon-sm" aria-hidden="true"><use href="#ow-x"/></svg>
                     </button>
@@ -425,6 +425,7 @@
                     <span class="ow-filter-context">Nesta página</span>
                 </div>
                 <div class="ow-state-scroller" role="group" aria-labelledby="ow-status-label">
+                    <button type="button" class="ow-state-chip" id="ow-today" aria-pressed="false">Hoje</button>
                     <button class="ow-state-chip is-all is-active" type="button" data-ow-status-choice="" aria-pressed="true">
                         Todas <small>{{ $ordersOnPage }}</small>
                     </button>
@@ -487,7 +488,7 @@
                                 $initial = mb_strtoupper(mb_substr(trim((string) $beneficiaryName), 0, 1));
                                 $searchText = implode(' ', [$beneficiaryName, $order->number, $serviceName, $providerName, $state['label'], $order->location ?? '']);
                             @endphp
-                            <tr class="ow-row {{ $state['class'] }}" data-ow-item data-ow-status="{{ $state['class'] }}" data-ow-search="{{ $searchText }}">
+                            <tr class="ow-row {{ $state['class'] }}" data-ow-item data-ow-day="{{ $order->scheduled_at?->format('Y-m-d') }}" data-ow-status="{{ $state['class'] }}" data-ow-search="{{ $searchText }}">
                                 <th scope="row">
                                     <div class="ow-person">
                                         <span class="ow-avatar" aria-hidden="true">{{ $initial ?: '?' }}</span>
@@ -524,7 +525,7 @@
                         $initial = mb_strtoupper(mb_substr(trim((string) $beneficiaryName), 0, 1));
                         $searchText = implode(' ', [$beneficiaryName, $order->number, $serviceName, $providerName, $state['label'], $order->location ?? '']);
                     @endphp
-                    <a class="ow-card {{ $state['class'] }}" data-ow-item data-ow-status="{{ $state['class'] }}" data-ow-search="{{ $searchText }}" href="{{ route('provider.orders.show', [$tenantSlug, $order]) }}" aria-label="Abrir ordem {{ $order->number }} de {{ $beneficiaryName }}">
+                    <a class="ow-card {{ $state['class'] }}" data-ow-item data-ow-day="{{ $order->scheduled_at?->format('Y-m-d') }}" data-ow-status="{{ $state['class'] }}" data-ow-search="{{ $searchText }}" href="{{ route('provider.orders.show', [$tenantSlug, $order]) }}" aria-label="Abrir ordem {{ $order->number }} de {{ $beneficiaryName }}">
                         <div class="ow-card-top">
                             <span class="ow-order-no">OS {{ $order->number }}</span>
                             <span class="ow-status {{ $state['class'] }}">{{ $state['label'] }}</span>
@@ -603,6 +604,9 @@
     const rows = Array.from(page.querySelectorAll('.ow-table tbody [data-ow-item]'));
     const items = Array.from(page.querySelectorAll('[data-ow-item]'));
     let selectedStatus = '';
+    const todayButton = page.querySelector('#ow-today');
+    const today = "{{ today('America/Sao_Paulo')->toDateString() }}";
+    let todayOnly = false;
 
     const normalize = value => String(value ?? '')
         .normalize('NFD')
@@ -615,9 +619,11 @@
         let matches = 0;
 
         items.forEach(item => {
-            const matchText = !query || normalize(item.dataset.owSearch).includes(query);
+            const text = normalize(item.dataset.owSearch);
+            const matchText = query.split(/\s+/).every(word => text.includes(word));
+            const matchDay = !todayOnly || item.dataset.owDay === today;
             const matchStatus = !selectedStatus || item.dataset.owStatus === selectedStatus;
-            item.hidden = !(matchText && matchStatus);
+            item.hidden = !(matchText && matchStatus && matchDay);
         });
         rows.forEach(row => { if (!row.hidden) matches += 1; });
         statusButtons.forEach(button => {
@@ -626,7 +632,9 @@
             button.classList.toggle('is-active', active);
         });
 
-        const hasFilters = Boolean(query || selectedStatus);
+        todayButton.setAttribute('aria-pressed', String(todayOnly));
+        todayButton.classList.toggle('is-active',todayOnly);
+        const hasFilters = Boolean(query || selectedStatus || todayOnly);
         clear.hidden = !hasFilters;
         searchClear.hidden = !search.value;
         feedback.hidden = !hasFilters;
@@ -639,7 +647,9 @@
             : '';
     }
 
+    todayButton.addEventListener('click', () => { todayOnly = !todayOnly; applyFilters(); });
     function resetFilters() {
+        todayOnly = false;
         search.value = '';
         selectedStatus = '';
         applyFilters();

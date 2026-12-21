@@ -2162,9 +2162,9 @@ body.dm-page-locked {
             </div>
             <div class="dm-progress-labels">
                 <span id="dm-lbl-existing"></span>
-                <span id="dm-lbl-available"></span>
+                <span id="dm-lbl-available" role="status"></span>
             </div>
-            <div id="dm-warning-overflow">
+            <div id="dm-warning-overflow" role="alert">
                 <i class="ph-duotone ph-warning-circle" aria-hidden="true"></i>
                 <span>Total excede a quantidade disponível</span>
             </div>
@@ -2690,7 +2690,9 @@ function updateProgress() {
             : '');
 
     $('dm-lbl-available').innerHTML =
-        '<span>Disponível</span>&nbsp;<strong>' + fmt(avail, _unit) + '</strong>';
+        overflow
+            ? '<span>Excesso</span> <strong>' + fmt(combined - _totalQty, _unit) + '</strong>'
+            : '<span>Disponível</span> <strong>' + fmt(avail, _unit) + '</strong>';
 
     $('dm-warning-overflow').classList.toggle('visible', overflow);
     $('dm-done-badge').classList.toggle('visible', complete);
@@ -2761,6 +2763,7 @@ function buildRow(preselectId = null, autofocus = false, initialQuantity = null)
 
     const inp = document.createElement('input');
     inp.type        = 'number';
+    inp.inputMode = 'decimal';
     inp.min         = '0.001';
     inp.step        = '0.001';
     inp.placeholder = 'Qtd. (' + _unit + ')';
@@ -2796,6 +2799,25 @@ function buildRow(preselectId = null, autofocus = false, initialQuantity = null)
     const price = document.createElement('div');
     price.className = 'dm-row-price';
     row.appendChild(price);
+    const remainder = document.createElement('button');
+    remainder.type = 'button';
+    remainder.className = 'quick-chip';
+    remainder.style.gridColumn = '1 / -1';
+    remainder.textContent = 'Usar saldo nesta linha';
+    remainder.onclick = () => {
+        if (!sel.value) { showNotice('Selecione o destino antes de usar o saldo.'); sel.focus(); return; }
+        let available = Math.round(_totalQty * 1000) - Math.round(_distQty * 1000);
+        for (const other of $('dm-new-rows').querySelectorAll('.dm-row > input[type=number]')) {
+            if (other === inp) continue;
+            if (!other.reportValidity()) return;
+            available -= Math.round(Number(other.value) * 1000);
+        }
+        if (available <= 0) { showNotice('Não há saldo disponível. Revise as outras linhas.'); return; }
+        inp.value = String(available / 1000);
+        inp.dispatchEvent(new Event('input', { bubbles:true }));
+        inp.focus();
+    };
+    row.appendChild(remainder);
     if (preselectId) queueMicrotask(() => loadRowPrice(row, preselectId));
     return row;
 }
@@ -2983,7 +3005,7 @@ window.DistModal = {
             <div class="dm-inline-edit">
                 <strong class="dm-inline-edit-title">Editar distribuição</strong>
                 <label>Cliente<select>${customerOptions(d.customer_id)}</select></label>
-                <label>Quantidade (${esc(_unit)})<input type="number" min="0.001" step="0.001" value="${d.qty}"></label>
+                <label>Quantidade (${esc(_unit)})<input type="number" inputmode="decimal" min="0.001" step="0.001" value="${d.qty}"></label>
                 <span class="dm-inline-edit-actions">
                     <button type="button" class="dm-add-btn" onclick="DistModal.cancelExistingEdit()">Cancelar edição</button>
                     <button type="button" class="dm-add-btn primary save" onclick="DistModal.saveExistingEdit(${d.id})">Salvar alteração</button>

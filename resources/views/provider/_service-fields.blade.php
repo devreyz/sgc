@@ -368,7 +368,7 @@
                         max="{{ $field['maximum'] }}"
                     @endif
                     step="{{ $inputStep }}"
-                    @if($fieldType === 'money')
+                    @if(in_array($fieldType, $decimalTypes, true))
                         inputmode="decimal"
                     @endif
                     @required($fieldRequired)
@@ -382,6 +382,9 @@
             @endif
         </label>
 
+        @if($fieldType === 'datetime')
+            <button type="button" class="quick-chip" data-quick-now hidden>Usar horário atual do aparelho</button>
+        @endif
         @foreach($proofFields as $proof)
             @include(
                 'provider._service-evidence-input',

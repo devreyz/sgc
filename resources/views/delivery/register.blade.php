@@ -4123,6 +4123,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 <label>Produto<input type="search" id="filter-product" oninput="renderSessionItems()" placeholder="Nome do produto" autocomplete="off"></label>
                 <label>Data inicial<input type="date" id="filter-date-from" oninput="renderSessionItems()"></label>
                 <label>Data final<input type="date" id="filter-date-to" oninput="renderSessionItems()"></label>
+                <x-quick-period start="#filter-date-from" end="#filter-date-to" />
             </div>
         </div>
         <div id="session-list">
@@ -9054,7 +9055,10 @@ async function submitEntry(review = false) {
     if (!S.project)   return toast('Selecione um projeto.', 'error');
     if (!S.associate) return toast('Selecione um associado.', 'error');
     if (!S.product)   return toast('Selecione um produto.', 'error');
-    if (qty <= 0)     return toast('Informe a quantidade.', 'error');
+    if (!Number.isFinite(qty) || qty <= 0 || !$('f-qty').checkValidity()) {
+        $('f-qty').focus();
+        return toast('Informe uma quantidade positiva com até três casas decimais.', 'error');
+    }
     if (!date)        return toast('Informe a data.', 'error');
 
     S.submitting = true;
@@ -10257,8 +10261,7 @@ function renderModalList(type) {
 function renderProjectList(list, search) {
     const items = ALL_PROJECTS.filter(p =>
         !search ||
-        normalizeSearch(p.title).includes(search) ||
-        normalizeSearch(p.customer_name || '').includes(search)
+        matchesRegisterTerms(search, p.title, p.customer_name)
     );
     if (items.length === 0) {
         list.innerHTML = '<div class="modal-empty">Nenhum projeto encontrado</div>';
@@ -10284,9 +10287,7 @@ function renderProjectList(list, search) {
 function renderAssocList(list, search) {
     const items = ALL_ASSOCIATES.filter(a =>
         !search ||
-        normalizeSearch(a.name).includes(search) ||
-        normalizeSearch(a.nickname || '').includes(search) ||
-        normalizeSearch(a.registration_number || '').includes(search)
+        matchesRegisterTerms(search, a.name, a.nickname, a.registration_number)
     );
     if (items.length === 0) {
         list.innerHTML = '<div class="modal-empty">Nenhum associado encontrado</div>';
@@ -10324,10 +10325,19 @@ function renderProductList(list, search) {
         list.innerHTML = '<div class="modal-empty">Carregando produtos…</div>';
         return;
     }
-    const items = S.demands.filter(d =>
-        !search ||
-        normalizeSearch(d.product_name).includes(search)
-    );
+    // Rank only current, permitted demands. History never supplies a new record's values.
+    const recent = new Set();
+    if (S.associate && S.project) {
+        for (const entry of S.items) {
+            if (Number(entry.associateId) !== Number(S.associate.id) ||
+                Number(entry.projectId) !== Number(S.project.id)) continue;
+            recent.add(JSON.stringify([entry.productName, entry.productUnit]));
+            if (recent.size === 3) break;
+        }
+    }
+    const used = d => recent.has(JSON.stringify([d.product_name, d.product_unit]));
+    const items = S.demands.filter(d => matchesRegisterTerms(search, d.product_name, d.product_unit));
+    if (!search && recent.size) items.sort((a,b) => Number(used(b)) - Number(used(a)));
     if (items.length === 0) {
         list.innerHTML = '<div class="modal-empty">' + (search
             ? 'Nenhum produto encontrado para esta busca'
@@ -10347,7 +10357,7 @@ function renderProductList(list, search) {
         return '<div class="modal-item product-limit-item' + (S.product?.product_id === d.product_id ? ' highlighted' : '') + (completed ? ' disabled' : '') + '" data-idx="' + i + '" data-disabled="' + (completed ? '1' : '0') + '">' +
             (d.icon_url ? '<img width="36" height="36" alt="" loading="lazy" src="' + escHtml(d.icon_url) + '">' : '') +
             '<div class="mi-info">' +
-                '<div class="mi-name">' + escHtml(d.product_name) + '</div>' +
+                '<div class="mi-name">' + escHtml(d.product_name) + ' · ' + escHtml(d.product_unit || 'un') + (used(d) ? ' · Já entregue' : '') + '</div>' +
                 (hasLimit ? '<div class="mi-limit-summary"><span>Limite efetivo <strong>' + fmtQty(baseLimit, d.product_unit) + '</strong></span><span>Entregue <strong>' + fmtQty(delivered, d.product_unit) + '</strong></span></div>' : '<div class="mi-sub">Produto sem limite de quantidade</div>') +
                 (hasLimit ? '<div class="mi-limit-track" role="progressbar" aria-label="Quantidade entregue de ' + escHtml(d.product_name) + '" aria-valuemin="0" aria-valuemax="' + baseLimit + '" aria-valuenow="' + delivered + '"><span class="mi-limit-used" style="width:' + percent + '%" title="Entregue: ' + fmtQty(delivered, d.product_unit) + '"></span><span class="mi-limit-free" style="width:' + Math.max(0, 100 - percent) + '%" title="Disponivel: ' + fmtQty(remaining, d.product_unit) + '"></span></div>' : '') +
             '</div>' +
@@ -10471,6 +10481,11 @@ function toast(msg, type = 'info') {
 /* ─── Helpers ────────────────────────────────────── */
 function initials(name) {
     return (name || '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+function matchesRegisterTerms(search, ...values) {
+    const haystack = normalizeSearch(values.join(' '));
+    return search.split(/\s+/).every(term => haystack.includes(term));
 }
 
 function normalizeSearch(value) {

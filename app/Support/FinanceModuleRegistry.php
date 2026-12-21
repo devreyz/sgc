@@ -123,6 +123,11 @@ class FinanceModuleRegistry
             'icon' => $icon,
             'permission' => $permission,
             'columns' => $columns,
+            'period_column' => array_values(array_intersect(['movement_date', 'due_date', 'issued_at', 'payment_date'], $columns))[0] ?? null,
+            'list_filters' => array_intersect_key(
+                array_filter($fields, static fn (array $field) => $field['type'] === 'select' && ! empty($field['options'])),
+                array_flip(['type', 'status'])
+            ),
             'fields' => $fields,
             'writable' => $writable,
             'creatable' => $writable,

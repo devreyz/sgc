@@ -2804,6 +2804,7 @@
                         id="filter-date-to"
                     >
                 </label>
+                <x-quick-period start="#filter-date-from" end="#filter-date-to" />
 
                 <label class="pd-filter-field pd-filter-page-size">
                     <span class="pd-filter-label">
@@ -3901,7 +3902,7 @@ async function handleIntegrityAction(actionKey, deliveryId = 0, distributionId =
         return;
     }
     if (actionKey === 'open_planning') {
-        window.location.href = @json(route('delivery.projects.planning', ['tenant' => $currentTenant->slug, 'project' => $project->id])) + (distributionId ? '?distribution=' + Number(distributionId) + '#distribution-' + Number(distributionId) : '');
+        window.location.href = {{ Illuminate\Support\Js::from(route('delivery.projects.planning', ['tenant' => $currentTenant->slug, 'project' => $project->id])) }} + (distributionId ? '?distribution=' + Number(distributionId) + '#distribution-' + Number(distributionId) : '');
         return;
     }
     if (actionKey === 'open_distribution') {

@@ -65,6 +65,7 @@
     </nav>
     <div class="sec-toolbar secretary-panel">
         <input class="sec-control secretary-control" id="sec-search" type="search" maxlength="120" placeholder="Buscar assunto, número ou destinatário" aria-label="Buscar documentos e modelos" autocomplete="off">
+                <button type="button" class="sec-btn" id="sec-reset" hidden>Limpar filtros</button>
         <select class="sec-control secretary-control" id="sec-status" aria-label="Situação">
             <option value="">Todas as situações</option><option value="draft">Rascunhos</option>
             <option value="issued">Emitidos</option><option value="cancelled">Cancelados</option>
@@ -240,6 +241,21 @@
         }
     }
 
+    const resetFilters = document.getElementById('sec-reset');
+    function syncReset() {
+        resetFilters.hidden = !search.value && !status.value && !type.value;
+    }
+    resetFilters.addEventListener('click', () => {
+        clearTimeout(timer);
+        search.value = '';
+        status.selectedIndex = type.selectedIndex = 0;
+        page = 1;
+        syncReset();
+        search.focus();
+        load();
+    });
+    [search,status,type].forEach(control => control.addEventListener('input',syncReset));
+    syncReset();
     search.addEventListener('input', () => { clearTimeout(timer); page = 1; timer = setTimeout(load, 280); });
     for (const filter of [status, type]) filter.addEventListener('change', () => { page = 1; load(); });
     document.getElementById('sec-pages').addEventListener('click', event => { const button = event.target.closest('[data-page]'); if (!button || button.disabled) return; page = Number(button.dataset.page); load(); });
