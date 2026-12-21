@@ -49,6 +49,20 @@ class QuickFinanceTest extends TestCase
         $this->assertSame(1, $result['meta']['total']);
         $this->assertFalse($result['abilities']['update']);
         $this->assertSame(3, $this->listing([])['meta']['total']);
+        $request = Request::create('/', 'GET', [], [], [], ['HTTP_ACCEPT' => 'application/json']);
+        $request->setUserResolver(fn () => new class {
+            public function can(string $ability): bool
+            {
+                return in_array($ability, ['view_expense', 'view_any_expense'], true);
+            }
+        });
+        $tenant = (new Tenant)->forceFill(['id' => 1]);
+        $controller = app(FinanceManagementController::class);
+        $detail = $controller->show($request, $tenant, 'expenses', 1);
+        $this->assertSame(1, $detail->getData(true)['record']['id']);
+        $this->assertTrue($detail->headers->hasCacheControlDirective('no-store'));
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $controller->show($request, $tenant, 'expenses', 2);
     }
 
     public function test_invalid_status_and_period_are_rejected(): void

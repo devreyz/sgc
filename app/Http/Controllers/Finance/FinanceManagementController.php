@@ -150,12 +150,17 @@ class FinanceManagementController extends Controller
         return response()->json(['message' => 'Registro removido.']);
     }
 
-    public function show(Request $request, Tenant $tenant, string $module, int $record): View
+    public function show(Request $request, Tenant $tenant, string $module, int $record): View|JsonResponse
     {
         $config = $this->authorizeModule($request, $tenant, $module, 'view');
         abort_unless($config['viewable'], 404);
         $model = $this->record($config, $tenant, $record);
         $columns = array_values(array_unique(array_merge(['id'], $config['detail_columns'])));
+
+        if ($request->expectsJson()) {
+            return response()->json(['record' => $this->serialize($model, $columns)])
+                ->header('Cache-Control', 'private, no-store');
+        }
 
         return view('finance.management.show', [
             'tenant' => $tenant,

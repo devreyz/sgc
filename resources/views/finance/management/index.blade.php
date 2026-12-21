@@ -67,6 +67,17 @@
     </section>
 </main>
 <dialog aria-labelledby="fm-dialog-title" class="fm-dialog" id="fm-dialog"><div class="fm-dialog-body"><div class="fin-section-title"><h2 id="fm-dialog-title">Novo registro</h2><button class="fin-icon-btn" id="fm-close" type="button" aria-label="Fechar"><i data-lucide="x"></i></button></div><p id="fm-error" role="alert" hidden></p><form id="fm-form" class="fm-form"></form><div class="fin-actions" style="justify-content:flex-end;margin-top:1rem"><button class="fin-btn" id="fm-cancel" type="button">Cancelar</button><button class="fin-btn fin-btn-primary" id="fm-save" type="button"><i data-lucide="save"></i> Salvar</button></div></div></dialog>
+<dialog id="fm-detail" class="fm-dialog" aria-labelledby="fm-detail-title">
+    <div class="fm-dialog-body">
+        <div class="fin-section-title">
+            <h2 id="fm-detail-title">Detalhes</h2>
+            <form method="dialog"><button class="fin-icon-btn" aria-label="Fechar detalhes" autofocus><i data-lucide="x"></i></button></form>
+        </div>
+        <p role="status" id="fm-detail-status"></p>
+        <dl class="grid gap-3 my-4 sm:grid-cols-2" id="fm-detail-fields"></dl>
+        <a id="fm-detail-link" class="underline inline-flex items-center min-h-11">Abrir página completa</a>
+    </div>
+</dialog>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const config = @json($clientConfig);
@@ -99,7 +110,45 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return payload; }
     function renderHead(){ head.replaceChildren(...config.columns.map(key=>{const th=document.createElement('th');th.textContent=label(key);return th;})); const th=document.createElement('th');th.textContent='Ações';head.append(th); }
-    function renderRows(){ body.replaceChildren(); if(!state.rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=config.columns.length+1;td.className='fin-empty';td.textContent='Nenhum registro encontrado. Confira os filtros ou limpe a busca.';tr.append(td);body.append(tr);return;} state.rows.forEach(row=>{const tr=document.createElement('tr');config.columns.forEach(key=>{const td=document.createElement('td');td.textContent=format(key,row[key]);tr.append(td);});const td=document.createElement('td'),actions=document.createElement('div');actions.className='fm-row-actions';if(state.abilities.view){const view=document.createElement('a');view.className='fin-icon-btn';view.title='Ver detalhes';view.href=recordUrl.replace('__ID__',row.id);view.innerHTML='<i data-lucide="eye"></i>';actions.append(view);}if(state.abilities.print){const print=document.createElement('a');print.className='fin-icon-btn';print.title='Imprimir';print.target='_blank';print.rel='noopener';print.href=printUrl.replace('__ID__',row.id);print.innerHTML='<i data-lucide="printer"></i>';actions.append(print);}if(state.abilities.update){const edit=document.createElement('button');edit.className='fin-icon-btn';edit.type='button';edit.title='Editar';edit.innerHTML='<i data-lucide="pencil"></i>';edit.onclick=()=>openForm(row);actions.append(edit);}if(actions.childElementCount){td.append(actions);tr.append(td);}body.append(tr);});window.lucide?.createIcons(); }
+    const detail = document.getElementById('fm-detail');
+    const fields = document.getElementById('fm-detail-fields');
+    let detailRequest;
+    detail.addEventListener('close', () => {
+        detailRequest?.abort();
+        fields.replaceChildren();
+    });
+
+    async function showDetail(event) {
+        if (!detail.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const url = event.currentTarget.href;
+        document.getElementById('fm-detail-link').href = url;
+        const status = document.getElementById('fm-detail-status');
+        status.textContent = 'Buscando detalhes…';
+        fields.replaceChildren();
+        detail.showModal();
+        const controller = detailRequest = new AbortController();
+        try {
+            const {record} = await request(url, {signal:controller.signal});
+            if (controller.signal.aborted || !detail.open) return;
+            for (const [key,value] of Object.entries(record)) {
+                const group = document.createElement('div');
+                const term = document.createElement('dt');
+                const description = document.createElement('dd');
+                term.className = 'text-sm opacity-80';
+                term.textContent = label(key);
+                description.className = 'font-semibold break-words';
+                description.textContent = format(key,value);
+                group.append(term,description);
+                fields.append(group);
+            }
+            status.textContent = '';
+        } catch {
+            if (!controller.signal.aborted) status.textContent = 'Não foi possível consultar. Verifique a conexão e o acesso ao registro.';
+        }
+    }
+
+    function renderRows(){ body.replaceChildren(); if(!state.rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=config.columns.length+1;td.className='fin-empty';td.textContent='Nenhum registro encontrado. Confira os filtros ou limpe a busca.';tr.append(td);body.append(tr);return;} state.rows.forEach(row=>{const tr=document.createElement('tr');config.columns.forEach(key=>{const td=document.createElement('td');td.textContent=format(key,row[key]);tr.append(td);});const td=document.createElement('td'),actions=document.createElement('div');actions.className='fm-row-actions';if(state.abilities.view){const view=document.createElement('a');view.className='fin-icon-btn';view.title='Ver detalhes';view.href=recordUrl.replace('__ID__',row.id);view.innerHTML='<i data-lucide="eye"></i>';view.setAttribute('aria-label','Ver detalhes do registro '+row.id);view.onclick=showDetail;actions.append(view);}if(state.abilities.print){const print=document.createElement('a');print.className='fin-icon-btn';print.title='Imprimir';print.target='_blank';print.rel='noopener';print.href=printUrl.replace('__ID__',row.id);print.innerHTML='<i data-lucide="printer"></i>';actions.append(print);}if(state.abilities.update){const edit=document.createElement('button');edit.className='fin-icon-btn';edit.type='button';edit.title='Editar';edit.innerHTML='<i data-lucide="pencil"></i>';edit.onclick=()=>openForm(row);actions.append(edit);}if(actions.childElementCount){td.append(actions);tr.append(td);}body.append(tr);});window.lucide?.createIcons(); }
     const toggle = document.getElementById('fm-toggle');
     function expandFilters(open) {
         toggle?.setAttribute('aria-expanded', String(open));

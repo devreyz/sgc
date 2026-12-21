@@ -30,5 +30,11 @@ A seleção final executou 240 casos PHP, com 239 aprovados e 3.373 asserções.
 - Prévia financeira com respostas fictícias no navegador em 375 px escuro e 1080 px claro. Conferidos a busca, a limpeza, os campos de período, o cabeçalho e a ausência de valores. Não foi feita movimentação financeira real.
 - Testes de filtragem financeira com SQLite em memória, inclusive separação de organizações, restrição de edição e rejeição de filtros inválidos. Testes de frontend para datas, busca sem acentos e diferenças decimais.
 - A compilação Blade verifica sintaxe. Não substitui a execução de todos os perfis. Falta homologar Android físico, PWA desconectado, TalkBack e fluxos completos com perfis distintos.
-- Priorizar os testes de entrega com substituição, múltiplos destinos e perda de conexão. Continuam pendentes o registro de vários produtos numa única operação, a retomada de rascunhos após interrupção, os detalhes financeiros sem sair da lista e a revisão individual dos fluxos de conciliação, tesouraria, administração e PAA/PNAE.
+- Priorizar os testes de entrega com substituição, múltiplos destinos e perda de conexão. Continua pendente a revisão individual dos fluxos de conciliação, tesouraria, administração e PAA/PNAE.
 - Nenhuma migration, alteração de autorização ou gravação automática foi adicionada. A proteção contra duplo toque nos formulários de preços não substitui a idempotência no servidor.
+
+## Registro por lista e consulta financeira
+
+- No registrador, escolha produtor, data e produto, informe a quantidade e use “Adicionar à lista de produtos”. Confira até 20 produtos diferentes para o mesmo produtor e data. Observações e substituições continuam no registro individual.
+- A lista usa sessionStorage na mesma aba, sessão, organização e projeto. Selecione novamente o produtor após recarregar. Rascunhos não enviados expiram após 12 horas de inatividade. O envio pendente conserva o identificador para nova tentativa manual enquanto a aba e a sessão forem mantidas. A operação depende da tabela dot_operations existente. Não há sincronização offline automática.
+- O financeiro consulta o registro ao abrir os detalhes com a mesma autorização da página completa. A lista mantém filtros e paginação. Testes com SQLite cobrem isolamento e resposta sem cache. Falta validar os dois fluxos em dispositivo físico.

@@ -1999,6 +1999,10 @@ class DeliveryRegistrationController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->has('products')) {
+            return app(\App\Services\DeliveryProductBatch::class)->store($request, (int) $request->route('project'));
+        }
+
         return app(\App\Services\DeliveryCommands::class)->store($request, (int) $request->route('project'));
     }
 

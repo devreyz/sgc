@@ -1256,6 +1256,46 @@ class PreDistributionFoundationTest extends TestCase
         self::assertSame(0, DB::table('pre_distribution_links')->count());
     }
 
+    public function test_product_batch_rolls_back_and_replays_without_duplicate_deliveries(): void
+    {
+        $this->officialSchema();
+        $this->officialEngines(0);
+        app(AssociateProjectLimitService::class)->shouldReceive('assertContext', 'validateDelivery')->andReturnNull();
+        (require database_path('migrations/2026_12_17_000001_create_dot_operations.php'))->up();
+        Schema::table('sales_projects', fn (Blueprint $t) => $t->boolean('allow_any_product')->default(true));
+        Schema::table('production_deliveries', function (Blueprint $t) {
+            $t->text('notes')->nullable();
+            $t->text('quality_notes')->nullable();
+        });
+        $this->actingAs($this->operator)->withSession(['tenant_id' => 1]);
+        $request = request();
+        $request->setUserResolver(fn () => $this->operator);
+        $request->merge([
+            'associate_id' => 7, 'delivery_date' => '2026-12-21',
+            'operation' => (string) \Illuminate\Support\Str::uuid(),
+            'products' => [['product_id' => 1, 'quantity' => '1.250'], ['product_id' => 2, 'quantity' => '3']],
+        ]);
+        $service = app(\App\Services\DeliveryProductBatch::class);
+        $before = DB::table('production_deliveries')->count();
+        try {
+            $service->store($request, 1);
+            self::fail('Produto de outra organização aceito');
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            self::assertArrayHasKey('products.1', $error->errors(), $error->getMessage());
+        }
+        self::assertSame($before, DB::table('production_deliveries')->count());
+        self::assertSame(0, DB::table('dot_operations')->count());
+        DB::table('products')->where('id', 2)->update(['tenant_id' => 1]);
+        $first = $service->store($request, 1)->getData(true);
+        $retry = $service->store($request, 1)->getData(true);
+        self::assertTrue($retry['replayed']);
+        self::assertSame($first['ids'], $retry['ids']);
+        self::assertSame($before + 2, DB::table('production_deliveries')->count());
+        $request->merge(['delivery_date' => '2026-12-22']);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $service->store($request, 1);
+    }
+
     public function test_dot_reviews_correction_split_and_replays_the_same_confirmation(): void
     {
         $this->officialSchema();

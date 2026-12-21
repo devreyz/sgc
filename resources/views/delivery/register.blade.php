@@ -870,6 +870,7 @@
         display: flex;
     }
 }
+.reg-page :is(#batch-add,#batch-panel,#btn-submit,#batch-cancel)[hidden]{display:none!important}
 </style>
 
 
@@ -4012,6 +4013,8 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                     </div>
                 </div>
 
+                <button type="button" class="quick-chip w-full mb-2" id="batch-add" hidden>+ Adicionar à lista de produtos</button>
+                <button type="button" class="quick-chip w-full mb-2" id="batch-cancel" hidden>Cancelar seleção e revisar lista</button>
                 <button type="button" class="btn-submit" id="btn-submit" disabled onclick="submitEntry()" aria-busy="false">
                     <span style="display:inline-flex;align-items:center;justify-content:center;gap:.35rem">
                         <i data-lucide="package-plus" style="width:15px;height:15px"></i>
@@ -4023,6 +4026,25 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
 
         </div>
     </div>
+
+    <dialog id="batch-confirm" aria-labelledby="discard-title" class="m-auto rounded-2xl p-5 w-80 max-w-[92vw] bg-white text-stone-900 dark:bg-stone-900 dark:text-white backdrop:bg-black/50">
+        <h2 id="discard-title" class="font-bold">Descartar a lista?</h2>
+        <p class="my-3">Entregas já enviadas não serão canceladas. Se houve falha de conexão, confira o histórico antes de criar outra lista.</p>
+        <div class="flex gap-3">
+            <button type="button" class="quick-chip" id="batch-keep" autofocus>Manter lista</button>
+            <button type="button" class="quick-chip" id="batch-delete">Descartar</button>
+        </div>
+    </dialog>
+    <section id="batch-panel" class="card p-4" aria-labelledby="batch-title" hidden>
+        <h2 id="batch-title" class="font-bold">Lista de produtos</h2>
+        <p class="text-sm my-2" id="batch-context" tabindex="-1"></p>
+        <ul id="batch-list"></ul>
+        <p role="status" id="batch-status" class="my-2 text-sm"></p>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" class="quick-chip" id="batch-discard">Descartar lista</button>
+            <button type="button" class="btn-submit" id="batch-save">Registrar lista</button>
+        </div>
+    </section>
 
     @php
         $registerDeliveryStyleDummy = [
@@ -7972,7 +7994,7 @@ async function loadDemands(projectId, associateId = S.associate?.id) {
             toast('Erro ao carregar produtos: ' + e.message, 'error');
         }
     } finally {
-        if (requestId === S.demandsRequestId) S.loadingProjectId = null;
+        if (requestId === S.demandsRequestId) { S.loadingProjectId = null; renderBatch(); }
     }
 }
 
@@ -8957,6 +8979,8 @@ function bindQtyInput() {
     $('f-qty').addEventListener('input', checkFormReady);
 }
 
+@include('delivery.partials.product-batch')
+
 function checkFormReady() {
     const hasProject = !!S.project;
     const hasAssoc   = !!S.associate;
@@ -8964,10 +8988,14 @@ function checkFormReady() {
     const hasQty     = parseFloat($('f-qty')?.value || 0) > 0;
 
     const showForm = hasAssoc && hasProd;
+    $('batch-add').hidden = !showForm;
+    $('batch-add').disabled = S.submitting || !hasQty || !!batch?.pending;
+    renderBatch();
     $('entry-fields').style.display = showForm ? '' : 'none';
 
     if ($('btn-submit')) {
-        $('btn-submit').disabled = !(hasProject && hasAssoc && hasProd && hasQty) || S.submitting;
+        $('btn-submit').hidden = !!batch;
+        $('btn-submit').disabled = !!batch || !(hasProject && hasAssoc && hasProd && hasQty) || S.submitting;
         $('dot-review-entry').hidden = $('btn-submit').disabled || !S.product?.product_id || !document.getElementById('dotPanel');
         $('btn-submit').setAttribute('aria-busy', S.submitting ? 'true' : 'false');
     }
@@ -9047,6 +9075,10 @@ document.addEventListener('dot:saved', async event => {
 });
 
 async function submitEntry(review = false) {
+    if (batch) {
+        $('batch-panel').scrollIntoView({block:'center'});
+        return toast('Adicione o produto à lista ou descarte a lista antes de registrar individualmente.', 'info');
+    }
     if (S.submitting) return;
 
     const qty  = parseFloat($('f-qty').value || 0);
