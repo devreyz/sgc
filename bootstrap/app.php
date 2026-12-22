@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: static function (): void {
             require __DIR__.'/../routes/mcp-sandbox.php';
+            require __DIR__.'/../routes/mcp.php';
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

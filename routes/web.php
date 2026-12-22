@@ -276,6 +276,11 @@ Route::get('/session/csrf-token', CsrfTokenController::class)
 
 // Tenant Selection Routes (authenticated users)
 Route::middleware('auth')->group(function () {
+    Route::get('/mcp/oauth/authorize', [\App\Http\Controllers\Mcp\McpOAuthController::class, 'authorizeForm'])
+        ->name('mcp.oauth.authorize');
+    Route::post('/mcp/oauth/authorize', [\App\Http\Controllers\Mcp\McpOAuthController::class, 'approveAuthorization'])
+        ->middleware('throttle:30,1,mcp-oauth-consent:')
+        ->name('mcp.oauth.authorize.store');
     Route::get('/identity/confirm', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'show'])->name('identity.confirm');
     Route::get('/identity/status', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'status'])
         ->middleware('throttle:30,1,identity-status:')->name('identity.status');

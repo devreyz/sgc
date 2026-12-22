@@ -1,0 +1,454 @@
+<?php
+
+namespace App\Mcp\Tools;
+
+use App\Enums\DeliveryStatus;
+use App\Mcp\McpContext;
+use App\Mcp\StagedOperationService;
+use App\Models\McpStagedOperation;
+use App\Models\ProductionDelivery;
+use App\Services\DeliveryCommands;
+use App\Services\DotAssistant\LotPlanner;
+use App\Services\Planning\QuantityMassConverter;
+use App\Services\PricingService;
+use App\Services\ProjectDistributionCustomerService;
+use App\Services\TenantIdentityService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+final class DistributionTools implements McpToolProvider
+{
+    public function __construct(private readonly StagedOperationService $staging)
+    {
+        $this->staging->registerHandler('distribution.batch_create', fn (McpContext $ctx, McpStagedOperation $op) => $this->commitBatch($ctx, $op));
+    }
+
+    public function definitions(McpContext $context): array
+    {
+        $tools = [
+            [
+                'name' => 'list_distributions',
+                'description' => 'Lista distribuições registradas com filtros por projeto, cliente, membro (ID ou apelido), produto, status de faturamento e período, retornando totais de quantidade, peso em kg/toneladas e valor bruto.',
+                'scope' => 'mcp:distributions',
+                'write' => false,
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => (object) [
+                        'sales_project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'customer_id' => ['type' => 'integer', 'minimum' => 1],
+                        'associate_id' => ['type' => 'integer', 'minimum' => 1],
+                        'member_query' => ['type' => 'string', 'maxLength' => 120],
+                        'product_id' => ['type' => 'integer', 'minimum' => 1],
+                        'billing_status' => ['type' => 'string', 'enum' => ['unbilled', 'billed']],
+                        'date_from' => ['type' => 'string', 'pattern' => '^\d{4}-\d{2}-\d{2}$'],
+                        'date_to' => ['type' => 'string', 'pattern' => '^\d{4}-\d{2}-\d{2}$'],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                    ],
+                    'required' => [],
+                    'additionalProperties' => false,
+                ],
+                'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            ],
+        ];
+
+        if (! $context->hasRole('registrador_entregas')) {
+            return $tools;
+        }
+
+        $tools[] = [
+                'name' => 'prepare_distribution_batch',
+                'description' => 'Planeja e valida distribuições em lote para um projeto de venda específico. Suporta modo explícito (allocations por delivery_id) ou automático por produto/associado (destinations com LotPlanner). Exige expected_tenant_id e sales_project_id.',
+                'scope' => 'mcp:distributions',
+                'write' => true,
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => (object) [
+                        'expected_tenant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'sales_project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'approve_pending' => ['type' => 'boolean'],
+                        'allocations' => [
+                            'type' => 'array',
+                            'minItems' => 1,
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => (object) [
+                                    'delivery_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'customer_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'customer_query' => ['type' => 'string', 'maxLength' => 120],
+                                    'quantity' => ['type' => 'number', 'minimum' => 0.001],
+                                ],
+                                'required' => ['delivery_id', 'quantity'],
+                                'additionalProperties' => false,
+                            ],
+                        ],
+                        'product_id' => ['type' => 'integer', 'minimum' => 1],
+                        'product_query' => ['type' => 'string', 'maxLength' => 120],
+                        'associate_id' => ['type' => 'integer', 'minimum' => 1],
+                        'member_query' => ['type' => 'string', 'maxLength' => 120],
+                        'destinations' => [
+                            'type' => 'array',
+                            'minItems' => 1,
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => (object) [
+                                    'customer_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'customer_query' => ['type' => 'string', 'maxLength' => 120],
+                                    'quantity' => ['type' => 'number', 'minimum' => 0.001],
+                                ],
+                                'required' => [],
+                                'additionalProperties' => false,
+                            ],
+                        ],
+                    ],
+                    'required' => ['expected_tenant_id', 'sales_project_id'],
+                    'additionalProperties' => false,
+                ],
+                'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
+            ];
+
+        return $tools;
+    }
+
+    public function execute(McpContext $context, string $tool, array $arguments): array
+    {
+        return match ($tool) {
+            'list_distributions' => $this->listDistributions($context, $arguments),
+            'prepare_distribution_batch' => $this->prepareBatch($context, $arguments),
+        };
+    }
+
+    private function listDistributions(McpContext $context, array $arguments): array
+    {
+        $tenantId = (int) $context->tenant->id;
+        $project = isset($arguments['sales_project_id'])
+            ? McpLookup::project($context, (int) $arguments['sales_project_id'])
+            : null;
+
+        $canAll = $context->hasRole(['registrador_entregas', 'visualizador_entregas', 'financeiro', 'tesoureiro', 'contador']);
+        $associateId = isset($arguments['associate_id']) ? (int) $arguments['associate_id'] : null;
+
+        if (! $canAll) {
+            $associateId = $context->associate?->id ?? -1;
+        } elseif (! $associateId && filled($arguments['member_query'] ?? null)) {
+            $res = McpLookup::resolveAssociate($context, null, (string) $arguments['member_query'], $project);
+            if ($res['status'] !== 'resolved') {
+                return ['status' => 'needs_disambiguation', 'candidates' => $res['candidates'] ?? []];
+            }
+            $associateId = (int) $res['model']->id;
+        }
+
+        $rows = ProductionDelivery::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)
+            ->whereNotNull('parent_delivery_id')
+            ->whereNull('deleted_at')
+            ->when($project, fn ($q) => $q->where('sales_project_id', $project->id))
+            ->when(isset($arguments['customer_id']), fn ($q) => $q->where('customer_id', (int) $arguments['customer_id']))
+            ->when($associateId, fn ($q) => $q->where('associate_id', $associateId))
+            ->when(isset($arguments['product_id']), fn ($q) => $q->where('product_id', (int) $arguments['product_id']))
+            ->when(isset($arguments['billing_status']), fn ($q) => $q->where('billing_status', $arguments['billing_status']))
+            ->when(isset($arguments['date_from']), fn ($q) => $q->whereDate('delivery_date', '>=', $arguments['date_from']))
+            ->when(isset($arguments['date_to']), fn ($q) => $q->whereDate('delivery_date', '<=', $arguments['date_to']))
+            ->with(['product:id,name,unit', 'customer:id,name,trade_name', 'associate:id,tenant_id,user_id,nickname'])
+            ->orderByDesc('delivery_date')
+            ->orderByDesc('id')
+            ->limit((int) ($arguments['limit'] ?? 50))
+            ->get();
+
+        $converter = app(QuantityMassConverter::class);
+        $names = app(TenantIdentityService::class)->namesForUsers($tenantId, $rows->pluck('associate.user_id')->filter());
+
+        $totalQty = 0.0;
+        $totalWeightKg = 0.0;
+        $totalGross = 0.0;
+        $items = [];
+        foreach ($rows as $row) {
+            $qty = (float) $row->quantity;
+            $gross = round($qty * (float) $row->unit_price, 2);
+            $factor = $converter->factor($row->product?->unit);
+            $weightKg = $factor !== null ? round(($qty * (float) $factor) / 1000.0, 4) : null;
+            $totalQty += $qty;
+            $totalWeightKg += $weightKg ?? 0.0;
+            $totalGross += $gross;
+
+            $items[] = [
+                'distribution_id' => (int) $row->id,
+                'parent_delivery_id' => (int) $row->parent_delivery_id,
+                'sales_project_id' => (int) $row->sales_project_id,
+                'delivery_date' => $row->delivery_date?->format('Y-m-d'),
+                'product' => $row->product?->name,
+                'unit' => $row->product?->unit ?: 'un',
+                'quantity' => $qty,
+                'weight_kg' => $weightKg,
+                'unit_price' => (float) $row->unit_price,
+                'gross_value' => $gross,
+                'producer' => $names[$row->associate?->user_id] ?? $row->associate?->nickname ?? 'Produtor',
+                'recipient' => $row->customer?->trade_name ?: $row->customer?->name,
+                'status' => $row->status instanceof \BackedEnum ? $row->status->value : (string) $row->status,
+                'billing_status' => $row->billing_status instanceof \BackedEnum ? $row->billing_status->value : (string) $row->billing_status,
+                'billing_receipt_id' => $row->billing_receipt_id ? (int) $row->billing_receipt_id : null,
+            ];
+        }
+
+        return [
+            'organization' => ['id' => $tenantId, 'name' => (string) $context->tenant->name],
+            'count' => count($items),
+            'totals' => [
+                'total_quantity' => round($totalQty, 4),
+                'total_weight_kg' => round($totalWeightKg, 4),
+                'total_weight_tons' => round($totalWeightKg / 1000.0, 4),
+                'total_gross' => round($totalGross, 2),
+            ],
+            'distributions' => $items,
+        ];
+    }
+
+    private function prepareBatch(McpContext $context, array $arguments): array
+    {
+        McpLookup::assertTenant($context, (int) $arguments['expected_tenant_id']);
+        $project = McpLookup::project($context, (int) $arguments['sales_project_id']);
+        $approvePending = (bool) ($arguments['approve_pending'] ?? false);
+        $pricing = app(PricingService::class);
+        $customerService = app(ProjectDistributionCustomerService::class);
+
+        $planByDelivery = [];
+        $toApprove = [];
+        $previewLines = [];
+        $totalGross = '0';
+
+        if (! empty($arguments['allocations'])) {
+            foreach ($arguments['allocations'] as $idx => $alloc) {
+                $delivery = ProductionDelivery::withoutGlobalScopes()
+                    ->where('tenant_id', $context->tenant->id)
+                    ->where('sales_project_id', $project->id)
+                    ->whereNull('parent_delivery_id')
+                    ->whereNull('deleted_at')
+                    ->with(['product:id,name,unit,tenant_id', 'distributions' => fn ($q) => $q->where('tenant_id', $context->tenant->id)
+                        ->whereNull('deleted_at')
+                        ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])])
+                    ->findOrFail((int) $alloc['delivery_id']);
+
+                if ($delivery->status === DeliveryStatus::PENDING && ! $approvePending) {
+                    throw ValidationException::withMessages(["allocations.{$idx}" => "Entrega #{$delivery->id} está pendente. Ative approve_pending ou aprove-a antes."]);
+                }
+                if (! in_array($delivery->status, [DeliveryStatus::APPROVED, DeliveryStatus::PENDING], true)) {
+                    throw ValidationException::withMessages(["allocations.{$idx}" => "Entrega #{$delivery->id} não aceita distribuição."]);
+                }
+
+                $custRes = McpLookup::resolveCustomer(
+                    $context,
+                    isset($alloc['customer_id']) ? (int) $alloc['customer_id'] : null,
+                    $alloc['customer_query'] ?? null,
+                    $project,
+                );
+                if ($custRes['status'] !== 'resolved') {
+                    return ['status' => 'needs_disambiguation', 'field' => 'customer', 'candidates' => $custRes['candidates'] ?? []];
+                }
+                $customer = $custRes['model'];
+                $customerService->assertAllowed($project, [$customer->id]);
+
+                $price = $pricing->resolvePrice($delivery->product, $customer, $project);
+                if ($price['source'] === 'unpriced' || bccomp((string) $price['sale_price'], '0', 4) <= 0) {
+                    throw ValidationException::withMessages(["allocations.{$idx}" => "Produto {$delivery->product->name} sem preço para {$customer->name}."]);
+                }
+
+                $qty = number_format((float) $alloc['quantity'], 4, '.', '');
+                $distributed = $delivery->distributions->reduce(fn (string $sum, $d) => bcadd($sum, (string) $d->quantity, 4), '0');
+                $alreadyPlanned = array_reduce($planByDelivery[$delivery->id] ?? [], fn (string $sum, array $r) => bcadd($sum, (string) $r['quantity'], 4), '0');
+                $balance = bcsub(bcsub((string) $delivery->quantity, $distributed, 4), $alreadyPlanned, 4);
+                if (bccomp($qty, $balance, 4) > 0) {
+                    throw ValidationException::withMessages(["allocations.{$idx}" => "Quantidade excede o saldo disponível da entrega #{$delivery->id} ({$balance})."]);
+                }
+
+                if ($delivery->status === DeliveryStatus::PENDING) {
+                    $toApprove[$delivery->id] = (int) $delivery->id;
+                }
+
+                $lineGross = bcmul($qty, (string) $price['sale_price'], 4);
+                $totalGross = bcadd($totalGross, $lineGross, 4);
+
+                $planByDelivery[$delivery->id][] = [
+                    'customer_id' => (int) $customer->id,
+                    'quantity' => $qty,
+                ];
+                $previewLines[] = [
+                    'delivery_id' => (int) $delivery->id,
+                    'product_name' => (string) $delivery->product->name,
+                    'unit' => (string) ($delivery->product->unit ?: 'un'),
+                    'customer_id' => (int) $customer->id,
+                    'customer_name' => $customer->trade_name ?: $customer->name,
+                    'quantity' => (float) $qty,
+                    'unit_price' => (float) $price['sale_price'],
+                    'estimated_gross' => (float) $lineGross,
+                ];
+            }
+        } else {
+            if (empty($arguments['destinations'])) {
+                throw ValidationException::withMessages(['destinations' => 'Informe allocations (explícito) ou destinations (automático).']);
+            }
+            $prodRes = McpLookup::resolveProduct(
+                $context,
+                isset($arguments['product_id']) ? (int) $arguments['product_id'] : null,
+                $arguments['product_query'] ?? null,
+                $project,
+            );
+            if ($prodRes['status'] !== 'resolved') {
+                return ['status' => 'needs_disambiguation', 'field' => 'product', 'candidates' => $prodRes['candidates'] ?? []];
+            }
+            $product = $prodRes['model'];
+
+            $associateId = null;
+            if (isset($arguments['associate_id']) || filled($arguments['member_query'] ?? null)) {
+                $memRes = McpLookup::resolveAssociate(
+                    $context,
+                    isset($arguments['associate_id']) ? (int) $arguments['associate_id'] : null,
+                    $arguments['member_query'] ?? null,
+                    $project,
+                );
+                if ($memRes['status'] !== 'resolved') {
+                    return ['status' => 'needs_disambiguation', 'field' => 'member', 'candidates' => $memRes['candidates'] ?? []];
+                }
+                $associateId = (int) $memRes['model']->id;
+            }
+
+            $statuses = $approvePending ? [DeliveryStatus::APPROVED->value, DeliveryStatus::PENDING->value] : [DeliveryStatus::APPROVED->value];
+            $deliveries = ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $context->tenant->id)
+                ->where('sales_project_id', $project->id)
+                ->where('product_id', $product->id)
+                ->whereNull('parent_delivery_id')
+                ->whereNull('deleted_at')
+                ->whereIn('status', $statuses)
+                ->when($associateId, fn ($q) => $q->where('associate_id', $associateId))
+                ->with(['distributions' => fn ($q) => $q->where('tenant_id', $context->tenant->id)
+                    ->whereNull('deleted_at')
+                    ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])])
+                ->orderBy('delivery_date')
+                ->orderBy('id')
+                ->get();
+
+            $balances = [];
+            foreach ($deliveries as $delivery) {
+                $distributed = $delivery->distributions->reduce(fn (string $sum, $d) => bcadd($sum, (string) $d->quantity, 4), '0');
+                $bal = bcsub((string) $delivery->quantity, $distributed, 4);
+                if (bccomp($bal, '0', 4) > 0) {
+                    $balances[$delivery->id] = $bal;
+                }
+            }
+            if ($balances === []) {
+                throw ValidationException::withMessages(['product_id' => 'Não há saldo físico disponível para distribuir este produto neste projeto.']);
+            }
+
+            $resolvedDestinations = [];
+            $customerMap = [];
+            foreach ($arguments['destinations'] as $dest) {
+                $custRes = McpLookup::resolveCustomer(
+                    $context,
+                    isset($dest['customer_id']) ? (int) $dest['customer_id'] : null,
+                    $dest['customer_query'] ?? null,
+                    $project,
+                );
+                if ($custRes['status'] !== 'resolved') {
+                    return ['status' => 'needs_disambiguation', 'field' => 'customer', 'candidates' => $custRes['candidates'] ?? []];
+                }
+                $customer = $custRes['model'];
+                $customerService->assertAllowed($project, [$customer->id]);
+                $price = $pricing->resolvePrice($product, $customer, $project);
+                if ($price['source'] === 'unpriced' || bccomp((string) $price['sale_price'], '0', 4) <= 0) {
+                    throw ValidationException::withMessages(['customer_id' => "Produto {$product->name} sem preço para {$customer->name}."]);
+                }
+                $customerMap[$customer->id] = ['customer' => $customer, 'price' => (string) $price['sale_price']];
+                $resolvedDestinations[] = [
+                    'customer_id' => (int) $customer->id,
+                    'quantity' => isset($dest['quantity']) ? number_format((float) $dest['quantity'], 4, '.', '') : null,
+                ];
+            }
+
+            $plan = LotPlanner::plan($balances, $resolvedDestinations);
+            foreach ($plan as $deliveryId => $lines) {
+                $delivery = $deliveries->firstWhere('id', (int) $deliveryId);
+                if ($delivery && $delivery->status === DeliveryStatus::PENDING) {
+                    $toApprove[$delivery->id] = (int) $delivery->id;
+                }
+                foreach ($lines as $line) {
+                    $cid = (int) $line['customer_id'];
+                    $qty = (string) $line['quantity'];
+                    $unitPrice = $customerMap[$cid]['price'];
+                    $lineGross = bcmul($qty, $unitPrice, 4);
+                    $totalGross = bcadd($totalGross, $lineGross, 4);
+                    $planByDelivery[$deliveryId][] = ['customer_id' => $cid, 'quantity' => $qty];
+                    $previewLines[] = [
+                        'delivery_id' => (int) $deliveryId,
+                        'product_name' => (string) $product->name,
+                        'unit' => (string) ($product->unit ?: 'un'),
+                        'customer_id' => $cid,
+                        'customer_name' => $customerMap[$cid]['customer']->trade_name ?: $customerMap[$cid]['customer']->name,
+                        'quantity' => (float) $qty,
+                        'unit_price' => (float) $unitPrice,
+                        'estimated_gross' => (float) $lineGross,
+                    ];
+                }
+            }
+        }
+
+        $payload = [
+            'sales_project_id' => (int) $project->id,
+            'approve_delivery_ids' => array_values($toApprove),
+            'plan' => $planByDelivery,
+        ];
+
+        $preview = [
+            'project_title' => (string) $project->title,
+            'pending_approvals_count' => count($toApprove),
+            'distribution_lines_count' => count($previewLines),
+            'estimated_total_gross' => (float) $totalGross,
+            'lines' => $previewLines,
+        ];
+
+        return $this->staging->stage($context, 'distribution.batch_create', $payload, $preview, (int) $project->id);
+    }
+
+    private function commitBatch(McpContext $context, McpStagedOperation $op): array
+    {
+        $payload = (array) $op->payload;
+        $commands = app(DeliveryCommands::class);
+        $createdIds = [];
+
+        DB::transaction(function () use ($context, $payload, $commands, &$createdIds): void {
+            foreach ($payload['approve_delivery_ids'] ?? [] as $deliveryId) {
+                $resp = $commands->approveDelivery((int) $deliveryId);
+                $body = $resp->getData(true);
+                if (! $resp->isSuccessful() || empty($body['success'])) {
+                    throw ValidationException::withMessages(['approve' => $body['message'] ?? "Falha ao aprovar entrega #{$deliveryId}."]);
+                }
+            }
+
+            foreach ($payload['plan'] as $deliveryId => $distributions) {
+                $req = Request::create('/mcp/commit-distribution', 'POST', ['distributions' => $distributions]);
+                $req->setUserResolver(fn () => $context->user);
+                $req->headers->set('Idempotency-Key', (string) Str::uuid());
+                if (request()->hasSession()) {
+                    $req->setLaravelSession(request()->session());
+                }
+
+                $resp = $commands->distribute($req, (int) $deliveryId);
+                $body = $resp->getData(true);
+                if (! $resp->isSuccessful() || empty($body['success'])) {
+                    throw ValidationException::withMessages(['distributions' => $body['message'] ?? "Falha ao distribuir entrega #{$deliveryId}."]);
+                }
+                foreach ($body['created_ids'] ?? [] as $id) {
+                    $createdIds[] = (int) $id;
+                }
+            }
+        }, 3);
+
+        return [
+            'sales_project_id' => (int) $payload['sales_project_id'],
+            'created_count' => count($createdIds),
+            'created_distribution_ids' => $createdIds,
+        ];
+    }
+}
