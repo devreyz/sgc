@@ -22,7 +22,13 @@ final class PortalDirectory
                 'key' => 'administration',
                 'url' => '/admin',
                 'color' => 'primary',
-                'shortcut' => ['label' => 'Integrações MCP (IA)', 'icon' => 'ph-cpu', 'url' => '/admin/mcp-integrations-page'],
+                'shortcut' => [
+                    'label' => 'Integrações MCP (IA)',
+                    'icon' => 'ph-cpu',
+                    'url' => \Illuminate\Support\Facades\Route::has('filament.admin.pages.mcp-integrations-page')
+                        ? route('filament.admin.pages.mcp-integrations-page')
+                        : url('/admin/mcp-integrations-page'),
+                ],
             ];
         }
 

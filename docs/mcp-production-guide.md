@@ -63,11 +63,18 @@ O guarda `App\Mcp\Security\McpServerAllowlist` valida todas as requisições em 
 No deploy de produção, execute:
 
 ```bash
+composer dump-autoload -o
 php artisan migrate --force
+php artisan optimize:clear
+php artisan filament:clear-cached-components
+php artisan permission:cache-reset
 php artisan config:cache
 php artisan route:cache
+php artisan filament:cache-components
 php artisan mcp:doctor
 ```
+
+> **Sobre 404 e `.env`:** **nenhuma** variável de `.env` é necessária apenas para abrir o painel **Integrações MCP (IA)** (`/admin/mcp-integrations-page` ou `/super-admin/mcp-integrations-page`). Apenas `SGC_MCP_ENABLED=false` desativa `/mcp` e `/mcp/oauth/*` (retornando 404), enquanto `/integracoes/mcp-teste` pertence ao sandbox antigo (desativado por padrão com `SGC_MCP_SANDBOX_ENABLED=false`). Se receber 404 no painel em produção, rode a sequência de rebuild de cache acima (`route:cache`, `filament:clear-cached-components` e `permission:cache-reset`).
 
 - `php artisan mcp:doctor` (ou `--json` para CI/CD) verifica: `APP_ENV`, `APP_DEBUG`, `APP_URL` HTTPS, `SGC_MCP_REQUIRE_HTTPS`, `CACHE_STORE`, `SGC_MCP_ALLOWED_SERVER_HOSTS`, tabelas `mcp_*`, colunas de undo/allowlist e contagem de tokens/operações pendentes para limpeza.
 - O comando retorna código `0` quando não há bloqueios críticos e `1` se houver algum item `FAIL`.

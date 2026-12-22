@@ -281,6 +281,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/mcp/oauth/authorize', [\App\Http\Controllers\Mcp\McpOAuthController::class, 'approveAuthorization'])
         ->middleware('throttle:30,1,mcp-oauth-consent:')
         ->name('mcp.oauth.authorize.store');
+    Route::get('/admin/mcp-integrations', fn () => redirect()->route('filament.admin.pages.mcp-integrations-page'));
+    Route::get('/super-admin/mcp-integrations', fn () => redirect()->route('filament.super-admin.pages.mcp-integrations-page'));
     Route::get('/identity/confirm', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'show'])->name('identity.confirm');
     Route::get('/identity/status', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'status'])
         ->middleware('throttle:30,1,identity-status:')->name('identity.status');

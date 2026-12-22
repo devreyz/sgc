@@ -42,6 +42,9 @@ class SuperAdminPanelProvider extends PanelProvider
             ->favicon(asset('assets/favicon.ico'))
             ->discoverResources(in: app_path('Filament/SuperAdmin/Resources'), for: 'App\\Filament\\SuperAdmin\\Resources')
             ->discoverPages(in: app_path('Filament/SuperAdmin/Pages'), for: 'App\\Filament\\SuperAdmin\\Pages')
+            ->pages([
+                \App\Filament\Pages\McpIntegrationsPage::class,
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'enabled' => (bool) env('SGC_MCP_ENABLED', true),
+    'enabled' => (filter_var(env('SGC_MCP_ENABLED', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true),
 
     'server_name' => 'sinorb-mcp',
     'server_title' => 'Sinorb — Servidor MCP',
@@ -10,7 +10,7 @@ return [
     'protocol_versions' => ['2025-11-25', '2025-06-18', '2025-03-26'],
 
     'require_https' => (bool) env('SGC_MCP_REQUIRE_HTTPS', env('APP_ENV') === 'production'),
-    'dcr_enabled' => (bool) env('SGC_MCP_DCR_ENABLED', true),
+    'dcr_enabled' => (filter_var(env('SGC_MCP_DCR_ENABLED', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true),
     'undo_window_hours' => max(1, (int) env('SGC_MCP_UNDO_WINDOW_HOURS', 72)),
 
     'allowed_server_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('SGC_MCP_ALLOWED_SERVER_HOSTS', ''))))),
