@@ -32,6 +32,60 @@ final class McpArtifactController extends Controller
         private readonly SecurityAuditService $audit,
     ) {}
 
+    public function preview(Request $request, string $token): Response
+    {
+        if (! config('mcp.enabled', true)) {
+            abort(404);
+        }
+
+        if ($blocked = $this->allowlist->validateInboundRequest($request, checkIp: false, checkOrigin: false)) {
+            return response()->view('mcp.artifact-preview', [
+                'state' => 'expired',
+                'message' => $blocked['message'],
+            ], $blocked['status'], $this->previewPageHeaders());
+        }
+
+        if ($this->rateLimit($request, 'mcp-artifact-pv', 60) !== null) {
+            return response()->view('mcp.artifact-preview', [
+                'state' => 'expired',
+                'message' => 'Muitas solicitações em sequência. Aguarde alguns segundos e tente novamente.',
+            ], 429, $this->previewPageHeaders());
+        }
+
+        $resolved = $this->artifacts->resolveLiveLink($token, 'download');
+        if ($resolved === null) {
+            return response()->view('mcp.artifact-preview', [
+                'state' => 'expired',
+                'message' => 'Este link de prévia expirou, atingiu o limite de acessos ou foi revogado. Solicite um novo link ao assistente.',
+            ], 410, $this->previewPageHeaders());
+        }
+
+        $link = $resolved['link'];
+        $context = $resolved['context'];
+        $documentPath = (string) (data_get($link->metadata, 'document_path') ?: $this->artifacts->documentPathForPurpose((string) $link->purpose));
+        $previewRelative = route('mcp.artifacts.preview', ['token' => $token], false);
+        $fileInlineUrl = route('mcp.artifacts.download', ['token' => $token], false).'?inline=1';
+        $fileDownloadUrl = route('mcp.artifacts.download', ['token' => $token], false);
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: $request->getHost();
+        $fallbackUrl = rawurlencode('https://'.$host.$previewRelative);
+        $androidIntentUrl = 'intent://'.$host.$previewRelative.'#Intent;scheme=https;package=br.rzin.sgc;S.browser_fallback_url='.$fallbackUrl.';end';
+
+        return response()->view('mcp.artifact-preview', [
+            'state' => 'ready',
+            'organizationName' => (string) $context->tenant->name,
+            'title' => (string) $link->title,
+            'filename' => (string) ($link->filename ?: 'documento-sgc.pdf'),
+            'sizeKb' => round(((int) $link->size_bytes) / 1024, 1),
+            'expiresAt' => $link->expires_at?->format('d/m/Y H:i'),
+            'expiresIso' => $link->expires_at?->toIso8601String(),
+            'remainingUses' => max(0, $link->max_uses - $link->uses_count),
+            'documentPath' => $documentPath,
+            'fileInlineUrl' => $fileInlineUrl,
+            'fileDownloadUrl' => $fileDownloadUrl,
+            'androidIntentUrl' => $androidIntentUrl,
+        ], 200, $this->previewPageHeaders());
+    }
+
     public function download(Request $request, string $token): Response
     {
         if (! config('mcp.enabled', true)) {
@@ -95,9 +149,14 @@ final class McpArtifactController extends Controller
         ], $request);
 
         $filename = $link->filename ?: 'documento-sgc.pdf';
+        $documentPath = (string) (data_get($link->metadata, 'document_path') ?: $this->artifacts->documentPathForPurpose((string) $link->purpose));
+        $disposition = $request->boolean('inline') ? 'inline' : 'attachment';
         $headers = $this->downloadHeaders($link->mime_type ?: 'application/pdf');
-        $headers['Content-Disposition'] = 'attachment; filename="'.$filename.'"';
+        $headers['Content-Disposition'] = $disposition.'; filename="'.$filename.'"';
         $headers['Content-Length'] = (string) strlen($bytes);
+        $headers['X-SGC-Document-Title'] = (string) $link->title;
+        $headers['X-SGC-Document-Path'] = $documentPath;
+        $headers['X-SGC-Document-Origin'] = 'generated';
 
         return response($bytes, 200, $headers);
     }
@@ -341,6 +400,19 @@ final class McpArtifactController extends Controller
         return [
             'Content-Type' => $contentType,
             'Content-Security-Policy' => "default-src 'none'; sandbox; frame-ancestors 'none'",
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'DENY',
+            'Cache-Control' => 'no-store, private',
+            'Pragma' => 'no-cache',
+            'Referrer-Policy' => 'no-referrer',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function previewPageHeaders(): array
+    {
+        return [
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
             'Cache-Control' => 'no-store, private',

@@ -149,35 +149,72 @@ final class McpReportsServicesAndSecurityTest extends TestCase
             'copy' => 'beneficiary',
         ])->assertOk()->json('result.structuredContent');
 
-        $downloadUrl = $pdfResult['arquivo_para_envio']['download_url'] ?? null;
-        $this->assertNotEmpty($downloadUrl);
-        $path = parse_url($downloadUrl, PHP_URL_PATH);
+        $fileInfo = $pdfResult['arquivo_para_envio'] ?? [];
+        $previewUrl = $fileInfo['preview_url'] ?? null;
+        $this->assertNotEmpty($previewUrl);
+        $this->assertArrayNotHasKey('download_url', $fileInfo);
+        $this->assertLessThanOrEqual(30, (int) ($fileInfo['validade_minutos'] ?? 999));
+        $this->assertStringContainsString('PROIBIDO', (string) ($fileInfo['politica_privacidade'] ?? ''));
+        $this->assertStringContainsString('servidores do agente', (string) ($fileInfo['politica_privacidade'] ?? ''));
+        $this->assertNotEmpty($fileInfo['pasta_organizada'] ?? null);
 
-        // First download succeeds with strict security headers and valid PDF bytes.
-        $dl1 = $this->get($path);
+        $previewPath = parse_url($previewUrl, PHP_URL_PATH);
+        $previewResp = $this->get($previewPath);
+        $previewResp->assertOk();
+        $previewResp->assertHeader('X-Frame-Options', 'DENY');
+        $previewResp->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $previewResp->assertSee('intent://', false);
+        $previewResp->assertSee('package=br.rzin.sgc', false);
+        $previewResp->assertSee('não fica salvo nos servidores de agentes de IA', false);
+
+        // Extract inline file URL from preview HTML and fetch inline PDF (use 1 of 2).
+        preg_match('/inlineUrl:\s*"([^"]+)"/', str_replace('\\/', '/', $previewResp->getContent()), $inlineMatch);
+        $this->assertNotEmpty($inlineMatch[1] ?? null, 'Preview page must expose inlineUrl.');
+        $inlineUrl = $inlineMatch[1];
+
+        $dl1 = $this->get($inlineUrl);
         $dl1->assertOk();
         $dl1->assertHeader('Content-Type', 'application/pdf');
         $dl1->assertHeader('X-Frame-Options', 'DENY');
         $dl1->assertHeader('X-Content-Type-Options', 'nosniff');
         $dl1->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->assertStringContainsString('inline;', (string) $dl1->headers->get('Content-Disposition'));
+        $this->assertNotEmpty($dl1->headers->get('X-SGC-Document-Title'));
+        $this->assertNotEmpty($dl1->headers->get('X-SGC-Document-Path'));
         $this->assertStringContainsString('no-store', (string) $dl1->headers->get('Cache-Control'));
         $this->assertStringContainsString("frame-ancestors 'none'", (string) $dl1->headers->get('Content-Security-Policy'));
         $this->assertStringStartsWith('%PDF-', $dl1->getContent());
 
         // Second download hits max_uses (2).
-        $this->get($path)->assertOk();
+        $dlPath = parse_url($inlineUrl, PHP_URL_PATH);
+        $this->get($dlPath)->assertOk();
 
-        // Third download is blocked (404).
-        $this->get($path)->assertNotFound();
+        // Third download is blocked (404) and preview page reports expired/unavailable (410).
+        $this->get($dlPath)->assertNotFound();
+        $this->get($previewPath)->assertStatus(410);
 
-        // Generate a second PDF link and revoke the grant -> link must be invalidated immediately.
+        // Initialize instructions must explicitly forbid saving personal data/PDFs on agent servers.
+        $init = $this->postJson('/mcp', [
+            'jsonrpc' => '2.0',
+            'id' => 99,
+            'method' => 'initialize',
+            'params' => ['protocolVersion' => '2025-03-26', 'capabilities' => [], 'clientInfo' => ['name' => 'Test', 'version' => '1.0']],
+        ], $this->bearer($this->adminToken))->assertOk()->json('result.instructions');
+        $this->assertStringContainsString('REGRA ABSOLUTA DE NÃO-ARMAZENAMENTO', (string) $init);
+        $this->assertStringContainsString('preview_url', (string) $init);
+
+        // Generate a second PDF link and revoke the grant -> preview & file must be invalidated immediately.
         $pdfResult2 = $this->callTool($this->adminToken, 'generate_service_order_pdf', [
             'order_number' => $orderNumber,
         ])->json('result.structuredContent');
-        $path2 = parse_url($pdfResult2['arquivo_para_envio']['download_url'], PHP_URL_PATH);
+        $previewPath2 = parse_url($pdfResult2['arquivo_para_envio']['preview_url'], PHP_URL_PATH);
+        $previewResp2 = $this->get($previewPath2)->assertOk();
+        preg_match('/downloadUrl:\s*"([^"]+)"/', str_replace('\\/', '/', $previewResp2->getContent()), $dlMatch2);
+        $this->assertNotEmpty($dlMatch2[1] ?? null);
 
         app(McpOAuthService::class)->revokeGrant($this->adminGrant, $this->admin, 'Teste de revogação');
-        $this->get($path2)->assertNotFound();
+        $this->get($previewPath2)->assertStatus(410);
+        $this->get($dlMatch2[1])->assertNotFound();
     }
 
     public function test_non_operator_cannot_generate_delivery_or_service_financial_reports(): void
@@ -262,7 +299,7 @@ final class McpReportsServicesAndSecurityTest extends TestCase
 
         $uploadPath = parse_url($linkRes['upload_url'], PHP_URL_PATH);
         $formPage = $this->get($uploadPath);
-        $formPage->assertOk();
+        $this->assertSame(200, $formPage->getStatusCode(), 'UPLOAD_URL='.json_encode($linkRes).' PATH='.$uploadPath.' BODY='.$formPage->getContent());
         $formPage->assertHeader('X-Frame-Options', 'DENY');
         $this->assertMatchesRegularExpression('/name="confirm_mac" value="([a-f0-9]{64})"/', $formPage->getContent());
         preg_match('/name="confirm_mac" value="([a-f0-9]{64})"/', $formPage->getContent(), $m);
@@ -450,16 +487,23 @@ final class McpReportsServicesAndSecurityTest extends TestCase
             'params' => ['name' => 'list_sales_projects', 'arguments' => ['search' => $huge]],
         ], $this->bearer($this->adminToken))->assertStatus(413);
 
-        // 2. McpSanitizer strips binary/internal keys.
+        // 2. McpSanitizer strips binary/internal keys and preserves ephemeral MCP URLs with long digit runs.
+        $urlWithDigits = 'https://sgc.example/mcp/preview/mcpf_0123456789012345abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd';
         $clean = McpSanitizer::sanitize([
             'ok' => true,
+            'preview_url' => $urlWithDigits,
+            'observacao' => 'Doc 12345678901',
             'file_base64' => 'secret',
             'proof_base64' => 'secret',
             'staged_path' => 'mcp-staged-uploads/1/abc.png',
             'associate_id' => 42,
             'member_id' => 42,
         ]);
-        $this->assertSame(['ok' => true], $clean);
+        $this->assertSame([
+            'ok' => true,
+            'preview_url' => $urlWithDigits,
+            'observacao' => 'Doc [DADO PROTEGIDO]',
+        ], $clean);
 
         // 3. max_pending_staged_per_grant cap (configured to 5 in setUp).
         for ($i = 1; $i <= 5; $i++) {
@@ -512,6 +556,31 @@ final class McpReportsServicesAndSecurityTest extends TestCase
         $this->assertSame(1, $prune['deleted_ephemeral_files']);
         Storage::disk('local')->assertMissing('mcp-artifacts/1/old.pdf');
 
+        // 5b. mcp:prune --ephemeral-only deletes files of just-expired links immediately (< 1 hour old).
+        Storage::disk('local')->put('mcp-artifacts/1/just-expired.pdf', '%PDF-exp');
+        McpEphemeralLink::query()->create([
+            'public_id' => (string) Str::uuid(),
+            'token_hash' => hash('sha256', 'just-expired-token'),
+            'tenant_id' => $this->tenant->id,
+            'user_id' => $this->admin->id,
+            'mcp_grant_id' => $this->adminGrant->id,
+            'kind' => 'download',
+            'purpose' => 'report.test',
+            'title' => 'JustExpired',
+            'filename' => 'just-expired.pdf',
+            'mime_type' => 'application/pdf',
+            'storage_path' => 'mcp-artifacts/1/just-expired.pdf',
+            'size_bytes' => 8,
+            'max_uses' => 2,
+            'uses_count' => 0,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        Artisan::call('mcp:prune', ['--ephemeral-only' => true]);
+        $pruneEphemeral = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertGreaterThanOrEqual(1, $pruneEphemeral['deleted_ephemeral_files']);
+        Storage::disk('local')->assertMissing('mcp-artifacts/1/just-expired.pdf');
+
         // 6. Write rate limit returns a friendly error when exceeded.
         config(['mcp.write_rate_limit_per_minute' => 5]);
         $last = null;
@@ -548,10 +617,15 @@ final class McpReportsServicesAndSecurityTest extends TestCase
             'member_queries' => ['Manoel'],
         ])->assertOk()->json('result.structuredContent');
 
-        $downloadUrl = $reportRes['arquivo_para_envio']['download_url'] ?? null;
-        $this->assertNotEmpty($downloadUrl);
-        $pdfResp = $this->get(parse_url($downloadUrl, PHP_URL_PATH));
-        $this->assertSame(200, $pdfResp->getStatusCode(), 'DL_URL='.$downloadUrl.' BODY='.$pdfResp->getContent());
+        $previewUrl = $reportRes['arquivo_para_envio']['preview_url'] ?? null;
+        $this->assertNotEmpty($previewUrl);
+        $this->assertArrayNotHasKey('download_url', $reportRes['arquivo_para_envio'] ?? []);
+        $previewResp = $this->get(parse_url($previewUrl, PHP_URL_PATH))->assertOk();
+        preg_match('/inlineUrl:\s*"([^"]+)"/', str_replace('\\/', '/', $previewResp->getContent()), $inlineMatch);
+        $inlineUrl = $inlineMatch[1] ?? '';
+        $this->assertNotEmpty($inlineUrl);
+        $pdfResp = $this->get($inlineUrl);
+        $this->assertSame(200, $pdfResp->getStatusCode(), 'PREVIEW_URL='.$previewUrl.' INLINE_URL='.$inlineUrl.' BODY='.$pdfResp->getContent());
         $this->assertStringStartsWith('%PDF-', $pdfResp->getContent());
 
         // Seed a validated service order with an active receivable obligation and apply a discount.

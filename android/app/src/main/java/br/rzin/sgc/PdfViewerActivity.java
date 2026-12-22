@@ -42,6 +42,8 @@ import androidx.appcompat.widget.AppCompatImageView;
 
 public class PdfViewerActivity extends Activity {
     static final String EXTRA_FILE_PATH = "file_path";
+    static final String EXTRA_CONTENT_URI = "content_uri";
+    static final String EXTRA_FILE_NAME = "file_name";
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_RELATIVE_PATH = "relative_path";
     static final String EXTRA_ORIGIN = "origin";
@@ -87,6 +89,7 @@ public class PdfViewerActivity extends Activity {
         LinearLayout download = action("Baixar", R.drawable.ic_pdf_download, false); download.setOnClickListener(v -> saveCopy()); actions.addView(download);
         LinearLayout share = action("Compartilhar", R.drawable.ic_pdf_share, false); share.setOnClickListener(v -> sharePdf()); actions.addView(share);
         LinearLayout print = action("Imprimir", R.drawable.ic_pdf_print, false); print.setOnClickListener(v -> printPdf()); actions.addView(print);
+        LinearLayout files = action("Arquivos", R.drawable.ic_pdf_download, false); files.setOnClickListener(v -> startActivity(new Intent(this, DownloadedFilesActivity.class))); actions.addView(files);
         LinearLayout close = action("Fechar", R.drawable.ic_pdf_close, true); close.setOnClickListener(v -> finish()); actions.addView(close);
         actionScroll.addView(actions, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         header.addView(actionScroll);
@@ -115,7 +118,32 @@ public class PdfViewerActivity extends Activity {
         });
         ViewCompat.requestApplyInsets(root);
         pdfPath = getIntent().getStringExtra(EXTRA_FILE_PATH);
-        render(pdfPath);
+        String contentUriStr = getIntent().getStringExtra(EXTRA_CONTENT_URI);
+        if ((pdfPath == null || pdfPath.isBlank()) && contentUriStr != null && !contentUriStr.isBlank()) {
+            String fallbackName = getIntent().getStringExtra(EXTRA_FILE_NAME);
+            executor.execute(() -> {
+                try {
+                    File materialized = DownloadedFilesStore.materializeToCache(
+                        this,
+                        android.net.Uri.parse(contentUriStr),
+                        fallbackName == null ? "documento-sgc.pdf" : fallbackName
+                    );
+                    pdfPath = materialized.getAbsolutePath();
+                    render(pdfPath);
+                } catch (Exception error) {
+                    runOnUiThread(() -> {
+                        progress.setVisibility(android.view.View.GONE);
+                        TextView err = new TextView(this);
+                        err.setText("Não foi possível abrir este PDF.");
+                        err.setTextColor(Color.rgb(185, 28, 28));
+                        err.setPadding(24, 36, 24, 24);
+                        pages.addView(err);
+                    });
+                }
+            });
+        } else {
+            render(pdfPath);
+        }
     }
 
     private LinearLayout action(String label, int icon, boolean emphasized) {
@@ -226,7 +254,7 @@ public class PdfViewerActivity extends Activity {
         PageSize(int pageIndex, int height, int qualityWidth) { this.pageIndex = pageIndex; this.height = height; this.qualityWidth = qualityWidth; }
     }
     private record PageTarget(AppCompatImageView view, PageSize size, int width) {}
-    private File pdfFile() { return new File(getIntent().getStringExtra(EXTRA_FILE_PATH)); }
+    private File pdfFile() { return new File(pdfPath); }
     private void sharePdf() {
         try {
             android.net.Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", pdfFile());
@@ -250,20 +278,27 @@ public class PdfViewerActivity extends Activity {
         }, new PrintAttributes.Builder().build());
     }
     private void saveCopy() {
-        String path = getIntent().getStringExtra(EXTRA_FILE_PATH);
+        String path = pdfPath;
+        if (path == null || path.isBlank()) {
+            android.widget.Toast.makeText(this, "O arquivo ainda está carregando.", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Downloads.DISPLAY_NAME, new File(path).getName()); values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+            File file = new File(path);
             String relativePath = getIntent().getStringExtra(EXTRA_RELATIVE_PATH);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { values.put(MediaStore.Downloads.RELATIVE_PATH, "Download/SGC/" + (relativePath == null ? "Documentos" : relativePath)); values.put(MediaStore.Downloads.IS_PENDING, 1); }
-            android.net.Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) throw new Exception();
-            try (FileInputStream input = new FileInputStream(path); OutputStream output = getContentResolver().openOutputStream(uri)) {
-                if (output == null) throw new Exception(); byte[] buffer = new byte[8192]; int count; while ((count = input.read(buffer)) > 0) output.write(buffer, 0, count);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { ContentValues done = new ContentValues(); done.put(MediaStore.Downloads.IS_PENDING, 0); getContentResolver().update(uri, done, null, null); }
-            android.widget.Toast.makeText(this, "PDF salvo na pasta SGC organizada por documento", android.widget.Toast.LENGTH_LONG).show();
-        } catch (Exception error) { android.widget.Toast.makeText(this, "Não foi possível salvar o PDF.", android.widget.Toast.LENGTH_LONG).show(); }
+            String title = getIntent().getStringExtra(EXTRA_TITLE);
+            DownloadedFilesStore.SavedFile saved = DownloadedFilesStore.savePdfFromFile(
+                this,
+                file,
+                file.getName(),
+                relativePath == null ? "Documentos" : relativePath,
+                title
+            );
+            DownloadNotificationHelper.showDownloadComplete(this, saved);
+            android.widget.Toast.makeText(this, "PDF salvo em SGC/" + saved.relativePath(), android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            android.widget.Toast.makeText(this, "Não foi possível salvar o PDF.", android.widget.Toast.LENGTH_LONG).show();
+        }
     }
     @Override protected void onDestroy() {
         qualityGeneration.incrementAndGet();

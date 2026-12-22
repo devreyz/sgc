@@ -23,6 +23,11 @@
             android:theme="@style/AppTheme.NoActionBar" />
 
         <activity
+            android:name=".DownloadedFilesActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar" />
+
+        <activity
             android:name=".NativeQrScannerActivity"
             android:exported="false"
             android:screenOrientation="portrait"
@@ -49,6 +54,8 @@
                 <data android:path="/member-access" />
                 <data android:pathPrefix="/member-access/" />
                 <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/mcp/preview/" />
+                <data android:pathPrefix="/mcp/upload/" />
             </intent-filter>
         </activity>
 

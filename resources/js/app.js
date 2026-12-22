@@ -615,13 +615,27 @@ window.SgcDocuments = {
         }
         openInBrowser(blob, fileName, resolvedTitle);
     },
-    async downloadPdf(blob, fileName) {
+    async downloadPdf(blob, fileName, options = {}) {
         const native = window.Capacitor?.Plugins?.NativeDocument;
         if (isNativeAndroid() && native?.downloadPdf) {
-            await native.downloadPdf({ base64: await base64FromBlob(blob), fileName, relativePath: defaultDocumentPath() });
+            const title = options.title || documentTitle(fileName);
+            await native.downloadPdf({
+                base64: await base64FromBlob(blob),
+                fileName,
+                title,
+                relativePath: options.relativePath || defaultDocumentPath(title),
+            });
             return;
         }
         downloadInBrowser(blob, fileName);
+    },
+    async openFileManager() {
+        const native = window.Capacitor?.Plugins?.NativeDocument;
+        if (isNativeAndroid() && native?.openFileManager) {
+            await native.openFileManager();
+            return true;
+        }
+        return false;
     },
     async sharePdf(blob, fileName, title = 'Documento Sinorb') {
         const native = window.Capacitor?.Plugins?.NativeDocument;
@@ -902,9 +916,10 @@ document.addEventListener('click', async (event) => {
     if (!link || link.dataset.sgcPdfHandled === 'true') return;
     const href = new URL(link.href, window.location.href);
     const hint = `${link.textContent || ''} ${link.title || ''}`;
-    const looksLikePdf = link.matches('[data-sgc-pdf]')
+    const isMcpPreviewPage = /^\/mcp\/preview\//i.test(href.pathname);
+    const looksLikePdf = !isMcpPreviewPage && (link.matches('[data-sgc-pdf]')
         || /\/(?:pdf|print|preview|reprint|billing-sheet)(?:[/?]|$)/i.test(href.pathname)
-        || (/\/download(?:[/?]|$)/i.test(href.pathname) && /pdf|comprovante|recibo|imprimir|visualizar/i.test(hint));
+        || (/\/download(?:[/?]|$)/i.test(href.pathname) && /pdf|comprovante|recibo|imprimir|visualizar/i.test(hint)));
     if (href.origin !== window.location.origin || !looksLikePdf) return;
     if (link.hasAttribute('data-sgc-pdf-browser') && !isNativeAndroid() && !isInstalledPwa() && !isMobileBrowser()) return;
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -925,3 +940,32 @@ document.addEventListener('click', async (event) => {
         delete link.dataset.sgcPdfHandled;
     }
 });
+
+function syncNativeFileManagerTriggers() {
+    const show = isNativeAndroid() && Boolean(window.Capacitor?.Plugins?.NativeDocument?.openFileManager);
+    document.querySelectorAll('[data-sgc-native-files]').forEach((el) => {
+        el.hidden = !show;
+    });
+}
+
+document.addEventListener('click', (event) => {
+    const trigger = event.target.closest?.('[data-sgc-native-files]');
+    if (!trigger) return;
+    event.preventDefault();
+    const sheet = document.getElementById('userMenuSheet');
+    const closeButton = document.getElementById('userMenuClose');
+    if (sheet?.getAttribute('aria-hidden') === 'false' && closeButton) {
+        closeButton.click();
+    }
+    window.SgcDocuments.openFileManager?.().catch(() => {
+        window.appToast?.('Não foi possível abrir o gerenciador de arquivos.', 'error');
+    });
+});
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncNativeFileManagerTriggers);
+} else {
+    syncNativeFileManagerTriggers();
+}
+window.addEventListener('pageshow', syncNativeFileManagerTriggers);
+document.addEventListener('livewire:navigated', syncNativeFileManagerTriggers);

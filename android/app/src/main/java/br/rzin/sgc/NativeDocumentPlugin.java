@@ -53,30 +53,55 @@ public class NativeDocumentPlugin extends Plugin {
     public void downloadPdf(PluginCall call) {
         byte[] bytes = decode(call);
         if (bytes == null) return;
-        String name = safeFileName(call.getString("fileName", "documento-sgc.pdf"));
+        String fileName = call.getString("fileName", "documento-sgc.pdf");
+        String relativePath = call.getString("relativePath", "Documentos");
+        String title = call.getString("title", "Documento Sinorb");
 
         try {
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Downloads.DISPLAY_NAME, name);
-            values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                values.put(MediaStore.Downloads.RELATIVE_PATH, "Download/SGC/" + safeRelativePath(call.getString("relativePath", "Documentos")));
-                values.put(MediaStore.Downloads.IS_PENDING, 1);
-            }
-            android.net.Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) throw new IOException("Não foi possível reservar o arquivo.");
-            try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
-                if (output == null) throw new IOException("Não foi possível abrir o arquivo.");
-                output.write(bytes);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContentValues done = new ContentValues(); done.put(MediaStore.Downloads.IS_PENDING, 0);
-                getContext().getContentResolver().update(uri, done, null, null);
-            }
-            JSObject result = new JSObject(); result.put("saved", true); result.put("uri", uri.toString()); call.resolve(result);
+            DownloadedFilesStore.SavedFile saved = DownloadedFilesStore.savePdf(
+                getContext(),
+                bytes,
+                fileName,
+                relativePath,
+                title
+            );
+            DownloadNotificationHelper.showDownloadComplete(getContext(), saved);
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            result.put("uri", saved.uri().toString());
+            result.put("fileName", saved.fileName());
+            result.put("relativePath", saved.relativePath());
+            call.resolve(result);
         } catch (IOException | SecurityException exception) {
             call.reject("Não foi possível salvar o PDF em Downloads.", "PDF_DOWNLOAD_FAILED");
         }
+    }
+
+    @PluginMethod
+    public void openFileManager(PluginCall call) {
+        Intent intent = new Intent(getContext(), DownloadedFilesActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(intent);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void listDownloadedFiles(PluginCall call) {
+        com.getcapacitor.JSArray list = new com.getcapacitor.JSArray();
+        for (DownloadedFilesStore.DownloadedItem item : DownloadedFilesStore.listAll(getContext())) {
+            JSObject row = new JSObject();
+            row.put("fileName", item.fileName());
+            row.put("displayName", item.displayName());
+            row.put("relativeFolder", item.relativeFolder());
+            row.put("category", DownloadedFilesStore.categoryLabel(item.category()));
+            row.put("mimeType", item.mimeType());
+            row.put("sizeBytes", item.sizeBytes());
+            row.put("dateModifiedSec", item.dateModifiedSec());
+            list.put(row);
+        }
+        JSObject result = new JSObject();
+        result.put("files", list);
+        call.resolve(result);
     }
 
     @PluginMethod

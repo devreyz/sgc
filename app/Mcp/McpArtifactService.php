@@ -50,8 +50,10 @@ final class McpArtifactService
             throw new \RuntimeException('Não foi possível armazenar temporariamente o arquivo gerado.');
         }
 
-        $ttlMinutes = max(3, min(60, (int) config('mcp.ephemeral_link_ttl_minutes', 15)));
+        $ttlMinutes = max(3, min(30, (int) config('mcp.ephemeral_link_ttl_minutes', 15)));
         $maxUses = max(1, min(20, (int) config('mcp.ephemeral_download_max_uses', 5)));
+        $documentPath = $this->documentPathForPurpose($purpose);
+        $storedMetadata = array_merge($metadata, ['document_path' => $documentPath]);
 
         $link = McpEphemeralLink::query()->create([
             'public_id' => (string) Str::uuid(),
@@ -67,7 +69,7 @@ final class McpArtifactService
             'storage_path' => $storagePath,
             'size_bytes' => strlen($bytes),
             'sha256' => hash('sha256', $bytes),
-            'metadata' => $metadata,
+            'metadata' => $storedMetadata,
             'max_uses' => $maxUses,
             'uses_count' => 0,
             'expires_at' => now()->addMinutes($ttlMinutes),
@@ -81,21 +83,24 @@ final class McpArtifactService
                 'link_id' => $link->public_id,
                 'purpose' => $purpose,
                 'size_bytes' => $link->size_bytes,
+                'ttl_minutes' => $ttlMinutes,
             ],
         ]);
 
-        $downloadUrl = $this->absoluteUrl(route('mcp.artifacts.download', ['token' => $plainToken], false));
+        $previewUrl = $this->absoluteUrl(route('mcp.artifacts.preview', ['token' => $plainToken], false));
 
         return [
-            'download_url' => $downloadUrl,
+            'preview_url' => $previewUrl,
             'titulo' => $link->title,
             'arquivo' => $safeName,
             'tipo_arquivo' => $mimeType === 'application/pdf' ? 'PDF' : 'Arquivo',
             'tamanho_kb' => round(strlen($bytes) / 1024, 1),
+            'pasta_organizada' => $documentPath,
             'expira_em' => $link->expires_at->toIso8601String(),
             'validade_minutos' => $ttlMinutes,
-            'downloads_disponiveis' => $maxUses,
-            'aviso_seguranca' => 'Este é um link temporário e privado desta organização. Envie apenas ao destinatário autorizado.',
+            'acessos_disponiveis' => $maxUses,
+            'preferencia_abertura' => 'Se o aplicativo Sinorb/SGC estiver instalado no dispositivo, o link abrirá diretamente no visualizador interno do app; caso contrário, abrirá no pré-visualizador do SGC no navegador.',
+            'politica_privacidade' => 'PROIBIDO salvar, armazenar, indexar ou copiar dados pessoais ou o conteúdo deste arquivo nos servidores do agente de IA. Apenas entregue este link temporário de prévia ao usuário para visualização ou download direto no dispositivo dele.',
         ];
     }
 
@@ -119,7 +124,7 @@ final class McpArtifactService
         }
 
         $plainToken = 'mcpu_'.bin2hex(random_bytes(32));
-        $ttlMinutes = max(3, min(60, (int) config('mcp.ephemeral_link_ttl_minutes', 15)));
+        $ttlMinutes = max(3, min(30, (int) config('mcp.ephemeral_link_ttl_minutes', 15)));
 
         $link = McpEphemeralLink::query()->create([
             'public_id' => (string) Str::uuid(),
@@ -257,7 +262,7 @@ final class McpArtifactService
     /**
      * @return array{deleted_links: int, deleted_files: int}
      */
-    public function pruneExpired(int $retentionDays = 7): array
+    public function pruneExpired(int $retentionDays = 7, bool $deleteExpiredRecordsImmediately = false): array
     {
         $deletedFiles = 0;
         $disk = Storage::disk('local');
@@ -265,9 +270,15 @@ final class McpArtifactService
         $expiredWithFiles = McpEphemeralLink::query()
             ->whereNotNull('storage_path')
             ->where(function ($q): void {
-                $q->where('expires_at', '<', now()->subHour())
+                $q->where('expires_at', '<', now())
                     ->orWhereNotNull('revoked_at')
-                    ->orWhereColumn('uses_count', '>=', 'max_uses');
+                    ->orWhere(function ($exhausted): void {
+                        $exhausted->whereColumn('uses_count', '>=', 'max_uses')
+                            ->where(function ($time): void {
+                                $time->whereNull('last_used_at')
+                                    ->orWhere('last_used_at', '<', now()->subMinutes(2));
+                            });
+                    });
             })
             ->get(['id', 'storage_path']);
 
@@ -278,7 +289,7 @@ final class McpArtifactService
             $link->forceFill(['storage_path' => null])->saveQuietly();
         }
 
-        $cutoff = now()->subDays(max(1, $retentionDays));
+        $cutoff = $deleteExpiredRecordsImmediately ? now()->subHour() : now()->subDays(max(1, $retentionDays));
         $deletedLinks = McpEphemeralLink::query()
             ->where(function ($q) use ($cutoff): void {
                 $q->where('expires_at', '<', $cutoff)
@@ -286,8 +297,8 @@ final class McpArtifactService
             })
             ->delete();
 
-        // Remove orphaned staged upload temp files older than 2 hours.
-        $stagedCutoff = now()->subHours(2)->getTimestamp();
+        // Remove orphaned staged upload temp files older than 45 minutes.
+        $stagedCutoff = now()->subMinutes(45)->getTimestamp();
         if ($disk->exists('mcp-staged-uploads')) {
             foreach ($disk->allFiles('mcp-staged-uploads') as $file) {
                 if ($disk->lastModified($file) < $stagedCutoff) {
@@ -302,6 +313,22 @@ final class McpArtifactService
             'deleted_links' => $deletedLinks,
             'deleted_files' => $deletedFiles,
         ];
+    }
+
+    public function documentPathForPurpose(string $purpose): string
+    {
+        $year = now()->format('Y');
+        $month = now()->format('m');
+
+        return match ($purpose) {
+            'report.delivery' => "Relatorios/Entregas/{$year}/{$month}",
+            'report.associate_receipt' => "Comprovantes/{$year}/{$month}",
+            'report.billing' => "Faturamentos/{$year}/{$month}",
+            'report.conference' => "Conferencias/{$year}/{$month}",
+            'report.service_order' => "Servicos/Ordens/{$year}/{$month}",
+            'report.service_accountability' => "Servicos/Relatorios/{$year}/{$month}",
+            default => "Documentos/{$year}/{$month}",
+        };
     }
 
     private function deleteArtifactFile(?string $path): bool

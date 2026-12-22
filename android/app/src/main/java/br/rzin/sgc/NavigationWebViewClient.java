@@ -58,12 +58,19 @@ final class NavigationWebViewClient extends BridgeWebViewClient {
     }
 
     private boolean handleAppUrl(WebView view, Uri uri) {
-        if (!"sgc".equals(uri.getScheme()) || !"onboarding-complete".equals(uri.getHost())) {
+        if (!"sgc".equals(uri.getScheme())) {
             return false;
         }
-
-        activity.completeOnboarding(view);
-        return true;
+        if ("onboarding-complete".equals(uri.getHost())) {
+            activity.completeOnboarding(view);
+            return true;
+        }
+        if ("open-files".equals(uri.getHost())) {
+            android.content.Intent intent = new android.content.Intent(activity, DownloadedFilesActivity.class);
+            activity.startActivity(intent);
+            return true;
+        }
+        return false;
     }
 
     private boolean isWebUrl(Uri uri) {

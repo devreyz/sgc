@@ -127,6 +127,20 @@ final class McpSanitizer
 
     public static function maskSensitiveText(string $text): string
     {
+        // Preserve ephemeral MCP capability tokens (/mcp/preview|files|upload/mcp[fu]_<64-hex>)
+        // so random consecutive digits inside the hex token are never corrupted as CPF/CNPJ.
+        $preserved = [];
+        $text = (string) preg_replace_callback(
+            '#/mcp/(?:preview|files|upload)/mcp[fu]_[a-f0-9]{64}(?![a-fA-F0-9])#i',
+            static function (array $match) use (&$preserved): string {
+                $placeholder = '__MCP_EPHEMERAL_URL_'.count($preserved).'__';
+                $preserved[$placeholder] = $match[0];
+
+                return $placeholder;
+            },
+            $text
+        );
+
         // CNPJ formatted or plain 14 digits.
         $text = (string) preg_replace(
             '/(?<!\d)(?:\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})(?!\d)/',
@@ -147,6 +161,10 @@ final class McpSanitizer
             '[E-MAIL PROTEGIDO]',
             $text
         );
+
+        if ($preserved !== []) {
+            $text = strtr($text, $preserved);
+        }
 
         return $text;
     }

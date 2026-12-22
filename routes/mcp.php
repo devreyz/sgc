@@ -23,7 +23,10 @@ Route::post('/mcp/oauth/token', [McpOAuthController::class, 'token'])
 Route::post('/mcp/oauth/revoke', [McpOAuthController::class, 'revoke'])
     ->name('mcp.oauth.revoke');
 
-// Ephemeral private report downloads and single-use proof uploads
+// Ephemeral private report previews, downloads, and single-use proof uploads
+Route::get('/mcp/preview/{token}', [McpArtifactController::class, 'preview'])
+    ->where('token', 'mcpf_[a-f0-9]{64}')
+    ->name('mcp.artifacts.preview');
 Route::get('/mcp/files/{token}', [McpArtifactController::class, 'download'])
     ->where('token', 'mcpf_[a-f0-9]{64}')
     ->name('mcp.artifacts.download');

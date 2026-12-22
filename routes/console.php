@@ -126,6 +126,10 @@ Schedule::command('model:prune', ['--model' => [\App\Models\SecurityEvent::class
     ->timezone('America/Sao_Paulo')
     ->withoutOverlapping();
 
+Schedule::command('mcp:prune', ['--ephemeral-only' => true])
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
 Schedule::command('mcp:prune', ['--days' => 30])
     ->dailyAt('03:30')
     ->timezone('America/Sao_Paulo')

@@ -182,10 +182,13 @@ public class MainActivity extends BridgeActivity {
             || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
 
         String path = uri.getEncodedPath();
-        if (path == null || !path.matches("/(?:app|login|member-access(?:/[a-f0-9]{64}(?:/scan)?)?|c/[A-Za-z0-9_-]{43})")) return false;
+        if (path == null || !path.matches("/(?:app|login|member-access(?:/[a-f0-9]{64}(?:/scan)?)?|c/[A-Za-z0-9_-]{43}|mcp/preview/mcpf_[a-f0-9]{64}|mcp/upload/mcpu_[a-f0-9]{64})")) return false;
 
         intent.setData(null);
         String query = path.startsWith("/c/") ? "?scan=1" : path.endsWith("/scan") ? "?start=1" : "";
+        if (path.startsWith("/mcp/preview/")) {
+            showNavigationLoading("Abrindo documento…");
+        }
         webView.loadUrl(APP_ORIGIN + path + query);
         return true;
     }

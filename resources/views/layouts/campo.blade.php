@@ -3415,6 +3415,9 @@
                         <span class="notification-count" data-notification-count hidden>0</span>
                     </a>
                 @endif
+                <button type="button" hidden class="app-header-action" data-sgc-native-files aria-label="Meus arquivos baixados" title="Meus arquivos baixados">
+                    <i class="ph-duotone ph-folder-open" aria-hidden="true"></i>
+                </button>
                 <button type="button" class="app-profile-button" id="userMenuToggle" aria-label="Abrir menu da conta" aria-controls="userMenuSheet" aria-expanded="false">
                     <span class="app-profile-copy">
                         <span class="app-profile-name">{{ $authenticatedMemberName }}</span>
@@ -3625,6 +3628,26 @@
                         <span class="user-menu-text">
                             <h4>Instalar aplicativo</h4>
                             <p>Adicionar o Sinorb a este dispositivo</p>
+                        </span>
+                        <i
+                            class="ph ph-caret-right user-menu-arrow"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="user-menu-item"
+                        data-sgc-native-files
+                        hidden
+                    >
+                        <span class="user-menu-icon tone-primary" aria-hidden="true">
+                            <i class="ph-duotone ph-folder-open"></i>
+                        </span>
+
+                        <span class="user-menu-text">
+                            <h4>Meus arquivos baixados</h4>
+                            <p>Relatórios, comprovantes e PDFs salvos no aparelho</p>
                         </span>
                         <i
                             class="ph ph-caret-right user-menu-arrow"

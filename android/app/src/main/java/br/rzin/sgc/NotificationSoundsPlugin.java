@@ -49,6 +49,7 @@ public class NotificationSoundsPlugin extends Plugin {
 
     static void createChannels(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        DownloadNotificationHelper.createChannel(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
 

@@ -23,7 +23,7 @@ return [
     'auth_code_ttl_seconds' => (int) env('SGC_MCP_AUTH_CODE_TTL', 120),
     'staged_operation_ttl_minutes' => (int) env('SGC_MCP_STAGED_TTL_MINUTES', 15),
 
-    'ephemeral_link_ttl_minutes' => max(3, min(60, (int) env('SGC_MCP_EPHEMERAL_LINK_TTL_MINUTES', 15))),
+    'ephemeral_link_ttl_minutes' => max(3, min(30, (int) env('SGC_MCP_EPHEMERAL_LINK_TTL_MINUTES', 15))),
     'ephemeral_download_max_uses' => max(1, min(20, (int) env('SGC_MCP_EPHEMERAL_DOWNLOAD_MAX_USES', 5))),
 
     'max_body_bytes' => (int) env('SGC_MCP_MAX_BODY_BYTES', 131072),
