@@ -47,14 +47,14 @@ final class McpServerController extends Controller
         $resourceMeta = $this->origin($request).'/.well-known/oauth-protected-resource';
         if (! preg_match('/^Bearer (mcpa_[a-f0-9]{64})$/D', $authorization, $matches)) {
             return $this->status(401, [
-                'WWW-Authenticate' => "Bearer realm=\"Sinorb MCP\", resource_metadata=\"{$resourceMeta}\"",
+                'WWW-Authenticate' => "Bearer realm=\"SGC\", resource_metadata=\"{$resourceMeta}\"",
             ], $request, $oauth);
         }
 
         $context = $oauth->authenticateBearer($matches[1]);
         if ($context === null) {
             return $this->status(401, [
-                'WWW-Authenticate' => "Bearer realm=\"Sinorb MCP\", error=\"invalid_token\", resource_metadata=\"{$resourceMeta}\"",
+                'WWW-Authenticate' => "Bearer realm=\"SGC\", error=\"invalid_token\", resource_metadata=\"{$resourceMeta}\"",
             ], $request, $oauth);
         }
 

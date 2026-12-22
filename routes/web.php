@@ -205,7 +205,14 @@ Route::get('/login', function (\Illuminate\Http\Request $request, \App\Services\
         return redirect()->route('associate.dashboard', ['tenant' => $card->credential->tenant->slug])->header('Cache-Control', 'no-store, private');
     }
 
-    return response()->view('auth.login')->withHeaders([
+    $mcpAuthorizeTarget = app(AuthenticationRedirector::class)->safeMcpAuthorizeTarget();
+    if ($mcpAuthorizeTarget !== null) {
+        $request->session()->put('mcp.oauth.pending_authorize_url', $mcpAuthorizeTarget);
+    }
+
+    return response()->view('auth.login', [
+        'mcpAuthorizePending' => $mcpAuthorizeTarget !== null,
+    ])->withHeaders([
         'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
         'Pragma' => 'no-cache',
         'Expires' => '0',

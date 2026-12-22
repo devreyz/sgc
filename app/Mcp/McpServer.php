@@ -70,7 +70,7 @@ final class McpServer
         $roles = $context->roles !== [] ? implode(', ', $context->roles) : 'membro';
 
         $instructions = implode("\n", [
-            "Você está conectado ao Sinorb para a organização **{$context->tenant->name}** (ID: {$context->tenant->id}, slug: {$context->tenant->slug}).",
+            "Você está conectado ao SGC para a organização **{$context->tenant->name}** (ID: {$context->tenant->id}, slug: {$context->tenant->slug}).",
             "Membro autenticado nesta organização: {$context->memberDisplayName} (papéis: {$roles}). Modo: ".($context->canWrite ? 'leitura e gravação com confirmação.' : 'somente leitura.'),
             "REGRA DE ABERTURA: Ao iniciar a conversa, informe claramente ao usuário o nome da organização conectada (\"{$context->tenant->name}\") uma vez no início.",
             "REGRA DE GRAVAÇÃO: Antes de inserir ou alterar entregas, distribuições, projetos, folhas de conferência, faturamentos ou ordens de serviço, confirme sempre a organização ativa (expected_tenant_id = {$context->tenant->id}) e o projeto de venda exato (sales_project_id e título).",
@@ -86,8 +86,8 @@ final class McpServer
                 'prompts' => new stdClass,
             ],
             'serverInfo' => [
-                'name' => (string) config('mcp.server_name', 'sinorb-mcp'),
-                'title' => (string) config('mcp.server_title', 'Sinorb — Servidor MCP'),
+                'name' => (string) config('mcp.server_name', 'sgc'),
+                'title' => (string) config('mcp.server_title', 'SGC'),
                 'version' => (string) config('mcp.server_version', '1.0.0'),
             ],
             'instructions' => $instructions,

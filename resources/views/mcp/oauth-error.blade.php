@@ -8,6 +8,6 @@
 @section('content')
     <p class="campo-auth-notice is-error" role="alert">{{ $message }}</p>
     <div class="campo-auth-actions">
-        <a href="{{ route('home') }}">Voltar ao Sinorb</a>
+        <a href="{{ route('home') }}">Voltar ao SGC</a>
     </div>
 @endsection

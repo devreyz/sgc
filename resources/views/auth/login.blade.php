@@ -219,12 +219,19 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
         @endif
       </div>
       @endif
+      @if(! empty($mcpAuthorizePending))
+      <div class="server-feedback" role="status">
+        <div class="feedback"><span class="feedback-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="feedback-copy"><strong>Conectando ao SGC</strong><span>Entre com Google, Yahoo ou Passkey para seguir para a tela de permissão do agente.</span></span></div>
+      </div>
+      @endif
       <div class="auth-options" role="group" aria-label="Formas de acesso">
+        @empty($mcpAuthorizePending)
         <a class="auth-option" href="{{ isset($cardDetails) && $cardDetails['validCard'] ? route('member-card.scan', ['identifier' => $cardDetails['identifier'], 'start' => 1]) : route('member-card.access') }}">
           <span class="auth-option-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><rect x="5" y="8" width="5" height="7" rx="1"/><path d="M13 9h6m-6 4h6"/></svg></span>
           <span class="auth-option-copy"><strong>Entrar com carteirinha</strong></span>
           <span class="auth-option-end"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
+        @endempty
         <button type="button" class="auth-option is-primary" id="passkey-login">
           <span class="auth-option-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"/></svg></span>
           <span class="auth-option-copy"><strong>Passkey · Biometria ou PIN</strong></span>
@@ -689,16 +696,24 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
                 && window.SgcPasskeys
                 && window.SgcPasskeys.isSupported()
             );
-            const passkeySupported = nativePasskeySupported || webPasskeySupported;
+            const isInAppBrowser = /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent || '');
+            const passkeySupported = !isInAppBrowser && (nativePasskeySupported || webPasskeySupported);
             if (!passkeySupported) {
                 passkeyButton.disabled = true;
+                passkeyButton.classList.remove('is-primary');
+                const fallbackBtn = document.getElementById('google-login') || document.getElementById('yahoo-login');
+                if (fallbackBtn) {
+                    fallbackBtn.classList.add('is-primary');
+                }
                 @if(isset($cardDetails))
                 passkeyButton.title = 'Passkey indisponível neste navegador.';
                 @else
                 setStatus({
-                    title: 'Biometria indisponível',
-                    message: 'Use o Google ou abra em um navegador compatível.',
-                    type: 'error'
+                    title: isInAppBrowser ? 'Use Google ou Yahoo neste navegador' : 'Biometria indisponível',
+                    message: isInAppBrowser
+                        ? 'Navegadores internos (como WhatsApp ou apps de IA) não dão acesso à Passkey. Continue com Google ou Yahoo.'
+                        : 'Use o Google, Yahoo ou abra em um navegador compatível.',
+                    type: isInAppBrowser ? 'progress' : 'error'
                 });
                 @endif
                 return;

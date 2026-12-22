@@ -2,8 +2,8 @@
 @section('title', 'Autorizar agente de IA')
 @section('brand-description', 'Integração MCP · OAuth 2.1')
 @section('heading')
-    <h1>Conectar {{ $agentLabel }}</h1>
-    <p>Escolha a organização e revise os acessos antes de autorizar esta integração com o Sinorb.</p>
+    <h1>Conectar {{ $agentLabel }} ao SGC</h1>
+    <p>Escolha a organização e revise os acessos antes de autorizar esta integração com o SGC.</p>
 @endsection
 @section('content')
     @if(session('error'))
@@ -19,7 +19,7 @@
             Nenhuma organização liberou o agente <strong>{{ $agentLabel }}</strong> para o seu acesso neste momento. Peça ao administrador da organização para ativar a integração MCP em <em>Sistema → Integrações MCP</em>.
         </p>
         <div class="campo-auth-actions">
-            <a href="{{ route('home') }}">Voltar ao Sinorb</a>
+            <a href="{{ route('home') }}">Voltar ao SGC</a>
         </div>
     @else
         <form method="POST" action="{{ route('mcp.oauth.authorize.store') }}" class="mcp-oauth-form" id="mcp-oauth-form">
@@ -51,6 +51,9 @@
                         </option>
                     @endforeach
                 </select>
+                <small style="display:block;margin-top:.35rem;font-size:.73rem;line-height:1.4;color:var(--security-text-secondary);">
+                    Mostrando apenas as organizações em que sua conta e o agente <strong>{{ $agentLabel }}</strong> estão autorizados. Cada organização aplica suas próprias regras, papéis e permissões.
+                </small>
             </div>
 
             <div>

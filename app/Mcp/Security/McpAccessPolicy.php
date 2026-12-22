@@ -120,19 +120,20 @@ final class McpAccessPolicy
             return null;
         }
 
-        $isSuperAdmin = $user->isSuperAdmin();
+        // Every MCP connection strictly requires an active membership in THAT organization.
+        // Global super_admin does NOT bypass per-organization MCP authorization or rules.
         $membership = TenantUser::query()
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $user->id)
             ->where('status', true)
             ->first();
 
-        if (! $membership && ! $isSuperAdmin) {
+        if (! $membership) {
             return null;
         }
 
-        $roles = $this->rolesForMembership($user, $membership, $isSuperAdmin);
-        $isTenantAdmin = $isSuperAdmin || ($membership && ($membership->is_admin || in_array('admin', $roles, true)));
+        $roles = $this->rolesForMembership($user, $membership, false);
+        $isTenantAdmin = (bool) $membership->is_admin || in_array('admin', $roles, true);
 
         $memberAuth = McpMemberAuthorization::query()
             ->where('tenant_id', $tenant->id)
@@ -193,17 +194,25 @@ final class McpAccessPolicy
     }
 
     /**
+     * Return ONLY organizations where the user has active membership AND that organization
+     * explicitly authorizes this user and client/agent under its own rules.
+     *
+     * @param  list<string>|null  $requestedScopes
      * @return Collection<int, array{tenant: Tenant, authorization: array}>
      */
-    public function eligibleTenantsForUserAndClient(User $user, McpClient $client): Collection
+    public function eligibleTenantsForUserAndClient(User $user, McpClient $client, ?array $requestedScopes = null): Collection
     {
-        $tenants = $user->isSuperAdmin()
-            ? Tenant::query()->where('active', true)->orderBy('name')->get()
-            : $user->tenants()->where('tenants.active', true)->wherePivot('status', true)->orderBy('name')->get();
+        $scopes = ($requestedScopes !== null && $requestedScopes !== []) ? $requestedScopes : null;
+
+        $tenants = $user->tenants()
+            ->where('tenants.active', true)
+            ->wherePivot('status', true)
+            ->orderBy('name')
+            ->get();
 
         return $tenants
-            ->map(function (Tenant $tenant) use ($user, $client): ?array {
-                $auth = $this->memberAuthorization($user, $tenant, $client);
+            ->map(function (Tenant $tenant) use ($user, $client, $scopes): ?array {
+                $auth = $this->memberAuthorization($user, $tenant, $client, $scopes);
                 if ($auth === null) {
                     return null;
                 }

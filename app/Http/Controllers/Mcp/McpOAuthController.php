@@ -40,7 +40,7 @@ final class McpOAuthController extends Controller
             'authorization_servers' => [$origin],
             'scopes_supported' => array_keys((array) config('mcp.scopes', [])),
             'bearer_methods_supported' => ['header'],
-            'resource_name' => (string) config('mcp.server_title', 'Sinorb — Servidor MCP'),
+            'resource_name' => (string) config('mcp.server_title', 'SGC'),
         ], 200, $request);
     }
 
@@ -126,7 +126,7 @@ final class McpOAuthController extends Controller
         }
 
         $client = $validated['client'];
-        $eligible = $this->policy->eligibleTenantsForUserAndClient($request->user(), $client);
+        $eligible = $this->policy->eligibleTenantsForUserAndClient($request->user(), $client, $validated['scopes']);
         $scopeCatalog = (array) config('mcp.scopes', []);
 
         return response()->view('mcp.oauth-authorize', [
@@ -174,7 +174,7 @@ final class McpOAuthController extends Controller
         }
 
         $tenantId = (int) $request->input('tenant_id');
-        $eligible = $this->policy->eligibleTenantsForUserAndClient($request->user(), $validated['client']);
+        $eligible = $this->policy->eligibleTenantsForUserAndClient($request->user(), $validated['client'], $validated['scopes']);
         $match = $eligible->first(fn (array $entry) => (int) $entry['tenant']->id === $tenantId);
 
         if ($match === null) {

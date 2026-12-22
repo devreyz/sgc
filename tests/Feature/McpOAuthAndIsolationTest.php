@@ -64,6 +64,7 @@ final class McpOAuthAndIsolationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('authorization_servers.0', url(''))
             ->assertJsonPath('resource', url('/mcp'))
+            ->assertJsonPath('resource_name', 'SGC')
             ->assertJsonPath('bearer_methods_supported.0', 'header');
 
         $this->getJson('/.well-known/oauth-authorization-server')
@@ -108,7 +109,9 @@ final class McpOAuthAndIsolationTest extends TestCase
     {
         $response = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping']);
         $response->assertUnauthorized();
-        $this->assertStringContainsString('resource_metadata=', (string) $response->headers->get('WWW-Authenticate'));
+        $header = (string) $response->headers->get('WWW-Authenticate');
+        $this->assertStringContainsString('realm="SGC"', $header);
+        $this->assertStringContainsString('resource_metadata=', $header);
     }
 
     public function test_full_oauth_pkce_flow_rotation_and_reuse_detection(): void
@@ -223,7 +226,9 @@ final class McpOAuthAndIsolationTest extends TestCase
 
         $this->mcpRpc($tokenA, 'initialize', ['protocolVersion' => '2025-11-25'])
             ->assertOk()
-            ->assertJsonPath('result.instructions', fn (string $text) => str_contains($text, 'Coop Horizonte'));
+            ->assertJsonPath('result.serverInfo.name', 'sgc')
+            ->assertJsonPath('result.serverInfo.title', 'SGC')
+            ->assertJsonPath('result.instructions', fn (string $text) => str_contains($text, 'Coop Horizonte') && str_contains($text, 'SGC'));
 
         $projectsA = $this->mcpRpc($tokenA, 'tools/call', ['name' => 'list_sales_projects'])->assertOk()->json('result.structuredContent.projects');
         $this->assertCount(1, $projectsA);
@@ -281,6 +286,99 @@ final class McpOAuthAndIsolationTest extends TestCase
         session(['tenant_id' => $this->tenantA->id]);
         $this->actingAs($this->operatorUser);
         $this->assertFalse(McpIntegrationsPage::canAccess());
+    }
+
+    public function test_oauth_authorize_preserves_redirect_after_google_or_yahoo_login_and_blocks_open_redirect(): void
+    {
+        $reg = $this->postJson('/mcp/oauth/register', [
+            'client_name' => 'Meta Muse',
+            'redirect_uris' => ['https://muse.meta.ai/oauth/callback'],
+        ])->assertCreated()->json();
+
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', str_repeat('z', 64), true)), '+/', '-_'), '=');
+        $authorizePath = '/mcp/oauth/authorize?'.http_build_query([
+            'client_id' => $reg['client_id'],
+            'redirect_uri' => 'https://muse.meta.ai/oauth/callback',
+            'response_type' => 'code',
+            'code_challenge' => $challenge,
+            'code_challenge_method' => 'S256',
+            'state' => 'muse123',
+        ]);
+
+        // Guest hitting authorize is redirected to /login with intended URL saved.
+        $this->get($authorizePath)->assertRedirect(route('login'));
+
+        // Visiting /login persists the MCP pending authorize URL and displays SGC notice.
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Conectando ao SGC')
+            ->assertDontSee('Entrar com carteirinha');
+
+        $pending = session('mcp.oauth.pending_authorize_url');
+        $this->assertIsString($pending);
+        $this->assertStringStartsWith('/mcp/oauth/authorize?', $pending);
+        $this->assertStringContainsString('state=muse123', $pending);
+
+        // Simulate Google/Yahoo callback: Auth::login($user) happens before pathAfterLogin($user).
+        $this->actingAs($this->sharedUser);
+        $afterLogin = app(\App\Services\AuthenticationRedirector::class)->pathAfterLogin($this->sharedUser);
+        $this->assertSame($pending, $afterLogin);
+        $this->assertTrue(\App\Services\IdentityConfirmation::current(request()));
+
+        // Following the returned URL goes straight to consent screen without Passkey interruption.
+        $this->get($afterLogin)
+            ->assertOk()
+            ->assertSee('Conectar Meta Muse ao SGC')
+            ->assertSee('Coop Horizonte');
+
+        // Forged external intended URL must be rejected.
+        session()->forget(['mcp.oauth.pending_authorize_url']);
+        session(['url.intended' => 'https://evil.example/mcp/oauth/authorize?client_id=x&redirect_uri=https://evil.example&response_type=code&code_challenge=abc']);
+        $this->assertNull(app(\App\Services\AuthenticationRedirector::class)->safeMcpAuthorizeTarget());
+    }
+
+    public function test_consent_screen_shows_only_authorized_organizations_with_per_org_rules(): void
+    {
+        $tenantC = Tenant::query()->create(['name' => 'Coop Bloqueada', 'slug' => 'bloqueada', 'active' => true]);
+        DB::table('tenant_user')->insert([
+            ['tenant_id' => $tenantC->id, 'user_id' => $this->sharedUser->id, 'is_admin' => false, 'roles' => json_encode(['associado']), 'status' => true, 'tenant_name' => 'José C'],
+        ]);
+        // Tenant C allows ONLY gemini (NOT meta_muse).
+        McpTenantSetting::query()->create([
+            'tenant_id' => $tenantC->id,
+            'enabled' => true,
+            'allowed_agents' => ['gemini'],
+            'allowed_scopes' => array_keys((array) config('mcp.scopes', [])),
+            'allow_member_self_connect' => true,
+            'allowed_roles' => ['associado'],
+        ]);
+
+        // Even if the user has global super_admin role, each org's own MCP rules must apply strictly.
+        $superRole = \App\Models\Role::findOrCreate('super_admin', 'web');
+        $this->sharedUser->assignRole($superRole);
+
+        $reg = $this->postJson('/mcp/oauth/register', [
+            'client_name' => 'Meta Muse',
+            'redirect_uris' => ['https://muse.meta.ai/oauth/callback'],
+        ])->assertCreated()->json();
+
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', str_repeat('m', 64), true)), '+/', '-_'), '=');
+        $this->actingAs($this->sharedUser)
+            ->withSession([
+                'identity.confirmation' => ['user' => $this->sharedUser->id, 'at' => now()->timestamp, 'activity' => now()->timestamp],
+            ])
+            ->get('/mcp/oauth/authorize?'.http_build_query([
+                'client_id' => $reg['client_id'],
+                'redirect_uri' => 'https://muse.meta.ai/oauth/callback',
+                'response_type' => 'code',
+                'code_challenge' => $challenge,
+                'code_challenge_method' => 'S256',
+                'state' => 'orgcheck',
+            ]))
+            ->assertOk()
+            ->assertSee('Coop Horizonte (leitura e gravação)')
+            ->assertSee('Associação Serra (somente leitura)')
+            ->assertDontSee('Coop Bloqueada');
     }
 
     private function issueDirectToken(User $user, Tenant $tenant, string $agentKey, array $scopes): string

@@ -3,8 +3,8 @@
 return [
     'enabled' => (filter_var(env('SGC_MCP_ENABLED', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true),
 
-    'server_name' => 'sinorb-mcp',
-    'server_title' => 'Sinorb — Servidor MCP',
+    'server_name' => 'sgc',
+    'server_title' => 'SGC',
     'server_version' => '1.1.0',
 
     'protocol_versions' => ['2025-11-25', '2025-06-18', '2025-03-26'],
