@@ -1,5 +1,31 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @if(! empty($isSuperAdmin) && $availableTenants->count() > 1)
+            <x-filament::section>
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div class="text-sm font-semibold">Organização gerenciada (Super Admin)</div>
+                        <p class="text-xs text-gray-500">Selecione qual organização deseja configurar para o servidor MCP.</p>
+                    </div>
+                    <select wire:model.live="activeTenantId" class="rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900">
+                        @foreach($availableTenants as $t)
+                            <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->slug }})</option>
+                        @endforeach
+                    </select>
+                </div>
+            </x-filament::section>
+        @endif
+
+        @if(! empty($tablesMissing))
+            <x-filament::section>
+                <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                    <div class="font-semibold">Banco de dados aguardando migrations do MCP</div>
+                    <p class="mt-1">As tabelas <code>mcp_*</code> ainda não foram criadas neste banco. Execute:</p>
+                    <pre class="mt-2 overflow-x-auto rounded bg-amber-100 p-2 text-xs dark:bg-amber-900/60">php artisan migrate</pre>
+                    <p class="mt-2 text-xs">Depois recarregue esta página para ativar o servidor MCP e conectar Google Gemini, ChatGPT, Meta Muse ou Claude.</p>
+                </div>
+            </x-filament::section>
+        @else
         <x-filament::section>
             <x-slot name="heading">Conexão OAuth 2.1 para Agentes de IA</x-slot>
             <x-slot name="description">
@@ -414,5 +440,6 @@
                 </div>
             @endif
         </x-filament::section>
+        @endif
     </div>
 </x-filament-panels::page>

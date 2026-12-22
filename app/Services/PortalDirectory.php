@@ -22,6 +22,7 @@ final class PortalDirectory
                 'key' => 'administration',
                 'url' => '/admin',
                 'color' => 'primary',
+                'shortcut' => ['label' => 'Integrações MCP (IA)', 'icon' => 'ph-cpu', 'url' => '/admin/mcp-integrations-page'],
             ];
         }
 

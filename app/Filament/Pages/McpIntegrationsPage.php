@@ -15,14 +15,19 @@ use App\Models\SecurityEvent;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Services\SecurityAuditService;
+use App\Services\TenantResolver;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Spatie\Permission\Models\Permission;
 
 class McpIntegrationsPage extends Page
 {
+    use HasPageShield;
     protected static ?string $navigationIcon = 'heroicon-o-cpu-chip';
 
     protected static string $view = 'filament.pages.mcp-integrations';
@@ -52,6 +57,8 @@ class McpIntegrationsPage extends Page
 
     public string $tenantAllowedOriginsText = '';
 
+    public ?int $activeTenantId = null;
+
     // Member authorization form
     public ?int $selectedUserId = null;
 
@@ -75,23 +82,75 @@ class McpIntegrationsPage extends Page
     public static function canAccess(array $parameters = []): bool
     {
         $user = Filament::auth()->user();
-        $tenantId = (int) session('tenant_id');
-
-        if (! $user || $tenantId <= 0) {
+        if (! $user || ! $user->status) {
             return false;
         }
 
-        return app(McpAccessPolicy::class)->isTenantAdmin($user, $tenantId);
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        $tenantId = static::resolveActiveTenantId();
+        if ($tenantId <= 0) {
+            return false;
+        }
+
+        if (! app(McpAccessPolicy::class)->isTenantAdmin($user, $tenantId)) {
+            return false;
+        }
+
+        if (Schema::hasTable('permissions') && Permission::query()
+            ->where('name', static::getPermissionName())
+            ->where('guard_name', 'web')
+            ->exists()) {
+            return $user->checkPermissionTo(static::getPermissionName());
+        }
+
+        return true;
     }
 
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
-        $this->loadSettings();
+        $resolved = static::resolveActiveTenantId();
+        $this->activeTenantId = $resolved > 0 ? $resolved : null;
+
+        if ($this->activeTenantId && (int) session('tenant_id') <= 0) {
+            session(['tenant_id' => $this->activeTenantId]);
+        }
+
+        if ($this->tablesReady() && $this->activeTenantId) {
+            $this->loadSettings();
+        }
+    }
+
+    public function updatedActiveTenantId(): void
+    {
+        $this->assertAdmin();
+        if (! auth()->user()?->isSuperAdmin() || ! $this->activeTenantId) {
+            return;
+        }
+
+        $tenant = Tenant::query()->where('active', true)->find($this->activeTenantId);
+        if (! $tenant) {
+            return;
+        }
+
+        session(['tenant_id' => $tenant->id, 'tenant_slug' => $tenant->slug]);
+        $this->issuedClientId = null;
+        $this->issuedClientSecret = null;
+
+        if ($this->tablesReady()) {
+            $this->loadSettings();
+        }
     }
 
     public function loadSettings(): void
     {
+        if (! $this->tablesReady()) {
+            return;
+        }
+
         $tenantId = $this->tenantId();
         $settings = McpTenantSetting::query()->where('tenant_id', $tenantId)->first();
 
@@ -370,8 +429,35 @@ class McpIntegrationsPage extends Page
 
     protected function getViewData(): array
     {
-        $tenantId = $this->tenantId();
-        $tenant = Tenant::query()->find($tenantId);
+        $tablesMissing = ! $this->tablesReady();
+        $tenantId = $this->activeTenantId ?: static::resolveActiveTenantId();
+        $tenant = $tenantId > 0 ? Tenant::query()->find($tenantId) : null;
+        $isSuperAdmin = (bool) auth()->user()?->isSuperAdmin();
+        $availableTenants = $isSuperAdmin
+            ? Tenant::query()->where('active', true)->orderBy('name')->get(['id', 'name', 'slug'])
+            : collect();
+
+        if ($tablesMissing || ! $tenant) {
+            return [
+                'tablesMissing' => $tablesMissing,
+                'isSuperAdmin' => $isSuperAdmin,
+                'availableTenants' => $availableTenants,
+                'tenant' => $tenant,
+                'mcpUrl' => url('/mcp'),
+                'discoveryUrl' => url('/.well-known/oauth-protected-resource'),
+                'agentsCatalog' => (array) config('mcp.agents', []),
+                'scopesCatalog' => (array) config('mcp.scopes', []),
+                'availableRoles' => (array) config('mcp.default_allowed_roles', []),
+                'allowlistSummary' => app(McpServerAllowlist::class)->summary(),
+                'recentActions' => collect(),
+                'members' => collect(),
+                'authorizations' => collect(),
+                'customClients' => collect(),
+                'activeGrants' => collect(),
+                'auditEvents' => collect(),
+            ];
+        }
+
         $undoService = app(AgentUndoService::class);
 
         $recentOps = McpStagedOperation::query()
@@ -389,6 +475,9 @@ class McpIntegrationsPage extends Page
             ]);
 
         return [
+            'tablesMissing' => false,
+            'isSuperAdmin' => $isSuperAdmin,
+            'availableTenants' => $availableTenants,
             'tenant' => $tenant,
             'mcpUrl' => url('/mcp'),
             'discoveryUrl' => url('/.well-known/oauth-protected-resource'),
@@ -428,9 +517,37 @@ class McpIntegrationsPage extends Page
         ];
     }
 
-    private function tenantId(): int
+    protected static function resolveActiveTenantId(): int
     {
         $tenantId = (int) session('tenant_id');
+        if ($tenantId > 0) {
+            return $tenantId;
+        }
+
+        $resolved = (int) (app(TenantResolver::class)->resolve() ?? 0);
+        if ($resolved > 0) {
+            return $resolved;
+        }
+
+        if (Filament::auth()->user()?->isSuperAdmin() && Schema::hasTable('tenants')) {
+            return (int) (Tenant::query()->where('active', true)->orderBy('id')->value('id') ?? 0);
+        }
+
+        return 0;
+    }
+
+    private function tablesReady(): bool
+    {
+        return Schema::hasTable('mcp_tenant_settings')
+            && Schema::hasTable('mcp_clients')
+            && Schema::hasTable('mcp_member_authorizations')
+            && Schema::hasTable('mcp_grants')
+            && Schema::hasTable('mcp_staged_operations');
+    }
+
+    private function tenantId(): int
+    {
+        $tenantId = $this->activeTenantId ?: static::resolveActiveTenantId();
         abort_unless($tenantId > 0, 403);
 
         return $tenantId;
