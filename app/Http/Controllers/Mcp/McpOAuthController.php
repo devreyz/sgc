@@ -143,6 +143,7 @@ final class McpOAuthController extends Controller
         ], 200, [
             'Cache-Control' => 'no-store, private',
             'X-Frame-Options' => 'DENY',
+            'Content-Security-Policy' => "frame-ancestors 'none'",
             'Referrer-Policy' => 'no-referrer',
         ]);
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Mcp\McpArtifactController;
 use App\Http\Controllers\Mcp\McpOAuthController;
 use App\Http\Controllers\Mcp\McpServerController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,17 @@ Route::post('/mcp/oauth/token', [McpOAuthController::class, 'token'])
     ->name('mcp.oauth.token');
 Route::post('/mcp/oauth/revoke', [McpOAuthController::class, 'revoke'])
     ->name('mcp.oauth.revoke');
+
+// Ephemeral private report downloads and single-use proof uploads
+Route::get('/mcp/files/{token}', [McpArtifactController::class, 'download'])
+    ->where('token', 'mcpf_[a-f0-9]{64}')
+    ->name('mcp.artifacts.download');
+Route::get('/mcp/upload/{token}', [McpArtifactController::class, 'uploadForm'])
+    ->where('token', 'mcpu_[a-f0-9]{64}')
+    ->name('mcp.artifacts.upload.form');
+Route::post('/mcp/upload/{token}', [McpArtifactController::class, 'handleUpload'])
+    ->where('token', 'mcpu_[a-f0-9]{64}')
+    ->name('mcp.artifacts.upload.store');
 
 // Main MCP Streamable HTTP endpoint (stateless, Bearer OAuth 2.1)
 Route::match(['GET', 'POST', 'DELETE', 'OPTIONS'], '/mcp', McpServerController::class)

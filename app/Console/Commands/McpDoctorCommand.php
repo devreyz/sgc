@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Mcp\Security\McpServerAllowlist;
+use App\Models\McpEphemeralLink;
 use App\Models\McpGrant;
 use App\Models\McpStagedOperation;
 use App\Models\McpTenantSetting;
@@ -124,13 +125,14 @@ class McpDoctorCommand extends Command
             'mcp_grants',
             'mcp_tokens',
             'mcp_staged_operations',
+            'mcp_ephemeral_links',
         ];
         $missingTables = array_values(array_filter($requiredTables, fn (string $t) => ! Schema::hasTable($t)));
         $add(
             'schema_tables',
             $missingTables === [] ? 'ok' : 'fail',
             $missingTables === []
-                ? 'Todas as 7 tabelas mcp_* existem.'
+                ? 'Todas as 8 tabelas mcp_* existem.'
                 : 'Tabelas ausentes (execute php artisan migrate): '.implode(', ', $missingTables)
         );
 
@@ -164,6 +166,7 @@ class McpDoctorCommand extends Command
             'active_grants' => Schema::hasTable('mcp_grants') ? McpGrant::query()->whereNull('revoked_at')->count() : 0,
             'expired_tokens_to_prune' => Schema::hasTable('mcp_tokens') ? McpToken::query()->where(fn ($q) => $q->whereNotNull('revoked_at')->orWhere('expires_at', '<', now()))->count() : 0,
             'expired_pending_ops' => Schema::hasTable('mcp_staged_operations') ? McpStagedOperation::query()->where('status', 'pending')->where('expires_at', '<', now())->count() : 0,
+            'active_ephemeral_links' => Schema::hasTable('mcp_ephemeral_links') ? McpEphemeralLink::query()->whereNull('revoked_at')->where('expires_at', '>', now())->count() : 0,
         ];
 
         $payload = [

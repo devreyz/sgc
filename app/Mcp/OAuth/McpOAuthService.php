@@ -7,6 +7,7 @@ use App\Mcp\Security\McpAccessPolicy;
 use App\Mcp\Security\McpServerAllowlist;
 use App\Models\Associate;
 use App\Models\McpClient;
+use App\Models\McpEphemeralLink;
 use App\Models\McpGrant;
 use App\Models\McpOAuthAuthorizationCode;
 use App\Models\McpToken;
@@ -532,6 +533,13 @@ final class McpOAuthService
             ->where('mcp_grant_id', $grant->id)
             ->whereNull('revoked_at')
             ->update(['revoked_at' => now()]);
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('mcp_ephemeral_links')) {
+            McpEphemeralLink::query()
+                ->where('mcp_grant_id', $grant->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+        }
     }
 
     /**

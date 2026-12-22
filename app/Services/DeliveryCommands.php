@@ -43,6 +43,7 @@ final class DeliveryCommands
             'quality_grade' => 'nullable|string|max:50',
             'quality_notes' => 'nullable|string|max:500',
             'notes' => 'nullable|string|max:1000',
+            'allow_separate_same_day' => 'nullable|boolean',
         ]);
 
         $project = SalesProject::where('tenant_id', $tenantId)->find($projectId);
@@ -84,6 +85,9 @@ final class DeliveryCommands
             $productId = null;
             $demandId = null;
 
+            $allowSeparate = (bool) ($validated['allow_separate_same_day'] ?? false);
+            $duplicate = null;
+
             if (! empty($validated['project_demand_id'])) {
                 $demand = ProjectDemand::where('tenant_id', $tenantId)
                     ->where('sales_project_id', $project->id)
@@ -92,14 +96,16 @@ final class DeliveryCommands
                 $productId = $demand->product_id;
                 $demandId = $demand->id;
 
-                // Prevenir duplicatas
-                $duplicate = ProductionDelivery::where('tenant_id', $tenantId)
-                    ->where('sales_project_id', $projectId)
-                    ->where('project_demand_id', $demandId)
-                    ->where('associate_id', $validated['associate_id'])
-                    ->where('delivery_date', $validated['delivery_date'])
-                    ->where('created_at', '>=', now()->subSeconds(30))
-                    ->first();
+                // Prevenir duplicatas (exceto quando entrega separada no mesmo dia for solicitada explicitamente)
+                if (! $allowSeparate) {
+                    $duplicate = ProductionDelivery::where('tenant_id', $tenantId)
+                        ->where('sales_project_id', $projectId)
+                        ->where('project_demand_id', $demandId)
+                        ->where('associate_id', $validated['associate_id'])
+                        ->where('delivery_date', $validated['delivery_date'])
+                        ->where('created_at', '>=', now()->subSeconds(30))
+                        ->first();
+                }
             } else {
                 $product = Product::where('tenant_id', $tenantId)
                     ->where('status', true)
@@ -108,16 +114,18 @@ final class DeliveryCommands
                 $productId = $product->id;
                 $demandId = null;
 
-                $duplicate = ProductionDelivery::where('tenant_id', $tenantId)
-                    ->where('sales_project_id', $projectId)
-                    ->where('product_id', $productId)
-                    ->where('associate_id', $validated['associate_id'])
-                    ->where('delivery_date', $validated['delivery_date'])
-                    ->where('created_at', '>=', now()->subSeconds(30))
-                    ->first();
+                if (! $allowSeparate) {
+                    $duplicate = ProductionDelivery::where('tenant_id', $tenantId)
+                        ->where('sales_project_id', $projectId)
+                        ->where('product_id', $productId)
+                        ->where('associate_id', $validated['associate_id'])
+                        ->where('delivery_date', $validated['delivery_date'])
+                        ->where('created_at', '>=', now()->subSeconds(30))
+                        ->first();
+                }
             }
 
-            if (isset($duplicate) && $duplicate) {
+            if ($duplicate) {
                 DB::rollBack();
 
                 return response()->json([

@@ -50,6 +50,10 @@ final class McpSanitizer
         'associate_id',
         'member_id',
         'user_id',
+        'file_base64',
+        'content_base64',
+        'proof_base64',
+        'staged_path',
     ];
 
     private const BLOCKED_KEY_FRAGMENTS = [

@@ -5,7 +5,7 @@ return [
 
     'server_name' => 'sgc',
     'server_title' => 'SGC',
-    'server_version' => '1.1.0',
+    'server_version' => '1.2.0',
 
     'protocol_versions' => ['2025-11-25', '2025-06-18', '2025-03-26'],
 
@@ -23,8 +23,17 @@ return [
     'auth_code_ttl_seconds' => (int) env('SGC_MCP_AUTH_CODE_TTL', 120),
     'staged_operation_ttl_minutes' => (int) env('SGC_MCP_STAGED_TTL_MINUTES', 15),
 
+    'ephemeral_link_ttl_minutes' => max(3, min(60, (int) env('SGC_MCP_EPHEMERAL_LINK_TTL_MINUTES', 15))),
+    'ephemeral_download_max_uses' => max(1, min(20, (int) env('SGC_MCP_EPHEMERAL_DOWNLOAD_MAX_USES', 5))),
+
     'max_body_bytes' => (int) env('SGC_MCP_MAX_BODY_BYTES', 131072),
+    'max_upload_body_bytes' => (int) env('SGC_MCP_MAX_UPLOAD_BODY_BYTES', 12 * 1024 * 1024),
+    'max_upload_bytes' => (int) env('SGC_MCP_MAX_UPLOAD_BYTES', 8 * 1024 * 1024),
+    'max_pending_staged_per_grant' => max(5, min(50, (int) env('SGC_MCP_MAX_PENDING_STAGED_PER_GRANT', 15))),
+
     'rate_limit_per_minute' => (int) env('SGC_MCP_RATE_LIMIT_PER_MINUTE', 120),
+    'write_rate_limit_per_minute' => max(5, (int) env('SGC_MCP_WRITE_RATE_LIMIT_PER_MINUTE', 30)),
+    'upload_rate_limit_per_minute' => max(5, (int) env('SGC_MCP_UPLOAD_RATE_LIMIT_PER_MINUTE', 20)),
     'oauth_rate_limit_per_minute' => (int) env('SGC_MCP_OAUTH_RATE_LIMIT_PER_MINUTE', 30),
 
     'agents' => [
@@ -84,15 +93,15 @@ return [
     'scopes' => [
         'mcp:read' => [
             'label' => 'Leitura e contexto',
-            'description' => 'Consultar organização ativa, projetos, membros (sem dados pessoais sensíveis), produtos e clientes.',
+            'description' => 'Consultar organização ativa, projetos, membros (sem dados pessoais sensíveis), produtos, clientes e catálogo de relatórios.',
         ],
         'mcp:deliveries' => [
-            'label' => 'Entregas e cotas',
-            'description' => 'Consultar entregas, verificar cotas e substituições de produtos, preparar e aprovar entregas em lote.',
+            'label' => 'Entregas, cotas e relatórios',
+            'description' => 'Consultar entregas, verificar cotas e substituições, preparar e aprovar entregas em lote e gerar relatórios e comprovantes em PDF.',
         ],
         'mcp:distributions' => [
             'label' => 'Distribuições',
-            'description' => 'Planejar e registrar distribuições em lote respeitando preços, limites e clientes habilitados.',
+            'description' => 'Consultar saldos disponíveis, planejar e registrar distribuições em lote respeitando preços, prioridades e clientes habilitados.',
         ],
         'mcp:projects' => [
             'label' => 'Projetos de venda',
@@ -100,15 +109,15 @@ return [
         ],
         'mcp:conferences' => [
             'label' => 'Conferências de entregas',
-            'description' => 'Listar, criar rascunhos, emitir, revisar folhas de conferência e preparar cobrança.',
+            'description' => 'Listar, criar rascunhos, emitir, revisar folhas de conferência, gerar PDF e preparar cobrança.',
         ],
         'mcp:accounting' => [
             'label' => 'Portal contábil e faturamentos',
-            'description' => 'Selecionar distribuições por peso/quantidade/período, preparar e revisar faturamentos com segurança.',
+            'description' => 'Selecionar distribuições por peso/quantidade/período, preparar, revisar faturamentos e gerar comprovantes/dossiês em PDF.',
         ],
         'mcp:services' => [
-            'label' => 'Serviços e ordens',
-            'description' => 'Consultar catálogo e ordens de serviço, preparar novas ordens e atualizar execuções.',
+            'label' => 'Serviços, comprovantes e despesas',
+            'description' => 'Gerir catálogo, ordens de serviço, execuções, envio de fotos/PDFs comprovantes, insumos/descontos, despesas, ajustes e relatórios em PDF.',
         ],
     ],
 

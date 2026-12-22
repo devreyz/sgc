@@ -11,12 +11,15 @@ use App\Mcp\Tools\DeliveryTools;
 use App\Mcp\Tools\DistributionTools;
 use App\Mcp\Tools\McpToolProvider;
 use App\Mcp\Tools\ProjectTools;
+use App\Mcp\Tools\ReportTools;
 use App\Mcp\Tools\ServiceTools;
 use App\Mcp\Tools\UndoTools;
 use App\Mcp\Tools\VerificationTools;
 use App\Services\SecurityAuditService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use stdClass;
@@ -30,10 +33,18 @@ final class McpServer
 
     private StagedOperationService $staging;
 
+    private McpArtifactService $artifacts;
+
+    private McpFileUploadService $uploads;
+
     public function __construct(
         private readonly SecurityAuditService $audit,
+        ?McpArtifactService $artifacts = null,
+        ?McpFileUploadService $uploads = null,
     ) {
         $this->staging = new StagedOperationService($audit);
+        $this->artifacts = $artifacts ?? app(McpArtifactService::class);
+        $this->uploads = $uploads ?? app(McpFileUploadService::class);
         $this->providers = [
             new ContextTools,
             new ProjectTools($this->staging),
@@ -42,7 +53,8 @@ final class McpServer
             new VerificationTools,
             new ConferenceTools($this->staging),
             new AccountingTools($this->staging),
-            new ServiceTools($this->staging),
+            new ReportTools($this->artifacts),
+            new ServiceTools($this->staging, $this->artifacts, $this->uploads),
             new UndoTools($this->staging, new AgentUndoService($audit)),
             new BatchCommitTools($this->staging),
         ];
@@ -82,6 +94,10 @@ final class McpServer
             'PERMISSÕES EM LINGUAGEM HUMANA: Nunca imprima listas técnicas de permissões ou papéis. Se o usuário perguntar o que pode fazer, explique em português simples e amigável.',
             'REGRA DE GRAVAÇÃO SEGURA EM 2 ETAPAS: Antes de inserir ou alterar entregas, distribuições, projetos, folhas de conferência, faturamentos ou ordens de serviço, confirme sempre o nome da organização ativa e o título exato do projeto de venda (usando expected_tenant_id e sales_project_id apenas internamente nas chamadas). Use primeiro as ferramentas prepare_* para estruturar e validar os dados, apresente um resumo amigável sem códigos ou IDs e só execute commit_staged_operation após confirmação explícita do usuário.',
             'DESFAZER AÇÕES: Caso algo precise ser revertido, use list_agent_actions e prepare_undo_agent_action (com confirmação em 2 etapas), explicando em linguagem simples o que será desfeito. Use verify_tenant_health para verificar pendências gerais da organização e traduza tudo em um diagnóstico claro.',
+            'RELATÓRIOS E COMPROVANTES EM PDF: Quando o usuário pedir um relatório ou comprovante (entregas, recibo de associado, faturamento/dossiê, folha de conferência, ordem de serviço ou prestação de contas de serviços), use as ferramentas generate_*_pdf e compartilhe diretamente o link temporário gerado, avisando de forma simples o prazo de validade.',
+            'SERVIÇOS, COMPROVANTES, INSUMOS E DESPESAS: Você pode abrir ordens de serviço por nome, preencher campos de execução, listar o que ainda falta (como foto de horímetro) e anexar comprovantes. Se o usuário enviar uma foto ou PDF no chat, envie via upload_service_evidence / prepare_service_resource / prepare_service_expense; se o canal não repassar o arquivo binário, gere um link de envio rápido de uso único com create_service_upload_link. Quando o usuário relatar algo como "Manoel forneceu 500 reais de óleo", use prepare_service_resource com provided_by="customer" e effect="deduct_from_receivable" vinculando automaticamente à ordem do beneficiário (e anexe a foto da nota se disponível).',
+            'DISTRIBUIÇÃO FACILITADA: Para distribuir entregas já registradas, consulte primeiro list_available_delivery_balances e use prepare_distribution_batch com nomes/apelidos (inclusive member_priority_queries para priorizar produtores).',
+            'ENTREGA + DISTRIBUIÇÃO AUTOMÁTICA E AGRUPAMENTO DIÁRIO: Ao registrar uma entrega, SEMPRE peça/confirme a data da entrega com o usuário (nunca invente ou assuma a data sem confirmar). Se o usuário disser também para qual cliente foi entregue (ex.: "José entregou 20 kg de banana na creche"), informe customer_query/customer_id (ou distributions) diretamente em prepare_delivery_batch para criar/atualizar a entrega, aprovar e distribuir na mesma operação. Por padrão (group_daily_deliveries=true), se o produtor já entregou o mesmo produto na mesma data no mesmo projeto, o sistema EDITA a entrega existente somando a nova quantidade (ex.: 20 kg + 10 kg = 30 kg) e registra a nova distribuição; avise isso claramente no resumo antes de confirmar. Só use create_separate_delivery=true (ou group_daily_deliveries=false) quando o usuário pedir explicitamente uma entrega separada.',
             'PRIVACIDADE: Nunca peça nem exponha CPF, CNPJ, RG, DAP/CAF, e-mail, telefone, endereço, dados bancários ou PIX. Localize membros por nome, apelido ou matrícula.',
         ]);
 
@@ -162,6 +178,23 @@ final class McpServer
             return ['result' => $this->errorContent("Ferramenta '{$name}' não está disponível ou autorizada nesta organização.")];
         }
 
+        if ($entry['definition']['write']) {
+            $limiter = new RateLimiter(Cache::store());
+            $writeKey = 'mcp-write:'.$context->grant->id;
+            $writeLimit = max(5, (int) config('mcp.write_rate_limit_per_minute', 30));
+            if ($limiter->tooManyAttempts($writeKey, $writeLimit)) {
+                $this->audit->record('mcp_write_rate_limited', 'denied', [
+                    'tenant_id' => $context->tenant->id,
+                    'actor_user_id' => $context->user->id,
+                    'context' => ['agent_key' => $context->client->agent_key, 'tool' => $name],
+                ]);
+                $wait = max(1, $limiter->availableIn($writeKey));
+
+                return ['result' => $this->errorContent("Muitas alterações em sequência. Aguarde {$wait} segundo(s) antes de continuar.")];
+            }
+            $limiter->hit($writeKey, 60);
+        }
+
         $arguments = json_decode(json_encode($rawArgs, JSON_THROW_ON_ERROR), true, 32, JSON_THROW_ON_ERROR);
         $validationError = $this->validateSchema($arguments, $entry['definition']['inputSchema']);
         if ($validationError !== null) {
@@ -232,6 +265,14 @@ final class McpServer
                 'name' => 'desfazer_acao_agente',
                 'description' => 'Lista ações recentes executadas por agentes MCP e reverte com segurança uma ação escolhida.',
             ],
+            [
+                'name' => 'gerar_relatorio_ou_comprovante',
+                'description' => 'Gera relatórios e comprovantes oficiais em PDF com link temporário seguro para envio ao usuário.',
+            ],
+            [
+                'name' => 'registrar_insumo_despesa_ou_comprovante_servico',
+                'description' => 'Orienta o lançamento rápido de insumos/descontos (ex.: óleo fornecido pelo cliente), despesas e envio de fotos/PDFs comprovantes em ordens de serviço.',
+            ],
         ];
     }
 
@@ -242,11 +283,13 @@ final class McpServer
         $friendlyRule = ' Responda sempre em português amigável e simples, sem exibir IDs internos (principalmente IDs de membros), códigos técnicos ou termos em inglês.';
 
         $text = match ($name) {
-            'registrar_entregas_lote' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Chame list_sales_projects e confirme com o usuário qual projeto (pelo título) receberá as entregas. 2) Localize membros via search_members (aceita apelido) e produtos via search_products. 3) Valide cotas com check_member_quotas_and_substitutions se necessário. 4) Chame prepare_delivery_batch com os parâmetros internos corretos. 5) Mostre um resumo amigável e só chame commit_staged_operation após confirmação explícita.{$friendlyRule}",
+            'registrar_entregas_lote' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Chame list_sales_projects e confirme com o usuário qual projeto (pelo título) receberá as entregas. 2) Confirme SEMPRE a data de cada entrega com o usuário antes de preparar. 3) Localize membros via search_members (aceita apelido), produtos via search_products e clientes (quando o usuário informar para onde foi entregue) via search_customers. 4) Valide cotas com check_member_quotas_and_substitutions se necessário. 5) Chame prepare_delivery_batch informando customer_query/customer_id/distributions para criar/agrupar a entrega e distribuir automaticamente na mesma operação (o agrupamento diário por produtor/produto/data/projeto é o padrão; só use create_separate_delivery=true se o usuário pedir uma entrega separada). 6) Mostre um resumo amigável destacando se vai somar em uma entrega já registrada no mesmo dia e só chame commit_staged_operation após confirmação explícita.{$friendlyRule}",
             'selecionar_faturamento_por_peso' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Chame list_sales_projects e search_customers para confirmar projeto e destinatário pelos nomes. 2) Use select_distributions_for_billing com target_weight_kg (ex.: 2000 para 2 toneladas) e order (oldest_first ou newest_first). 3) Apresente peso atingido, diferença para o alvo, valores bruto/taxas/líquido e resumo dos itens. 4) Só após aprovação, chame prepare_accounting_billing e depois commit_staged_operation.{$friendlyRule}",
             'verificar_pendencias_projeto' => "Organização ativa: {$org}. Chame list_sales_projects e execute verify_project_data no projeto escolhido, destacando em linguagem simples os pontos urgentes, entregas pendentes, saldos não distribuídos, possíveis duplicidades, divergências e distribuições prontas para faturar.{$friendlyRule}",
             'auditoria_saude_organizacao' => "Organização ativa: {$org}. Chame get_organization_overview e verify_tenant_health e apresente um diagnóstico amigável e claro com os pontos que exigem atenção imediata.{$friendlyRule}",
             'desfazer_acao_agente' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Chame list_agent_actions com only_undoable=true. 2) Mostre ao usuário em linguagem simples o que pode ser desfeito e peça o motivo. 3) Chame prepare_undo_agent_action com os parâmetros internos e o motivo. 4) Só execute commit_staged_operation após confirmação explícita.{$friendlyRule}",
+            'gerar_relatorio_ou_comprovante' => "Organização ativa: {$org}. 1) Se não souber qual relatório o usuário deseja, chame list_available_reports. 2) Gere o PDF oficial usando generate_delivery_report, generate_associate_receipt_pdf, generate_billing_receipt_pdf, generate_conference_sheet_pdf, generate_service_order_pdf ou generate_service_report_pdf. 3) Entregue ao usuário o link temporário gerado, um resumo claro e o aviso de validade.{$friendlyRule}",
+            'registrar_insumo_despesa_ou_comprovante_servico' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Localize a ordem via list_service_orders ou get_service_order_details (verifique o que falta preencher ou fotografar). 2) Para insumo/desconto fornecido pelo cliente (ex.: \"Manoel forneceu 500 reais de óleo\"), use prepare_service_resource com provided_by=customer e effect=deduct_from_receivable (e proof_base64 se houver foto JPG/PNG/WebP). 3) Para despesa com foto ou PDF, use prepare_service_expense. 4) Se o canal não enviar o binário, gere um link de envio com create_service_upload_link. 5) Confirme o resumo amigável e só chame commit_staged_operation após confirmação explícita.{$friendlyRule}",
             default => null,
         };
 

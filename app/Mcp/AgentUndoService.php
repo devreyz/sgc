@@ -151,7 +151,7 @@ final class AgentUndoService
             $result = (array) ($locked->result ?? []);
 
             $undoResult = match ($locked->operation_type) {
-                'delivery.batch_create' => $this->undoDeliveryBatchCreate($tenantId, $check['affected_ids']),
+                'delivery.batch_create' => $this->undoDeliveryBatchCreate($tenantId, $result),
                 'delivery.batch_approve' => $this->undoDeliveryBatchApprove($tenantId, $check['affected_ids']),
                 'delivery.batch_reject' => $this->undoDeliveryBatchReject($tenantId, $check['affected_ids']),
                 'distribution.batch_create' => $this->undoDistributionBatchCreate($tenantId, $check['affected_ids']),
@@ -195,43 +195,116 @@ final class AgentUndoService
     /** @return array{can_undo: bool, reason: ?string, action_summary: string, affected_ids: list<int>} */
     private function inspectDeliveryBatchCreate(int $tenantId, array $result): array
     {
-        $ids = collect($result['deliveries'] ?? [])->pluck('delivery_id')->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
-        if ($ids === []) {
+        $createdIds = array_values(array_unique(array_filter(array_map('intval', (array) ($result['created_delivery_ids'] ?? [])))));
+        $updatedEntries = array_values(array_filter((array) ($result['updated_deliveries'] ?? []), 'is_array'));
+        $createdDistIds = array_values(array_unique(array_filter(array_map('intval', (array) ($result['created_distribution_ids'] ?? [])))));
+
+        // Legacy fallback when committed before daily grouping metadata existed.
+        if (! array_key_exists('created_delivery_ids', $result) && ! array_key_exists('updated_deliveries', $result)) {
+            $createdIds = collect($result['deliveries'] ?? [])->pluck('delivery_id')->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
+        }
+
+        if ($createdIds === [] && $updatedEntries === [] && $createdDistIds === []) {
             return $this->blocked('Nenhuma entrega registrada encontrada para desfazer.');
         }
 
-        $deliveries = ProductionDelivery::withoutGlobalScopes()
-            ->where('tenant_id', $tenantId)
-            ->whereNull('parent_delivery_id')
-            ->whereIn('id', $ids)
-            ->get();
-
-        if ($deliveries->count() !== count($ids)) {
-            return $this->blocked('Uma ou mais entregas do lote já foram removidas.');
+        // First validate any distributions created together with the batch.
+        if ($createdDistIds !== []) {
+            $distCheck = $this->inspectDistributionBatchCreate($tenantId, ['created_distribution_ids' => $createdDistIds]);
+            if (! $distCheck['can_undo']) {
+                return $distCheck;
+            }
         }
 
-        foreach ($deliveries as $delivery) {
-            if ($delivery->trashed() || $delivery->status === DeliveryStatus::CANCELLED) {
-                return $this->blocked("A entrega #{$delivery->id} já está cancelada ou excluída.");
-            }
-            if ($delivery->paid) {
-                return $this->blocked("A entrega #{$delivery->id} já foi marcada como paga.");
-            }
-            if ($delivery->associate_receipt_id !== null) {
-                return $this->blocked("A entrega #{$delivery->id} já está vinculada a um comprovante de associado.");
-            }
-            $hasChildren = ProductionDelivery::withoutGlobalScopes()
+        if ($createdIds !== []) {
+            $deliveries = ProductionDelivery::withoutGlobalScopes()
                 ->where('tenant_id', $tenantId)
-                ->where('parent_delivery_id', $delivery->id)
+                ->whereNull('parent_delivery_id')
+                ->whereIn('id', $createdIds)
+                ->get();
+
+            if ($deliveries->count() !== count($createdIds)) {
+                return $this->blocked('Uma ou mais entregas do lote já foram removidas.');
+            }
+
+            foreach ($deliveries as $delivery) {
+                if ($delivery->trashed() || $delivery->status === DeliveryStatus::CANCELLED) {
+                    return $this->blocked("A entrega #{$delivery->id} já está cancelada ou excluída.");
+                }
+                if ($delivery->paid) {
+                    return $this->blocked("A entrega #{$delivery->id} já foi marcada como paga.");
+                }
+                if ($delivery->associate_receipt_id !== null) {
+                    return $this->blocked("A entrega #{$delivery->id} já está vinculada a um comprovante de associado.");
+                }
+                $hasExternalChildren = ProductionDelivery::withoutGlobalScopes()
+                    ->where('tenant_id', $tenantId)
+                    ->where('parent_delivery_id', $delivery->id)
+                    ->whereNull('deleted_at')
+                    ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
+                    ->when($createdDistIds !== [], fn ($q) => $q->whereNotIn('id', $createdDistIds))
+                    ->exists();
+                if ($hasExternalChildren) {
+                    return $this->blocked("A entrega #{$delivery->id} já possui outras distribuições ativas. Desfaça essas distribuições primeiro.");
+                }
+            }
+        }
+
+        $hasAdjustmentsTable = Schema::hasTable('production_delivery_quantity_adjustments');
+        foreach ($updatedEntries as $entry) {
+            $deliveryId = (int) ($entry['delivery_id'] ?? 0);
+            $addedQty = number_format((float) ($entry['added_quantity'] ?? 0), 4, '.', '');
+            if ($deliveryId <= 0 || bccomp($addedQty, '0', 4) <= 0) {
+                return $this->blocked('Registro de atualização diária inválido para reversão.');
+            }
+
+            $delivery = ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->whereNull('parent_delivery_id')
+                ->find($deliveryId);
+
+            if (! $delivery || $delivery->trashed() || $delivery->status === DeliveryStatus::CANCELLED) {
+                return $this->blocked("A entrega agrupada #{$deliveryId} não está mais ativa.");
+            }
+            if ($delivery->paid || $delivery->associate_receipt_id !== null) {
+                return $this->blocked("A entrega agrupada #{$deliveryId} já possui pagamento ou comprovante vinculado.");
+            }
+            if ($hasAdjustmentsTable && $delivery->quantityAdjustments()->exists()) {
+                return $this->blocked("A entrega #{$deliveryId} possui histórico de ajuste/devolução e não pode ser revertida automaticamente.");
+            }
+
+            $remainingDistQty = ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->where('parent_delivery_id', $deliveryId)
                 ->whereNull('deleted_at')
                 ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
-                ->exists();
-            if ($hasChildren) {
-                return $this->blocked("A entrega #{$delivery->id} já possui distribuições ativas. Desfaça as distribuições primeiro.");
+                ->when($createdDistIds !== [], fn ($q) => $q->whereNotIn('id', $createdDistIds))
+                ->pluck('quantity')
+                ->reduce(fn (string $sum, $q) => bcadd($sum, (string) $q, 4), '0');
+
+            $revertedQty = bcsub((string) $delivery->quantity, $addedQty, 4);
+            if (bccomp($revertedQty, '0', 4) <= 0 || bccomp($revertedQty, $remainingDistQty, 4) < 0) {
+                return $this->blocked("Não é possível subtrair a quantidade somada da entrega #{$deliveryId}, pois parte dela já foi usada em outras distribuições.");
             }
         }
 
-        return $this->allowed('Cancelar e remover '.count($ids).' entrega(s) criada(s) no lote.', $ids);
+        $parts = [];
+        if ($createdIds !== []) {
+            $parts[] = 'cancelar e remover '.count($createdIds).' entrega(s) criada(s)';
+        }
+        if ($updatedEntries !== []) {
+            $parts[] = 'reverter a soma em '.count($updatedEntries).' entrega(s) diária(s) existente(s)';
+        }
+        if ($createdDistIds !== []) {
+            $parts[] = 'cancelar '.count($createdDistIds).' distribuição(ões) automática(s)';
+        }
+
+        $allIds = array_values(array_unique(array_merge(
+            $createdIds,
+            array_map(fn (array $e) => (int) $e['delivery_id'], $updatedEntries),
+        )));
+
+        return $this->allowed('Reverter operação: '.implode(', ', $parts).'.', $allIds);
     }
 
     /** @return array{can_undo: bool, reason: ?string, action_summary: string, affected_ids: list<int>} */
@@ -481,20 +554,90 @@ final class AgentUndoService
     }
 
     /** @return array<string, mixed> */
-    private function undoDeliveryBatchCreate(int $tenantId, array $ids): array
+    private function undoDeliveryBatchCreate(int $tenantId, array $result): array
     {
-        $models = ProductionDelivery::withoutGlobalScopes()
-            ->where('tenant_id', $tenantId)
-            ->whereIn('id', $ids)
-            ->lockForUpdate()
-            ->get();
+        $createdIds = array_values(array_unique(array_filter(array_map('intval', (array) ($result['created_delivery_ids'] ?? [])))));
+        $updatedEntries = array_values(array_filter((array) ($result['updated_deliveries'] ?? []), 'is_array'));
+        $createdDistIds = array_values(array_unique(array_filter(array_map('intval', (array) ($result['created_distribution_ids'] ?? [])))));
 
-        foreach ($models as $delivery) {
-            $delivery->forceFill(['status' => DeliveryStatus::CANCELLED])->save();
-            $delivery->delete();
+        if (! array_key_exists('created_delivery_ids', $result) && ! array_key_exists('updated_deliveries', $result)) {
+            $createdIds = collect($result['deliveries'] ?? [])->pluck('delivery_id')->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
         }
 
-        return ['cancelled_delivery_ids' => $ids, 'count' => count($ids)];
+        // 1. Cancel and soft-delete distributions created by this batch first.
+        $cancelledDistIds = [];
+        if ($createdDistIds !== []) {
+            $distModels = ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->whereNotNull('parent_delivery_id')
+                ->whereIn('id', $createdDistIds)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($distModels as $dist) {
+                $dist->forceFill(['status' => DeliveryStatus::CANCELLED])->save();
+                $dist->delete();
+                $cancelledDistIds[] = (int) $dist->id;
+            }
+        }
+
+        // 2. Subtract added quantities from merged daily deliveries.
+        $revertedUpdated = [];
+        foreach ($updatedEntries as $entry) {
+            $deliveryId = (int) ($entry['delivery_id'] ?? 0);
+            $addedQty = number_format((float) ($entry['added_quantity'] ?? 0), 4, '.', '');
+            $delivery = ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->whereNull('parent_delivery_id')
+                ->lockForUpdate()
+                ->findOrFail($deliveryId);
+
+            $revertedQty = bcsub((string) $delivery->quantity, $addedQty, 4);
+            $updates = ['quantity' => $revertedQty];
+
+            if (! empty($entry['was_auto_approved'])) {
+                $stillHasChildren = ProductionDelivery::withoutGlobalScopes()
+                    ->where('tenant_id', $tenantId)
+                    ->where('parent_delivery_id', $deliveryId)
+                    ->whereNull('deleted_at')
+                    ->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])
+                    ->exists();
+                if (! $stillHasChildren) {
+                    $updates['status'] = DeliveryStatus::PENDING;
+                    $updates['approved_by'] = null;
+                    $updates['approved_at'] = null;
+                }
+            }
+
+            $delivery->forceFill($updates)->save();
+            $revertedUpdated[] = [
+                'delivery_id' => $deliveryId,
+                'restored_quantity' => (float) $revertedQty,
+            ];
+        }
+
+        // 3. Cancel and soft-delete newly created parent deliveries.
+        $cancelledDeliveryIds = [];
+        if ($createdIds !== []) {
+            $models = ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('id', $createdIds)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($models as $delivery) {
+                $delivery->forceFill(['status' => DeliveryStatus::CANCELLED])->save();
+                $delivery->delete();
+                $cancelledDeliveryIds[] = (int) $delivery->id;
+            }
+        }
+
+        return [
+            'cancelled_delivery_ids' => $cancelledDeliveryIds,
+            'reverted_updated_deliveries' => $revertedUpdated,
+            'cancelled_distribution_ids' => $cancelledDistIds,
+            'count' => count($cancelledDeliveryIds) + count($revertedUpdated),
+        ];
     }
 
     /** @return array<string, mixed> */

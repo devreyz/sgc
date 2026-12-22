@@ -87,8 +87,9 @@ final class McpServerController extends Controller
         }
 
         $body = $request->getContent();
-        $maxBytes = max(8192, (int) config('mcp.max_body_bytes', 131072));
-        if (strlen($body) > $maxBytes) {
+        $defaultMaxBytes = max(8192, (int) config('mcp.max_body_bytes', 131072));
+        $uploadMaxBytes = max($defaultMaxBytes, (int) config('mcp.max_upload_body_bytes', 12 * 1024 * 1024));
+        if (strlen($body) > $uploadMaxBytes) {
             return $this->status(413, [], $request, $oauth);
         }
 
@@ -107,6 +108,19 @@ final class McpServerController extends Controller
             || (property_exists($message, 'params') && ! $message->params instanceof stdClass)
         ) {
             return $this->rpc(null, ['error' => ['code' => -32600, 'message' => 'Invalid request']], 400, $request, $oauth);
+        }
+
+        if (strlen($body) > $defaultMaxBytes) {
+            $uploadTools = [
+                'upload_service_evidence',
+                'upload_service_expense_attachment',
+                'prepare_service_resource',
+                'prepare_service_expense',
+            ];
+            $toolName = $message->params->name ?? null;
+            if ($message->method !== 'tools/call' || ! is_string($toolName) || ! in_array($toolName, $uploadTools, true)) {
+                return $this->status(413, [], $request, $oauth);
+            }
         }
 
         if (! property_exists($message, 'id')) {
@@ -161,6 +175,8 @@ final class McpServerController extends Controller
             'Cache-Control' => 'no-store, private',
             'Pragma' => 'no-cache',
             'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'DENY',
+            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'none'",
             'Referrer-Policy' => 'no-referrer',
         ];
     }

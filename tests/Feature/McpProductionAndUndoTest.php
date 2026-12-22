@@ -57,7 +57,7 @@ final class McpProductionAndUndoTest extends TestCase
         ]);
 
         foreach ([
-            'mcp_staged_operations', 'mcp_tokens', 'mcp_grants',
+            'mcp_ephemeral_links', 'mcp_staged_operations', 'mcp_tokens', 'mcp_grants',
             'mcp_oauth_authorization_codes', 'mcp_member_authorizations',
             'mcp_clients', 'mcp_tenant_settings', 'security_events',
             'activity_log', 'accounting_access_scopes',
@@ -81,6 +81,7 @@ final class McpProductionAndUndoTest extends TestCase
         $this->createSchema();
         (require database_path('migrations/2026_12_22_000001_create_mcp_server_tables.php'))->up();
         (require database_path('migrations/2026_12_22_000002_enhance_mcp_server_production_features.php'))->up();
+        (require database_path('migrations/2026_12_22_000004_create_mcp_ephemeral_links_table.php'))->up();
 
         $this->seedData();
         app(PermissionRegistrar::class)->forgetCachedPermissions();

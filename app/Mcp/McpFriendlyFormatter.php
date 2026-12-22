@@ -180,6 +180,10 @@ final class McpFriendlyFormatter
             'accounting.billing_discard' => 'Descarte de rascunho de faturamento',
             'conference.sheet_action' => 'Ação em folha de conferência',
             'service_order.action' => 'Ação em ordem de serviço',
+            'service_resource.add' => 'Lançamento de insumo ou desconto em ordem de serviço',
+            'service_expense.create' => 'Registro de despesa de serviço',
+            'service_expense.action' => 'Atualização ou vínculo de despesa de serviço',
+            'service_obligation.adjust' => 'Ajuste financeiro (desconto ou acréscimo) em ordem de serviço',
             'agent_action.undo' => 'Desfazer ação anterior',
             default => 'Operação registrada',
         };
@@ -222,10 +226,47 @@ final class McpFriendlyFormatter
     {
         return match ($action) {
             'create' => 'Criar ordem de serviço',
+            'save_draft' => 'Salvar rascunho da execução',
             'start' => 'Iniciar execução da ordem de serviço',
             'submit' => 'Enviar execução para aprovação',
             'approve' => 'Aprovar execução da ordem de serviço',
+            'request_correction' => 'Solicitar correção da execução',
             default => 'Atualizar ordem de serviço',
+        };
+    }
+
+    public static function serviceResourceProviderLabel(?string $providedBy): string
+    {
+        return match (mb_strtolower(trim((string) $providedBy))) {
+            'organization' => 'Organização',
+            'provider' => 'Prestador',
+            'customer' => 'Cliente / Beneficiário',
+            'third_party' => 'Terceiro',
+            default => 'Não informado',
+        };
+    }
+
+    public static function serviceResourceEffectLabel(?string $effect): string
+    {
+        return match (mb_strtolower(trim((string) $effect))) {
+            'information_only' => 'Apenas registro informativo',
+            'deduct_from_receivable' => 'Descontar do valor a receber do cliente',
+            'add_to_receivable' => 'Acrescentar ao valor a receber do cliente',
+            'reimburse_provider' => 'Reembolsar o prestador',
+            'create_association_expense' => 'Lançar como despesa da organização',
+            default => 'Não informado',
+        };
+    }
+
+    public static function serviceExpenseStatusLabel(?string $status): string
+    {
+        return match (mb_strtolower(trim((string) $status))) {
+            'pending' => 'Em aberto',
+            'overdue' => 'Vencida',
+            'paid' => 'Paga',
+            'partially_paid' => 'Parcialmente paga',
+            'cancelled' => 'Cancelada',
+            default => $status ? mb_convert_case(str_replace(['_', '-'], ' ', $status), MB_CASE_TITLE, 'UTF-8') : 'Não informado',
         };
     }
 

@@ -44,6 +44,21 @@ final class StagedOperationService
             ]);
         }
 
+        $maxPending = max(5, min(50, (int) config('mcp.max_pending_staged_per_grant', 15)));
+        $pendingCount = McpStagedOperation::query()
+            ->where('tenant_id', $context->tenant->id)
+            ->where('user_id', $context->user->id)
+            ->where('mcp_grant_id', $context->grant->id)
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->count();
+
+        if ($pendingCount >= $maxPending) {
+            throw ValidationException::withMessages([
+                'operation' => "Há {$pendingCount} operações aguardando confirmação nesta conexão. Confirme ou cancele alguma antes de preparar outra.",
+            ]);
+        }
+
         $ttlMinutes = max(5, min(60, (int) config('mcp.staged_operation_ttl_minutes', 15)));
         $digest = $this->digest($context->tenant->id, $context->user->id, $salesProjectId, $operationType, $payload);
 
@@ -252,6 +267,11 @@ final class StagedOperationService
             throw ValidationException::withMessages([
                 'operation_id' => 'Operação pendente não encontrada.',
             ]);
+        }
+
+        $stagedPath = data_get($staged->payload, 'staged_proof.staged_path');
+        if (is_string($stagedPath) && $stagedPath !== '') {
+            app(McpFileUploadService::class)->deleteStagedFile($stagedPath);
         }
 
         $staged->forceFill(['status' => 'cancelled'])->save();

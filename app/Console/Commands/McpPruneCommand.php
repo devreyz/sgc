@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Mcp\McpArtifactService;
 use App\Models\McpOAuthAuthorizationCode;
 use App\Models\McpStagedOperation;
 use App\Models\McpToken;
@@ -55,11 +56,18 @@ class McpPruneCommand extends Command
                 ->delete();
         }
 
+        $ephemeral = ['deleted_links' => 0, 'deleted_files' => 0];
+        if (Schema::hasTable('mcp_ephemeral_links')) {
+            $ephemeral = app(McpArtifactService::class)->pruneExpired($days);
+        }
+
         $summary = [
             'marked_pending_expired' => $markedExpired,
             'deleted_non_committed_operations' => $deletedStaged,
             'deleted_auth_codes' => $deletedCodes,
             'deleted_tokens' => $deletedTokens,
+            'deleted_ephemeral_links' => $ephemeral['deleted_links'],
+            'deleted_ephemeral_files' => $ephemeral['deleted_files'],
         ];
 
         $this->line(json_encode($summary, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
