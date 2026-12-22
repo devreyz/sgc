@@ -37,7 +37,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
 
 @CapacitorPlugin(name = "NativeAuth")
 public class NativeAuthPlugin extends Plugin {
-    private static final long STALE_OPERATION_TIMEOUT_MS = 60_000L;
+    private static final long DOUBLE_TAP_GUARD_MS = 900L;
 
     private PluginCall pendingCall;
     private CancellationSignal cancellationSignal;
@@ -87,8 +87,11 @@ public class NativeAuthPlugin extends Plugin {
 
     @PluginMethod
     public synchronized void cancelPending(PluginCall call) {
+        boolean cleared = pendingCall != null;
         clearPendingWithCancel();
-        call.resolve();
+        JSObject result = new JSObject();
+        result.put("cleared", cleared);
+        call.resolve(result);
     }
 
     @PluginMethod
@@ -324,8 +327,9 @@ public class NativeAuthPlugin extends Plugin {
             return true;
         }
 
+        boolean force = Boolean.TRUE.equals(call.getBoolean("force", false));
         long elapsed = SystemClock.elapsedRealtime() - pendingStartedAtMs;
-        if (elapsed >= STALE_OPERATION_TIMEOUT_MS) {
+        if (force || elapsed >= DOUBLE_TAP_GUARD_MS) {
             clearPendingWithCancel();
             return true;
         }

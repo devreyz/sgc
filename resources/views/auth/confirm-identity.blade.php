@@ -69,10 +69,12 @@
     @if($hasPasskey)
         <dialog id="identity-passkey-progress" class="identity-passkey-progress" data-state="preparing" aria-labelledby="identity-progress-title"
             aria-describedby="identity-progress-message">
-            <div class="identity-progress-backdrop-rings" aria-hidden="true"></div>
             <div class="identity-progress-content">
                 <div class="identity-progress-emblem" aria-hidden="true">
-                    <span class="identity-progress-orbit"></span>
+                    <svg class="identity-progress-ring" viewBox="0 0 96 96" fill="none">
+                        <circle class="identity-progress-ring-track" cx="48" cy="48" r="44" stroke-width="3.5"/>
+                        <circle class="identity-progress-ring-arc" cx="48" cy="48" r="44" stroke-width="3.5" stroke-linecap="round"/>
+                    </svg>
                     <span class="identity-progress-mark">
                         @include('components.campo-mark')
                     </span>
@@ -91,7 +93,7 @@
                     <span class="identity-progress-fill"></span>
                 </div>
                 <form method="dialog">
-                    <button type="submit">Voltar à tela de confirmação</button>
+                    <button type="submit">Cancelar e voltar</button>
                 </form>
             </div>
         </dialog>
@@ -102,8 +104,8 @@
     </form>
 @endsection
 @push('head')
-    <link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}?v=3">
 @endpush
 @push('scripts')
-    @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=4" defer></script>@endif
+    @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=5" defer></script>@endif
 @endpush

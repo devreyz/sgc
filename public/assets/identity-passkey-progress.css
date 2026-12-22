@@ -1,19 +1,90 @@
 /* ==========================================================================
-   Página de confirmação de identidade — Estética Campo + Animações
+   Página de confirmação de identidade — Paleta Esmeralda + Animações Suaves
    ========================================================================== */
 
 main.campo-auth-flow.campo-auth-flow--identity {
+    --id-canvas: #f4f7f5;
+    --id-card-bg: #ffffff;
+    --id-card-border: #e1e8e4;
+    --id-card-shadow: 0 22px 54px rgb(15 41 31 / .07);
+    --id-text: #12261e;
+    --id-text-muted: #53685e;
+    --id-primary-a: #165b42;
+    --id-primary-b: #0f3f2e;
+    --id-primary-hover: #1b6c4f;
+    --id-primary-ring: rgb(22 121 86 / .28);
+    --id-accent: #157347;
+    --id-accent-soft: #e7f3ec;
+    --id-accent-border: #b8d8c6;
+    --id-btn-bg: #ffffff;
+    --id-btn-hover: #f4f8f5;
+    --id-btn-border: #dce4df;
+    --id-btn-border-hover: #b4ccc0;
+    --id-modal-backdrop: rgb(14 32 25 / .46);
+    --id-modal-shadow: 0 24px 64px rgb(10 30 22 / .2);
+
     position: relative;
-    overflow: hidden;
-    background: var(--ui-color-canvas);
+    overflow-x: hidden;
+    background: var(--id-canvas);
+    color: var(--id-text);
+}
+
+html[data-theme="dark"] main.campo-auth-flow.campo-auth-flow--identity {
+    --id-canvas: #0f1715;
+    --id-card-bg: #16201e;
+    --id-card-border: #283733;
+    --id-card-shadow: 0 24px 60px rgb(0 0 0 / .36);
+    --id-text: #eef5f1;
+    --id-text-muted: #9eb3aa;
+    --id-primary-a: #1f7a57;
+    --id-primary-b: #14563d;
+    --id-primary-hover: #258d65;
+    --id-primary-ring: rgb(74 202 146 / .32);
+    --id-accent: #42b883;
+    --id-accent-soft: #1a2d27;
+    --id-accent-border: #2d5547;
+    --id-btn-bg: #1c2825;
+    --id-btn-hover: #22312d;
+    --id-btn-border: #2e403b;
+    --id-btn-border-hover: #426158;
+    --id-modal-backdrop: rgb(4 12 9 / .68);
+    --id-modal-shadow: 0 28px 72px rgb(0 0 0 / .5);
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .security-container {
     position: relative;
     z-index: 1;
+    width: min(100%, 58rem);
 }
 
-/* Camada ambiente sutil com gradientes suaves e anéis concêntricos */
+/* Cartão principal limpo e elegante */
+main.campo-auth-flow.campo-auth-flow--identity .security-card {
+    display: grid;
+    gap: clamp(1.35rem, 4vw, 2.75rem);
+    overflow: hidden;
+    padding: clamp(1.4rem, 4vw, 2.5rem);
+    border: 1px solid var(--id-card-border);
+    border-radius: 24px;
+    background: var(--id-card-bg);
+    box-shadow: var(--id-card-shadow);
+    animation: identity-rise-in .48s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .security-header,
+main.campo-auth-flow.campo-auth-flow--identity .security-body {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+@media (min-width: 760px) {
+    main.campo-auth-flow.campo-auth-flow--identity .security-card {
+        grid-template-columns: minmax(0, 4.2fr) minmax(0, 5.8fr);
+        align-items: center;
+    }
+}
+
+/* Camada ambiente discreta, sem anéis ou quadrados ruidosos */
 .identity-ambient {
     position: fixed;
     z-index: 0;
@@ -25,190 +96,234 @@ main.campo-auth-flow.campo-auth-flow--identity .security-container {
 .identity-ambient-glow {
     position: absolute;
     border-radius: 999px;
-    filter: blur(72px);
-    opacity: .38;
-    animation: identity-ambient-drift 16s ease-in-out infinite alternate;
+    filter: blur(88px);
+    opacity: .26;
+    animation: identity-ambient-drift 18s ease-in-out infinite alternate;
 }
 
 .identity-ambient-glow--one {
-    top: -12rem;
-    left: -10rem;
+    top: -14rem;
+    left: -12rem;
     width: 34rem;
     height: 34rem;
-    background: radial-gradient(circle, #cfe866 0%, #2a6e4c 55%, transparent 72%);
+    background: radial-gradient(circle, #79b899 0%, #2a6e51 48%, transparent 72%);
 }
 
 .identity-ambient-glow--two {
-    right: -12rem;
-    bottom: -12rem;
+    right: -14rem;
+    bottom: -14rem;
     width: 36rem;
     height: 36rem;
-    background: radial-gradient(circle, #255b44 0%, #173c2e 52%, transparent 72%);
-    opacity: .24;
-    animation-duration: 20s;
-    animation-delay: -6s;
-}
-
-html[data-theme="dark"] .identity-ambient-glow--one { opacity: .16; }
-html[data-theme="dark"] .identity-ambient-glow--two { opacity: .28; }
-
-.identity-ambient-ring {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    border: 1px solid color-mix(in srgb, var(--ui-color-border-strong, #b9c7bc) 45%, transparent);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    animation: identity-ring-breathe 14s ease-in-out infinite;
-}
-
-.identity-ambient-ring--one {
-    width: min(76vw, 48rem);
-    height: min(76vw, 48rem);
-    opacity: .42;
-}
-
-.identity-ambient-ring--two {
-    width: min(115vw, 72rem);
-    height: min(115vw, 72rem);
-    opacity: .24;
+    background: radial-gradient(circle, #357d60 0%, #173f2f 52%, transparent 74%);
+    opacity: .16;
+    animation-duration: 22s;
     animation-delay: -7s;
 }
 
-/* Entrada escalonada do cabeçalho e opções */
+html[data-theme="dark"] .identity-ambient-glow--one { opacity: .16; }
+html[data-theme="dark"] .identity-ambient-glow--two { opacity: .22; }
+
+.identity-ambient-ring {
+    display: none;
+}
+
+/* Marca e cabeçalho */
 main.campo-auth-flow.campo-auth-flow--identity .security-brand-row {
-    animation: identity-rise-in .52s cubic-bezier(.22, 1, .36, 1) both;
+    animation: identity-rise-in .48s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .security-brand-mark {
-    position: relative;
-    transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--id-accent-border);
+    border-radius: 13px;
+    background: var(--id-accent-soft);
+    box-shadow: none;
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .security-brand-mark::after {
-    position: absolute;
-    inset: -5px;
-    border: 1px solid color-mix(in srgb, var(--auth-accent, #cfe866) 55%, transparent);
-    border-radius: calc(var(--ui-radius-sm, 10px) + 5px);
-    opacity: 0;
-    content: "";
-    animation: identity-brand-pulse 3.6s ease-out infinite;
+    content: none;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .security-brand-name {
+    color: var(--id-text);
+    font-size: 1rem;
+    font-weight: 760;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .security-brand-description {
+    color: var(--id-text-muted);
+    font-size: .78rem;
 }
 
 .identity-eyebrow {
     display: inline-flex;
     align-items: center;
     gap: .45rem;
-    margin-bottom: .75rem;
-    padding: .3rem .68rem;
-    border: 1px solid color-mix(in srgb, var(--ui-color-primary, #173c2e) 18%, var(--ui-color-border));
+    margin-bottom: .8rem;
+    padding: .28rem .72rem;
+    border: 1px solid var(--id-accent-border);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ui-color-surface) 82%, transparent);
-    color: var(--ui-color-text-secondary);
-    font-size: .72rem;
-    font-weight: 720;
+    background: var(--id-accent-soft);
+    color: var(--id-accent);
+    font-size: .71rem;
+    font-weight: 700;
     letter-spacing: .04em;
     text-transform: uppercase;
-    backdrop-filter: blur(8px);
-    animation: identity-rise-in .52s cubic-bezier(.22, 1, .36, 1) .05s both;
+    animation: identity-rise-in .48s cubic-bezier(.22, 1, .36, 1) .04s both;
 }
 
 .identity-eyebrow-dot {
-    width: .45rem;
-    height: .45rem;
+    width: .42rem;
+    height: .42rem;
     border-radius: 50%;
-    background: #2f9e5b;
-    box-shadow: 0 0 0 0 rgb(47 158 91 / .45);
+    background: var(--id-accent);
     animation: identity-dot-pulse 2.2s ease-out infinite;
 }
 
-html[data-theme="dark"] .identity-eyebrow-dot {
-    background: #cfe866;
-    box-shadow: 0 0 0 0 rgb(207 232 102 / .4);
-}
-
 main.campo-auth-flow.campo-auth-flow--identity .security-heading h1 {
-    animation: identity-rise-in .58s cubic-bezier(.22, 1, .36, 1) .1s both;
+    color: var(--id-text);
+    font-size: clamp(1.75rem, 4.5vw, 2.55rem);
+    font-weight: 780;
+    letter-spacing: -.035em;
+    line-height: 1.12;
+    animation: identity-rise-in .52s cubic-bezier(.22, 1, .36, 1) .08s both;
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .security-heading p {
-    animation: identity-rise-in .58s cubic-bezier(.22, 1, .36, 1) .16s both;
+    max-width: 32ch;
+    margin-top: .55rem;
+    color: var(--id-text-muted);
+    font-size: .92rem;
+    line-height: 1.5;
+    animation: identity-rise-in .52s cubic-bezier(.22, 1, .36, 1) .12s both;
 }
 
-/* Botões de método com micro-interações e brilho sutil */
+/* Botões de autenticação — sem verde-limão e com foco suave */
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-options {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .68rem;
+}
+
 main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 6px 20px rgb(16 39 31 / .06);
+    min-height: 4rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--id-btn-border);
+    border-radius: 16px;
+    background: var(--id-btn-bg);
+    color: var(--id-text);
+    box-shadow: 0 2px 8px rgb(15 41 31 / .04);
     transition:
-        transform .24s cubic-bezier(.22, 1, .36, 1),
-        box-shadow .24s cubic-bezier(.22, 1, .36, 1),
-        border-color .2s ease,
-        background-color .2s ease,
-        opacity .2s ease;
-    animation: identity-rise-in .58s cubic-bezier(.22, 1, .36, 1) both;
+        transform .2s cubic-bezier(.22, 1, .36, 1),
+        box-shadow .2s ease,
+        border-color .18s ease,
+        background-color .18s ease,
+        opacity .18s ease;
+    animation: identity-rise-in .5s cubic-bezier(.22, 1, .36, 1) both;
 }
 
-main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:nth-child(1) { animation-delay: .18s; }
-main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:nth-child(2) { animation-delay: .25s; }
-main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:nth-child(3) { animation-delay: .32s; }
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:nth-child(1) { animation-delay: .12s; }
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:nth-child(2) { animation-delay: .18s; }
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:nth-child(3) { animation-delay: .24s; }
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option::before {
+    content: none;
+}
 
 main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option::after {
-    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+    opacity: .6;
+    transition: transform .2s cubic-bezier(.22, 1, .36, 1), opacity .18s ease;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option strong {
+    font-size: .94rem;
+    font-weight: 680;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option small {
+    color: var(--id-text-muted);
+    font-size: .79rem;
+    font-weight: 500;
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:hover:not(:disabled):not([aria-disabled="true"]) {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 26px rgb(16 39 31 / .12);
+    border-color: var(--id-btn-border-hover);
+    background: var(--id-btn-hover);
+    box-shadow: 0 8px 20px rgb(15 41 31 / .08);
+    transform: translateY(-1px);
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:hover:not(:disabled):not([aria-disabled="true"])::after {
-    transform: translateX(3px) rotate(45deg);
+    opacity: 1;
+    transform: translateX(2px) rotate(45deg);
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:active:not(:disabled):not([aria-disabled="true"]) {
-    transform: translateY(0) scale(.985);
-}
-
-main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 22%, rgb(255 255 255 / .42) 48%, transparent 72%);
-    transform: translateX(-115%);
-    content: "";
-    transition: transform .7s cubic-bezier(.22, 1, .36, 1);
-    pointer-events: none;
-}
-
-main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary:hover:not(:disabled):not([aria-disabled="true"])::before,
-main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary:focus-visible::before {
-    transform: translateX(115%);
+    transform: scale(.99);
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option-icon {
-    position: relative;
-    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 1px solid var(--id-btn-border);
+    border-radius: 12px;
+    background: var(--id-canvas);
+    color: var(--id-accent);
+    transition: transform .2s ease;
 }
 
-main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:hover:not(:disabled) .campo-auth-option-icon {
-    transform: scale(1.06);
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--id-primary-a) 0%, var(--id-primary-b) 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgb(15 63 46 / .2);
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary small {
+    color: rgb(255 255 255 / .84);
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary .campo-auth-option-icon {
+    border: 0;
+    background: rgb(255 255 255 / .14);
+    color: #ffffff;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--id-primary-hover) 0%, var(--id-primary-a) 100%);
+    box-shadow: 0 14px 28px rgb(15 63 46 / .26);
+}
+
+/* Foco elegante (sobrescreve o outline grosso de campo-lume.css) */
+html body main.campo-auth-flow.campo-auth-flow--identity :is(button, a):focus-visible {
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--id-primary-ring);
+    border-color: var(--id-accent);
+}
+
+html body main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option.is-primary:focus-visible {
+    outline: none !important;
+    border-color: transparent;
+    box-shadow: 0 0 0 3px var(--id-primary-ring), 0 10px 24px rgb(15 63 46 / .24);
 }
 
 .identity-option-glyph {
     display: grid;
     place-items: center;
-    width: 1.15rem;
-    height: 1.15rem;
+    width: 1.2rem;
+    height: 1.2rem;
 }
 
 .identity-option-spinner {
     display: none;
     width: 1.05rem;
     height: 1.05rem;
-    border: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+    border: 2px solid color-mix(in srgb, currentColor 26%, transparent);
     border-top-color: currentColor;
     border-radius: 50%;
     animation: identity-spin .75s linear infinite;
@@ -216,21 +331,49 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option:hover:not(:dis
 
 .campo-auth-option.is-loading .identity-option-glyph { display: none; }
 .campo-auth-option.is-loading .identity-option-spinner { display: block; }
-.campo-auth-option[aria-disabled="true"] { pointer-events: none; opacity: .68; }
-.campo-auth-option.is-loading[aria-disabled="true"] { opacity: .92; }
+.campo-auth-option[aria-disabled="true"] { pointer-events: none; opacity: .66; }
+.campo-auth-option.is-loading[aria-disabled="true"] { opacity: .94; }
 
 main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
-    animation: identity-rise-in .58s cubic-bezier(.22, 1, .36, 1) .36s both;
+    justify-content: flex-start;
+    margin-top: 1.15rem;
+    padding-top: .65rem;
+    border-top: 1px solid var(--id-card-border);
+    animation: identity-rise-in .52s cubic-bezier(.22, 1, .36, 1) .28s both;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions button {
+    padding-inline: .6rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--id-text-muted);
+    font-size: .84rem;
+    font-weight: 600;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions button:hover {
+    background: var(--id-btn-hover);
+    color: var(--id-text);
+    text-decoration: none;
 }
 
 /* Avisos e status dinâmico */
+main.campo-auth-flow.campo-auth-flow--identity .campo-auth-notice {
+    border: 1px solid var(--id-card-border);
+    border-radius: 14px;
+    background: var(--id-canvas);
+    color: var(--id-text-muted);
+    padding: .78rem .95rem;
+    font-size: .86rem;
+}
+
 .identity-server-error,
 .identity-status {
     display: flex;
     align-items: flex-start;
-    gap: .55rem;
-    line-height: 1.45;
-    animation: identity-rise-in .32s cubic-bezier(.22, 1, .36, 1) both;
+    gap: .58rem;
+    line-height: 1.48;
+    animation: identity-rise-in .3s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 .identity-notice-icon {
@@ -238,7 +381,7 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
     flex: 0 0 auto;
     width: 1.1rem;
     height: 1.1rem;
-    margin-top: .08rem;
+    margin-top: .1rem;
 }
 
 .identity-notice-icon svg {
@@ -248,38 +391,52 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
 
 .identity-status-dot {
     flex: 0 0 auto;
-    width: .52rem;
-    height: .52rem;
-    margin-top: .36rem;
+    width: .5rem;
+    height: .5rem;
+    margin-top: .4rem;
     border-radius: 50%;
-    background: var(--ui-color-focus, #127153);
+    background: var(--id-accent);
 }
 
 .identity-status.is-info .identity-status-dot {
     animation: identity-dot-pulse 1.6s ease-out infinite;
 }
 
-.identity-status.is-success {
-    border-color: var(--ui-color-success-border, #9bd3ae);
-    background: var(--security-success-soft, #e8f5e7);
-    color: var(--security-success, #207346);
+main.campo-auth-flow.campo-auth-flow--identity .identity-status.is-success {
+    border-color: var(--id-accent-border);
+    background: var(--id-accent-soft);
+    color: var(--id-primary-b);
 }
 
-.identity-status.is-success .identity-status-dot {
-    background: var(--security-success, #207346);
+html[data-theme="dark"] main.campo-auth-flow.campo-auth-flow--identity .identity-status.is-success {
+    color: #b7eed0;
+}
+
+.identity-status.is-error,
+.identity-server-error {
+    border-color: #f0c2be;
+    background: #fef2f1;
+    color: #8f2a24;
+}
+
+html[data-theme="dark"] .identity-status.is-error,
+html[data-theme="dark"] .identity-server-error {
+    border-color: #6b3430;
+    background: #2f1b19;
+    color: #f4b7b2;
 }
 
 .identity-status.is-error .identity-status-dot {
-    background: var(--security-danger, #a8423d);
+    background: #c43d35;
 }
 
 .identity-status.is-shaking,
 .identity-server-error {
-    animation: identity-error-shake .4s cubic-bezier(.36, .07, .19, .97) both;
+    animation: identity-error-shake .36s cubic-bezier(.36, .07, .19, .97) both;
 }
 
 /* ==========================================================================
-   Modal de progresso de passkey
+   Modal de carregamento da passkey — Cartão limpo + Anel 100% circular
    ========================================================================== */
 
 .identity-passkey-progress {
@@ -290,153 +447,137 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
     max-width: none;
     max-height: none;
     margin: 0;
-    padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+    padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
     box-sizing: border-box;
     overflow: auto;
     border: 0;
-    color: #eff5ed;
-    background: radial-gradient(ellipse at 50% 42%, #24523d, #10271f 62%, #0b1c16);
+    background: transparent;
+    color: var(--id-text);
     text-align: center;
     opacity: 0;
-    transition: opacity .28s ease;
+    transition: opacity .24s ease;
 }
 
 .identity-passkey-progress[open] {
     display: grid;
     place-items: center;
     opacity: 1;
-    animation: identity-fade-in .26s ease both;
+    animation: identity-fade-in .22s ease both;
 }
 
 @starting-style {
     .identity-passkey-progress[open] { opacity: 0; }
     .identity-passkey-progress[open] .identity-progress-content {
         opacity: 0;
-        transform: translateY(18px) scale(.96);
+        transform: translateY(14px) scale(.97);
     }
 }
 
 .identity-passkey-progress::backdrop {
-    background: #0b1c16;
-    animation: identity-fade-in .22s ease both;
-}
-
-.identity-progress-backdrop-rings {
-    position: fixed;
-    inset: 0;
-    background:
-        repeating-radial-gradient(
-            circle at 50% 42%,
-            transparent 0 4.5rem,
-            rgb(207 232 102 / .055) 4.5rem calc(4.5rem + 1px),
-            transparent calc(4.5rem + 1px) 7.5rem
-        );
-    pointer-events: none;
-    animation: identity-backdrop-zoom 18s ease-in-out infinite alternate;
+    background: var(--id-modal-backdrop);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    animation: identity-fade-in .2s ease both;
 }
 
 .identity-progress-content {
     position: relative;
     z-index: 1;
-    width: min(100%, 27rem);
-    transition: opacity .35s ease, transform .42s cubic-bezier(.22, 1, .36, 1);
-    animation: identity-dialog-rise .42s cubic-bezier(.22, 1, .36, 1) both;
+    width: min(100%, 23.5rem);
+    padding: 2.15rem 1.75rem 1.75rem;
+    border: 1px solid var(--id-card-border);
+    border-radius: 24px;
+    background: var(--id-card-bg);
+    box-shadow: var(--id-modal-shadow);
+    transition: opacity .28s ease, transform .34s cubic-bezier(.22, 1, .36, 1);
+    animation: identity-dialog-rise .34s cubic-bezier(.22, 1, .36, 1) both;
 }
 
+/* Emblema 100% circular */
 .identity-progress-emblem {
     position: relative;
     display: grid;
-    width: 5.5rem;
-    height: 5.5rem;
-    margin: 0 auto 2.6rem;
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 1.45rem;
     place-items: center;
-    isolation: isolate;
-    border: 1px solid rgb(207 232 102 / .38);
-    border-radius: 1.55rem;
-    background: #fffefb;
-    color: #173c2e;
-    box-shadow:
-        0 18px 46px rgb(0 0 0 / .28),
-        0 0 0 1px rgb(255 255 255 / .45) inset;
+    border-radius: 50%;
+    background: var(--id-accent-soft);
+    color: var(--id-accent);
     transition:
-        background-color .35s ease,
-        border-color .35s ease,
-        color .35s ease,
-        transform .45s cubic-bezier(.34, 1.56, .64, 1),
-        box-shadow .35s ease;
+        background-color .32s ease,
+        color .32s ease,
+        transform .4s cubic-bezier(.34, 1.56, .64, 1),
+        box-shadow .32s ease;
+}
+
+.identity-progress-ring {
+    position: absolute;
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
+    animation: identity-spin 1.45s linear infinite;
+}
+
+.identity-progress-ring-track {
+    stroke: var(--id-accent-border);
+    opacity: .65;
+}
+
+.identity-progress-ring-arc {
+    stroke: var(--id-accent);
+    stroke-dasharray: 84 200;
+    stroke-dashoffset: 0;
+    transition: opacity .24s ease;
 }
 
 .identity-progress-mark {
     display: grid;
     place-items: center;
-    transition: opacity .24s ease, transform .3s ease;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    transition: opacity .22s ease, transform .28s ease;
 }
 
 .identity-progress-emblem img {
-    width: 2.9rem;
-    height: 2.9rem;
+    width: 34px;
+    height: 34px;
     object-fit: contain;
 }
 
-.identity-progress-emblem .sgc-mark-dark { display: none; }
-
-.identity-progress-orbit {
-    position: absolute;
-    z-index: -1;
-    inset: -0.55rem;
-    border-radius: 1.95rem;
-    padding: 2px;
-    background: conic-gradient(from 0deg, transparent 0deg 220deg, #cfe866 320deg, transparent 360deg);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: .9;
-    animation: identity-spin 2.2s linear infinite;
+html:not([data-theme="dark"]) .identity-progress-emblem .sgc-mark-dark,
+html[data-theme="dark"] .identity-progress-emblem .sgc-mark-light {
+    display: none;
 }
-
-.identity-progress-emblem::before,
-.identity-progress-emblem::after {
-    position: absolute;
-    z-index: -2;
-    inset: -0.75rem;
-    border: 1px solid rgb(184 219 173 / .55);
-    border-radius: 2.05rem;
-    content: "";
-    animation: identity-passkey-ring 2.6s cubic-bezier(.22, 1, .36, 1) infinite;
-}
-
-.identity-progress-emblem::after { animation-delay: -1.3s; }
 
 .identity-progress-check {
     position: absolute;
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 2.25rem;
+    height: 2.25rem;
     opacity: 0;
     transform: scale(.65);
-    transition: opacity .25s ease, transform .38s cubic-bezier(.34, 1.56, .64, 1);
+    transition: opacity .24s ease, transform .34s cubic-bezier(.34, 1.56, .64, 1);
 }
 
 .identity-progress-check path {
     stroke-dasharray: 32;
     stroke-dashoffset: 32;
-    transition: stroke-dashoffset .42s cubic-bezier(.65, 0, .35, 1) .08s;
+    transition: stroke-dashoffset .38s cubic-bezier(.65, 0, .35, 1) .06s;
 }
 
-.identity-passkey-progress[data-state="validating"] .identity-progress-orbit {
-    animation-duration: 1.1s;
+.identity-passkey-progress[data-state="validating"] .identity-progress-ring {
+    animation-duration: .95s;
 }
 
 .identity-passkey-progress[data-state="success"] .identity-progress-emblem {
-    background: #cfe866;
-    border-color: #e4f894;
-    color: #10271f;
+    background: #15803d;
+    color: #ffffff;
     transform: scale(1.06);
-    box-shadow:
-        0 18px 50px rgb(207 232 102 / .28),
-        0 0 0 12px rgb(207 232 102 / .14);
+    box-shadow: 0 12px 28px rgb(21 128 61 / .26);
 }
 
-.identity-passkey-progress[data-state="success"] .identity-progress-orbit {
+.identity-passkey-progress[data-state="success"] .identity-progress-ring {
     opacity: 0;
     animation: none;
 }
@@ -455,59 +596,54 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
     stroke-dashoffset: 0;
 }
 
-.identity-passkey-progress[data-state="success"] .identity-progress-emblem::before,
-.identity-passkey-progress[data-state="success"] .identity-progress-emblem::after {
-    animation: none;
-    opacity: 0;
-}
-
 .identity-progress-content h2 {
     margin: 0;
-    font-size: clamp(1.65rem, 5vw, 2.3rem);
-    line-height: 1.15;
-    font-weight: 760;
-    letter-spacing: -.03em;
+    color: var(--id-text);
+    font-size: 1.32rem;
+    line-height: 1.25;
+    font-weight: 740;
+    letter-spacing: -.025em;
 }
 
 .identity-progress-content p {
-    margin: .75rem 0 0;
-    color: #c8ddcf;
-    font-size: .95rem;
-    line-height: 1.5;
+    margin: .5rem 0 0;
+    color: var(--id-text-muted);
+    font-size: .9rem;
+    line-height: 1.48;
 }
 
 .identity-progress-steps {
     display: flex;
     justify-content: center;
-    gap: .48rem;
-    margin: 1.5rem auto 0;
+    gap: .42rem;
+    margin: 1.25rem auto 0;
 }
 
 .identity-progress-step {
-    width: .45rem;
-    height: .45rem;
+    width: .42rem;
+    height: .42rem;
     border-radius: 999px;
-    background: rgb(200 221 207 / .28);
-    transition: width .3s cubic-bezier(.22, 1, .36, 1), background-color .3s ease;
+    background: var(--id-accent-border);
+    transition: width .28s cubic-bezier(.22, 1, .36, 1), background-color .28s ease;
 }
 
 .identity-progress-step.is-active {
-    width: 1.4rem;
-    background: #cfe866;
+    width: 1.35rem;
+    background: var(--id-accent);
 }
 
 .identity-progress-step.is-done {
-    background: #9dd4a3;
+    background: #1f925b;
 }
 
 .identity-progress-track {
     position: relative;
-    width: min(100%, 15rem);
-    height: .28rem;
+    width: min(100%, 12.5rem);
+    height: .26rem;
     overflow: hidden;
-    margin: 1rem auto 1.85rem;
+    margin: .85rem auto 1.55rem;
     border-radius: 999px;
-    background: rgb(255 255 255 / .12);
+    background: var(--id-accent-soft);
 }
 
 .identity-progress-fill {
@@ -515,9 +651,9 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
     width: 42%;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #9ad68e, #cfe866);
-    animation: identity-passkey-progress 1.45s cubic-bezier(.45, 0, .55, 1) infinite;
-    transition: width .38s ease, transform .38s ease;
+    background: linear-gradient(90deg, var(--id-accent), #249c64);
+    animation: identity-passkey-progress 1.4s cubic-bezier(.45, 0, .55, 1) infinite;
+    transition: width .34s ease, transform .34s ease;
 }
 
 .identity-passkey-progress[data-state="success"] .identity-progress-fill {
@@ -528,37 +664,32 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
 
 .identity-progress-content button {
     min-height: 44px;
-    padding: .6rem 1.15rem;
-    border: 1px solid rgb(200 221 207 / .38);
-    border-radius: .75rem;
-    background: rgb(255 255 255 / .04);
-    color: inherit;
+    width: 100%;
+    padding: .65rem 1.15rem;
+    border: 1px solid var(--id-btn-border);
+    border-radius: 14px;
+    background: var(--id-canvas);
+    color: var(--id-text);
     font: inherit;
-    font-size: .9rem;
+    font-size: .88rem;
     font-weight: 620;
     cursor: pointer;
-    transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
 }
 
 .identity-progress-content button:hover {
-    background: rgb(255 255 255 / .1);
-    border-color: rgb(207 232 102 / .6);
-    transform: translateY(-1px);
+    background: var(--id-btn-hover);
+    border-color: var(--id-btn-border-hover);
 }
 
 .identity-progress-content button:active {
-    transform: scale(.98);
-}
-
-.identity-progress-content button:focus-visible {
-    outline: 2px solid #cfe866;
-    outline-offset: 3px;
+    transform: scale(.99);
 }
 
 .identity-passkey-progress[data-state="success"] form {
     opacity: 0;
     pointer-events: none;
-    transition: opacity .22s ease;
+    transition: opacity .2s ease;
 }
 
 /* ==========================================================================
@@ -566,7 +697,7 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
    ========================================================================== */
 
 @keyframes identity-rise-in {
-    from { opacity: 0; transform: translateY(14px); }
+    from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -576,50 +707,30 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
 }
 
 @keyframes identity-dialog-rise {
-    from { opacity: 0; transform: translateY(20px) scale(.95); }
+    from { opacity: 0; transform: translateY(14px) scale(.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes identity-ambient-drift {
     from { transform: translate3d(0, 0, 0) scale(1); }
-    to { transform: translate3d(2.5rem, 1.8rem, 0) scale(1.08); }
-}
-
-@keyframes identity-ring-breathe {
-    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: .28; }
-    50% { transform: translate(-50%, -50%) scale(1.045); opacity: .48; }
-}
-
-@keyframes identity-backdrop-zoom {
-    from { transform: scale(1); }
-    to { transform: scale(1.08); }
-}
-
-@keyframes identity-brand-pulse {
-    0% { opacity: .6; transform: scale(.95); }
-    70%, 100% { opacity: 0; transform: scale(1.3); }
+    to { transform: translate3d(2rem, 1.4rem, 0) scale(1.06); }
 }
 
 @keyframes identity-dot-pulse {
-    0% { box-shadow: 0 0 0 0 rgb(47 158 91 / .42); }
-    70%, 100% { box-shadow: 0 0 0 7px rgb(47 158 91 / 0); }
+    0% { box-shadow: 0 0 0 0 rgb(21 115 71 / .38); }
+    70%, 100% { box-shadow: 0 0 0 6px rgb(21 115 71 / 0); }
 }
 
 @keyframes identity-error-shake {
     0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-6px); }
-    40% { transform: translateX(5px); }
-    60% { transform: translateX(-3px); }
-    80% { transform: translateX(2px); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-2px); }
+    80% { transform: translateX(1px); }
 }
 
 @keyframes identity-spin {
     to { transform: rotate(360deg); }
-}
-
-@keyframes identity-passkey-ring {
-    from { transform: scale(.94); opacity: .62; }
-    to { transform: scale(1.62); opacity: 0; }
 }
 
 @keyframes identity-passkey-progress {
@@ -629,17 +740,13 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
 
 @media (prefers-reduced-motion: reduce) {
     .identity-ambient-glow,
-    .identity-ambient-ring,
     .identity-eyebrow,
     .identity-eyebrow-dot,
-    .identity-progress-backdrop-rings,
-    .identity-progress-orbit,
-    .identity-progress-emblem::before,
-    .identity-progress-emblem::after,
+    .identity-progress-ring,
     .identity-progress-fill,
     .identity-option-spinner,
+    main.campo-auth-flow.campo-auth-flow--identity .security-card,
     main.campo-auth-flow.campo-auth-flow--identity .security-brand-row,
-    main.campo-auth-flow.campo-auth-flow--identity .security-brand-mark::after,
     main.campo-auth-flow.campo-auth-flow--identity .security-heading h1,
     main.campo-auth-flow.campo-auth-flow--identity .security-heading p,
     main.campo-auth-flow.campo-auth-flow--identity .campo-auth-option,
@@ -651,8 +758,5 @@ main.campo-auth-flow.campo-auth-flow--identity .campo-auth-actions {
         animation: none !important;
         transition: none !important;
     }
-    .identity-progress-emblem::after,
-    .identity-progress-orbit { display: none; }
     .identity-progress-fill { width: 100%; transform: translateX(0); opacity: .65; }
-    .identity-ambient-ring { transform: translate(-50%, -50%); }
 }

@@ -481,9 +481,25 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
                     'X-SGC-Platform': 'android'
                 }
             }).then(jsonResponse);
-            const nativeCredential = await nativeAuth.passkeySignIn({
-                requestJson: JSON.stringify(readPasskeyOptions(optionResponse))
-            });
+            const passkeyRequestJson = JSON.stringify(readPasskeyOptions(optionResponse));
+            let nativeCredential;
+            try {
+                nativeCredential = await nativeAuth.passkeySignIn({
+                    requestJson: passkeyRequestJson,
+                    force: true
+                });
+            } catch (nativeError) {
+                const errCode = nativeError?.code || nativeError?.data?.code || '';
+                if (errCode !== 'SIGN_IN_IN_PROGRESS' || typeof nativeAuth.cancelPending !== 'function') {
+                    throw nativeError;
+                }
+                await Promise.resolve(nativeAuth.cancelPending()).catch(() => {});
+                await new Promise(resolve => setTimeout(resolve, 200));
+                nativeCredential = await nativeAuth.passkeySignIn({
+                    requestJson: passkeyRequestJson,
+                    force: true
+                });
+            }
             let credential;
             try {
                 credential = JSON.parse(nativeCredential.credentialJson);
@@ -545,9 +561,39 @@ html[data-theme="dark"] .member-card-details .card-summary{--card-panel:#14251e}
                     }
                 ).then(jsonResponse);
                 authenticationStage = 'native_google';
-                const credential = await nativeAuth.googleSignIn({
-                    nonce: challenge.nonce
-                });
+                let credential;
+                try {
+                    credential = await nativeAuth.googleSignIn({
+                        nonce: challenge.nonce,
+                        force: true
+                    });
+                } catch (nativeError) {
+                    const errCode = nativeError?.code || nativeError?.data?.code || '';
+                    if (errCode !== 'SIGN_IN_IN_PROGRESS') {
+                        throw nativeError;
+                    }
+                    let cleared = false;
+                    if (typeof nativeAuth.cancelPending === 'function') {
+                        try { await nativeAuth.cancelPending(); cleared = true; } catch (_) {}
+                    }
+                    if (!cleared) {
+                        window.location.assign(googleButton.href);
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                    try {
+                        credential = await nativeAuth.googleSignIn({
+                            nonce: challenge.nonce,
+                            force: true
+                        });
+                    } catch (retryError) {
+                        if ((retryError?.code || retryError?.data?.code || '') === 'SIGN_IN_IN_PROGRESS') {
+                            window.location.assign(googleButton.href);
+                            return;
+                        }
+                        throw retryError;
+                    }
+                }
                 authenticationStage = 'server_validation';
                 const result = await fetch(NATIVE_GOOGLE_LOGIN_URL, {
                     method: 'POST',

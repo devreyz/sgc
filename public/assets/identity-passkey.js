@@ -1,6 +1,7 @@
 (() => {
     const button = document.getElementById('identity-passkey');
     const google = document.getElementById('identity-google');
+    const yahoo = document.querySelector('a.campo-auth-option[href*="yahoo"]');
     const status = document.getElementById('identity-status');
     const statusText = document.getElementById('identity-status-text') || status;
     const progress = document.getElementById('identity-passkey-progress');
@@ -12,22 +13,65 @@
 
     const FETCH_TIMEOUT_MS = 20000;
     const AUTO_START_DELAY_MS = 220;
-    const SUCCESS_DELAY_MS = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 40 : 520;
+    const NATIVE_RETRY_DELAY_MS = 200;
+    const STUCK_STORAGE_KEY = 'sgc_identity_native_stuck_at';
+    const STUCK_WINDOW_MS = 15000;
+    const SUCCESS_DELAY_MS = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 40 : 480;
     const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
     let pending = false;
     let autoStarted = false;
     let attemptedPasskey = false;
+    let nativePluginLocked = readRecentNativeLock();
     let activeAttemptId = 0;
     let activeAbortController = null;
     let suppressDialogCloseCancel = false;
     let redirectTimer = null;
     let autoStartTimer = null;
 
+    function readRecentNativeLock() {
+        try {
+            const raw = Number(sessionStorage.getItem(STUCK_STORAGE_KEY) || 0);
+            if (raw > 0 && Date.now() - raw < STUCK_WINDOW_MS) {
+                return true;
+            }
+            if (raw > 0) {
+                sessionStorage.removeItem(STUCK_STORAGE_KEY);
+            }
+        } catch {}
+        return false;
+    }
+
+    function markNativeLocked() {
+        nativePluginLocked = true;
+        try {
+            sessionStorage.setItem(STUCK_STORAGE_KEY, String(Date.now()));
+        } catch {}
+        promoteFallbackOption();
+    }
+
+    function clearNativeLockMark() {
+        nativePluginLocked = false;
+        try {
+            sessionStorage.removeItem(STUCK_STORAGE_KEY);
+        } catch {}
+    }
+
+    function promoteFallbackOption() {
+        const fallback = google || yahoo;
+        if (!fallback) return;
+        button?.classList.remove('is-primary');
+        fallback.classList.add('is-primary');
+    }
+
     function nativeAuth() {
         const capacitor = window.Capacitor;
         return capacitor?.isNativePlatform?.() && capacitor?.getPlatform?.() === 'android'
             ? capacitor.Plugins?.NativeAuth : null;
+    }
+
+    function errorCodeOf(error) {
+        return error?.code || error?.data?.code || '';
     }
 
     function csrfToken() {
@@ -60,7 +104,6 @@
         }
         statusText.textContent = message || '';
         if (type === 'error') {
-            // Force replay of subtle error animation on consecutive errors.
             status.classList.remove('is-shaking');
             void status.offsetWidth;
             status.classList.add('is-shaking');
@@ -120,10 +163,20 @@
         }
     }
 
-    function clearPendingNative() {
+    function delay(ms) {
+        return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
+    async function clearPendingNative() {
         const native = nativeAuth();
-        if (native?.cancelPending) {
-            Promise.resolve(native.cancelPending()).catch(() => {});
+        if (!native || typeof native.cancelPending !== 'function') {
+            return false;
+        }
+        try {
+            await native.cancelPending();
+            return true;
+        } catch {
+            return false;
         }
     }
 
@@ -147,7 +200,8 @@
 
     function cancelActiveAttempt(message = 'Confirmação cancelada. Tente novamente quando quiser.') {
         activeAttemptId += 1;
-        clearPendingNative();
+        window.clearTimeout(autoStartTimer);
+        void clearPendingNative();
         resetConfirmationState(message, 'info');
     }
 
@@ -205,7 +259,7 @@
     }
 
     function describeError(error) {
-        const code = error?.code || error?.data?.code || '';
+        const code = errorCodeOf(error);
         const name = error?.name || '';
         if (navigator.onLine === false) {
             return { message: 'Sem conexão com a internet. Conecte-se e tente novamente.', type: 'error' };
@@ -222,8 +276,15 @@
         if (code === 'NO_PASSKEY') {
             return { message: 'Nenhuma passkey está disponível para o Sinorb neste dispositivo. Use outro método.', type: 'error' };
         }
-        if (code === 'SIGN_IN_IN_PROGRESS') {
-            return { message: 'Uma tentativa anterior ainda estava sendo finalizada. Ela foi limpa — toque para tentar novamente.', type: 'info' };
+        if (code === 'NATIVE_PASSKEY_STUCK' || code === 'SIGN_IN_IN_PROGRESS') {
+            return {
+                message: google
+                    ? 'Uma tentativa anterior ficou presa no aplicativo. Toque em Confirmar com Google abaixo para entrar agora, ou feche e abra o aplicativo novamente.'
+                    : (yahoo
+                        ? 'Uma tentativa anterior ficou presa no aplicativo. Toque em Confirmar com Yahoo abaixo para entrar agora, ou feche e abra o aplicativo novamente.'
+                        : 'Uma tentativa anterior ficou presa no aplicativo. Feche e abra o aplicativo novamente para continuar.'),
+                type: 'error',
+            };
         }
         if (code === 'PLAY_SERVICES_UNAVAILABLE' || code === 'CREDENTIAL_MANAGER_UNAVAILABLE') {
             return { message: 'O gerenciador de credenciais do aparelho não está disponível agora. Use outro método.', type: 'error' };
@@ -249,6 +310,68 @@
         setStatus(message, state === 'success' ? 'success' : 'info');
     }
 
+    async function invokeNativePasskeyWithRecovery(requestJson, attemptId) {
+        const native = nativeAuth();
+        try {
+            const res = await native.passkeySignIn({ requestJson, force: true });
+            clearNativeLockMark();
+            return res;
+        } catch (error) {
+            if (attemptId !== activeAttemptId || errorCodeOf(error) !== 'SIGN_IN_IN_PROGRESS') {
+                throw error;
+            }
+            const cleared = await clearPendingNative();
+            if (!cleared) {
+                return null;
+            }
+            await delay(NATIVE_RETRY_DELAY_MS);
+            if (attemptId !== activeAttemptId) {
+                return null;
+            }
+            try {
+                const retryRes = await native.passkeySignIn({ requestJson, force: true });
+                clearNativeLockMark();
+                return retryRes;
+            } catch (retryError) {
+                if (errorCodeOf(retryError) === 'SIGN_IN_IN_PROGRESS') {
+                    return null;
+                }
+                throw retryError;
+            }
+        }
+    }
+
+    async function invokeNativeGoogleWithRecovery(nonce, attemptId) {
+        const native = nativeAuth();
+        try {
+            const res = await native.googleSignIn({ nonce, force: true });
+            clearNativeLockMark();
+            return res;
+        } catch (error) {
+            if (attemptId !== activeAttemptId || errorCodeOf(error) !== 'SIGN_IN_IN_PROGRESS') {
+                throw error;
+            }
+            const cleared = await clearPendingNative();
+            if (!cleared) {
+                return null;
+            }
+            await delay(NATIVE_RETRY_DELAY_MS);
+            if (attemptId !== activeAttemptId) {
+                return null;
+            }
+            try {
+                const retryRes = await native.googleSignIn({ nonce, force: true });
+                clearNativeLockMark();
+                return retryRes;
+            } catch (retryError) {
+                if (errorCodeOf(retryError) === 'SIGN_IN_IN_PROGRESS') {
+                    return null;
+                }
+                throw retryError;
+            }
+        }
+    }
+
     async function confirm(method, { withPasskey = false, trigger = null } = {}) {
         if (pending) return;
         const attemptId = ++activeAttemptId;
@@ -269,6 +392,7 @@
 
             const result = await method(attemptId);
             if (attemptId !== activeAttemptId) return;
+            if (result === null) return;
 
             if (result?.csrf_token) {
                 updateCsrfToken(result.csrf_token);
@@ -293,9 +417,8 @@
             }, withPasskey ? SUCCESS_DELAY_MS : 180);
         } catch (error) {
             if (attemptId !== activeAttemptId) return;
-            const errorCode = error?.code || error?.data?.code || '';
-            if (errorCode === 'SIGN_IN_IN_PROGRESS') {
-                clearPendingNative();
+            if (errorCodeOf(error) === 'NATIVE_PASSKEY_STUCK' || errorCodeOf(error) === 'SIGN_IN_IN_PROGRESS') {
+                markNativeLocked();
             }
             const described = describeError(error);
             resetConfirmationState(described.message, described.type);
@@ -303,6 +426,7 @@
     }
 
     function passkey() {
+        window.clearTimeout(autoStartTimer);
         attemptedPasskey = true;
         return confirm(async attemptId => {
             const routes = { options: button.dataset.options, submit: button.dataset.submit };
@@ -316,8 +440,18 @@
                     throw new Error('Não foi possível iniciar a passkey. Tente novamente.');
                 }
                 passkeyStage('waiting', 'Siga o pedido de biometria ou PIN quando ele aparecer.');
-                const assertion = await native.passkeySignIn({ requestJson: JSON.stringify(options.options) });
+                const assertion = await invokeNativePasskeyWithRecovery(JSON.stringify(options.options), attemptId);
                 if (attemptId !== activeAttemptId) return null;
+                if (!assertion) {
+                    markNativeLocked();
+                    if (window.SgcPasskeys?.isSupported?.()) {
+                        passkeyStage('waiting', 'Usando a confirmação do navegador…');
+                        return window.SgcPasskeys.verify({ routes });
+                    }
+                    const stuckError = new Error('Uma tentativa anterior ficou presa no aplicativo.');
+                    stuckError.code = 'NATIVE_PASSKEY_STUCK';
+                    throw stuckError;
+                }
                 let credential;
                 try {
                     credential = JSON.parse(assertion.credentialJson);
@@ -342,8 +476,9 @@
     });
 
     google?.addEventListener('click', event => {
+        window.clearTimeout(autoStartTimer);
         const native = nativeAuth();
-        if (!native?.googleSignIn) {
+        if (!native?.googleSignIn || nativePluginLocked) {
             if (pending) event.preventDefault();
             return;
         }
@@ -354,8 +489,13 @@
             if (attemptId !== activeAttemptId) return null;
             if (!nonce) throw new Error('Não foi possível iniciar a confirmação com Google.');
             setStatus('Escolha sua conta Google para confirmar…', 'info');
-            const credential = await native.googleSignIn({ nonce });
+            const credential = await invokeNativeGoogleWithRecovery(nonce, attemptId);
             if (attemptId !== activeAttemptId) return null;
+            if (!credential) {
+                markNativeLocked();
+                window.location.assign(google.href);
+                return null;
+            }
             setStatus('Validando sua conta Google…', 'info');
             return submit(google.dataset.submit, { id_token: credential.idToken });
         }, { trigger: google });
@@ -367,7 +507,7 @@
     window.addEventListener('pageshow', event => {
         if (event.persisted) {
             activeAttemptId += 1;
-            clearPendingNative();
+            void clearPendingNative();
             resetConfirmationState();
         }
     });
@@ -380,13 +520,23 @@
         }
     });
 
+    if (nativePluginLocked) {
+        promoteFallbackOption();
+        setStatus(
+            google
+                ? 'Uma tentativa anterior ficou presa no aplicativo. Toque em Confirmar com Google para entrar agora.'
+                : 'Uma tentativa anterior ficou presa no aplicativo. Feche e abra o aplicativo novamente para continuar.',
+            'info',
+        );
+    }
+
     function startAutomaticPasskey() {
-        if (autoStarted || attemptedPasskey || pending || !button) return;
+        if (autoStarted || attemptedPasskey || pending || nativePluginLocked || !button) return;
         if (button.dataset.autoStart === 'false') return;
         if (!nativeAuth()?.passkeySignIn && !window.SgcPasskeys?.isSupported()) return;
         autoStarted = true;
         autoStartTimer = window.setTimeout(() => {
-            if (!attemptedPasskey && !pending) passkey();
+            if (!attemptedPasskey && !pending && !nativePluginLocked) passkey();
         }, AUTO_START_DELAY_MS);
     }
 
