@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Enums\DeliveryStatus;
 use App\Enums\ProjectStatus;
 use App\Mcp\McpContext;
+use App\Mcp\McpFriendlyFormatter;
 use App\Mcp\StagedOperationService;
 use App\Models\Associate;
 use App\Models\McpStagedOperation;
@@ -32,7 +33,7 @@ final class DeliveryTools implements McpToolProvider
         $tools = [
             [
                 'name' => 'list_deliveries',
-                'description' => 'Lista entregas da organização ativa com filtros de projeto, membro (ID ou apelido/nome), produto, status, período e saldo físico disponível. Membros comuns veem apenas as próprias entregas.',
+                'description' => 'Lista entregas da organização ativa com filtros de projeto, membro (nome ou apelido), produto, status, período e saldo físico disponível. Membros comuns veem apenas as próprias entregas.',
                 'scope' => 'mcp:deliveries',
                 'write' => false,
                 'inputSchema' => [
@@ -210,8 +211,8 @@ final class DeliveryTools implements McpToolProvider
             $res = McpLookup::resolveAssociate($context, null, (string) $arguments['member_query'], $project);
             if ($res['status'] !== 'resolved') {
                 return [
-                    'status' => 'needs_disambiguation',
-                    'message' => 'Não foi possível identificar um único membro com esse nome/apelido.',
+                    'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                    'message' => 'Não foi possível identificar um único membro com esse nome ou apelido.',
                     'candidates' => $res['candidates'] ?? [],
                 ];
             }
@@ -251,15 +252,13 @@ final class DeliveryTools implements McpToolProvider
                 'delivery_id' => (int) $row->id,
                 'sales_project_id' => (int) $row->sales_project_id,
                 'sales_project_title' => $row->salesProject?->title,
-                'associate_id' => (int) $row->associate_id,
                 'member_name' => $names[$row->associate?->user_id] ?? $row->associate?->nickname ?? 'Membro',
                 'member_nickname' => $row->associate?->nickname,
                 'product_id' => (int) $row->product_id,
                 'product_name' => $row->product?->name,
                 'unit' => $row->product?->unit ?: 'un',
                 'delivery_date' => $row->delivery_date?->format('Y-m-d'),
-                'status' => $row->status?->value,
-                'status_label' => $row->status?->getLabel(),
+                'situacao' => McpFriendlyFormatter::deliveryStatusLabel($row->status?->value),
                 'quantity' => (float) $row->quantity,
                 'distributed_quantity' => (float) $distributed,
                 'available_balance' => max(0, (float) $balance),
@@ -298,8 +297,8 @@ final class DeliveryTools implements McpToolProvider
             );
             if ($resolved['status'] !== 'resolved') {
                 return [
-                    'status' => 'needs_disambiguation',
-                    'message' => 'Informe qual membro deseja consultar.',
+                    'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                    'message' => 'Informe qual membro deseja consultar usando o nome ou apelido.',
                     'candidates' => $resolved['candidates'] ?? [],
                 ];
             }
@@ -323,7 +322,7 @@ final class DeliveryTools implements McpToolProvider
                 $targetProduct = $resolvedProd['model'];
             } else {
                 return [
-                    'status' => 'needs_disambiguation',
+                    'situacao' => 'Mais de um produto encontrado ou nenhum corresponde à busca',
                     'message' => 'Não foi possível identificar um único produto.',
                     'candidates' => $resolvedProd['candidates'] ?? [],
                 ];
@@ -409,7 +408,11 @@ final class DeliveryTools implements McpToolProvider
                 'deficit_quantity' => $deficit,
             ] : null,
             'substitute_suggestions' => $substitutes,
-            'product_limits' => $productLimits->values()->all(),
+            'product_limits' => $productLimits->map(function (array $item): array {
+                unset($item['id'], $item['status']);
+
+                return $item;
+            })->values()->all(),
             'eligible_products' => $eligible->map(fn (array $item) => [
                 'product_id' => (int) $item['product_id'],
                 'name' => (string) $item['product_name'],
@@ -449,10 +452,13 @@ final class DeliveryTools implements McpToolProvider
             );
             if ($memberRes['status'] !== 'resolved') {
                 $issues[] = [
-                    'index' => $idx,
-                    'field' => 'member',
-                    'status' => $memberRes['status'],
-                    'message' => 'Membro não encontrado ou ambíguo.',
+                    'item' => $idx + 1,
+                    'campo' => 'membro',
+                    'message' => match ($memberRes['status']) {
+                        'not_participant' => 'Este membro não participa deste projeto.',
+                        'ambiguous' => 'Mais de um membro corresponde a esse nome ou apelido. Confirme qual é a pessoa.',
+                        default => 'Membro não encontrado nesta organização.',
+                    },
                     'candidates' => $memberRes['candidates'] ?? [],
                 ];
 
@@ -468,10 +474,9 @@ final class DeliveryTools implements McpToolProvider
             );
             if ($prodRes['status'] !== 'resolved') {
                 $issues[] = [
-                    'index' => $idx,
-                    'field' => 'product',
-                    'status' => $prodRes['status'],
-                    'message' => 'Produto não encontrado, sem preço no projeto ou ambíguo.',
+                    'item' => $idx + 1,
+                    'campo' => 'produto',
+                    'message' => 'Produto não encontrado, sem preço no projeto ou com mais de uma opção correspondente.',
                     'candidates' => $prodRes['candidates'] ?? [],
                 ];
 
@@ -484,8 +489,8 @@ final class DeliveryTools implements McpToolProvider
             $dupKey = "{$associate->id}:{$product->id}:{$date}";
             if (isset($seenBatchKeys[$dupKey])) {
                 $issues[] = [
-                    'index' => $idx,
-                    'field' => 'duplicate',
+                    'item' => $idx + 1,
+                    'campo' => 'duplicidade',
                     'message' => "Item duplicado no mesmo lote para {$associate->display_name}, {$product->name} em {$date}. Consolide em uma única linha.",
                 ];
 
@@ -506,8 +511,8 @@ final class DeliveryTools implements McpToolProvider
                     'requested_quantity' => $accumulatedByAssocProd[$associate->id][$product->id],
                 ]);
                 $issues[] = [
-                    'index' => $idx,
-                    'field' => 'quota',
+                    'item' => $idx + 1,
+                    'campo' => 'cota',
                     'message' => $e->getMessage(),
                     'substitute_suggestions' => array_slice($quotaInfo['substitute_suggestions'] ?? [], 0, 5),
                 ];
@@ -542,7 +547,7 @@ final class DeliveryTools implements McpToolProvider
 
         if ($issues !== []) {
             return [
-                'status' => 'validation_failed',
+                'situacao' => 'Ajustes necessários antes de salvar',
                 'organization' => ['id' => (int) $context->tenant->id, 'name' => (string) $context->tenant->name],
                 'project' => ['sales_project_id' => (int) $project->id, 'title' => (string) $project->title],
                 'valid_items_count' => count($resolvedItems),
@@ -570,7 +575,11 @@ final class DeliveryTools implements McpToolProvider
             'auto_approve' => $payload['auto_approve'],
             'item_count' => count($resolvedItems),
             'totals_by_product' => array_values($totalsByProduct),
-            'items' => $resolvedItems,
+            'items' => array_map(function (array $row): array {
+                unset($row['associate_id']);
+
+                return $row;
+            }, $resolvedItems),
         ];
 
         return $this->staging->stage($context, 'delivery.batch_create', $payload, $preview, (int) $project->id);
@@ -607,6 +616,7 @@ final class DeliveryTools implements McpToolProvider
             'deliveries' => $deliveries->map(fn (ProductionDelivery $d) => [
                 'delivery_id' => (int) $d->id,
                 'member_name' => $names[$d->associate?->user_id] ?? $d->associate?->nickname ?? 'Membro',
+                'member_nickname' => $d->associate?->nickname,
                 'product_name' => $d->product?->name,
                 'quantity' => (float) $d->quantity,
                 'unit' => $d->product?->unit ?: 'un',
@@ -625,8 +635,10 @@ final class DeliveryTools implements McpToolProvider
         $commands = app(DeliveryCommands::class);
         $created = [];
 
-        DB::transaction(function () use ($context, $payload, $projectId, $autoApprove, $commands, &$created): void {
-            foreach ($payload['items'] as $item) {
+        $previewItems = collect((array) ($op->preview['items'] ?? []));
+
+        DB::transaction(function () use ($context, $payload, $projectId, $autoApprove, $commands, $previewItems, &$created): void {
+            foreach ($payload['items'] as $idx => $item) {
                 $req = Request::create('/mcp/commit-delivery', 'POST', array_filter([
                     'sales_project_id' => $projectId,
                     'associate_id' => (int) $item['associate_id'],
@@ -657,20 +669,23 @@ final class DeliveryTools implements McpToolProvider
                     $approveBody = $approveResp->getData(true);
                     if (! $approveResp->isSuccessful() || empty($approveBody['success'])) {
                         throw ValidationException::withMessages([
-                            'items' => $approveBody['message'] ?? "Falha ao aprovar entrega #{$deliveryId}.",
+                            'items' => $approveBody['message'] ?? 'Falha ao aprovar entrega do lote.',
                         ]);
                     }
                     $status = 'approved';
                 }
 
-                $created[] = [
+                $meta = (array) ($previewItems->get($idx) ?? []);
+                $created[] = array_filter([
                     'delivery_id' => $deliveryId,
-                    'associate_id' => (int) $item['associate_id'],
-                    'product_id' => (int) $item['product_id'],
+                    'member_name' => $meta['member_name'] ?? null,
+                    'member_nickname' => $meta['member_nickname'] ?? null,
+                    'product_name' => $meta['product_name'] ?? null,
                     'quantity' => $item['quantity'],
+                    'unit' => $meta['unit'] ?? null,
                     'delivery_date' => $item['delivery_date'],
-                    'status' => $status,
-                ];
+                    'situacao' => McpFriendlyFormatter::deliveryStatusLabel($status),
+                ], fn (mixed $v): bool => $v !== null);
             }
         }, 3);
 
@@ -726,7 +741,11 @@ final class DeliveryTools implements McpToolProvider
                 $project,
             );
             if ($resolved['status'] !== 'resolved') {
-                return ['status' => 'needs_disambiguation', 'candidates' => $resolved['candidates'] ?? []];
+                return [
+                    'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                    'message' => 'Não foi possível identificar um único membro com esse nome ou apelido.',
+                    'candidates' => $resolved['candidates'] ?? [],
+                ];
             }
             $associate = $resolved['model'];
         }
@@ -800,19 +819,33 @@ final class DeliveryTools implements McpToolProvider
             ->whereNull('deleted_at')
             ->where('status', DeliveryStatus::PENDING->value)
             ->whereIn('id', $ids)
-            ->get(['id', 'quantity', 'delivery_date']);
+            ->with(['product:id,name,unit', 'associate:id,tenant_id,user_id,nickname'])
+            ->get();
 
         if ($deliveries->isEmpty()) {
             throw ValidationException::withMessages(['delivery_ids' => 'Nenhuma entrega pendente encontrada para rejeição neste projeto.']);
         }
 
         $foundIds = $deliveries->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $names = app(TenantIdentityService::class)->namesForAssociates($deliveries->pluck('associate')->filter());
 
         return $this->staging->stage(
             $context,
             'delivery.batch_reject',
             ['sales_project_id' => (int) $project->id, 'delivery_ids' => $foundIds, 'reason' => $reason],
-            ['project_title' => (string) $project->title, 'count' => count($foundIds), 'delivery_ids' => $foundIds, 'reason' => $reason],
+            [
+                'project_title' => (string) $project->title,
+                'count' => count($foundIds),
+                'reason' => $reason,
+                'deliveries' => $deliveries->map(fn (ProductionDelivery $d) => array_filter([
+                    'member_name' => $names[$d->associate?->user_id] ?? $d->associate?->nickname ?? 'Membro',
+                    'member_nickname' => $d->associate?->nickname,
+                    'product_name' => $d->product?->name,
+                    'quantity' => (float) $d->quantity,
+                    'unit' => $d->product?->unit ?: 'un',
+                    'delivery_date' => $d->delivery_date?->format('Y-m-d'),
+                ], fn (mixed $v): bool => $v !== null))->all(),
+            ],
             (int) $project->id,
         );
     }

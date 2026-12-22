@@ -51,21 +51,23 @@ final class AgentUndoService
                 continue;
             }
 
-            $items[] = [
+            $situacao = $op->isUndone()
+                ? 'Já desfeita'
+                : ($check['can_undo'] ? 'Pode ser desfeita' : 'Não pode ser desfeita');
+
+            $items[] = array_filter([
                 'operation_id' => (string) $op->public_id,
-                'operation_type' => (string) $op->operation_type,
-                'sales_project_id' => $op->sales_project_id ? (int) $op->sales_project_id : null,
+                'tipo_acao' => McpFriendlyFormatter::operationTypeLabel((string) $op->operation_type),
                 'sales_project_title' => $op->salesProject?->title,
-                'agent_key' => $op->grant?->agent_key,
-                'committed_at' => $op->committed_at?->toIso8601String(),
-                'undo_status' => $op->undo_status,
-                'undone_at' => $op->undone_at?->toIso8601String(),
-                'undo_reason' => $op->undo_reason,
+                'agente' => McpFriendlyFormatter::agentLabel($op->grant?->agent_key),
+                'executada_em' => $op->committed_at?->toIso8601String(),
+                'situacao' => $situacao,
+                'desfeita_em' => $op->undone_at?->toIso8601String(),
+                'motivo_desfazimento' => $op->undo_reason,
                 'can_undo' => $check['can_undo'],
-                'cannot_undo_reason' => $check['reason'],
-                'action_summary' => $check['action_summary'],
-                'affected_ids' => $check['affected_ids'],
-            ];
+                'motivo_bloqueio' => $check['reason'],
+                'resumo_acao' => $check['action_summary'],
+            ], fn (mixed $v): bool => $v !== null && $v !== '');
 
             if (count($items) >= $limit) {
                 break;
@@ -85,7 +87,9 @@ final class AgentUndoService
         }
 
         if ($op->status !== 'committed') {
-            return $this->blocked("Operação não está concluída (status: {$op->status}).");
+            $statusLabel = McpFriendlyFormatter::stagedStatusLabel($op->status);
+
+            return $this->blocked("Esta operação não está concluída (situação: {$statusLabel}).");
         }
 
         if ($op->isUndone()) {
@@ -180,9 +184,9 @@ final class AgentUndoService
 
             return [
                 'target_operation_id' => (string) $locked->public_id,
-                'operation_type' => (string) $locked->operation_type,
-                'undo_status' => 'undone',
-                'summary' => $check['action_summary'],
+                'tipo_acao' => McpFriendlyFormatter::operationTypeLabel((string) $locked->operation_type),
+                'situacao' => 'Desfeita com sucesso',
+                'resumo' => $check['action_summary'],
                 'details' => $undoResult,
             ];
         }, 3);
@@ -361,7 +365,9 @@ final class AgentUndoService
             return $this->blocked("O faturamento #{$receiptId} não existe mais.");
         }
         if (! $receipt->isEditable()) {
-            return $this->blocked("O faturamento #{$receiptId} não está mais em rascunho (status: {$receipt->status?->value}).");
+            $statusLabel = McpFriendlyFormatter::receiptStatusLabel($receipt->status?->value);
+
+            return $this->blocked("O faturamento #{$receiptId} não está mais em rascunho (situação: {$statusLabel}).");
         }
         if ((float) ($receipt->amount_paid ?? 0) > 0) {
             return $this->blocked("O faturamento #{$receiptId} já possui valores recebidos.");
@@ -396,7 +402,9 @@ final class AgentUndoService
         }
 
         if (! in_array($sheet->status, [DeliveryConferenceStatus::DRAFT, DeliveryConferenceStatus::ISSUED], true)) {
-            return $this->blocked("A folha #{$sheetId} não pode mais ser cancelada (status: {$sheet->status?->value}).");
+            $statusLabel = McpFriendlyFormatter::conferenceStatusLabel($sheet->status?->value);
+
+            return $this->blocked("A folha #{$sheetId} não pode mais ser cancelada (situação: {$statusLabel}).");
         }
 
         return $this->allowed("Cancelar folha de conferência #{$sheetId}.", [$sheetId]);
@@ -422,7 +430,9 @@ final class AgentUndoService
         $isCreate = ($result['mode'] ?? null) === 'create' || empty($payload['sales_project_id']);
         if ($isCreate) {
             if ($project->status !== ProjectStatus::DRAFT) {
-                return $this->blocked("Apenas projetos recém-criados em rascunho podem ser desfeitos (status atual: {$project->status?->value}).");
+                $statusLabel = McpFriendlyFormatter::projectStatusLabel($project->status?->value);
+
+                return $this->blocked("Apenas projetos recém-criados em rascunho podem ser desfeitos (situação atual: {$statusLabel}).");
             }
             $hasDeliveries = ProductionDelivery::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('sales_project_id', $projectId)->whereNull('deleted_at')->exists();
             $hasBillings = Schema::hasTable('customer_billing_receipts') && CustomerBillingReceipt::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('sales_project_id', $projectId)->exists();

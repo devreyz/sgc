@@ -6,7 +6,7 @@ use App\Enums\BillingStatus;
 use App\Enums\DeliveryStatus;
 use App\Enums\ProjectStatus;
 use App\Mcp\McpContext;
-use App\Mcp\Security\McpServerAllowlist;
+use App\Mcp\McpFriendlyFormatter;
 use App\Models\Associate;
 use App\Models\Customer;
 use App\Models\Organization;
@@ -23,7 +23,7 @@ final class ContextTools implements McpToolProvider
         return [
             [
                 'name' => 'get_session_context',
-                'description' => 'Retorna a organização conectada, membro autenticado, papéis ativos, escopos liberados e projetos de venda em execução. Chame no início da conversa e anuncie o nome da organização ao usuário.',
+                'description' => 'Retorna a organização conectada, pessoa autenticada, nível de acesso em linguagem simples, áreas liberadas e projetos de venda em execução. Chame no início da conversa e apresente o nome da organização de forma amigável, sem exibir IDs ou termos técnicos em inglês.',
                 'scope' => 'mcp:read',
                 'write' => false,
                 'inputSchema' => [
@@ -36,7 +36,7 @@ final class ContextTools implements McpToolProvider
             ],
             [
                 'name' => 'get_organization_overview',
-                'description' => 'Retorna visão executiva rápida da organização conectada: contagem de projetos ativos, membros, produtos, clientes, entregas do mês, ordens de serviço abertas e resumo de segurança/allowlist.',
+                'description' => 'Retorna visão rápida e amigável da organização conectada: projetos em execução, membros, produtos, clientes, entregas do mês e ordens de serviço abertas.',
                 'scope' => 'mcp:read',
                 'write' => false,
                 'inputSchema' => [
@@ -49,7 +49,7 @@ final class ContextTools implements McpToolProvider
             ],
             [
                 'name' => 'search_members',
-                'description' => 'Localiza membros/associados da organização ativa usando nome, apelido (nickname), matrícula ou código de associado. Nunca retorna CPF, telefone, e-mail ou dados bancários.',
+                'description' => 'Localiza membros da organização ativa usando nome, apelido, matrícula ou código de associado. Retorna apenas nome e apelido (e matrícula/código se houver), nunca CPF, telefone, e-mail, dados bancários ou ID interno.',
                 'scope' => 'mcp:read',
                 'write' => false,
                 'inputSchema' => [
@@ -129,32 +129,40 @@ final class ContextTools implements McpToolProvider
                 'code' => $p->code,
                 'type' => $p->type,
                 'reference_year' => $p->reference_year,
-                'status' => $p->status?->value,
-                'status_label' => $p->status?->getLabel(),
+                'situacao' => McpFriendlyFormatter::projectStatusLabel($p->status?->value),
             ])
             ->all();
+
+        $roleLabels = McpFriendlyFormatter::roleLabels($context->roles);
+        $accessLabel = McpFriendlyFormatter::accessLevelLabel($context->canWrite);
+        $areaLabels = McpFriendlyFormatter::scopeLabels($context->scopes);
+        $member = array_filter([
+            'nome' => $context->memberDisplayName,
+            'apelido' => $context->associate?->nickname ? (string) $context->associate->nickname : null,
+            'perfis' => $roleLabels,
+            'acesso' => $accessLabel,
+        ], fn (mixed $v): bool => $v !== null);
+
+        $projectsCount = count($activeProjects);
+        $projectsSummary = $projectsCount === 0
+            ? 'no momento não há projetos em execução'
+            : ($projectsCount === 1 ? 'há 1 projeto em execução' : "há {$projectsCount} projetos em execução");
 
         return [
             'organization' => [
                 'id' => (int) $context->tenant->id,
                 'name' => (string) $context->tenant->name,
-                'slug' => (string) $context->tenant->slug,
                 'today' => $context->today,
             ],
-            'member' => [
-                'display_name' => $context->memberDisplayName,
-                'roles' => $context->roles,
-                'can_write' => $context->canWrite,
-                'associate_id' => $context->associate?->id,
-                'service_provider_id' => $context->provider?->id,
-            ],
+            'member' => $member,
             'agent' => [
-                'key' => $context->client->agent_key,
-                'label' => $context->agentLabel(),
-                'scopes' => $context->scopes,
+                'nome' => $context->agentLabel(),
+                'areas_liberadas' => $areaLabels,
             ],
             'active_sales_projects' => $activeProjects,
-            'privacy_notice' => 'Dados sensíveis (CPF, CNPJ, RG, e-mail, telefone, endereço, banco, PIX) são bloqueados automaticamente.',
+            'resumo' => "Você está conectado à organização {$context->tenant->name} como {$context->memberDisplayName} (".implode(', ', $roleLabels)."). Seu acesso é: {$accessLabel}. Atualmente {$projectsSummary}.",
+            'orientacao_resposta' => 'Ao responder, use apenas linguagem amigável em português. Nunca mostre IDs internos (principalmente de membros), códigos técnicos, listas de permissões em código ou termos em inglês.',
+            'privacy_notice' => 'Dados pessoais sensíveis (como CPF, CNPJ, RG, e-mail, telefone, endereço, banco e PIX) são protegidos automaticamente.',
         ];
     }
 
@@ -163,23 +171,34 @@ final class ContextTools implements McpToolProvider
         $tenantId = (int) $context->tenant->id;
         $monthStart = now()->startOfMonth()->toDateString();
 
+        $activeProjects = SalesProject::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')->where('status', ProjectStatus::ACTIVE->value)->count();
+        $activeMembers = Schema::hasTable('associates') ? Associate::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')->count() : 0;
+        $activeProducts = Schema::hasTable('products') ? Product::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('status', true)->whereNull('deleted_at')->count() : 0;
+        $activeCustomers = Schema::hasTable('customers') ? Customer::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('status', true)->whereNull('deleted_at')->count() : 0;
+        $deliveriesThisMonth = Schema::hasTable('production_deliveries') ? ProductionDelivery::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('parent_delivery_id')->whereNull('deleted_at')->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])->whereDate('delivery_date', '>=', $monthStart)->count() : 0;
+        $unbilledDistributions = Schema::hasTable('production_deliveries') ? ProductionDelivery::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNotNull('parent_delivery_id')->whereNull('deleted_at')->where('status', DeliveryStatus::APPROVED->value)->where('billing_status', BillingStatus::UNBILLED->value)->whereNull('billing_receipt_id')->count() : 0;
+        $openServiceOrders = Schema::hasTable('service_orders') ? ServiceOrder::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereIn('operational_status', ['scheduled', 'in_progress', 'submitted'])->count() : 0;
+
         return [
             'organization' => [
                 'id' => $tenantId,
                 'name' => (string) $context->tenant->name,
-                'slug' => (string) $context->tenant->slug,
                 'today' => $context->today,
             ],
             'counts' => [
-                'active_sales_projects' => SalesProject::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')->where('status', ProjectStatus::ACTIVE->value)->count(),
-                'active_members' => Schema::hasTable('associates') ? Associate::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')->count() : 0,
-                'active_products' => Schema::hasTable('products') ? Product::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('status', true)->whereNull('deleted_at')->count() : 0,
-                'active_customers' => Schema::hasTable('customers') ? Customer::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('status', true)->whereNull('deleted_at')->count() : 0,
-                'deliveries_this_month' => Schema::hasTable('production_deliveries') ? ProductionDelivery::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('parent_delivery_id')->whereNull('deleted_at')->whereNotIn('status', [DeliveryStatus::REJECTED->value, DeliveryStatus::CANCELLED->value])->whereDate('delivery_date', '>=', $monthStart)->count() : 0,
-                'unbilled_distributions' => Schema::hasTable('production_deliveries') ? ProductionDelivery::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNotNull('parent_delivery_id')->whereNull('deleted_at')->where('status', DeliveryStatus::APPROVED->value)->where('billing_status', BillingStatus::UNBILLED->value)->whereNull('billing_receipt_id')->count() : 0,
-                'open_service_orders' => Schema::hasTable('service_orders') ? ServiceOrder::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereIn('operational_status', ['scheduled', 'in_progress', 'submitted'])->count() : 0,
+                'active_sales_projects' => $activeProjects,
+                'active_members' => $activeMembers,
+                'active_products' => $activeProducts,
+                'active_customers' => $activeCustomers,
+                'deliveries_this_month' => $deliveriesThisMonth,
+                'unbilled_distributions' => $unbilledDistributions,
+                'open_service_orders' => $openServiceOrders,
             ],
-            'security' => app(McpServerAllowlist::class)->summary(),
+            'resumo' => "A organização {$context->tenant->name} conta com {$activeProjects} projeto(s) em execução, {$activeMembers} membro(s), {$activeProducts} produto(s) e {$activeCustomers} cliente(s). Neste mês há {$deliveriesThisMonth} entrega(s) registrada(s), {$unbilledDistributions} distribuição(ões) aguardando faturamento e {$openServiceOrders} ordem(ns) de serviço em aberto.",
+            'security' => [
+                'protecao' => 'Conexão protegida e isolada por organização',
+                'prazo_para_desfazer_horas' => (int) config('mcp.undo_window_hours', 72),
+            ],
         ];
     }
 

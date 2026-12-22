@@ -47,6 +47,9 @@ final class McpSanitizer
         'google_id',
         'webauthn_user_handle',
         'email_history',
+        'associate_id',
+        'member_id',
+        'user_id',
     ];
 
     private const BLOCKED_KEY_FRAGMENTS = [

@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\McpContext;
+use App\Mcp\McpFriendlyFormatter;
 use App\Mcp\StagedOperationService;
 use App\Models\McpStagedOperation;
 use App\Models\Service;
@@ -159,7 +160,7 @@ final class ServiceTools implements McpToolProvider
                     'fields' => $version?->fields->map(fn ($f) => [
                         'key' => $f->key,
                         'label' => $f->label,
-                        'phase' => $f->phase,
+                        'etapa' => McpFriendlyFormatter::serviceFieldPhaseLabel($f->phase),
                         'type' => $f->type,
                         'required' => (bool) $f->required,
                     ])->values()->all() ?? [],
@@ -182,7 +183,11 @@ final class ServiceTools implements McpToolProvider
         if (! $associateId && filled($arguments['member_query'] ?? null)) {
             $res = McpLookup::resolveAssociate($context, null, (string) $arguments['member_query']);
             if ($res['status'] !== 'resolved') {
-                return ['status' => 'needs_disambiguation', 'candidates' => $res['candidates'] ?? []];
+                return [
+                    'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                    'message' => 'Não foi possível identificar um único membro com esse nome ou apelido.',
+                    'candidates' => $res['candidates'] ?? [],
+                ];
             }
             $associateId = (int) $res['model']->id;
         }
@@ -223,8 +228,8 @@ final class ServiceTools implements McpToolProvider
                 'service_name' => $o->service?->name,
                 'beneficiary_name' => data_get($o->beneficiary_snapshot, 'name'),
                 'provider_name' => data_get($o->provider_snapshot, 'name'),
-                'operational_status' => $o->operational_status,
-                'execution_status' => $o->execution?->status,
+                'situacao_ordem' => McpFriendlyFormatter::serviceStatusLabel($o->operational_status),
+                'situacao_execucao' => $o->execution?->status ? McpFriendlyFormatter::serviceStatusLabel($o->execution->status) : null,
                 'execution_quantity' => $o->execution?->quantity !== null ? (float) $o->execution->quantity : null,
                 'scheduled_date' => $o->scheduled_date?->format('Y-m-d'),
                 'execution_date' => $o->execution_date?->format('Y-m-d'),
@@ -247,15 +252,39 @@ final class ServiceTools implements McpToolProvider
             $version = ServiceVersion::withoutGlobalScopes()
                 ->where('tenant_id', $tenantId)
                 ->where('status', 'published')
+                ->with('service:id,name')
                 ->findOrFail((int) ($arguments['service_version_id'] ?? 0));
 
             $associateId = isset($arguments['associate_id']) ? (int) $arguments['associate_id'] : null;
+            $memberDisplay = null;
+            $memberNickname = null;
             if (! $associateId && filled($arguments['member_query'] ?? null)) {
                 $res = McpLookup::resolveAssociate($context, null, (string) $arguments['member_query']);
                 if ($res['status'] !== 'resolved') {
-                    return ['status' => 'needs_disambiguation', 'field' => 'member', 'candidates' => $res['candidates'] ?? []];
+                    return [
+                        'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                        'campo' => 'membro',
+                        'message' => 'Confirme qual membro pelo nome ou apelido.',
+                        'candidates' => $res['candidates'] ?? [],
+                    ];
                 }
                 $associateId = (int) $res['model']->id;
+                $memberDisplay = (string) $res['model']->display_name;
+                $memberNickname = $res['model']->nickname ? (string) $res['model']->nickname : null;
+            } elseif ($associateId) {
+                $res = McpLookup::resolveAssociate($context, $associateId, null);
+                if ($res['status'] === 'resolved') {
+                    $memberDisplay = (string) $res['model']->display_name;
+                    $memberNickname = $res['model']->nickname ? (string) $res['model']->nickname : null;
+                }
+            }
+
+            $providerName = null;
+            if (isset($arguments['service_provider_id'])) {
+                $providerName = ServiceProvider::withoutGlobalScopes()
+                    ->where('tenant_id', $tenantId)
+                    ->whereKey((int) $arguments['service_provider_id'])
+                    ->value('name');
             }
 
             $payload = [
@@ -270,20 +299,21 @@ final class ServiceTools implements McpToolProvider
                 'notes' => $arguments['notes'] ?? null,
             ];
 
-            return $this->staging->stage($context, 'service_order.action', $payload, [
-                'action' => 'create',
-                'service_version_id' => (int) $version->id,
-                'service_provider_id' => $payload['service_provider_id'],
-                'associate_id' => $associateId,
+            return $this->staging->stage($context, 'service_order.action', $payload, array_filter([
+                'acao' => McpFriendlyFormatter::serviceOrderActionLabel('create'),
+                'service_name' => $version->service?->name,
+                'provider_name' => $providerName,
+                'member_name' => $memberDisplay,
+                'member_nickname' => $memberNickname,
                 'beneficiary_name' => $payload['beneficiary_name'],
                 'scheduled_at' => $payload['scheduled_at'],
                 'location' => $payload['location'],
-            ]);
+            ], fn (mixed $v): bool => $v !== null));
         }
 
         $order = ServiceOrder::withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
-            ->with('execution')
+            ->with(['execution', 'service:id,name'])
             ->findOrFail((int) ($arguments['service_order_id'] ?? 0));
 
         if (! $order->execution) {
@@ -309,10 +339,10 @@ final class ServiceTools implements McpToolProvider
         ];
 
         return $this->staging->stage($context, 'service_order.action', $payload, [
-            'action' => $action,
-            'service_order_id' => (int) $order->id,
+            'acao' => McpFriendlyFormatter::serviceOrderActionLabel($action),
+            'service_name' => $order->service?->name,
             'number' => $order->number,
-            'current_execution_status' => $order->execution->status,
+            'situacao_atual' => McpFriendlyFormatter::serviceStatusLabel($order->execution->status),
             'values' => $payload['values'],
         ]);
     }
@@ -333,7 +363,7 @@ final class ServiceTools implements McpToolProvider
             return [
                 'service_order_id' => (int) $order->id,
                 'number' => $order->number,
-                'operational_status' => $order->operational_status,
+                'situacao_ordem' => McpFriendlyFormatter::serviceStatusLabel($order->operational_status),
             ];
         }
 
@@ -352,7 +382,7 @@ final class ServiceTools implements McpToolProvider
         return [
             'service_order_id' => (int) $order->id,
             'number' => $order->number,
-            'execution_status' => $execution->status,
+            'situacao_execucao' => McpFriendlyFormatter::serviceStatusLabel($execution->status),
         ];
     }
 }

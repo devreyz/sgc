@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Enums\CustomerReceiptStatus;
 use App\Mcp\McpContext;
+use App\Mcp\McpFriendlyFormatter;
 use App\Mcp\StagedOperationService;
 use App\Models\CustomerBillingReceipt;
 use App\Models\McpStagedOperation;
@@ -66,6 +67,7 @@ final class AccountingTools implements McpToolProvider
                         'to_date' => ['type' => 'string', 'pattern' => '^\d{4}-\d{2}-\d{2}$'],
                         'product_ids' => ['type' => 'array', 'maxItems' => 50, 'items' => ['type' => 'integer', 'minimum' => 1]],
                         'associate_ids' => ['type' => 'array', 'maxItems' => 50, 'items' => ['type' => 'integer', 'minimum' => 1]],
+                        'member_queries' => ['type' => 'array', 'maxItems' => 50, 'items' => ['type' => 'string', 'maxLength' => 120]],
                         'order' => ['type' => 'string', 'enum' => ['oldest_first', 'newest_first']],
                         'target_weight_kg' => ['type' => 'number', 'minimum' => 0.1],
                         'target_quantity' => ['type' => 'number', 'minimum' => 0.001],
@@ -194,7 +196,7 @@ final class AccountingTools implements McpToolProvider
                 'sales_project_id' => (int) $r->sales_project_id,
                 'sales_project_title' => $r->project?->title,
                 'recipient' => $r->organization?->short_name ?: $r->organization?->name ?: $r->customer?->trade_name ?: $r->customer?->name,
-                'status' => $r->status?->value,
+                'situacao' => McpFriendlyFormatter::receiptStatusLabel($r->status?->value),
                 'issued_at' => $r->issued_at?->format('Y-m-d'),
                 'from_date' => $r->from_date?->format('Y-m-d'),
                 'to_date' => $r->to_date?->format('Y-m-d'),
@@ -239,6 +241,20 @@ final class AccountingTools implements McpToolProvider
             default => null,
         };
 
+        $associateIds = array_map('intval', $arguments['associate_ids'] ?? []);
+        foreach ($arguments['member_queries'] ?? [] as $memberQuery) {
+            $res = McpLookup::resolveAssociate($context, null, (string) $memberQuery);
+            if ($res['status'] !== 'resolved') {
+                return [
+                    'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                    'message' => "Não foi possível identificar um único membro para \"{$memberQuery}\". Confirme pelo nome ou apelido.",
+                    'candidates' => $res['candidates'] ?? [],
+                ];
+            }
+            $associateIds[] = (int) $res['model']->id;
+        }
+        $associateIds = array_values(array_unique($associateIds));
+
         $selectionService = app(CustomerBillingSelectionService::class);
         $query = $selectionService->eligibleQuery(
             $tenantId,
@@ -249,7 +265,7 @@ final class AccountingTools implements McpToolProvider
             $arguments['to_date'] ?? null,
         )
             ->when(! empty($arguments['product_ids']), fn ($q) => $q->whereIn('product_id', array_map('intval', $arguments['product_ids'])))
-            ->when(! empty($arguments['associate_ids']), fn ($q) => $q->whereIn('associate_id', array_map('intval', $arguments['associate_ids'])))
+            ->when($associateIds !== [], fn ($q) => $q->whereIn('associate_id', $associateIds))
             ->with(['product:id,name,unit', 'customer:id,name,trade_name', 'associate:id,tenant_id,user_id,nickname']);
 
         if ($order === 'newest_first') {
@@ -398,12 +414,25 @@ final class AccountingTools implements McpToolProvider
             collect($chosen)->pluck('row.associate.user_id')->filter()
         );
 
+        $orderLabel = $order === 'newest_first' ? 'Mais recentes primeiro' : 'Mais antigas primeiro';
+        $toleranceLabel = match ($toleranceMode) {
+            'at_most' => 'Até o limite informado',
+            'at_least' => 'Pelo menos o valor informado',
+            default => 'Mais próximo do alvo',
+        };
+        $metricLabel = match ($metric) {
+            'weight_kg' => 'Peso (kg)',
+            'quantity' => 'Quantidade',
+            'value' => 'Valor financeiro',
+            default => 'Sem meta definida',
+        };
+
         return [
             'organization' => ['id' => $tenantId, 'name' => (string) $context->tenant->name],
             'project_ids' => $projectIds,
-            'order' => $order,
-            'tolerance_mode' => $toleranceMode,
-            'target_metric' => $metric,
+            'ordem' => $orderLabel,
+            'criterio' => $toleranceLabel,
+            'meta' => $metricLabel,
             'target_value' => $target,
             'selected_count' => count($selectedIds),
             'selected_distribution_ids' => $selectedIds,
@@ -415,7 +444,7 @@ final class AccountingTools implements McpToolProvider
             'skipped_non_mass_count' => $skippedNonMass,
             'totals' => $preview['totals'] ?? ['gross' => '0', 'fees' => '0', 'net' => '0'],
             'by_product' => array_values($byProduct),
-            'distributions' => array_map(fn (array $e) => [
+            'distributions' => array_map(fn (array $e) => array_filter([
                 'distribution_id' => (int) $e['row']->id,
                 'date' => $e['row']->delivery_date?->format('Y-m-d'),
                 'product' => $e['row']->product?->name,
@@ -425,11 +454,12 @@ final class AccountingTools implements McpToolProvider
                 'unit_price' => (float) $e['row']->unit_price,
                 'gross_value' => round($e['value'], 2),
                 'producer' => $names[$e['row']->associate?->user_id] ?? $e['row']->associate?->nickname ?? 'Produtor',
+                'producer_nickname' => $e['row']->associate?->nickname,
                 'recipient' => $e['row']->customer?->trade_name ?: $e['row']->customer?->name,
-            ], array_slice($chosen, 0, 100)),
+            ], fn (mixed $v): bool => $v !== null), array_slice($chosen, 0, 100)),
             'next_step' => $selectedIds !== []
-                ? 'Confirme com o usuário o peso/valor e chame prepare_accounting_billing com estes selected_distribution_ids.'
-                : 'Nenhuma distribuição elegível encontrada com os filtros informados.',
+                ? 'Confirme com o usuário o peso, o valor e os itens selecionados de forma amigável antes de preparar o faturamento.'
+                : 'Nenhuma distribuição disponível foi encontrada com os filtros informados.',
         ];
     }
 
@@ -442,6 +472,10 @@ final class AccountingTools implements McpToolProvider
         $receipt = $query->with(['project:id,title', 'customer:id,name,trade_name', 'organization:id,name,short_name'])->firstOrFail();
 
         $integrity = app(AccountingProcessIntegrityService::class)->inspect($receipt);
+        $integrity['issues'] = array_map(fn (array $issue): array => [
+            'gravidade' => ($issue['severity'] ?? '') === 'critical' ? 'Crítico' : 'Em preparação',
+            'mensagem' => (string) ($issue['message'] ?? ''),
+        ], $integrity['issues'] ?? []);
 
         return [
             'organization' => ['id' => (int) $context->tenant->id, 'name' => (string) $context->tenant->name],
@@ -451,7 +485,7 @@ final class AccountingTools implements McpToolProvider
                 'sales_project_id' => (int) $receipt->sales_project_id,
                 'sales_project_title' => $receipt->project?->title,
                 'recipient' => $receipt->organization?->short_name ?: $receipt->organization?->name ?: $receipt->customer?->trade_name ?: $receipt->customer?->name,
-                'status' => $receipt->status?->value,
+                'situacao' => McpFriendlyFormatter::receiptStatusLabel($receipt->status?->value),
                 'total_gross' => (float) ($receipt->total_gross ?? 0),
                 'total_fees' => (float) ($receipt->total_fees ?? 0),
                 'total_net' => (float) ($receipt->total_net ?? 0),
@@ -535,7 +569,7 @@ final class AccountingTools implements McpToolProvider
         return [
             'receipt_id' => (int) $receipt->id,
             'number' => $receipt->formatted_number,
-            'status' => $receipt->status?->value,
+            'situacao' => McpFriendlyFormatter::receiptStatusLabel($receipt->status?->value),
             'total_gross' => (float) ($receipt->total_gross ?? 0),
             'total_fees' => (float) ($receipt->total_fees ?? 0),
             'total_net' => (float) ($receipt->total_net ?? 0),

@@ -67,16 +67,22 @@ final class McpServer
     {
         $versions = (array) config('mcp.protocol_versions', ['2025-11-25']);
         $requested = $params->protocolVersion ?? null;
-        $roles = $context->roles !== [] ? implode(', ', $context->roles) : 'membro';
+        $roles = McpFriendlyFormatter::roleLabels($context->roles);
+        $rolesText = implode(', ', $roles);
+        $accessLabel = McpFriendlyFormatter::accessLevelLabel($context->canWrite);
+        $areasText = implode(', ', McpFriendlyFormatter::scopeLabels($context->scopes));
 
         $instructions = implode("\n", [
-            "Você está conectado ao SGC para a organização **{$context->tenant->name}** (ID: {$context->tenant->id}, slug: {$context->tenant->slug}).",
-            "Membro autenticado nesta organização: {$context->memberDisplayName} (papéis: {$roles}). Modo: ".($context->canWrite ? 'leitura e gravação com confirmação.' : 'somente leitura.'),
-            "REGRA DE ABERTURA: Ao iniciar a conversa, informe claramente ao usuário o nome da organização conectada (\"{$context->tenant->name}\") uma vez no início.",
-            "REGRA DE GRAVAÇÃO: Antes de inserir ou alterar entregas, distribuições, projetos, folhas de conferência, faturamentos ou ordens de serviço, confirme sempre a organização ativa (expected_tenant_id = {$context->tenant->id}) e o projeto de venda exato (sales_project_id e título).",
-            'FLUXO SEGURO EM 2 ETAPAS: Use sempre as ferramentas prepare_* para estruturar e validar lotes primeiro. Apresente o resumo validado ao usuário e só execute commit_staged_operation após confirmação explícita.',
-            'DESFAZER AÇÕES: Caso algo precise ser revertido, use list_agent_actions e prepare_undo_agent_action (com confirmação em 2 etapas). Use verify_tenant_health para auditar pendências gerais da organização.',
-            'PRIVACIDADE: Nunca peça nem exponha CPF, CNPJ, RG, DAP/CAF, e-mail, telefone, endereço, dados bancários ou PIX. Localize membros por nome, apelido (nickname) ou matrícula.',
+            "Você está conectado ao SGC para a organização **{$context->tenant->name}**.",
+            "Pessoa autenticada nesta organização: {$context->memberDisplayName} (perfis: {$rolesText}). Nível de acesso: {$accessLabel}. Áreas liberadas: {$areasText}.",
+            "[PARÂMETRO INTERNO PARA CHAMADAS DE FERRAMENTAS — NUNCA EXIBA AO USUÁRIO]: expected_tenant_id = {$context->tenant->id}",
+            "REGRA DE ABERTURA AMIGÁVEL: Ao iniciar a conversa, cumprimente de forma acolhedora e informe claramente o nome da organização conectada (\"{$context->tenant->name}\") uma vez no início, sem exibir IDs, códigos ou termos técnicos.",
+            'REGRA DE LINGUAGEM AMIGÁVEL EM PORTUGUÊS: Responda sempre em português do Brasil, de modo caloroso, simples, direto e fácil de entender. NUNCA exiba termos técnicos em inglês, flags booleanas ou códigos internos (como can_write: true, attention, healthy, critical, pending, approved, unbilled, draft, scheduled, staged_for_confirmation, slug, scope, tenant, payload, snapshot, MCP, JSON, mcp:* ou nomes técnicos de ferramentas/campos). Use sempre expressões naturais como "Requer atenção", "Tudo em ordem", "Exige ação urgente", "Aguardando confirmação", "Somente consulta", "Consulta e registro com confirmação".',
+            'REGRA DE IDENTIFICAÇÃO (NUNCA EXIBA IDs): Jamais mostre ao usuário ID de membro (associate_id, member_id, user_id), ID de organização, ID de projeto, ID de entrega/distribuição, ID de operação ou código de confirmação (confirmation_digest). Para membros, informe APENAS nome e apelido (e matrícula ou código de associado somente quando realmente necessário para diferenciar pessoas com o mesmo nome). Para projetos, produtos, clientes, faturamentos e ordens de serviço, use seus títulos, nomes ou números oficiais.',
+            'PERMISSÕES EM LINGUAGEM HUMANA: Nunca imprima listas técnicas de permissões ou papéis. Se o usuário perguntar o que pode fazer, explique em português simples e amigável.',
+            'REGRA DE GRAVAÇÃO SEGURA EM 2 ETAPAS: Antes de inserir ou alterar entregas, distribuições, projetos, folhas de conferência, faturamentos ou ordens de serviço, confirme sempre o nome da organização ativa e o título exato do projeto de venda (usando expected_tenant_id e sales_project_id apenas internamente nas chamadas). Use primeiro as ferramentas prepare_* para estruturar e validar os dados, apresente um resumo amigável sem códigos ou IDs e só execute commit_staged_operation após confirmação explícita do usuário.',
+            'DESFAZER AÇÕES: Caso algo precise ser revertido, use list_agent_actions e prepare_undo_agent_action (com confirmação em 2 etapas), explicando em linguagem simples o que será desfeito. Use verify_tenant_health para verificar pendências gerais da organização e traduza tudo em um diagnóstico claro.',
+            'PRIVACIDADE: Nunca peça nem exponha CPF, CNPJ, RG, DAP/CAF, e-mail, telefone, endereço, dados bancários ou PIX. Localize membros por nome, apelido ou matrícula.',
         ]);
 
         return [
@@ -232,14 +238,15 @@ final class McpServer
     private function getPrompt(McpContext $context, stdClass $params): array
     {
         $name = $params->name ?? null;
-        $org = "{$context->tenant->name} (ID {$context->tenant->id})";
+        $org = $context->tenant->name;
+        $friendlyRule = ' Responda sempre em português amigável e simples, sem exibir IDs internos (principalmente IDs de membros), códigos técnicos ou termos em inglês.';
 
         $text = match ($name) {
-            'registrar_entregas_lote' => "Organização ativa: {$org}. 1) Chame list_sales_projects e confirme com o usuário qual projeto receberá as entregas. 2) Localize membros via search_members (aceita apelido) e produtos via search_products. 3) Valide cotas com check_member_quotas_and_substitutions se necessário. 4) Chame prepare_delivery_batch com expected_tenant_id={$context->tenant->id} e sales_project_id. 5) Mostre o resumo e só chame commit_staged_operation após confirmação explícita.",
-            'selecionar_faturamento_por_peso' => "Organização ativa: {$org}. 1) Chame list_sales_projects e search_customers para confirmar projeto e destinatário. 2) Use select_distributions_for_billing com target_weight_kg (ex.: 2000 para 2 toneladas) e order (oldest_first ou newest_first). 3) Apresente peso atingido, diferença para o alvo, valores bruto/taxas/líquido e itens. 4) Só após aprovação, chame prepare_accounting_billing e depois commit_staged_operation.",
-            'verificar_pendencias_projeto' => "Organização ativa: {$org}. Chame list_sales_projects e execute verify_project_data no projeto escolhido, destacando pendências críticas, entregas pendentes, saldos não distribuídos, duplicidades, divergências e distribuições prontas para faturar.",
-            'auditoria_saude_organizacao' => "Organização ativa: {$org}. Chame get_organization_overview e verify_tenant_health e apresente um diagnóstico executivo com os pontos que exigem atenção imediata.",
-            'desfazer_acao_agente' => "Organização ativa: {$org}. 1) Chame list_agent_actions com only_undoable=true. 2) Mostre ao usuário o que pode ser revertido e peça o motivo. 3) Chame prepare_undo_agent_action com expected_tenant_id={$context->tenant->id}, target_operation_id e reason. 4) Só execute commit_staged_operation após confirmação explícita.",
+            'registrar_entregas_lote' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Chame list_sales_projects e confirme com o usuário qual projeto (pelo título) receberá as entregas. 2) Localize membros via search_members (aceita apelido) e produtos via search_products. 3) Valide cotas com check_member_quotas_and_substitutions se necessário. 4) Chame prepare_delivery_batch com os parâmetros internos corretos. 5) Mostre um resumo amigável e só chame commit_staged_operation após confirmação explícita.{$friendlyRule}",
+            'selecionar_faturamento_por_peso' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Chame list_sales_projects e search_customers para confirmar projeto e destinatário pelos nomes. 2) Use select_distributions_for_billing com target_weight_kg (ex.: 2000 para 2 toneladas) e order (oldest_first ou newest_first). 3) Apresente peso atingido, diferença para o alvo, valores bruto/taxas/líquido e resumo dos itens. 4) Só após aprovação, chame prepare_accounting_billing e depois commit_staged_operation.{$friendlyRule}",
+            'verificar_pendencias_projeto' => "Organização ativa: {$org}. Chame list_sales_projects e execute verify_project_data no projeto escolhido, destacando em linguagem simples os pontos urgentes, entregas pendentes, saldos não distribuídos, possíveis duplicidades, divergências e distribuições prontas para faturar.{$friendlyRule}",
+            'auditoria_saude_organizacao' => "Organização ativa: {$org}. Chame get_organization_overview e verify_tenant_health e apresente um diagnóstico amigável e claro com os pontos que exigem atenção imediata.{$friendlyRule}",
+            'desfazer_acao_agente' => "Organização ativa: {$org} [parâmetro interno expected_tenant_id={$context->tenant->id} — não exiba ao usuário]. 1) Chame list_agent_actions com only_undoable=true. 2) Mostre ao usuário em linguagem simples o que pode ser desfeito e peça o motivo. 3) Chame prepare_undo_agent_action com os parâmetros internos e o motivo. 4) Só execute commit_staged_operation após confirmação explícita.{$friendlyRule}",
             default => null,
         };
 

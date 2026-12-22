@@ -227,10 +227,11 @@ final class McpDomainWorkflowsTest extends TestCase
         $this->assertEqualsWithDelta(2100.0, $selection['achieved_weight_kg'], 0.01);
         $this->assertEqualsWithDelta(2.1, $selection['achieved_weight_tons'], 0.01);
 
-        // Select at_most 2000 kg, newest_first => 600 + 700 = 1300 kg.
+        // Select at_most 2000 kg, newest_first, filtered by member_queries nickname => 600 + 700 = 1300 kg.
         $newest = $this->callTool('select_distributions_for_billing', [
             'project_ids' => [$this->projectId],
             'customer_id' => $this->customerId,
+            'member_queries' => ['Bia'],
             'order' => 'newest_first',
             'target_weight_kg' => 2000,
             'tolerance_mode' => 'at_most',
@@ -238,6 +239,8 @@ final class McpDomainWorkflowsTest extends TestCase
 
         $this->assertEqualsCanonicalizing([$d3, $d2], $newest['selected_distribution_ids']);
         $this->assertEqualsWithDelta(1300.0, $newest['achieved_weight_kg'], 0.01);
+        $this->assertSame('Mais recentes primeiro', $newest['ordem']);
+        $this->assertSame('Bia', $newest['distributions'][0]['producer_nickname']);
 
         // Verify project data shows unbilled items.
         $verify = $this->callTool('verify_project_data', ['sales_project_id' => $this->projectId])

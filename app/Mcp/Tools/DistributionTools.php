@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Enums\DeliveryStatus;
 use App\Mcp\McpContext;
+use App\Mcp\McpFriendlyFormatter;
 use App\Mcp\StagedOperationService;
 use App\Models\McpStagedOperation;
 use App\Models\ProductionDelivery;
@@ -30,7 +31,7 @@ final class DistributionTools implements McpToolProvider
         $tools = [
             [
                 'name' => 'list_distributions',
-                'description' => 'Lista distribuições registradas com filtros por projeto, cliente, membro (ID ou apelido), produto, status de faturamento e período, retornando totais de quantidade, peso em kg/toneladas e valor bruto.',
+                'description' => 'Lista distribuições registradas com filtros por projeto, cliente, membro (nome ou apelido), produto, status de faturamento e período, retornando totais de quantidade, peso em kg/toneladas e valor bruto.',
                 'scope' => 'mcp:distributions',
                 'write' => false,
                 'inputSchema' => [
@@ -136,7 +137,11 @@ final class DistributionTools implements McpToolProvider
         } elseif (! $associateId && filled($arguments['member_query'] ?? null)) {
             $res = McpLookup::resolveAssociate($context, null, (string) $arguments['member_query'], $project);
             if ($res['status'] !== 'resolved') {
-                return ['status' => 'needs_disambiguation', 'candidates' => $res['candidates'] ?? []];
+                return [
+                    'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                    'message' => 'Não foi possível identificar um único membro com esse nome ou apelido.',
+                    'candidates' => $res['candidates'] ?? [],
+                ];
             }
             $associateId = (int) $res['model']->id;
         }
@@ -174,7 +179,10 @@ final class DistributionTools implements McpToolProvider
             $totalWeightKg += $weightKg ?? 0.0;
             $totalGross += $gross;
 
-            $items[] = [
+            $rawStatus = $row->status instanceof \BackedEnum ? $row->status->value : (string) $row->status;
+            $rawBillingStatus = $row->billing_status instanceof \BackedEnum ? $row->billing_status->value : (string) $row->billing_status;
+
+            $items[] = array_filter([
                 'distribution_id' => (int) $row->id,
                 'parent_delivery_id' => (int) $row->parent_delivery_id,
                 'sales_project_id' => (int) $row->sales_project_id,
@@ -186,11 +194,12 @@ final class DistributionTools implements McpToolProvider
                 'unit_price' => (float) $row->unit_price,
                 'gross_value' => $gross,
                 'producer' => $names[$row->associate?->user_id] ?? $row->associate?->nickname ?? 'Produtor',
+                'producer_nickname' => $row->associate?->nickname,
                 'recipient' => $row->customer?->trade_name ?: $row->customer?->name,
-                'status' => $row->status instanceof \BackedEnum ? $row->status->value : (string) $row->status,
-                'billing_status' => $row->billing_status instanceof \BackedEnum ? $row->billing_status->value : (string) $row->billing_status,
+                'situacao' => McpFriendlyFormatter::deliveryStatusLabel($rawStatus),
+                'situacao_faturamento' => McpFriendlyFormatter::billingStatusLabel($rawBillingStatus),
                 'billing_receipt_id' => $row->billing_receipt_id ? (int) $row->billing_receipt_id : null,
-            ];
+            ], fn (mixed $v): bool => $v !== null);
         }
 
         return [
@@ -245,7 +254,12 @@ final class DistributionTools implements McpToolProvider
                     $project,
                 );
                 if ($custRes['status'] !== 'resolved') {
-                    return ['status' => 'needs_disambiguation', 'field' => 'customer', 'candidates' => $custRes['candidates'] ?? []];
+                    return [
+                        'situacao' => 'Mais de um cliente encontrado ou nenhum corresponde à busca',
+                        'campo' => 'cliente',
+                        'message' => 'Confirme qual cliente deseja selecionar.',
+                        'candidates' => $custRes['candidates'] ?? [],
+                    ];
                 }
                 $customer = $custRes['model'];
                 $customerService->assertAllowed($project, [$customer->id]);
@@ -296,7 +310,12 @@ final class DistributionTools implements McpToolProvider
                 $project,
             );
             if ($prodRes['status'] !== 'resolved') {
-                return ['status' => 'needs_disambiguation', 'field' => 'product', 'candidates' => $prodRes['candidates'] ?? []];
+                return [
+                    'situacao' => 'Mais de um produto encontrado ou nenhum corresponde à busca',
+                    'campo' => 'produto',
+                    'message' => 'Confirme qual produto deseja distribuir.',
+                    'candidates' => $prodRes['candidates'] ?? [],
+                ];
             }
             $product = $prodRes['model'];
 
@@ -309,7 +328,12 @@ final class DistributionTools implements McpToolProvider
                     $project,
                 );
                 if ($memRes['status'] !== 'resolved') {
-                    return ['status' => 'needs_disambiguation', 'field' => 'member', 'candidates' => $memRes['candidates'] ?? []];
+                    return [
+                        'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                        'campo' => 'membro',
+                        'message' => 'Confirme qual membro pelo nome ou apelido.',
+                        'candidates' => $memRes['candidates'] ?? [],
+                    ];
                 }
                 $associateId = (int) $memRes['model']->id;
             }
@@ -352,7 +376,12 @@ final class DistributionTools implements McpToolProvider
                     $project,
                 );
                 if ($custRes['status'] !== 'resolved') {
-                    return ['status' => 'needs_disambiguation', 'field' => 'customer', 'candidates' => $custRes['candidates'] ?? []];
+                    return [
+                        'situacao' => 'Mais de um cliente encontrado ou nenhum corresponde à busca',
+                        'campo' => 'cliente',
+                        'message' => 'Confirme qual cliente deseja selecionar.',
+                        'candidates' => $custRes['candidates'] ?? [],
+                    ];
                 }
                 $customer = $custRes['model'];
                 $customerService->assertAllowed($project, [$customer->id]);

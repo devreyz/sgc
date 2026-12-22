@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Enums\DeliveryStatus;
 use App\Enums\ProjectStatus;
 use App\Mcp\McpContext;
+use App\Mcp\McpFriendlyFormatter;
 use App\Mcp\StagedOperationService;
 use App\Models\Associate;
 use App\Models\Customer;
@@ -111,6 +112,7 @@ final class ProjectTools implements McpToolProvider
                                 'type' => 'object',
                                 'properties' => (object) [
                                     'associate_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'member_query' => ['type' => 'string', 'maxLength' => 120],
                                     'financial_limit' => ['type' => 'number', 'minimum' => 0],
                                     'product_limits' => [
                                         'type' => 'array',
@@ -126,7 +128,7 @@ final class ProjectTools implements McpToolProvider
                                         ],
                                     ],
                                 ],
-                                'required' => ['associate_id'],
+                                'required' => [],
                                 'additionalProperties' => false,
                             ],
                         ],
@@ -173,8 +175,7 @@ final class ProjectTools implements McpToolProvider
                 'title' => (string) $p->title,
                 'code' => $p->code,
                 'type' => $p->type,
-                'status' => $p->status?->value,
-                'status_label' => $p->status?->getLabel(),
+                'situacao' => McpFriendlyFormatter::projectStatusLabel($p->status?->value),
                 'reference_year' => $p->reference_year,
                 'start_date' => $p->start_date?->format('Y-m-d'),
                 'end_date' => $p->end_date?->format('Y-m-d'),
@@ -219,8 +220,7 @@ final class ProjectTools implements McpToolProvider
                 'title' => (string) $project->title,
                 'code' => $project->code,
                 'type' => $project->type,
-                'status' => $project->status?->value,
-                'status_label' => $project->status?->getLabel(),
+                'situacao' => McpFriendlyFormatter::projectStatusLabel($project->status?->value),
                 'reference_year' => $project->reference_year,
                 'start_date' => $project->start_date?->format('Y-m-d'),
                 'end_date' => $project->end_date?->format('Y-m-d'),
@@ -312,26 +312,59 @@ final class ProjectTools implements McpToolProvider
             }
         }
 
+        $resolvedLimits = [];
+        $previewLimits = [];
         foreach ($arguments['associate_limits'] ?? [] as $idx => $limit) {
-            $valid = Associate::withoutGlobalScopes()->where('tenant_id', $context->tenant->id)->whereKey((int) $limit['associate_id'])->exists();
-            if (! $valid) {
-                throw ValidationException::withMessages(["associate_limits.{$idx}.associate_id" => 'Associado não encontrado nesta organização.']);
+            $memberRes = McpLookup::resolveAssociate(
+                $context,
+                isset($limit['associate_id']) ? (int) $limit['associate_id'] : null,
+                $limit['member_query'] ?? null,
+            );
+            if ($memberRes['status'] !== 'resolved') {
+                return [
+                    'situacao' => 'Mais de um membro encontrado ou nenhum corresponde à busca',
+                    'campo' => 'limites_por_membro',
+                    'message' => 'Não foi possível identificar um único membro com esse nome ou apelido.',
+                    'candidates' => $memberRes['candidates'] ?? [],
+                ];
             }
+            $assoc = $memberRes['model'];
+            $entry = [
+                'associate_id' => (int) $assoc->id,
+                'product_limits' => $limit['product_limits'] ?? [],
+            ];
+            if (array_key_exists('financial_limit', $limit)) {
+                $entry['financial_limit'] = $limit['financial_limit'];
+            }
+            $resolvedLimits[] = $entry;
+            $previewLimits[] = array_filter([
+                'membro' => McpFriendlyFormatter::memberLabel($assoc->display_name, $assoc->nickname),
+                'limite_financeiro' => array_key_exists('financial_limit', $limit) ? (float) $limit['financial_limit'] : null,
+                'qtd_limites_produto' => count($limit['product_limits'] ?? []),
+            ], fn (mixed $v): bool => $v !== null);
         }
 
         $payload = array_diff_key($arguments, array_flip(['expected_tenant_id']));
-        $preview = [
-            'mode' => $existing ? 'update' : 'create',
-            'sales_project_id' => $existing?->id,
-            'title' => $arguments['title'] ?? $existing?->title,
-            'type' => $arguments['type'] ?? $existing?->type ?? 'paa',
-            'status' => $arguments['status'] ?? $existing?->status?->value ?? 'draft',
-            'customer_count' => count($customerIds),
-            'organization_count' => count($organizationIds),
-            'demands_count' => count($arguments['demands'] ?? []),
-            'associate_limits_count' => count($arguments['associate_limits'] ?? []),
-            'changes' => $payload,
-        ];
+        if ($resolvedLimits !== []) {
+            $payload['associate_limits'] = $resolvedLimits;
+        }
+        $targetStatus = $arguments['status'] ?? $existing?->status?->value ?? 'draft';
+        $preview = array_filter([
+            'acao' => $existing ? 'Atualizar projeto de venda' : 'Criar projeto de venda',
+            'titulo' => $arguments['title'] ?? $existing?->title,
+            'tipo' => $arguments['type'] ?? $existing?->type ?? 'paa',
+            'situacao' => McpFriendlyFormatter::projectStatusLabel($targetStatus),
+            'clientes_vinculados' => count($customerIds),
+            'organizacoes_compradoras' => count($organizationIds),
+            'demandas_configuradas' => count($arguments['demands'] ?? []),
+            'limites_por_membro' => $previewLimits !== [] ? $previewLimits : null,
+            'valor_total' => array_key_exists('total_value', $arguments) ? (float) $arguments['total_value'] : null,
+            'taxa_administrativa_percentual' => array_key_exists('admin_fee_percentage', $arguments) ? (float) $arguments['admin_fee_percentage'] : null,
+            'ano_referencia' => $arguments['reference_year'] ?? $existing?->reference_year,
+            'data_inicio' => $arguments['start_date'] ?? null,
+            'data_fim' => $arguments['end_date'] ?? null,
+            'observacoes' => $arguments['notes'] ?? null,
+        ], fn (mixed $v): bool => $v !== null);
 
         return $this->staging->stage($context, 'sales_project.upsert', $payload, $preview, $existing?->id);
     }
@@ -445,7 +478,7 @@ final class ProjectTools implements McpToolProvider
                 'mode' => $wasExisting ? 'update' : 'create',
                 'sales_project_id' => (int) $project->id,
                 'title' => (string) $project->title,
-                'status' => $project->status?->value,
+                'situacao' => McpFriendlyFormatter::projectStatusLabel($project->status?->value),
                 'demands_saved' => $demandsSaved,
                 'associate_limits_saved' => $limitsSaved,
                 'previous_state' => $previousState,

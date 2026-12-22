@@ -23,7 +23,7 @@ final class McpLookup
     {
         if ($expectedTenantId !== (int) $context->tenant->id) {
             throw ValidationException::withMessages([
-                'expected_tenant_id' => "Organização divergente! Este token está conectado a \"{$context->tenant->name}\" (ID {$context->tenant->id}), mas foi informado ID {$expectedTenantId}.",
+                'expected_tenant_id' => "A organização selecionada não corresponde à organização conectada agora (\"{$context->tenant->name}\"). Confirme a organização antes de continuar.",
             ]);
         }
     }
@@ -347,13 +347,12 @@ final class McpLookup
     /** @return array<string, mixed> */
     public static function formatAssociate(Associate $associate): array
     {
-        return [
-            'associate_id' => (int) $associate->id,
+        return array_filter([
             'display_name' => (string) $associate->display_name,
             'nickname' => $associate->nickname ? (string) $associate->nickname : null,
-            'registration_number' => $associate->registration_number ? (string) $associate->registration_number : null,
-            'member_code' => $associate->member_code ? (string) $associate->member_code : null,
-        ];
+            'matricula' => $associate->registration_number ? (string) $associate->registration_number : null,
+            'codigo_associado' => $associate->member_code ? (string) $associate->member_code : null,
+        ], fn (mixed $value): bool => $value !== null);
     }
 
     /** @return array<string, mixed> */

@@ -381,6 +381,62 @@ final class McpOAuthAndIsolationTest extends TestCase
             ->assertDontSee('Coop Bloqueada');
     }
 
+    public function test_mcp_responses_and_instructions_are_friendly_and_hide_member_ids_and_english_flags(): void
+    {
+        $tokenA = $this->issueDirectToken($this->sharedUser, $this->tenantA, 'meta_muse', ['mcp:read', 'mcp:deliveries', 'mcp:projects']);
+
+        $instructions = (string) $this->mcpRpc($tokenA, 'initialize', ['protocolVersion' => '2025-11-25'])
+            ->assertOk()
+            ->json('result.instructions');
+
+        $this->assertStringContainsString('NUNCA EXIBA', $instructions);
+        $this->assertStringContainsString('ID de membro', $instructions);
+        $this->assertStringContainsString('can_write: true', $instructions);
+        $this->assertStringContainsString('attention', $instructions);
+        $this->assertStringContainsString('Administrador', $instructions);
+        $this->assertStringNotContainsString('(ID:', $instructions);
+        $this->assertStringNotContainsString('slug:', $instructions);
+
+        $ctxResp = $this->mcpRpc($tokenA, 'tools/call', ['name' => 'get_session_context'])
+            ->assertOk();
+        $ctx = $ctxResp->json('result.structuredContent');
+
+        $this->assertSame('José Admin Horizonte', $ctx['member']['nome']);
+        $this->assertSame(['Administrador'], $ctx['member']['perfis']);
+        $this->assertStringContainsString('Consulta e registro', $ctx['member']['acesso']);
+        $this->assertContains('Leitura e contexto', $ctx['agent']['areas_liberadas']);
+        $this->assertArrayNotHasKey('can_write', $ctx['member']);
+        $this->assertArrayNotHasKey('associate_id', $ctx['member']);
+        $this->assertArrayNotHasKey('service_provider_id', $ctx['member']);
+        $this->assertArrayNotHasKey('user_id', $ctx['member']);
+        $this->assertArrayNotHasKey('scopes', $ctx['agent']);
+        $this->assertArrayNotHasKey('slug', $ctx['organization']);
+        $this->assertSame('Em Execução', $ctx['active_sales_projects'][0]['situacao']);
+        $this->assertStringNotContainsString('mcp:read', json_encode($ctx));
+        $this->assertNotEmpty($ctx['resumo']);
+
+        $memberResp = $this->mcpRpc($tokenA, 'tools/call', ['name' => 'search_members', 'arguments' => ['query' => 'Zeca']])
+            ->assertOk();
+        $memberJson = json_encode($memberResp->json('result.structuredContent'));
+        $this->assertStringContainsString('Zeca', $memberJson);
+        $this->assertStringNotContainsString('associate_id', $memberJson);
+        $this->assertStringNotContainsString('member_id', $memberJson);
+        $this->assertStringNotContainsString('user_id', $memberJson);
+
+        $deliveryResp = $this->mcpRpc($tokenA, 'tools/call', ['name' => 'list_deliveries'])
+            ->assertOk();
+        $delivery = $deliveryResp->json('result.structuredContent.deliveries.0');
+        $this->assertArrayNotHasKey('associate_id', $delivery);
+        $this->assertSame('Aprovada', $delivery['situacao']);
+        $this->assertArrayNotHasKey('status', $delivery);
+
+        $summaryResp = $this->mcpRpc($tokenA, 'tools/call', ['name' => 'get_member_delivery_summary', 'arguments' => ['member_query' => 'Zeca']])
+            ->assertOk();
+        $summary = $summaryResp->json('result.structuredContent');
+        $this->assertArrayNotHasKey('associate_id', $summary['member']);
+        $this->assertSame('Zeca', $summary['member']['nickname']);
+    }
+
     private function issueDirectToken(User $user, Tenant $tenant, string $agentKey, array $scopes): string
     {
         $client = McpClient::query()->create([

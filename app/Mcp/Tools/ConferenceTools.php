@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Enums\DeliveryConferenceGroupingMode;
 use App\Enums\DeliveryConferenceStatus;
 use App\Mcp\McpContext;
+use App\Mcp\McpFriendlyFormatter;
 use App\Mcp\StagedOperationService;
 use App\Models\DeliveryConferenceSheet;
 use App\Models\McpStagedOperation;
@@ -107,10 +108,12 @@ final class ConferenceTools implements McpToolProvider
                 'recipient' => $s->organization?->short_name ?: $s->organization?->name ?: $s->customer?->trade_name ?: $s->customer?->name,
                 'period_start' => $s->period_start?->format('Y-m-d'),
                 'period_end' => $s->period_end?->format('Y-m-d'),
-                'grouping_mode' => $s->grouping_mode?->value,
-                'status' => $s->status?->value,
+                'agrupamento' => McpFriendlyFormatter::conferenceGroupingLabel($s->grouping_mode?->value),
+                'situacao' => McpFriendlyFormatter::conferenceStatusLabel($s->status?->value),
                 'revision' => (int) $s->revision,
-                'is_currently_valid' => $s->snapshot_hash ? $service->isCurrentlyValid($s) : null,
+                'validade' => $s->snapshot_hash
+                    ? ($service->isCurrentlyValid($s) ? 'Atualizada' : 'Desatualizada (revise antes de seguir)')
+                    : 'Ainda não emitida',
             ])->all(),
         ];
     }
@@ -123,7 +126,7 @@ final class ConferenceTools implements McpToolProvider
         $action = (string) $arguments['action'];
 
         $preview = [
-            'action' => $action,
+            'acao' => McpFriendlyFormatter::conferenceActionLabel($action),
             'project_title' => (string) $project->title,
         ];
 
@@ -145,11 +148,9 @@ final class ConferenceTools implements McpToolProvider
 
             $grouping = $arguments['grouping_mode'] ?? ($orgId ? 'organization_detailed' : 'customer');
             $preview += [
-                'customer_id' => $customerId,
-                'organization_id' => $orgId,
                 'period_start' => $arguments['period_start'],
                 'period_end' => $arguments['period_end'],
-                'grouping_mode' => $grouping,
+                'agrupamento' => McpFriendlyFormatter::conferenceGroupingLabel($grouping),
                 'distribution_count' => $eligibleCount,
             ];
             $arguments['grouping_mode'] = $grouping;
@@ -160,16 +161,15 @@ final class ConferenceTools implements McpToolProvider
                 ->findOrFail((int) ($arguments['sheet_id'] ?? 0));
 
             $preview += [
-                'sheet_id' => (int) $sheet->id,
                 'number' => $sheet->number,
-                'current_status' => $sheet->status?->value,
+                'situacao_atual' => McpFriendlyFormatter::conferenceStatusLabel($sheet->status?->value),
             ];
             if ($action === 'review') {
                 if (empty($arguments['decision'])) {
-                    throw ValidationException::withMessages(['decision' => 'Informe a decisão da revisão (approved, correction_requested ou rejected).']);
+                    throw ValidationException::withMessages(['decision' => 'Informe a decisão da revisão (aprovada, correção necessária ou rejeitada).']);
                 }
-                $preview['decision'] = $arguments['decision'];
-                $preview['review_note'] = $arguments['review_note'] ?? null;
+                $preview['decisao'] = McpFriendlyFormatter::conferenceStatusLabel((string) $arguments['decision']);
+                $preview['observacao_revisao'] = $arguments['review_note'] ?? null;
             }
         } elseif ($action === 'prepare_billing') {
             $sheetIds = array_values(array_unique(array_map('intval', $arguments['sheet_ids'] ?? [])));
@@ -205,7 +205,7 @@ final class ConferenceTools implements McpToolProvider
 
             return [
                 'sheet_id' => (int) $sheet->id,
-                'status' => $sheet->status?->value,
+                'situacao' => McpFriendlyFormatter::conferenceStatusLabel($sheet->status?->value),
                 'distribution_count' => $sheet->distributions->count(),
             ];
         }
@@ -220,7 +220,7 @@ final class ConferenceTools implements McpToolProvider
             return [
                 'sheet_id' => (int) $issued->id,
                 'number' => $issued->number,
-                'status' => $issued->status?->value,
+                'situacao' => McpFriendlyFormatter::conferenceStatusLabel($issued->status?->value),
             ];
         }
 
@@ -234,7 +234,7 @@ final class ConferenceTools implements McpToolProvider
             return [
                 'sheet_id' => (int) $reviewed->id,
                 'number' => $reviewed->number,
-                'status' => $reviewed->status?->value,
+                'situacao' => McpFriendlyFormatter::conferenceStatusLabel($reviewed->status?->value),
             ];
         }
 
@@ -248,7 +248,7 @@ final class ConferenceTools implements McpToolProvider
         return [
             'receipt_id' => (int) $receipt->id,
             'receipt_label' => $receipt->formatted_number,
-            'status' => $receipt->status?->value,
+            'situacao' => McpFriendlyFormatter::receiptStatusLabel($receipt->status?->value),
             'distribution_count' => count((array) $receipt->delivery_ids),
         ];
     }

@@ -295,25 +295,49 @@ final class McpProductionAndUndoTest extends TestCase
         $verify = $this->callTool('verify_project_data', ['sales_project_id' => $this->projectId])
             ->assertOk()->json('result.structuredContent');
 
-        $this->assertSame('critical', $verify['health_status']);
+        $this->assertSame('Exige ação urgente', $verify['situacao_geral']);
+        $this->assertArrayNotHasKey('health_status', $verify);
         $this->assertSame(1, $verify['extended_integrity']['counts']['possible_duplicate_groups']);
         $this->assertSame(1, $verify['extended_integrity']['counts']['over_distributed_parents']);
         $this->assertSame(1, $verify['extended_integrity']['counts']['zero_or_invalid_priced_distributions']);
         $this->assertSame(1, $verify['extended_integrity']['counts']['billing_status_mismatches']);
         $this->assertSame(1, $verify['extended_integrity']['counts']['quota_breaches']);
+        $this->assertSame('Beatriz Silva', $verify['extended_integrity']['possible_duplicate_deliveries'][0]['membro']);
+        $this->assertSame('Bia', $verify['extended_integrity']['possible_duplicate_deliveries'][0]['apelido']);
+        $this->assertArrayNotHasKey('associate_id', $verify['extended_integrity']['possible_duplicate_deliveries'][0]);
+        $this->assertSame('Beatriz Silva', $verify['extended_integrity']['quota_breaches'][0]['membro']);
+        $this->assertArrayNotHasKey('associate_id', $verify['extended_integrity']['quota_breaches'][0]);
+        $this->assertStringNotContainsString('associate_id', json_encode($verify));
+        $this->assertStringNotContainsString('billed_without_receipt_id', json_encode($verify));
+
+        // verify_project_data also accepts member_query (nickname) without needing associate_id.
+        $verifyByNick = $this->callTool('verify_project_data', [
+            'sales_project_id' => $this->projectId,
+            'member_query' => 'Bia',
+        ])->assertOk()->json('result.structuredContent');
+        $this->assertSame('Exige ação urgente', $verifyByNick['situacao_geral']);
 
         $health = $this->callTool('verify_tenant_health')->assertOk()->json('result.structuredContent');
         $this->assertSame('Coop Vale', $health['organization']['name']);
         $this->assertSame(1, $health['active_projects_count']);
+        $this->assertSame('Tudo em ordem', $health['situacao_geral']);
+        $this->assertArrayNotHasKey('health_status', $health);
+        $this->assertArrayHasKey('Em Execução', $health['projetos_por_situacao']);
+        $this->assertNotEmpty($health['resumo']);
 
         $overview = $this->callTool('get_organization_overview')->assertOk()->json('result.structuredContent');
         $this->assertSame(1, $overview['counts']['active_sales_projects']);
         $this->assertArrayHasKey('security', $overview);
+        $this->assertArrayNotHasKey('dcr_enabled', $overview['security']);
+        $this->assertNotEmpty($overview['resumo']);
 
         $dists = $this->callTool('list_distributions', ['sales_project_id' => $this->projectId])
             ->assertOk()->json('result.structuredContent');
         $this->assertSame(1, $dists['count']);
         $this->assertEqualsWithDelta(50.0, $dists['totals']['total_weight_kg'], 0.01);
+        $this->assertSame('Bia', $dists['distributions'][0]['producer_nickname']);
+        $this->assertSame('Aprovada', $dists['distributions'][0]['situacao']);
+        $this->assertSame('Faturado', $dists['distributions'][0]['situacao_faturamento']);
 
         $summary = $this->callTool('get_member_delivery_summary', [
             'sales_project_id' => $this->projectId,
@@ -321,6 +345,7 @@ final class McpProductionAndUndoTest extends TestCase
         ])->assertOk()->json('result.structuredContent');
         $this->assertEqualsWithDelta(80.0, $summary['totals']['delivered_quantity'], 0.01);
         $this->assertEqualsWithDelta(50.0, $summary['totals']['distributed_quantity'], 0.01);
+        $this->assertArrayNotHasKey('associate_id', $summary['member']);
     }
 
     public function test_authorized_servers_allowlist_and_security_headers(): void

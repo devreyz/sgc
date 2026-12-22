@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\AgentUndoService;
 use App\Mcp\McpContext;
+use App\Mcp\McpFriendlyFormatter;
 use App\Mcp\StagedOperationService;
 use App\Models\McpStagedOperation;
 use Illuminate\Validation\ValidationException;
@@ -109,11 +110,10 @@ final class UndoTools implements McpToolProvider
             ],
             preview: [
                 'target_operation_id' => (string) $targetOp->public_id,
-                'target_operation_type' => (string) $targetOp->operation_type,
-                'sales_project_id' => $targetOp->sales_project_id ? (int) $targetOp->sales_project_id : null,
-                'action_summary' => $check['action_summary'],
-                'affected_ids' => $check['affected_ids'],
-                'reason' => $reason,
+                'tipo_acao' => McpFriendlyFormatter::operationTypeLabel((string) $targetOp->operation_type),
+                'projeto' => $targetOp->salesProject?->title,
+                'resumo_acao' => $check['action_summary'],
+                'motivo' => $reason,
             ],
             salesProjectId: $targetOp->sales_project_id ? (int) $targetOp->sales_project_id : null,
             reversesOperationId: (string) $targetOp->public_id,

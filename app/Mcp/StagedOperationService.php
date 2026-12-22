@@ -75,6 +75,7 @@ final class StagedOperationService
 
         return [
             'status' => 'staged_for_confirmation',
+            'situacao' => McpFriendlyFormatter::stagedStatusLabel('staged_for_confirmation'),
             'organization' => [
                 'id' => (int) $context->tenant->id,
                 'name' => (string) $context->tenant->name,
@@ -82,11 +83,11 @@ final class StagedOperationService
             'sales_project_id' => $salesProjectId,
             'operation_id' => $staged->public_id,
             'operation_type' => $operationType,
+            'tipo_acao' => McpFriendlyFormatter::operationTypeLabel($operationType),
             'confirmation_digest' => $staged->confirmation_digest,
             'expires_at' => $staged->expires_at->toIso8601String(),
             'preview' => $preview,
-            'next_step' => 'Apresente este resumo ao usuário, confirmando a organização e o projeto (quando aplicável). Após confirmação explícita, chame commit_staged_operation com operation_id, confirmation_digest, expected_tenant_id'
-                .($salesProjectId ? ' e expected_project_id' : '').'.',
+            'next_step' => 'Apresente este resumo de forma amigável em português, confirmando o nome da organização e o título do projeto (quando houver). Não exiba IDs internos nem o código de confirmação. Após a confirmação explícita do usuário, conclua a operação usando os parâmetros internos.',
         ];
     }
 
@@ -106,7 +107,8 @@ final class StagedOperationService
             ->get()
             ->map(fn (McpStagedOperation $op): array => [
                 'operation_id' => $op->public_id,
-                'operation_type' => $op->operation_type,
+                'tipo_acao' => McpFriendlyFormatter::operationTypeLabel($op->operation_type),
+                'situacao' => McpFriendlyFormatter::stagedStatusLabel($op->status),
                 'sales_project_id' => $op->sales_project_id,
                 'confirmation_digest' => $op->confirmation_digest,
                 'expires_at' => $op->expires_at?->toIso8601String(),
@@ -153,8 +155,9 @@ final class StagedOperationService
             }
 
             if ($staged->status !== 'pending') {
+                $statusLabel = McpFriendlyFormatter::stagedStatusLabel($staged->status);
                 throw ValidationException::withMessages([
-                    'operation_id' => "Esta operação já foi finalizada ou cancelada (status: {$staged->status}).",
+                    'operation_id' => "Esta operação já foi finalizada ou cancelada (situação: {$statusLabel}).",
                 ]);
             }
 
@@ -214,16 +217,20 @@ final class StagedOperationService
                 ],
             ]);
 
+            $publicResult = $result;
+            unset($publicResult['previous_state']);
+
             return [
                 'status' => 'committed',
+                'situacao' => McpFriendlyFormatter::stagedStatusLabel('committed'),
                 'organization' => [
                     'id' => (int) $context->tenant->id,
                     'name' => (string) $context->tenant->name,
                 ],
                 'sales_project_id' => $staged->sales_project_id,
                 'operation_id' => $staged->public_id,
-                'operation_type' => $staged->operation_type,
-                'result' => $result,
+                'tipo_acao' => McpFriendlyFormatter::operationTypeLabel($staged->operation_type),
+                'result' => $publicResult,
             ];
         }, 3);
     }
@@ -251,6 +258,7 @@ final class StagedOperationService
 
         return [
             'status' => 'cancelled',
+            'situacao' => McpFriendlyFormatter::stagedStatusLabel('cancelled'),
             'operation_id' => $staged->public_id,
         ];
     }
