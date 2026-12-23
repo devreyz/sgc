@@ -129,7 +129,7 @@ html:is(.dark,[data-theme="dark"]) {
     html body :is(.fin-btn,.detail-button,.acc-button,.se-btn,.sg-primary,.quick-action-btn,.period-btn) {
         min-height:44px;border-radius:var(--campo-gap);line-height:1.3;
     }
-    html body :is(.fin-btn-primary,.acc-button-primary,.detail-primary,.se-btn-primary,.sg-primary,.period-btn.active):not(:disabled) {
+    html body :is(.fin-btn-primary,.detail-primary,.se-btn-primary,.sg-primary,.period-btn.active):not(:disabled) {
         background:var(--campo-accent);color:var(--campo-forest);border-color:transparent;
     }
     html body :is(.fin-btn-danger,.detail-danger,[aria-invalid=true]:not([type=checkbox])) {

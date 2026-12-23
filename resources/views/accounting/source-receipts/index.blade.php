@@ -26,7 +26,7 @@
             <p>Pesquise pelo número, produtor ou projeto, ou leia o QR Code. A leitura mostra as distribuições; o total do comprovante nunca substitui o cálculo do faturamento.</p>
         </div>
         <a class="acc-button" href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}">
-            <i data-lucide="flow-arrow" aria-hidden="true"></i> Processos
+            <i class="ph ph-arrows-left-right" aria-hidden="true"></i> Processos
         </a>
     </header>
 
@@ -53,8 +53,8 @@
                 </select>
             </label>
             <div class="acc-filter-actions">
-                <button class="acc-button acc-button-primary" type="submit"><i data-lucide="search"></i> Buscar</button>
-                <button class="acc-button" type="button" data-open-scanner><i data-lucide="scan-line"></i> Ler QR</button>
+                <button class="acc-button acc-button-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Buscar</button>
+                <button class="acc-button" type="button" data-open-scanner><i class="ph ph-qr-code" aria-hidden="true"></i> Ler QR</button>
             </div>
         </form>
         <div class="acc-receipt-results" data-source-receipt-results aria-live="polite"></div>
@@ -62,7 +62,7 @@
     </section>
 
     <dialog class="acc-dialog" data-qr-dialog>
-        <div class="acc-dialog-head"><div><strong>Ler QR Code</strong><span>Aponte a câmera para o código do comprovante.</span></div><button class="acc-button" type="button" data-close-scanner aria-label="Fechar"><i data-lucide="x"></i></button></div>
+        <div class="acc-dialog-head"><div><strong>Ler QR Code</strong><span>Aponte a câmera para o código do comprovante.</span></div><button class="acc-button" type="button" data-close-scanner aria-label="Fechar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
         <video class="acc-scanner-video" data-scanner-video playsinline muted></video>
         <div class="acc-error" data-scanner-error hidden></div>
         <label class="acc-field"><span>Ou cole o código/link</span><input class="acc-input" data-scanner-manual maxlength="180"></label>
@@ -70,7 +70,7 @@
     </dialog>
 
     <dialog class="acc-dialog acc-dialog-wide" data-receipt-dialog>
-        <div class="acc-dialog-head"><div><strong data-receipt-title>Comprovante</strong><span>Distribuições e processos relacionados</span></div><button class="acc-button" type="button" data-close-receipt aria-label="Fechar"><i data-lucide="x"></i></button></div>
+        <div class="acc-dialog-head"><div><strong data-receipt-title>Comprovante</strong><span>Distribuições e processos relacionados</span></div><button class="acc-button" type="button" data-close-receipt aria-label="Fechar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
         <div data-receipt-detail></div>
     </dialog>
 </main>

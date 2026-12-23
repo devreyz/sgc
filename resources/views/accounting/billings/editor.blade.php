@@ -244,7 +244,7 @@
                         <tbody data-review-rows></tbody>
                     </table>
                 </div>
-                <section class="billing-subsection" style="margin-top:1rem">
+                <section class="billing-subsection billing-period-section">
                     <header class="billing-subsection-head">
                         <strong>Observações</strong>
                         <span>Notas gerais, referências a produto/distribuição ou observações importadas das entregas selecionadas.</span>

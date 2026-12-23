@@ -116,7 +116,7 @@
             }
         });
         q('[data-report-annotations]').innerHTML = current.map((entry, index) => `
-            <div data-report-annotation class="billing-fields-3" style="margin:.6rem 0;padding:.75rem;border:1px solid #dce7e0;border-radius:10px">
+            <div data-report-annotation class="billing-fields-3 billing-annotation-card">
                 <label class="billing-field"><span>Aplicar a</span><select class="billing-select" data-annotation-target>
                     ${options.map(([value, label]) => `<option value="${escapeHtml(value)}" ${value === entry.target ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}
                 </select></label>

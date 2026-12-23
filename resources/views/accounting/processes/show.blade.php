@@ -66,7 +66,7 @@
         </div>
 
         <div class="dossier-head-actions">
-            <label class="acc-button" style="cursor:pointer">
+            <label class="acc-button acc-toggle-chip">
                 <input type="checkbox" data-pdf-quantity-totals checked>
                 <span>Somar quantidades no PDF</span>
             </label>

@@ -290,42 +290,108 @@ html[data-theme='dark'],
         --ui-transition: 0.01ms;
     }
 }
-/* Camada Campo + Esmeralda: identidade e ações com contraste em ambos os temas. */
+/* Camada Campo + Esmeralda: fonte única de marca, gradientes e superfícies globais. */
 :root,
 [data-theme='sgc'] {
+    --theme-emerald-a: #165b42;
+    --theme-emerald-b: #0f3f2e;
+    --theme-emerald-hover: #1b6c4f;
+    --theme-emerald-soft: #e7f3ec;
+    --theme-emerald-border: #b8d8c6;
+    --theme-emerald-ring: rgb(22 121 86 / .24);
+    --theme-on-emerald: #ffffff;
+    --theme-accent: #cfe866;
+    --theme-accent-hover: #c9e660;
+    --theme-on-accent: #173c2e;
+
+    --theme-gradient-brand: linear-gradient(135deg, var(--theme-emerald-a) 0%, var(--theme-emerald-b) 100%);
+    --theme-gradient-brand-hover: linear-gradient(135deg, var(--theme-emerald-hover) 0%, var(--theme-emerald-a) 100%);
+    --theme-gradient-hero: linear-gradient(135deg, #165b42 0%, #0f3f2e 100%);
+    --theme-gradient-accent-bar: linear-gradient(90deg, #173c2e 0%, #165b42 62%, #cfe866 100%);
+
+    --theme-hero-text: #f3f7f2;
+    --theme-hero-muted: rgb(235 245 237 / .82);
+    --theme-hero-pill-bg: rgb(255 255 255 / .12);
+    --theme-hero-pill-border: rgb(255 255 255 / .18);
+
+    --ui-color-surface-glass: rgb(255 254 251 / .92);
+    --ui-color-table-head: #eff4ef;
+    --ui-color-row-hover: #f6faf6;
+    --ui-color-backdrop: rgb(14 32 25 / .52);
+    --ui-color-shimmer: rgb(255 255 255 / .65);
+
+    --ui-shadow-primary: 0 10px 24px rgb(15 63 46 / .2);
+    --ui-shadow-primary-hover: 0 14px 28px rgb(15 63 46 / .26);
+
+    --ui-radius-card: 1.25rem;
+    --ui-radius-hero: 1.5rem;
+    --ui-radius-control: 0.75rem;
+
+    /* Aliases retrocompatíveis (apontam para os tokens centrais acima). */
     --sgc-rail: #173c2e;
     --sgc-rail-hover: #214d3a;
-    --sgc-rail-text: #eff5ed;
+    --sgc-rail-text: var(--theme-hero-text);
     --sgc-rail-muted: #b8cdbf;
     --sgc-rail-divider: rgb(236 255 231 / 13%);
-    --sgc-accent: #cfe866;
-    --sgc-accent-hover: #c9e660;
-    --sgc-on-accent: #233523;
-    --sgc-on-primary: #ffffff;
-    --campo-emerald-a: #165b42;
-    --campo-emerald-b: #0f3f2e;
-    --campo-emerald-hover: #1b6c4f;
-    --campo-emerald-soft: #e7f3ec;
-    --campo-emerald-border: #bdd7c8;
-    --campo-emerald-ring: rgb(22 121 86 / .24);
+    --sgc-accent: var(--theme-accent);
+    --sgc-accent-hover: var(--theme-accent-hover);
+    --sgc-on-accent: var(--theme-on-accent);
+    --sgc-on-primary: var(--theme-on-emerald);
+    --campo-emerald-a: var(--theme-emerald-a);
+    --campo-emerald-b: var(--theme-emerald-b);
+    --campo-emerald-hover: var(--theme-emerald-hover);
+    --campo-emerald-soft: var(--theme-emerald-soft);
+    --campo-emerald-border: var(--theme-emerald-border);
+    --campo-emerald-ring: var(--theme-emerald-ring);
 }
 html[data-theme='dark'],
 [data-theme='dark'] {
+    --theme-emerald-a: #1f7a57;
+    --theme-emerald-b: #14563d;
+    --theme-emerald-hover: #258d65;
+    --theme-emerald-soft: #1a2d27;
+    --theme-emerald-border: #2d5547;
+    --theme-emerald-ring: rgb(74 202 146 / .3);
+    --theme-on-emerald: #ffffff;
+    --theme-accent: #cfe866;
+    --theme-accent-hover: #e5fa98;
+    --theme-on-accent: #173c2e;
+
+    --theme-gradient-brand: linear-gradient(135deg, var(--theme-emerald-a) 0%, var(--theme-emerald-b) 100%);
+    --theme-gradient-brand-hover: linear-gradient(135deg, var(--theme-emerald-hover) 0%, var(--theme-emerald-a) 100%);
+    --theme-gradient-hero: linear-gradient(135deg, #174936 0%, #0e2d22 100%);
+    --theme-gradient-accent-bar: linear-gradient(90deg, #173c2e 0%, #1f7a57 62%, #cfe866 100%);
+
+    --theme-hero-text: #eef5f1;
+    --theme-hero-muted: rgb(222 238 228 / .82);
+    --theme-hero-pill-bg: rgb(255 255 255 / .1);
+    --theme-hero-pill-border: rgb(255 255 255 / .16);
+
+    --ui-color-surface-glass: rgb(22 31 30 / .92);
+    --ui-color-table-head: #1b2623;
+    --ui-color-row-hover: #1c2925;
+    --ui-color-backdrop: rgb(4 12 9 / .72);
+    --ui-color-shimmer: rgb(255 255 255 / .08);
+
+    --ui-shadow-primary: 0 10px 24px rgb(0 0 0 / .32);
+    --ui-shadow-primary-hover: 0 14px 28px rgb(0 0 0 / .42);
+
+    /* Aliases retrocompatíveis (apontam para os tokens centrais acima). */
     --sgc-rail: #12211c;
     --sgc-rail-hover: #1c3129;
-    --sgc-rail-text: #eef5f1;
+    --sgc-rail-text: var(--theme-hero-text);
     --sgc-rail-muted: #9cb3a8;
     --sgc-rail-divider: rgb(255 255 255 / 9%);
-    --sgc-accent: #cfe866;
-    --sgc-accent-hover: #e5fa98;
-    --sgc-on-accent: #173c2e;
-    --sgc-on-primary: #173c2e;
-    --campo-emerald-a: #1f7a57;
-    --campo-emerald-b: #14563d;
-    --campo-emerald-hover: #258d65;
-    --campo-emerald-soft: #1a2d27;
-    --campo-emerald-border: #2d5547;
-    --campo-emerald-ring: rgb(74 202 146 / .28);
+    --sgc-accent: var(--theme-accent);
+    --sgc-accent-hover: var(--theme-accent-hover);
+    --sgc-on-accent: var(--theme-on-accent);
+    --sgc-on-primary: var(--theme-on-emerald);
+    --campo-emerald-a: var(--theme-emerald-a);
+    --campo-emerald-b: var(--theme-emerald-b);
+    --campo-emerald-hover: var(--theme-emerald-hover);
+    --campo-emerald-soft: var(--theme-emerald-soft);
+    --campo-emerald-border: var(--theme-emerald-border);
+    --campo-emerald-ring: var(--theme-emerald-ring);
 }
 
 .sinorb-wordmark {

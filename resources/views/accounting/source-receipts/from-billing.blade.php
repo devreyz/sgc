@@ -12,18 +12,20 @@
 @endphp
 @push('styles')
     @vite('resources/css/accounting-portal.css')
-    <style>
-        .member-receipt-selection-total{display:grid;gap:.2rem;min-width:0}.member-receipt-selection-total strong{font-size:1.15rem;color:#166534}.member-receipt-selection-total small{color:#64748b;line-height:1.5;overflow-wrap:anywhere}.member-receipt-group-total{margin-bottom:.7rem;padding:.65rem .8rem;border-radius:10px;background:#f0fdf4}.member-receipt-group-total strong{font-size:.95rem}.member-receipt-toolbar .member-receipt-selection-total{flex:1 1 220px}
-        .member-receipt-workspace{display:grid;gap:1rem}.member-receipt-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.member-receipt-workspace h1{font-size:1.3rem;margin:0}.member-receipt-workspace p{color:var(--text-secondary,#64748b);font-size:.85rem;line-height:1.5}.member-receipt-group{padding:1rem;border:1px solid #dde5ec;border-radius:16px;background:var(--surface,#fff)}.member-receipt-group h2{font-size:1rem;margin:0}.member-receipt-group header{display:flex;justify-content:space-between;gap:.7rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem}.member-receipt-row{display:flex;align-items:flex-start;gap:.75rem;padding:.85rem 0;border-top:1px solid #e5eaf0}.member-receipt-row input{flex:none;margin-top:.25rem;width:19px;height:19px;accent-color:#6d28d9}.member-receipt-row>span{flex:1;min-width:0}.member-receipt-row small{display:block;margin-top:.25rem;color:#64748b;line-height:1.5}.member-receipt-row.is-unavailable{opacity:.7}.member-receipt-toolbar{position:sticky;bottom:.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem;padding:1rem;border:1px solid #dce3ed;border-radius:14px;background:var(--surface,#fff);box-shadow:0 5px 25px #17255418}.member-receipt-toolbar input{padding:.5rem;border:1px solid #cbd5e1;border-radius:8px}.member-receipt-result{display:flex;gap:.5rem;flex-wrap:wrap}.member-receipt-checkall{display:flex;align-items:center;gap:.5rem;font-size:.85rem}.member-receipt-workspace .acc-error{padding:.8rem}
-    </style>
 @endpush
 
 @section('content')
 <main class="acc-shell member-receipt-workspace">
-    <header class="member-receipt-head">
-        <div><h1>{{ $missingOnly ? 'Regularizar comprovantes pendentes' : 'Comprovantes dos membros' }}</h1><p>Faturamento {{ $billing->formatted_number }} · {{ $availableCount }} distribuição(ões) apta(s) para emissão.</p></div>
+    <header class="acc-topbar">
+        <div class="acc-heading">
+            <p class="acc-eyebrow">Faturamento {{ $billing->formatted_number }}</p>
+            <h1>{{ $missingOnly ? 'Regularizar comprovantes pendentes' : 'Comprovantes dos membros' }}</h1>
+            <p>Faturamento {{ $billing->formatted_number }} · {{ $availableCount }} distribuição(ões) apta(s) para emissão.</p>
+        </div>
         <div class="member-receipt-result">
-            <a class="acc-button" href="{{ route('accounting.processes.show', $routeArgs + ['tab' => 'reconciliation']) }}">Voltar à conferência</a>
+            <a class="acc-button" href="{{ route('accounting.processes.show', $routeArgs + ['tab' => 'reconciliation']) }}">
+                <i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à conferência
+            </a>
             @if($missingOnly)
                 <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs) }}">Ver todas as distribuições da folha</a>
             @else
@@ -33,13 +35,13 @@
     </header>
     <p>Confira as distribuições e as quantidades selecionadas. Quando a folha ainda não foi emitida, dê preferência ao comprovante editável da própria folha indicado para cada membro e projeto.</p>
     @if($missingOnly && $reasons->count() > $availableCount)
-        <div class="acc-alert">{{ $reasons->count() - $availableCount }} distribuição(ões) precisa(m) de revisão antes da emissão. Veja o motivo junto de cada item bloqueado.</div>
+        <div class="acc-alert acc-alert-warning" role="status">{{ $reasons->count() - $availableCount }} distribuição(ões) precisa(m) de revisão antes da emissão. Veja o motivo junto de cada item bloqueado.</div>
     @endif
     @if($outsideSelection)
-        <div class="acc-alert">{{ $outsideSelection }} distribuição(ões) pendente(s) sem registro ativo e compatível com a seleção da folha. Revise os vínculos no painel de conferência.</div>
+        <div class="acc-alert acc-alert-warning" role="status">{{ $outsideSelection }} distribuição(ões) pendente(s) sem registro ativo e compatível com a seleção da folha. Revise os vínculos no painel de conferência.</div>
     @endif
     @if($billing->status === \App\Enums\CustomerReceiptStatus::DRAFT)
-        <div class="acc-alert">Este faturamento está em rascunho. A seleção usa os itens salvos; alterações futuras no faturamento não alteram automaticamente os comprovantes dos membros.</div>
+        <div class="acc-alert acc-alert-warning" role="status">Este faturamento está em rascunho. A seleção usa os itens salvos; alterações futuras no faturamento não alteram automaticamente os comprovantes dos membros.</div>
     @endif
     @if(session('success'))<div class="acc-alert" role="status">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="acc-error" role="alert">{{ $errors->first() }}</div>@endif
@@ -68,8 +70,8 @@
                 @if($targets->has($key) && $group->contains(fn ($row) => $reasons[$row->id] === null))
                     @php($recommended = $targets[$key]->count() === 1 ? $targets[$key]->first()->id : '')
                     @php($destination = old('target_receipts.'.$key, $recommended))
-                    <label>Destino das distribuições selecionadas
-                        <select name="target_receipts[{{ $key }}]" data-receipt-target>
+                    <label class="acc-field"><span>Destino das distribuições selecionadas</span>
+                        <select class="acc-select" name="target_receipts[{{ $key }}]" data-receipt-target>
                             @if($recommended === '')
                                 <option value="" @selected($destination === null || $destination === '') disabled>Escolha um comprovante desta folha ou crie outro</option>
                             @endif
@@ -96,7 +98,7 @@
                 @endforeach
             </section>
         @empty
-            <div class="acc-alert">{{ $missingOnly ? 'Nenhuma pendência disponível para regularização nesta seleção.' : 'Nenhuma distribuição ativa disponível neste faturamento.' }}</div>
+            <div class="acc-alert acc-alert-warning" role="status">{{ $missingOnly ? 'Nenhuma pendência disponível para regularização nesta seleção.' : 'Nenhuma distribuição ativa disponível neste faturamento.' }}</div>
         @endforelse
         @if($availableCount)
             <footer class="member-receipt-toolbar">
@@ -106,8 +108,8 @@
                     <small data-selection-quantities></small>
                     <small>Valor bruto entregue, antes das taxas do membro.</small>
                 </div>
-                <label>Emissão dos novos comprovantes <input type="date" name="issued_at" value="{{ old('issued_at', today()->format('Y-m-d')) }}" required></label>
-                <button type="submit" class="acc-button primary" data-create-receipts>{{ $targets->isNotEmpty() ? 'Salvar comprovantes' : 'Emitir novos comprovantes' }}</button>
+                <label class="acc-field"><span>Emissão dos novos comprovantes</span> <input class="acc-input" type="date" name="issued_at" value="{{ old('issued_at', today()->format('Y-m-d')) }}" required></label>
+                <button type="submit" class="acc-button acc-button-primary" data-create-receipts>{{ $targets->isNotEmpty() ? 'Salvar comprovantes' : 'Emitir novos comprovantes' }}</button>
             </footer>
         @endif
     </form>
