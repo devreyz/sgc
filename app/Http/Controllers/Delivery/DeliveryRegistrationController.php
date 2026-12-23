@@ -2384,7 +2384,21 @@ class DeliveryRegistrationController extends Controller
 
         $projects = $query->paginate(20)->appends(request()->query());
 
-        return view('delivery.projects-list', compact('projects', 'tenant'));
+        $statusCounts = SalesProject::where('tenant_id', $tenantId)
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $totalProjects = (int) $statusCounts->sum();
+        $canPreDistribute = (bool) config('pre_distributions.enabled')
+            && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false);
+
+        return view('delivery.projects-list', compact(
+            'projects',
+            'tenant',
+            'statusCounts',
+            'totalProjects',
+            'canPreDistribute',
+        ));
     }
 
     public function allDeliveries()

@@ -4,6 +4,7 @@
 @import './theme.css';
 @import './design-system.css';
 @import './campo.css';
+@import './ui-kit.css';
 /* A camada SGC Campo é definida em theme.css e aplicada pelo layout Bento. */
 
 

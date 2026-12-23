@@ -89,23 +89,31 @@ class PortalNavigation
                 ...(($memberActivity['ledger'] ?? true) || $active === 'ledger' ? [['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet']] : []),
             ],
             'delivery' => [
-                ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
-                    ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text', 'mobile' => false]] : []),
-                ['key' => 'dashboard', 'label' => 'Inicio', 'route' => 'delivery.dashboard', 'icon' => 'house'],
+                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
-                ['key' => 'conference', 'label' => 'Conferência', 'route' => 'delivery.conference-sheets.index', 'icon' => 'checks'],
-                ['key' => 'printables', 'label' => 'Imprimíveis', 'route' => 'delivery.sheet.index', 'icon' => 'printer'],
+                ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
+                    ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text']] : []),
+                ['key' => 'conference', 'label' => 'Conferência', 'mobile_label' => 'Conferir', 'route' => 'delivery.conference-sheets.index', 'icon' => 'checks'],
+                ['key' => 'printables', 'label' => 'Imprimíveis', 'mobile_label' => 'Imprimir', 'route' => 'delivery.sheet.index', 'icon' => 'printer'],
             ],
-            'pre-distributions' => [
-                ['key' => 'sheets', 'label' => 'Planilhas', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],
-                ['key' => 'home', 'label' => 'Painéis', 'route' => 'home', 'icon' => 'house'],
-            ],
+            'pre-distributions' => (auth()->user()?->hasAnyRole(['admin', 'super_admin', 'registrador_entregas']) ?? false)
+                ? [
+                    ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
+                    ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
+                    ['key' => 'sheets', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],
+                    ['key' => 'conference', 'label' => 'Conferência', 'mobile_label' => 'Conferir', 'route' => 'delivery.conference-sheets.index', 'icon' => 'checks'],
+                    ['key' => 'printables', 'label' => 'Imprimíveis', 'mobile_label' => 'Imprimir', 'route' => 'delivery.sheet.index', 'icon' => 'printer'],
+                ]
+                : [
+                    ['key' => 'sheets', 'label' => 'Planilhas', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],
+                    ['key' => 'home', 'label' => 'Início', 'route' => 'home', 'icon' => 'house'],
+                ],
             'delivery-viewer' => [
-                ['key' => 'home', 'label' => 'Inicio', 'route' => 'home', 'icon' => 'house'],
+                ['key' => 'home', 'label' => 'Início', 'route' => 'home', 'icon' => 'house'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery-viewer.index', 'icon' => 'folder-open'],
             ],
             'provider' => [
-                ['key' => 'dashboard', 'label' => 'Inicio', 'route' => 'provider.dashboard', 'icon' => 'house'],
+                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'provider.dashboard', 'icon' => 'house'],
                 ['key' => 'orders', 'label' => 'Ordens', 'route' => 'provider.orders', 'icon' => 'clipboard-text'],
                 ['key' => 'financial', 'label' => 'Financeiro', 'route' => 'provider.financial', 'icon' => 'wallet'],
                 ...(self::canAccessProviderExpenses($tenantSlug) ? [['key' => 'expenses', 'label' => 'Despesas', 'route' => 'provider.expenses', 'icon' => 'receipt']] : []),
@@ -135,10 +143,10 @@ class PortalNavigation
                 ['key' => 'new-receipt', 'label' => 'Novo recibo', 'route' => 'finance.receipts.create', 'icon' => 'plus-circle'],
             ],
             'accounting' => [
-                ['key' => 'queue', 'label' => 'Visão geral', 'route' => 'accounting.index', 'icon' => 'list-checks'],
-                ['key' => 'processes', 'label' => 'Faturamentos', 'route' => 'accounting.processes.index', 'icon' => 'flow-arrow'],
-                ['key' => 'source-receipts', 'label' => 'Documentos de origem', 'route' => 'accounting.source-receipts.index', 'icon' => 'qr-code'],
-                ['key' => 'fiscal', 'label' => 'Documentos fiscais', 'route' => 'accounting.fiscal.index', 'icon' => 'file-text'],
+                ['key' => 'queue', 'label' => 'Visão geral', 'mobile_label' => 'Início', 'route' => 'accounting.index', 'icon' => 'list-checks'],
+                ['key' => 'processes', 'label' => 'Faturamentos', 'mobile_label' => 'Faturas', 'route' => 'accounting.processes.index', 'icon' => 'flow-arrow'],
+                ['key' => 'source-receipts', 'label' => 'Documentos de origem', 'mobile_label' => 'Origem', 'route' => 'accounting.source-receipts.index', 'icon' => 'qr-code'],
+                ['key' => 'fiscal', 'label' => 'Documentos fiscais', 'mobile_label' => 'Fiscais', 'route' => 'accounting.fiscal.index', 'icon' => 'file-text'],
                 ['key' => 'settings', 'label' => 'Configuração', 'route' => 'accounting.fiscal.settings', 'icon' => 'gear', 'mobile' => false],
                 ...((auth()->user() && app(\App\Services\Accounting\AccountingAccessService::class)->canManage(auth()->user(), (int) session('tenant_id')))
                     ? [['key' => 'access', 'label' => 'Acessos', 'route' => 'accounting.access.index', 'icon' => 'shield-check', 'mobile' => false]]
@@ -151,7 +159,7 @@ class PortalNavigation
                 ['key' => 'system', 'label' => 'Sistema', 'route' => 'secretary.system.index', 'icon' => 'file-pdf'],
             ],
             'buyer' => [
-                ['key' => 'dashboard', 'label' => 'Inicio', 'route' => 'buyer.dashboard', 'icon' => 'house'],
+                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'buyer.dashboard', 'icon' => 'house'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'buyer.projects', 'icon' => 'folder-open'],
                 ['key' => 'authorizations', 'label' => 'Autorizações', 'route' => 'buyer.authorizations.index', 'icon' => 'seal-check'],
             ],

@@ -444,3 +444,7 @@ html[data-theme='dark'] .sinorb-wordmark .sinorb-wordmark-light {
     --ws-text: var(--ui-color-text);
     --ws-secondary: var(--ui-color-text-secondary);
 }
+
+dialog:not([data-sheet]):not(.acc-qr-scanner-dialog) {
+    margin: auto;
+}

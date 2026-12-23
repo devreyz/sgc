@@ -101,8 +101,19 @@ class AccountingBillingController extends Controller
             'projects' => app(AccountingAccessService::class)->scopeProjects(
                 $this->nonDeletedProjects($tenant), $request->user(), $tenant->id,
             )
-                ->orderByDesc('reference_year')->orderBy('title')->get(['id', 'title', 'code', 'type', 'start_date', 'end_date'])
-                ->map(fn (SalesProject $item): array => ['id' => $item->id, 'name' => $item->title, 'code' => $item->code, 'type' => $item->type]),
+                ->with('customer:id,name,trade_name')
+                ->orderByDesc('reference_year')->orderBy('title')
+                ->get(['id', 'title', 'code', 'type', 'customer_id', 'reference_year', 'start_date', 'end_date'])
+                ->map(fn (SalesProject $item): array => [
+                    'id' => $item->id,
+                    'name' => $item->title,
+                    'code' => $item->code,
+                    'type' => $item->type,
+                    'customer' => $item->customer?->trade_name ?: $item->customer?->name,
+                    'period' => ($item->start_date && $item->end_date)
+                        ? $item->start_date->format('d/m/Y').' a '.$item->end_date->format('d/m/Y')
+                        : ($item->reference_year ? (string) $item->reference_year : null),
+                ]),
             'customers' => $customers
                 ->map(fn (Customer $item): array => ['id' => $item->id, 'name' => $item->trade_name ?: $item->name, 'organization_id' => $item->organization_id]),
             'organizations' => Organization::withoutGlobalScopes()->where('tenant_id', $tenant->id)

@@ -257,6 +257,15 @@
         if (refreshTotals) scheduleSelectionTotals();
     };
 
+    const projectSubtitle = (project) =>
+        [
+            project.type ? String(project.type).toUpperCase() : null,
+            project.customer || null,
+            project.period || null,
+        ]
+            .filter(Boolean)
+            .join(" · ");
+
     const renderProjectSummary = () => {
         const target = q("[data-project-summary]");
         const ids = new Set(selectedProjectIds());
@@ -273,16 +282,13 @@
         }
 
         target.innerHTML = chosen
-            .map(
-                (project) => `
+            .map((project) => {
+                const sub = projectSubtitle(project) || project.code || "Projeto selecionado";
+                return `
             <div class="billing-project-selected">
                 <div>
                     <strong>${escapeHtml(project.name)}</strong>
-                    <small>${
-                        project.code
-                            ? escapeHtml(project.code)
-                            : "Projeto selecionado"
-                    }</small>
+                    <small>${escapeHtml(sub)}</small>
                 </div>
                 <button
                     class="billing-btn"
@@ -294,8 +300,8 @@
                     <i class="ph ph-x" aria-hidden="true"></i>
                 </button>
             </div>
-        `
-            )
+        `;
+            })
             .join("");
     };
 
@@ -306,7 +312,7 @@
             .toLocaleLowerCase("pt-BR");
         const filtered = projects.filter((project) => {
             if (!search) return true;
-            return `${project.name || ""} ${project.code || ""}`
+            return `${project.name || ""} ${project.code || ""} ${project.type || ""} ${project.customer || ""} ${project.period || ""}`
                 .toLocaleLowerCase("pt-BR")
                 .includes(search);
         });
@@ -316,6 +322,7 @@
                   .map((project) => {
                       const id = Number(project.id);
                       const checked = projectDraft.has(id);
+                      const sub = projectSubtitle(project) || "Disponível para faturamento";
                       return `
                     <button
                         class="billing-project-row${
@@ -328,11 +335,7 @@
                         <span class="billing-project-check" aria-hidden="true"><i class="ph-fill ph-check"></i></span>
                         <span>
                             <strong>${escapeHtml(project.name)}</strong>
-                            <small>${
-                                project.code
-                                    ? "Código do projeto"
-                                    : "Disponível para faturamento"
-                            }</small>
+                            <small>${escapeHtml(sub)}</small>
                         </span>
                         ${
                             project.code

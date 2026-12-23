@@ -6,18 +6,6 @@
 ])
 
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | Ícones Phosphor Duotone
-    |--------------------------------------------------------------------------
-    |
-    | Mantemos apenas o nome do ícone.
-    | O componente adiciona automaticamente:
-    |
-    | ph-duotone ph-{icon}
-    |
-    */
-
     $icons = [
         'dashboard'   => 'squares-four',
         'projects'    => 'folder-open',
@@ -46,34 +34,36 @@
                 $key = $item['key'] ?? 'default';
                 $type = $item['type'] ?? 'link';
                 $mobileHidden = ($item['mobile'] ?? true) === false;
+                $label = (string) ($item['label'] ?? '');
+                $mobileLabel = $item['mobile_label'] ?? null;
+                $hasShortLabel = filled($mobileLabel) && $mobileLabel !== $label;
 
                 $isActive = ($item['active'] ?? null)
                     ?? ($active === $key);
 
-                /*
-                 * Permite:
-                 *
-                 * 'icon' => 'projects'
-                 *
-                 * ou diretamente:
-                 *
-                 * 'icon' => 'folder-open'
-                 */
                 $requestedIcon = $item['icon'] ?? $key;
-
                 $icon = $icons[$requestedIcon]
                     ?? $requestedIcon
                     ?? $icons['default'];
+
+                $labelMarkup = $hasShortLabel
+                    ? '<span class="app-nav-label app-nav-label--full">' . e($label) . '</span>'
+                        . '<span class="app-nav-label app-nav-label--short">' . e($mobileLabel) . '</span>'
+                    : '<span class="app-nav-label">' . e($label) . '</span>';
 
                 $content = '
                     <span class="app-nav-icon" aria-hidden="true">
                         <i class="ph-duotone ph-' . e($icon) . '"></i>
                     </span>
-
-                    <span class="app-nav-label">'
-                        . e($item['label'] ?? '') .
-                    '</span>
+                    ' . $labelMarkup . '
                 ';
+
+                $classes = trim(
+                    'nav-tab'
+                    . ($isActive ? ' active' : '')
+                    . ($mobileHidden ? ' nav-tab-mobile-hidden' : '')
+                    . ($hasShortLabel ? ' has-short-label' : '')
+                );
             @endphp
 
             @if($type === 'form')
@@ -93,9 +83,9 @@
 
                     <button
                         type="submit"
-                        class="nav-tab {{ $isActive ? 'active' : '' }} {{ $mobileHidden ? 'nav-tab-mobile-hidden' : '' }}"
+                        class="{{ $classes }}"
                         data-nav-key="{{ $key }}"
-                        title="{{ $item['label'] ?? '' }}"
+                        title="{{ $label }}"
                         @if($isActive)
                             aria-current="page"
                         @endif
@@ -107,9 +97,9 @@
             @elseif($type === 'button')
                 <button
                     type="button"
-                    class="nav-tab {{ $isActive ? 'active' : '' }} {{ $mobileHidden ? 'nav-tab-mobile-hidden' : '' }}"
+                    class="{{ $classes }}"
                     data-nav-key="{{ $key }}"
-                    title="{{ $item['label'] ?? '' }}"
+                    title="{{ $label }}"
                     data-nav-event="{{ $item['action'] ?? $key }}"
                     @if($isActive)
                         aria-current="page"
@@ -121,9 +111,9 @@
             @else
                 <a
                     href="{{ $item['url'] ?? '#' }}"
-                    class="nav-tab {{ $isActive ? 'active' : '' }} {{ $mobileHidden ? 'nav-tab-mobile-hidden' : '' }}"
+                    class="{{ $classes }}"
                     data-nav-key="{{ $key }}"
-                    title="{{ $item['label'] ?? '' }}"
+                    title="{{ $label }}"
                     @if($isActive)
                         aria-current="page"
                     @endif
