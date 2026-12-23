@@ -3205,7 +3205,10 @@
             }
         }
         @media (max-width: 767px) {
-            :root { --app-mobile-nav-height: 65px; }
+            :root {
+                --app-mobile-nav-height: 76px;
+                --app-mobile-nav-clearance: 26px;
+            }
             .app-header__content { min-height: 62px; }
             .app-header__actions { gap: 5px; }
             .app-header-action, .sgc-theme-toggle { width: 37px; height: 37px; }
@@ -3217,33 +3220,37 @@
             }
             .nav-tabs {
                 position: fixed; z-index: calc(var(--app-layer-navigation) + 50);
-                top: auto; left: 0; right: 0; bottom: 0;
-                width: 100%; max-width: none;
-                min-height: calc(var(--app-mobile-nav-height) + var(--safe-bottom));
-                display: flex; gap: 2px; align-items: stretch; justify-content: space-around;
-                padding: 6px max(6px, var(--safe-right)) calc(6px + var(--safe-bottom)) max(6px, var(--safe-left));
-                margin: 0; border: 0; border-top: 1px solid var(--ui-color-border);
-                border-radius: 0;
-                box-shadow: 0 -8px 24px rgb(15 41 31 / .08);
-                background: var(--ui-color-surface-glass);
-                backdrop-filter: blur(18px);
-                -webkit-backdrop-filter: blur(18px);
+                top: auto;
+                left: max(12px, var(--safe-left));
+                right: max(12px, var(--safe-right));
+                bottom: max(10px, calc(var(--safe-bottom) + 6px));
+                width: auto; max-width: 520px;
+                min-height: 68px;
+                display: flex; gap: 4px; align-items: stretch; justify-content: space-between;
+                padding: 7px 8px;
+                margin-inline: auto;
+                border: 1px solid var(--theme-dock-border);
+                border-radius: 26px;
+                box-shadow: var(--theme-dock-shadow);
+                background: var(--theme-dock-bg);
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
                 overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
                 scrollbar-width: none; scroll-snap-type: x proximity;
             }
             html[data-theme='dark'] .nav-tabs {
-                box-shadow: 0 -10px 28px rgb(0 0 0 / .42);
+                box-shadow: var(--theme-dock-shadow);
             }
             .nav-tabs form { display: contents; }
             .nav-tabs .nav-tab,
             .nav-tabs .nav-tab[data-nav-key="create"],
             .nav-tabs .nav-tab[data-nav-key="register"] {
-                flex: 1 1 0; min-width: 0; min-height: 52px;
-                border: 0; border-radius: 12px; background: transparent;
-                color: var(--ui-color-text-secondary);
-                padding: 4px 2px; gap: 3px; font-size: 10.5px;
-                font-weight: 600; scroll-snap-align: center;
-                transition: color 160ms ease, background-color 160ms ease, transform 140ms ease;
+                flex: 1 1 0; min-width: 0; min-height: 54px;
+                border: 0; border-radius: 18px; background: transparent;
+                color: var(--theme-dock-text);
+                padding: 7px 4px; gap: 4px; font-size: 11px;
+                font-weight: 620; scroll-snap-align: center;
+                transition: color 160ms ease, background-color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
             }
             .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: none; }
             .nav-tabs .nav-tab.has-short-label .app-nav-label--short { display: block; }
@@ -3252,7 +3259,7 @@
                 max-width: 100%;
                 overflow: hidden;
                 color: inherit;
-                font-size: 10.5px;
+                font-size: 11px;
                 font-weight: 620;
                 letter-spacing: -.01em;
                 line-height: 1.15;
@@ -3265,61 +3272,58 @@
             .nav-tabs .nav-tab[data-nav-key="register"] .app-nav-icon {
                 display: grid;
                 place-items: center;
-                width: 44px;
-                height: 28px;
-                border-radius: 999px;
+                width: 24px;
+                height: 24px;
+                border-radius: 0;
                 color: inherit;
                 background: transparent;
-                transition: background-color 180ms ease, color 180ms ease, transform 160ms ease;
+                transition: transform 160ms ease;
             }
             .nav-tabs .app-nav-icon > i,
             .nav-tabs .app-nav-icon > svg {
-                width: 20px;
-                height: 20px;
-                font-size: 20px;
+                width: 21px;
+                height: 21px;
+                font-size: 21px;
                 line-height: 1;
             }
             .nav-tabs .nav-tab.active,
             .nav-tabs .nav-tab[data-nav-key="create"].active,
-            .nav-tabs .nav-tab[data-nav-key="register"].active {
-                color: var(--theme-emerald-a);
-                background: transparent;
+            .nav-tabs .nav-tab[data-nav-key="register"].active,
+            html[data-theme='dark'] .nav-tabs .nav-tab.active,
+            html[data-theme='dark'] .nav-tabs .nav-tab[data-nav-key="create"].active,
+            html[data-theme='dark'] .nav-tabs .nav-tab[data-nav-key="register"].active {
+                background: var(--theme-dock-active-bg);
+                color: var(--theme-dock-active-text);
                 border-color: transparent;
+                box-shadow: 0 4px 12px rgb(0 0 0 / .14);
             }
             .nav-tabs .nav-tab.active .app-nav-icon,
             .nav-tabs .nav-tab[data-nav-key="create"].active .app-nav-icon,
-            .nav-tabs .nav-tab[data-nav-key="register"].active .app-nav-icon {
-                width: 44px;
-                height: 28px;
-                border-radius: 999px;
-                background: var(--theme-emerald-soft);
-                color: var(--theme-emerald-a);
-            }
-            .nav-tabs .nav-tab.active .app-nav-label {
-                color: var(--theme-emerald-a);
-                font-weight: 740;
-            }
-            html[data-theme='dark'] .nav-tabs .nav-tab.active,
-            html[data-theme='dark'] .nav-tabs .nav-tab[data-nav-key="create"].active,
-            html[data-theme='dark'] .nav-tabs .nav-tab[data-nav-key="register"].active,
-            html[data-theme='dark'] .nav-tabs .nav-tab.active .app-nav-label {
-                color: var(--theme-accent);
-            }
+            .nav-tabs .nav-tab[data-nav-key="register"].active .app-nav-icon,
             html[data-theme='dark'] .nav-tabs .nav-tab.active .app-nav-icon,
             html[data-theme='dark'] .nav-tabs .nav-tab[data-nav-key="create"].active .app-nav-icon,
             html[data-theme='dark'] .nav-tabs .nav-tab[data-nav-key="register"].active .app-nav-icon {
-                background: color-mix(in srgb, var(--theme-accent) 18%, transparent);
-                color: var(--theme-accent);
+                width: 24px;
+                height: 24px;
+                border-radius: 0;
+                background: transparent;
+                color: inherit;
+                transform: none;
+            }
+            .nav-tabs .nav-tab.active .app-nav-label,
+            html[data-theme='dark'] .nav-tabs .nav-tab.active .app-nav-label {
+                color: inherit;
+                font-weight: 740;
             }
             .nav-tabs .nav-tab:not(.active):is(:hover, :focus-visible) {
-                background: var(--ui-color-surface-soft);
-                color: var(--ui-color-text);
+                background: var(--theme-dock-hover);
+                color: #fff;
             }
             .nav-tabs .nav-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
             body.has-app-nav .bento-container { margin: 0 auto; }
             body.has-active-app-nav .bento-container,
             body.has-app-nav .bento-container {
-                padding-bottom: calc(var(--app-mobile-nav-height) + var(--app-mobile-nav-clearance) + var(--safe-bottom));
+                padding-bottom: calc(var(--app-mobile-nav-height) + var(--app-mobile-nav-clearance) + var(--safe-bottom) + 12px);
             }
         }
         @media (prefers-reduced-motion: reduce) {

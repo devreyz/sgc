@@ -1627,10 +1627,10 @@ html[data-theme="dark"] .billing-batch-main strong { color: var(--acc-accent); }
 .billing-batch-main span { color: var(--bw-muted); font-size: .68rem; }
 
 .billing-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin-bottom: .85rem; }
-.billing-summary article { padding: .85rem .95rem; border: 1px solid var(--bw-border); border-radius: 14px; background: var(--bw-soft); }
+.billing-summary article { min-width: 0; overflow: hidden; padding: .85rem .95rem; border: 1px solid var(--bw-border); border-radius: 14px; background: var(--bw-soft); }
 .billing-summary article:last-child { border-color: var(--acc-primary-border); background: var(--acc-primary-soft); }
 .billing-summary span { display: block; color: var(--bw-text-2); font-size: .68rem; font-weight: 660; }
-.billing-summary strong { display: block; margin-top: .18rem; color: var(--bw-text); font-size: 1.12rem; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.billing-summary strong { display: block; margin-top: .18rem; color: var(--bw-text); font-size: clamp(.94rem, 3.2vw, 1.15rem); font-variant-numeric: tabular-nums; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .billing-summary article:last-child strong { color: var(--acc-primary); }
 html[data-theme="dark"] .billing-summary article:last-child strong { color: var(--acc-accent); }
 .billing-subtitle { margin: .9rem 0 .45rem; font-size: .82rem; font-weight: 760; color: var(--bw-text); }
@@ -1818,11 +1818,17 @@ html[data-theme="dark"] .member-receipt-selection-total strong { color: var(--ac
 }
 
 @media (max-width: 767px) {
-    .acc-shell { padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)); }
+    .acc-shell { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
     .billing-actions,
     .member-receipt-toolbar {
-        bottom: calc(var(--app-mobile-nav-height, 65px) + var(--safe-bottom, 0px) + .5rem);
+        bottom: calc(var(--app-mobile-nav-height, 76px) + var(--safe-bottom, 0px) + 16px);
     }
+}
+
+@media (max-width: 640px) {
+    .billing-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .52rem; }
+    .billing-summary article { padding: .75rem .8rem; }
+    .billing-summary article:last-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 720px) {

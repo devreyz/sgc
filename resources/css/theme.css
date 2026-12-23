@@ -327,6 +327,14 @@ html[data-theme='dark'],
     --ui-radius-hero: 1.5rem;
     --ui-radius-control: 0.75rem;
 
+    --theme-dock-bg: linear-gradient(180deg, #1b4332 0%, #143326 100%);
+    --theme-dock-border: rgb(255 255 255 / .12);
+    --theme-dock-text: #c9ddd1;
+    --theme-dock-hover: rgb(255 255 255 / .09);
+    --theme-dock-active-bg: #d4f3a0;
+    --theme-dock-active-text: #143326;
+    --theme-dock-shadow: 0 14px 34px rgb(10 30 22 / .28), inset 0 1px 0 rgb(255 255 255 / .08);
+
     /* Aliases retrocompatíveis (apontam para os tokens centrais acima). */
     --sgc-rail: #173c2e;
     --sgc-rail-hover: #214d3a;
@@ -375,6 +383,14 @@ html[data-theme='dark'],
 
     --ui-shadow-primary: 0 10px 24px rgb(0 0 0 / .32);
     --ui-shadow-primary-hover: 0 14px 28px rgb(0 0 0 / .42);
+
+    --theme-dock-bg: linear-gradient(180deg, #162b23 0%, #10201a 100%);
+    --theme-dock-border: rgb(255 255 255 / .1);
+    --theme-dock-text: #a5beb2;
+    --theme-dock-hover: rgb(255 255 255 / .08);
+    --theme-dock-active-bg: #d4f3a0;
+    --theme-dock-active-text: #10261d;
+    --theme-dock-shadow: 0 16px 36px rgb(0 0 0 / .48), inset 0 1px 0 rgb(255 255 255 / .07);
 
     /* Aliases retrocompatíveis (apontam para os tokens centrais acima). */
     --sgc-rail: #12211c;
