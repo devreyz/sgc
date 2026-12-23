@@ -14,16 +14,28 @@
       data-base-url="{{ route('pre-distributions.index', ['tenant' => $tenant->slug]) }}"
       data-manager="{{ $manager ? '1' : '0' }}">
     <header class="pd-app-head">
-        <div class="pd-app-head-copy">
-            <span class="pd-eyebrow"><i class="ph ph-circles-three" aria-hidden="true"></i> Operação de entregas</span>
-            <h2>Pré-distribuições</h2>
-            <p>{{ $manager ? 'Organize as rotas, acompanhe as planilhas e prepare relações sem afetar o financeiro.' : 'Confira os destinos e registre o que foi entregue, com rapidez e segurança.' }}</p>
+        <div class="pd-app-head-lead">
+            <span class="pd-app-head-icon" aria-hidden="true">
+                <i class="ph ph-clipboard-text"></i>
+            </span>
+            <div class="pd-app-head-copy">
+                <span class="pd-eyebrow"><i class="ph ph-circles-three" aria-hidden="true"></i> Operação de entregas</span>
+                <h2>Pré-distribuições</h2>
+                <p>{{ $manager ? 'Organize rotas, substitua folhas de conferência e prepare relações operacionais sem afetar o financeiro.' : 'Confira os destinos e registre o que foi entregue, com rapidez e segurança.' }}</p>
+            </div>
         </div>
-        @if($manager)
-            <button class="btn-primary pd-head-cta" type="button" data-new-sheet>
-                <i class="ph ph-plus" aria-hidden="true"></i> Nova planilha
-            </button>
-        @endif
+        <div class="pd-app-head-actions">
+            @if($manager && (auth()->user()?->hasAnyRole(['admin', 'super_admin', 'registrador_entregas']) ?? false))
+                <a class="btn-secondary" href="{{ route('delivery.projects-list', ['tenant' => $tenant->slug]) }}">
+                    <i class="ph ph-folder-open" aria-hidden="true"></i> Projetos
+                </a>
+            @endif
+            @if($manager)
+                <button class="btn-primary pd-head-cta" type="button" data-new-sheet>
+                    <i class="ph ph-plus" aria-hidden="true"></i> Nova planilha
+                </button>
+            @endif
+        </div>
     </header>
 
     <div class="pd-feedback" data-message role="status" aria-live="polite" hidden></div>
@@ -62,7 +74,7 @@
         <div class="pd-section-heading pd-create-heading"><div><span class="pd-eyebrow">Preparar operação</span><h3>Nova planilha</h3><p>Defina a data, os projetos e quem ficará responsável. Os produtos podem ser adicionados depois.</p></div></div>
         <form data-create-form class="pd-create-form">
             <section class="pd-form-section">
-                <div class="pd-form-section-title"><span class="pd-step-index">01</span><div><h4>Identificação</h4><p>As informações principais da operação.</p></div></div>
+                <div class="pd-form-section-title"><span class="pd-step-index">01</span><div><h4>Projeto e identificação</h4><p>As informações principais da operação.</p></div></div>
                 <div class="pd-form-grid">
                     <label class="pd-field-wide"><span>Nome da planilha</span><input name="title" maxlength="180" placeholder="Ex.: Entregas escolas — rota manhã" required></label>
                     <label><span>Data da operação</span><input name="operational_date" type="date" required></label>
@@ -80,7 +92,7 @@
                 <p data-catalog-hint class="pd-inline-hint" hidden></p>
             </section>
             <section class="pd-form-section">
-                <div class="pd-form-section-title"><span class="pd-step-index">03</span><div><h4>Observações <span class="pd-optional">opcional</span></h4><p>Instruções úteis para quem realizará as entregas.</p></div></div>
+                <div class="pd-form-section-title"><span class="pd-step-index">03</span><div><h4>Conferência e observações <span class="pd-optional">opcional</span></h4><p>Instruções úteis para quem realizará as entregas.</p></div></div>
                 <label><span>Anotações para a operação</span><textarea name="notes" rows="3" maxlength="5000" placeholder="Ex.: conferir quantidades na chegada à escola"></textarea></label>
             </section>
             <footer class="pd-form-footer"><p><i class="ph ph-info" aria-hidden="true"></i> Os itens começam pendentes até que suas quantidades sejam registradas.</p><div class="pd-actions"><button type="button" class="btn-secondary" data-back>Cancelar</button><button class="btn-primary" type="submit"><i class="ph ph-check" aria-hidden="true"></i> Criar planilha</button></div></footer>

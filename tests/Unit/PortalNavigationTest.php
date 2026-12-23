@@ -102,10 +102,8 @@ class PortalNavigationTest extends TestCase
             '/organizacao-principal/delivery/projects',
             $items['projects']['url'],
         );
-        $this->assertStringEndsWith(
-            '/organizacao-principal/delivery/sheet',
-            $items['printables']['url'],
-        );
+        $this->assertArrayNotHasKey('conference', $items);
+        $this->assertArrayNotHasKey('printables', $items);
     }
 
     public function test_delivery_creation_routes_are_project_scoped(): void

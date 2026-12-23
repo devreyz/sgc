@@ -34,6 +34,11 @@ class DeliveryConferenceSheetResource extends Resource
 
     protected static ?int $navigationSort = 34;
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return (bool) config('delivery.legacy_sheets_enabled', false);
+    }
+
     public static function table(Table $table): Table
     {
         return $table->columns([

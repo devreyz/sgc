@@ -1023,10 +1023,17 @@
                     </div>
                 </div>
 
+                @if(config('delivery.legacy_sheets_enabled', false))
                 <a class="watch-button" href="{{ route('delivery.conference-sheets.index', ['tenant' => $tenant->slug, 'project' => $project->id]) }}">
                     <i class="ph ph-clipboard-text" aria-hidden="true"></i>
                     Folhas de conferência
                 </a>
+                @elseif(config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
+                <a class="watch-button" href="{{ route('pre-distributions.index', ['tenant' => $tenant->slug]) }}">
+                    <i class="ph ph-clipboard-text" aria-hidden="true"></i>
+                    Pré-distribuições
+                </a>
+                @endif
             </header>
 
             <div class="watch-table-wrap">

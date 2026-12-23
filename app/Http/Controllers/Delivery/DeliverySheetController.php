@@ -32,6 +32,8 @@ class DeliverySheetController extends Controller
      */
     public function index()
     {
+        abort_unless((bool) config('delivery.legacy_sheets_enabled', false), 404);
+
         $tenantId = session('tenant_id');
         if (! $tenantId) {
             return redirect()->route('home')->with('error', 'Selecione uma organização primeiro.');
@@ -104,6 +106,8 @@ class DeliverySheetController extends Controller
      */
     public function generate(Request $request, $tenant)
     {
+        abort_unless((bool) config('delivery.legacy_sheets_enabled', false), 404);
+
         $tenantId = session('tenant_id');
         if (! $tenantId) {
             abort(403);

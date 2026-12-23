@@ -25,6 +25,11 @@ class DeliveryConferenceSheetController extends Controller
     public function __construct(private readonly DeliveryConferenceSheetService $sheets)
     {
         $this->middleware('auth');
+        $this->middleware(function ($request, $next) {
+            abort_unless((bool) config('delivery.legacy_sheets_enabled', false), 404);
+
+            return $next($request);
+        });
     }
 
     public function index(Request $request, $tenant)

@@ -33,8 +33,8 @@ class PortalNavigation
         [$secondaryLabel, $secondaryIcon, $secondaryRoute] = match ($key) {
             'member' => ['Carteira', 'wallet', 'wallet.show'],
             'provider' => ['Financeiro', 'wallet', 'provider.financial'],
-            'delivery' => auth()->user()?->can('view_delivery_conference_sheets')
-                ? ['Conferir', 'checks', 'delivery.conference-sheets.index']
+            'delivery' => (config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
+                ? ['Pré-dist.', 'clipboard-text', 'pre-distributions.index']
                 : ['Projetos', 'folder-open', 'delivery.projects-list'],
             default => $tenantSlug || $primaryPortal ? ['Organizações', 'buildings', 'tenant.select'] : ['Privacidade', 'lock-key', null],
         };
@@ -93,16 +93,12 @@ class PortalNavigation
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
                 ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
                     ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text']] : []),
-                ['key' => 'conference', 'label' => 'Conferência', 'mobile_label' => 'Conferir', 'route' => 'delivery.conference-sheets.index', 'icon' => 'checks'],
-                ['key' => 'printables', 'label' => 'Imprimíveis', 'mobile_label' => 'Imprimir', 'route' => 'delivery.sheet.index', 'icon' => 'printer'],
             ],
             'pre-distributions' => (auth()->user()?->hasAnyRole(['admin', 'super_admin', 'registrador_entregas']) ?? false)
                 ? [
                     ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
                     ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
                     ['key' => 'sheets', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],
-                    ['key' => 'conference', 'label' => 'Conferência', 'mobile_label' => 'Conferir', 'route' => 'delivery.conference-sheets.index', 'icon' => 'checks'],
-                    ['key' => 'printables', 'label' => 'Imprimíveis', 'mobile_label' => 'Imprimir', 'route' => 'delivery.sheet.index', 'icon' => 'printer'],
                 ]
                 : [
                     ['key' => 'sheets', 'label' => 'Planilhas', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],
@@ -120,7 +116,7 @@ class PortalNavigation
             ],
             'services' => [
                 ...((auth()->user()?->checkPermissionTo('view_service_management') ?? false) ? [['key' => 'queue', 'label' => 'Ordens', 'route' => 'services.management.index', 'icon' => 'list-checks']] : []),
-                ...((auth()->user()?->checkPermissionTo('view_service_reports') ?? false) ? [['key' => 'reports', 'label' => 'Prestação de contas', 'route' => 'services.management.reports', 'icon' => 'chart-bar']] : []),
+                ...((auth()->user()?->checkPermissionTo('view_service_reports') ?? false) ? [['key' => 'reports', 'label' => 'Prestação de contas', 'mobile_label' => 'Contas', 'route' => 'services.management.reports', 'icon' => 'chart-bar']] : []),
                 ...((auth()->user()?->checkPermissionTo('manage_service_expenses') && auth()->user()?->checkPermissionTo('view_service_management')) ? [['key' => 'expenses', 'label' => 'Despesas', 'route' => 'services.management.expenses', 'icon' => 'receipt']] : []),
                 ...((auth()->user()?->checkPermissionTo('create_service_order') ?? false) ? [['key' => 'new', 'label' => 'Nova ordem', 'route' => 'services.management.create', 'icon' => 'plus-circle', 'mobile' => false]] : []),
                 ...((auth()->user()?->checkPermissionTo('manage_service_catalog') ?? false) ? [['key' => 'catalog', 'label' => 'Catálogo', 'route' => 'services.catalog.index', 'icon' => 'wrench']] : []),

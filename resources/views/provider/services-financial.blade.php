@@ -105,7 +105,7 @@
         padding: .76rem .84rem;
         border: 1px solid var(--sf-border);
         border-radius: 12px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .sf-head-main {
@@ -184,7 +184,7 @@
         overflow: hidden;
         border: 1px solid var(--sf-border);
         border-radius: 11px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .sf-summary-item {
@@ -260,7 +260,7 @@
         overflow: hidden;
         border: 1px solid var(--sf-border);
         border-radius: 12px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .sf-list-head {
@@ -371,7 +371,7 @@
 
     @media (hover: hover) and (pointer: fine) {
         .sf-table tbody tr:hover td {
-            background: #fbfdfc;
+            background: var(--ui-color-row-hover, var(--ui-color-surface-soft));
         }
     }
 
@@ -509,12 +509,12 @@
         padding: .18rem .28rem .18rem .22rem;
         border: 1px solid transparent;
         border-radius: 8px;
-        background: #f3f6f4;
+        background: var(--ui-color-surface-soft);
     }
 
     .sf-request-box:focus-within {
         border-color: var(--sf-green);
-        background: #fff;
+        background: var(--ui-color-surface);
         box-shadow: 0 0 0 3px var(--sf-green-soft);
     }
 
@@ -578,7 +578,7 @@
         justify-content: space-between;
         padding: .62rem .68rem;
         border-top: 1px solid var(--sf-border);
-        background: #fbfdfc;
+        background: var(--ui-color-row-hover, var(--ui-color-surface-soft));
     }
 
     .sf-form-actions p {
