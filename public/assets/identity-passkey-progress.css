@@ -3,23 +3,24 @@
    ========================================================================== */
 
 main.campo-auth-flow.campo-auth-flow--identity {
-    --id-canvas: #f4f7f5;
-    --id-card-bg: #ffffff;
-    --id-card-border: #e1e8e4;
-    --id-card-shadow: 0 22px 54px rgb(15 41 31 / .07);
-    --id-text: #12261e;
+    --id-canvas: #f4f6f1;
+    --id-card-bg: #fffefb;
+    --id-card-border: #dce5dd;
+    --id-card-shadow: 0 22px 54px rgb(15 41 31 / .08);
+    --id-text: #14261e;
     --id-text-muted: #53685e;
     --id-primary-a: #165b42;
     --id-primary-b: #0f3f2e;
     --id-primary-hover: #1b6c4f;
     --id-primary-ring: rgb(22 121 86 / .28);
     --id-accent: #157347;
+    --id-accent-lime: #cfe866;
     --id-accent-soft: #e7f3ec;
     --id-accent-border: #b8d8c6;
-    --id-btn-bg: #ffffff;
-    --id-btn-hover: #f4f8f5;
-    --id-btn-border: #dce4df;
-    --id-btn-border-hover: #b4ccc0;
+    --id-btn-bg: #fffefb;
+    --id-btn-hover: #f3f7f2;
+    --id-btn-border: #d8e2da;
+    --id-btn-border-hover: #afc9bc;
     --id-modal-backdrop: rgb(14 32 25 / .46);
     --id-modal-shadow: 0 24px 64px rgb(10 30 22 / .2);
 
@@ -30,9 +31,9 @@ main.campo-auth-flow.campo-auth-flow--identity {
 }
 
 html[data-theme="dark"] main.campo-auth-flow.campo-auth-flow--identity {
-    --id-canvas: #0f1715;
-    --id-card-bg: #16201e;
-    --id-card-border: #283733;
+    --id-canvas: #0f1514;
+    --id-card-bg: #161f1e;
+    --id-card-border: #283833;
     --id-card-shadow: 0 24px 60px rgb(0 0 0 / .36);
     --id-text: #eef5f1;
     --id-text-muted: #9eb3aa;
@@ -41,6 +42,7 @@ html[data-theme="dark"] main.campo-auth-flow.campo-auth-flow--identity {
     --id-primary-hover: #258d65;
     --id-primary-ring: rgb(74 202 146 / .32);
     --id-accent: #42b883;
+    --id-accent-lime: #cfe866;
     --id-accent-soft: #1a2d27;
     --id-accent-border: #2d5547;
     --id-btn-bg: #1c2825;
@@ -57,17 +59,47 @@ main.campo-auth-flow.campo-auth-flow--identity .security-container {
     width: min(100%, 58rem);
 }
 
-/* Cartão principal limpo e elegante */
+/* Cartão principal — mesclagem Esmeralda + assinatura Campo (barra superior e arcos sutis) */
 main.campo-auth-flow.campo-auth-flow--identity .security-card {
+    position: relative;
+    isolation: isolate;
     display: grid;
     gap: clamp(1.35rem, 4vw, 2.75rem);
     overflow: hidden;
-    padding: clamp(1.4rem, 4vw, 2.5rem);
+    padding: clamp(1.5rem, 4vw, 2.6rem);
     border: 1px solid var(--id-card-border);
     border-radius: 24px;
     background: var(--id-card-bg);
     box-shadow: var(--id-card-shadow);
     animation: identity-rise-in .48s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .security-card::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    display: block;
+    height: 3px;
+    background: linear-gradient(90deg, #173c2e 0%, #165b42 62%, #cfe866 100%);
+    content: "";
+    pointer-events: none;
+}
+
+main.campo-auth-flow.campo-auth-flow--identity .security-card::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 100% 105%, transparent 110px, #165b42 111px, transparent 112px 158px, #165b42 159px, transparent 160px 206px, #165b42 207px, transparent 208px);
+    opacity: .055;
+    content: "";
+    pointer-events: none;
+}
+
+html[data-theme="dark"] main.campo-auth-flow.campo-auth-flow--identity .security-card::after {
+    background: radial-gradient(circle at 100% 105%, transparent 110px, #cfe866 111px, transparent 112px 158px, #cfe866 159px, transparent 160px 206px, #cfe866 207px, transparent 208px);
+    opacity: .06;
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .security-header,
@@ -127,33 +159,28 @@ html[data-theme="dark"] .identity-ambient-glow--two { opacity: .22; }
     display: none;
 }
 
-/* Marca e cabeçalho */
+/* Marca e cabeçalho (logo completa Sinorb, sem ícone + texto ao lado) */
 main.campo-auth-flow.campo-auth-flow--identity .security-brand-row {
+    margin-bottom: 1.05rem;
     animation: identity-rise-in .48s cubic-bezier(.22, 1, .36, 1) both;
 }
 
-main.campo-auth-flow.campo-auth-flow--identity .security-brand-mark {
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--id-accent-border);
-    border-radius: 13px;
-    background: var(--id-accent-soft);
-    box-shadow: none;
+main.campo-auth-flow.campo-auth-flow--identity .security-brand {
+    display: grid;
+    justify-items: start;
+    gap: .28rem;
 }
 
-main.campo-auth-flow.campo-auth-flow--identity .security-brand-mark::after {
-    content: none;
-}
-
-main.campo-auth-flow.campo-auth-flow--identity .security-brand-name {
-    color: var(--id-text);
-    font-size: 1rem;
-    font-weight: 760;
+main.campo-auth-flow.campo-auth-flow--identity .security-brand .sinorb-wordmark > img {
+    width: 114px;
+    height: auto;
 }
 
 main.campo-auth-flow.campo-auth-flow--identity .security-brand-description {
+    display: block;
     color: var(--id-text-muted);
-    font-size: .78rem;
+    font-size: .74rem;
+    font-weight: 560;
 }
 
 .identity-eyebrow {

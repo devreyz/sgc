@@ -225,23 +225,28 @@
 
 @section('content')
 <style>
-/* Sinorb Campo — Hub. A navegação global continua sendo definida pelo PortalNavigation. */
+/* Sinorb Campo + Esmeralda — Hub. A navegação global continua sendo definida pelo PortalNavigation. */
 .campo-home {
-    --home-bg: var(--ui-color-bg, var(--color-bg, #f4f4ef));
-    --home-surface: var(--ui-color-surface, var(--color-surface, #fffefb));
-    --home-soft: var(--ui-color-surface-soft, var(--color-surface-soft, #f0f2ed));
-    --home-border: var(--ui-color-border, var(--color-border, #dce3d9));
-    --home-text: var(--ui-color-text, var(--color-text, #1d2922));
-    --home-muted: var(--ui-color-text-secondary, var(--color-text-secondary, #65736a));
+    --home-bg: var(--ui-color-canvas, #f4f6f1);
+    --home-surface: var(--ui-color-surface, #fffefb);
+    --home-soft: var(--ui-color-surface-soft, #f0f3ec);
+    --home-border: var(--ui-color-border, #d9e2da);
+    --home-text: var(--ui-color-text, #14261e);
+    --home-muted: var(--ui-color-text-secondary, #53685e);
     --home-rail: var(--sgc-rail, #173c2e);
-    --home-rail-ink: var(--sgc-rail-text, #f3f6f1);
+    --home-emerald-a: var(--campo-emerald-a, #165b42);
+    --home-emerald-b: var(--campo-emerald-b, #0f3f2e);
+    --home-emerald-soft: var(--campo-emerald-soft, #e7f3ec);
+    --home-emerald-border: var(--campo-emerald-border, #bdd7c8);
+    --home-emerald-ring: var(--campo-emerald-ring, rgb(22 121 86 / .22));
+    --home-rail-ink: var(--sgc-rail-text, #f3f7f2);
     --home-accent: var(--sgc-accent, #cfe866);
-    --home-on-accent: var(--sgc-on-accent, #21351c);
+    --home-on-accent: var(--sgc-on-accent, #173c2e);
     display: grid;
     width: min(100%, 1340px);
     min-width: 0;
     grid-column: 1 / -1;
-    gap: clamp(.9rem, 2vw, 1.35rem);
+    gap: clamp(.95rem, 2vw, 1.4rem);
     margin: 0 auto;
     color: var(--home-text);
 }
@@ -444,33 +449,162 @@
     .campo-home *, .campo-home *::before, .campo-home *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 .campo-home .home-feature {
-    position:relative;overflow:hidden;border-radius:24px;gap:1.1rem;
-    padding:clamp(1rem,3vw,2rem);
-    background:#103c30;
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    gap: 1.15rem;
+    padding: clamp(1.2rem, 3vw, 2.1rem);
+    background: linear-gradient(135deg, #165b42 0%, #0f3f2e 100%);
+    color: #f3f7f2;
+    box-shadow: 0 18px 42px rgb(15 63 46 / .2);
+    --home-ring-ink: #cfe866;
+    --home-ring-size: 7.5rem;
 }
-.home-feature.home-rings::before {content:none}
-.home-welcome p {display:flex;gap:.4rem;align-items:center;color:#d9edac;font-weight:650;font-size:.8rem;margin-bottom:.4rem}
-.home-welcome p::first-letter{text-transform:uppercase}
-.home-welcome i {font-size:1.2rem}
-.home-feature .home-switch-org {border-radius:20px;background:#06241f96;justify-content:center}
-.campo-home .home-lume-bar {grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.home-lume-bar :is(button,a) {display:inline-flex;gap:7px;align-items:center;justify-content:center;border-radius:32px;padding:.65rem .95rem;min-height:42px;font-weight:750;font-size:.82rem;border:1px solid #ffffff45;color:#fff;background:#06241fa8}
-.home-lume-bar button {background:var(--home-accent);color:var(--home-on-accent);border:none}
-.home-lume-bar i {font-size:1.12rem}
-.campo-home .home-quickitem {border-radius:19px;align-items:center;gap:.4rem}
-.campo-home .home-quickicon,.campo-home .home-portal-icon {border-radius:50%;background:var(--home-soft)}
-.campo-home .home-portal {border-radius:18px;position:relative}
-.campo-home .home-portal:hover {border-color:var(--ui-color-primary)}
+.home-feature.home-rings::before { content: ""; opacity: .12; }
+.home-welcome p {
+    display: inline-flex;
+    gap: .4rem;
+    align-items: center;
+    margin-bottom: .55rem;
+    padding: .26rem .68rem;
+    border: 1px solid rgb(255 255 255 / .14);
+    border-radius: 999px;
+    background: rgb(255 255 255 / .1);
+    color: #e6f2e8;
+    font-weight: 640;
+    font-size: .76rem;
+}
+.home-welcome p::first-letter { text-transform: uppercase; }
+.home-welcome i { font-size: 1rem; color: #cfe866; }
+.home-welcome-org {
+    margin-top: .28rem;
+    color: rgb(235 245 237 / .78);
+    font-size: .84rem;
+    font-weight: 560;
+}
+.home-feature .home-switch-org {
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / .22);
+    background: rgb(6 36 31 / .38);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: .55rem .9rem;
+    justify-content: center;
+    transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.home-feature .home-switch-org:hover {
+    background: rgb(6 36 31 / .62);
+    border-color: rgb(255 255 255 / .36);
+    transform: translateY(-1px);
+}
+.campo-home .home-lume-bar { grid-column: 1/-1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.home-lume-bar :is(button,a) {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: .62rem 1rem;
+    min-height: 42px;
+    font-weight: 720;
+    font-size: .82rem;
+    border: 1px solid rgb(255 255 255 / .22);
+    color: #ffffff;
+    background: rgb(6 36 31 / .42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: background-color .16s ease, transform .16s ease;
+}
+.home-lume-bar :is(button,a):hover { transform: translateY(-1px); }
+.home-lume-bar button { background: #cfe866; color: #173c2e; border: none; }
+.home-lume-bar i { font-size: 1.12rem; }
+.campo-home .home-activity {
+    border-radius: 20px;
+    box-shadow: 0 10px 28px rgb(15 41 31 / .055);
+}
+.campo-home .home-activity-tabs {
+    padding: .3rem;
+    border-radius: 14px;
+    border: 1px solid var(--home-border);
+}
+.campo-home .home-activity-tabs button {
+    border-radius: 10px;
+    transition: background-color .16s ease, color .16s ease;
+}
+.campo-home .home-activity-tabs button[aria-selected="true"] {
+    background: linear-gradient(135deg, #165b42 0%, #0f3f2e 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgb(15 63 46 / .18);
+}
+html[data-theme="dark"] .campo-home .home-activity-tabs button[aria-selected="true"] {
+    background: #cfe866;
+    color: #173c2e;
+    box-shadow: none;
+}
+.campo-home .home-search {
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgb(15 41 31 / .035);
+}
+.campo-home .home-search:focus-within {
+    border-color: var(--home-emerald-a);
+    box-shadow: 0 0 0 3px var(--home-emerald-ring);
+}
+.campo-home .home-area-link {
+    border-radius: 999px;
+    padding: .42rem .78rem;
+    transition: background-color .16s ease, border-color .16s ease;
+}
+.campo-home .home-area-link:hover { border-color: var(--home-emerald-border); }
+.campo-home .home-quickitem {
+    border-radius: 18px;
+    align-items: center;
+    gap: .5rem;
+    box-shadow: 0 2px 10px rgb(15 41 31 / .04);
+}
+.campo-home .home-quickitem:hover {
+    border-color: var(--home-emerald-border);
+    box-shadow: 0 12px 26px rgb(15 41 31 / .085);
+}
+.campo-home .home-quickicon,
+.campo-home .home-portal-icon {
+    border-radius: 13px;
+    background: var(--home-emerald-soft);
+    color: var(--ui-color-focus, #157347);
+}
+html[data-theme="dark"] .campo-home :is(.home-quickicon, .home-portal-icon) {
+    background: #1d302a;
+    color: #cfe866;
+}
+.campo-home .home-portal {
+    border-radius: 18px;
+    position: relative;
+    box-shadow: 0 2px 8px rgb(15 41 31 / .035);
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.campo-home .home-portal:hover {
+    border-color: var(--home-emerald-border);
+    background: var(--home-surface);
+    box-shadow: 0 12px 26px rgb(15 41 31 / .085);
+    transform: translateY(-2px);
+}
+.campo-home .home-disclosure-toggle {
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgb(15 41 31 / .035);
+}
+.campo-home :is(a,button,input):focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--home-emerald-ring);
+}
 @media(min-width:700px){
-    .campo-home .home-portal {flex-direction:row;justify-content:flex-start;text-align:left;min-height:84px;padding:1rem;gap:.85rem}
-    .campo-home .home-portal-icon {flex:none}
-    .campo-home .home-portal-copy small {display:block;color:var(--home-muted);font-size:.77rem;line-height:1.4;margin-top:4px}
-    .campo-home [data-home-portal-group] nav {grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+    .campo-home .home-portal { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 84px; padding: 1rem; gap: .85rem; }
+    .campo-home .home-portal-icon { flex: none; }
+    .campo-home .home-portal-copy small { display: block; color: var(--home-muted); font-size: .77rem; line-height: 1.4; margin-top: 4px; }
+    .campo-home [data-home-portal-group] nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 }
 @media(max-width:480px){
-    .home-feature .home-switch-org {max-width:106px;font-size:.7rem;line-height:1.25}
-    .home-lume-bar :is(button,a) {font-size:.74rem;padding-inline:.65rem;flex:auto}
-    .home-welcome p {font-size:.71rem}
+    .home-feature .home-switch-org { max-width: 118px; font-size: .72rem; line-height: 1.25; }
+    .home-lume-bar :is(button,a) { font-size: .74rem; padding-inline: .72rem; flex: auto; }
+    .home-welcome p { font-size: .71rem; }
 }
 </style>
 
@@ -482,6 +616,9 @@
         <div class="home-welcome">
             <p><i class="ph ph-sun-horizon" aria-hidden="true"></i> {{ today($currentTenant?->timezone ?: config('app.timezone'))->locale('pt_BR')->translatedFormat('l, d \\d\\e F') }}</p>
             <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
+            @if($currentTenant)
+                <div class="home-welcome-org">{{ $currentTenant->name }}</div>
+            @endif
         </div>
         @if($currentTenant || $isSystemContext)
             <a class="home-switch-org" href="{{ route('tenant.select') }}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i>{{ $currentTenant ? 'Trocar organização' : 'Ver organizações' }}</a>

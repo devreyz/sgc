@@ -104,7 +104,7 @@
     </form>
 @endsection
 @push('head')
-    <link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}?v=4">
 @endpush
 @push('scripts')
     @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=5" defer></script>@endif

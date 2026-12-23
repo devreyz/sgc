@@ -1,12 +1,14 @@
 :is(.campo-error-page, .campo-error-dialog) {
-    --error-canvas: #f4f4ef;
+    --error-canvas: #f4f6f1;
     --error-surface: #fffefb;
-    --error-text: #1d2922;
-    --error-muted: #536359;
-    --error-border: #d9e0d7;
-    --error-action: #173c2e;
-    --error-action-text: #fffefb;
-    --error-shadow: 0 24px 68px rgb(23 60 46 / 12%);
+    --error-text: #14261e;
+    --error-muted: #53685e;
+    --error-border: #dce5dd;
+    --error-action-a: #165b42;
+    --error-action-b: #0f3f2e;
+    --error-action-text: #ffffff;
+    --error-ring: rgb(22 121 86 / .26);
+    --error-shadow: 0 24px 64px rgb(15 41 31 / 10%);
     color: var(--error-text);
     font: 1rem/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -14,14 +16,16 @@
 html[data-theme="dark"] :is(.campo-error-page, .campo-error-dialog),
 html.dark .campo-error-dialog {
     color-scheme: dark;
-    --error-canvas: #151a20;
-    --error-surface: #20282e;
-    --error-text: #eef3ef;
-    --error-muted: #bdc9c2;
-    --error-border: #3b4844;
-    --error-action: #b9e5c8;
+    --error-canvas: #0f1514;
+    --error-surface: #161f1e;
+    --error-text: #eef5f1;
+    --error-muted: #9eb3aa;
+    --error-border: #2a3a35;
+    --error-action-a: #cfe866;
+    --error-action-b: #b8d84d;
     --error-action-text: #173c2e;
-    --error-shadow: 0 24px 68px rgb(0 0 0 / 26%);
+    --error-ring: rgb(74 202 146 / .32);
+    --error-shadow: 0 26px 68px rgb(0 0 0 / 36%);
 }
 
 .campo-error-page {
@@ -55,31 +59,17 @@ html.dark .campo-error-dialog {
     flex-direction: column;
     justify-content: space-between;
     padding: clamp(1.5rem, 4vw, 3rem);
-    background: #173c2e;
-    color: #e3f3df;
+    background: linear-gradient(145deg, #165b42 0%, #0f3f2e 100%);
+    color: #eaf4ec;
 }
 
 .campo-error-brand {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    font-size: 1.2rem;
-    font-weight: 700;
+    line-height: 0;
 }
 
-.campo-error-brand .campo-public-brand {
-    display: grid;
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0.36rem;
-    box-sizing: border-box;
-    place-items: center;
-    border-radius: 0.75rem;
-    background: #fffefb;
-}
-
-.campo-error-brand img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.campo-error-brand .sgc-mark-dark { display: none; }
+.campo-error-brand img { display: block; height: auto; max-width: 100%; }
 
 .campo-error-lines {
     position: absolute;
@@ -112,29 +102,33 @@ html.dark .campo-error-dialog {
 
 .campo-error-button, .campo-error-secondary, .campo-error-page .campo-public-theme-toggle {
     display: inline-flex;
-    min-height: 2.75rem;
+    min-height: 2.85rem;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    padding: 0.55rem 1rem;
+    padding: 0.6rem 1.15rem;
     border: 1px solid transparent;
-    border-radius: 0.65rem;
-    background: var(--error-action);
+    border-radius: 0.85rem;
+    background: linear-gradient(135deg, var(--error-action-a) 0%, var(--error-action-b) 100%);
     color: var(--error-action-text);
     font: inherit;
-    font-weight: 650;
+    font-weight: 680;
     text-decoration: none;
     cursor: pointer;
+    box-shadow: 0 10px 24px rgb(15 63 46 / .18);
+    transition: transform .18s ease, box-shadow .18s ease;
 }
+.campo-error-button:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgb(15 63 46 / .24); }
 .campo-error-secondary, .campo-error-page .campo-public-theme-toggle {
     border-color: var(--error-border);
     background: var(--error-surface);
     color: var(--error-text);
+    box-shadow: none;
 }
-.campo-error-page .campo-public-theme-toggle { width: 2.75rem; padding: 0; font-size: 1.25rem; }
+.campo-error-page .campo-public-theme-toggle { width: 2.85rem; padding: 0; font-size: 1.25rem; }
 html[data-theme="dark"] .campo-error-page .campo-theme-moon,
 html:not([data-theme="dark"]) .campo-error-page .campo-theme-sun { display: none; }
-:is(.campo-error-page, .campo-error-dialog) :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+:is(.campo-error-page, .campo-error-dialog) :focus-visible { outline: none; box-shadow: 0 0 0 3px var(--error-ring); }
 
 .campo-error-dialog {
     position: fixed;
@@ -146,7 +140,7 @@ html:not([data-theme="dark"]) .campo-error-page .campo-theme-sun { display: none
     padding: clamp(1.3rem, 5vw, 2.5rem);
     overflow: auto;
     border: 1px solid var(--error-border);
-    border-top: 0.4rem solid var(--error-action);
+    border-top: 0.25rem solid var(--error-action-a);
     border-radius: 1.1rem;
     background: var(--error-surface);
     box-shadow: var(--error-shadow);

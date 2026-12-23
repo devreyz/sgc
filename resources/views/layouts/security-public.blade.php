@@ -135,25 +135,26 @@
             min-width: 0;
             overflow: hidden;
             border: 1px solid var(--security-border);
-            border-radius: 16px;
+            border-radius: 22px;
             background: var(--security-surface);
-            box-shadow: var(--security-shadow);
+            box-shadow: 0 20px 52px rgb(15 41 31 / .08);
 
+        }
+
+        html[data-theme="dark"] .security-card {
+            box-shadow: 0 24px 60px rgb(0 0 0 / .36);
         }
 
         .security-card::before {
             position: absolute;
             top: 0;
-            bottom: 0;
+            right: 0;
             left: 0;
-            width: 4px;
-            background:
-                linear-gradient(
-                    180deg,
-                    var(--security-primary),
-                    var(--security-primary-dark)
-                );
+            z-index: 2;
+            height: 3px;
+            background: linear-gradient(90deg, #173c2e 0%, #165b42 62%, #cfe866 100%);
             content: "";
+            pointer-events: none;
         }
 
         .security-header {
@@ -172,58 +173,22 @@
         }
 
         .security-brand {
-            display: inline-flex;
+            display: grid;
             min-width: 0;
-            align-items: center;
-            gap: .62rem;
+            justify-items: start;
+            gap: .28rem;
             color: var(--security-text);
             text-decoration: none;
         }
 
-        .security-brand-mark {
-            display: grid;
-            width: 40px;
-            height: 40px;
-            flex: 0 0 auto;
-            place-items: center;
-            border: 1px solid var(--security-border);
-            border-radius: 11px;
-            background: var(--ui-color-primary-soft);
-            color: var(--security-primary-dark);
-            box-shadow:
-                inset 0 0 0 1px rgba(255, 255, 255, .60),
-                var(--security-shadow-sm);
-        }
-
-        .security-brand-mark.campo-public-brand > img {
-            width: 28px;
-            height: 28px;
-        }
-
-        .security-brand-copy {
-            min-width: 0;
-        }
-
-        .security-brand-name,
         .security-brand-description {
             display: block;
             overflow: hidden;
+            color: var(--security-text-muted);
+            font-size: .68rem;
+            font-weight: 600;
             text-overflow: ellipsis;
             white-space: nowrap;
-        }
-
-        .security-brand-name {
-            color: var(--security-text);
-            font-size: .78rem;
-            font-weight: 840;
-            letter-spacing: -.015em;
-        }
-
-        .security-brand-description {
-            margin-top: .1rem;
-            color: var(--security-text-muted);
-            font-size: .59rem;
-            font-weight: 630;
         }
 
         .security-heading {
@@ -317,9 +282,8 @@
         .security-body input:focus,
         .security-body textarea:focus,
         .security-body select:focus {
-            border-color: var(--security-primary);
-            box-shadow:
-                0 0 0 3px rgba(34, 197, 94, .12);
+            border-color: var(--ui-color-focus);
+            box-shadow: 0 0 0 3px var(--campo-emerald-ring, rgb(22 121 86 / .22));
         }
 
         .field:disabled,
@@ -375,47 +339,47 @@
         .btn {
             display: inline-flex;
             width: 100%;
-            min-height: 46px;
+            min-height: 48px;
             align-items: center;
             justify-content: center;
-            gap: .42rem;
+            gap: .45rem;
             margin-top: .78rem;
-            border: 1px solid var(--security-primary-dark);
-            border-radius: 10px;
+            border: 1px solid transparent;
+            border-radius: 14px;
             background:
                 linear-gradient(
                     135deg,
-                    var(--security-primary),
-                    var(--security-primary-dark)
+                    var(--campo-emerald-a, #165b42) 0%,
+                    var(--campo-emerald-b, #0f3f2e) 100%
                 );
-            padding: .58rem .85rem;
-            color: var(--sgc-on-primary);
+            padding: .62rem 1rem;
+            color: #ffffff;
             cursor: pointer;
-            font-size: .72rem;
-            font-weight: 820;
-            box-shadow:
-                0 8px 18px rgba(22, 163, 74, .16);
+            font-size: .84rem;
+            font-weight: 700;
+            box-shadow: 0 10px 24px rgb(15 63 46 / .18);
             transition:
-                transform 150ms ease,
-                box-shadow 150ms ease,
-                opacity 150ms ease;
+                transform 180ms cubic-bezier(.22, 1, .36, 1),
+                box-shadow 180ms ease,
+                opacity 150ms ease,
+                background 180ms ease;
         }
 
         .btn:hover:not(:disabled) {
-            box-shadow:
-                0 11px 22px rgba(22, 163, 74, .20);
+            background: linear-gradient(135deg, var(--campo-emerald-hover, #1b6c4f) 0%, var(--campo-emerald-a, #165b42) 100%);
+            box-shadow: 0 14px 28px rgb(15 63 46 / .24);
             transform: translateY(-1px);
         }
 
         .btn:active:not(:disabled) {
-            transform: translateY(0);
+            transform: scale(.99);
         }
 
         .btn:focus-visible {
             outline: none;
             box-shadow:
-                0 0 0 3px rgba(34, 197, 94, .14),
-                0 8px 18px rgba(22, 163, 74, .16);
+                0 0 0 3px var(--campo-emerald-ring, rgb(22 121 86 / .26)),
+                0 10px 24px rgb(15 63 46 / .22);
         }
 
         .btn:disabled {
@@ -700,7 +664,7 @@
     @include('components.campo-public-style')
     @stack('head')
     @if(isset($campoAuthFlow))
-        <link rel="stylesheet" href="{{ asset('css/campo-auth-flow.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('css/campo-auth-flow.css') }}?v=3">
     @endif
     @include('partials.campo-lume')
 </head>
@@ -715,23 +679,15 @@
                 aria-label="Área segura de autenticação"
             >
                 <header class="security-header">
+                    @php
+                        $wordmarkOnDark = isset($campoAuthFlow) && $campoAuthFlow !== 'identity';
+                    @endphp
                     <div class="security-brand-row">
                         <div class="security-brand">
-                            <span
-                                class="security-brand-mark campo-public-brand"
-                                aria-hidden="true"
-                            >
-                                @include('components.campo-mark')
-                            </span>
+                            <x-sinorb-wordmark :width="$wordmarkOnDark ? 108 : 112" :on-dark="$wordmarkOnDark" />
 
-                            <span class="security-brand-copy">
-                                <span class="security-brand-name">
-                                    {{ config('brand.name') }}
-                                </span>
-
-                                <span class="security-brand-description">
-                                    @yield('brand-description', 'Acesso ao sistema')
-                                </span>
+                            <span class="security-brand-description">
+                                @yield('brand-description', 'Acesso ao sistema')
                             </span>
                         </div>
 

@@ -102,21 +102,21 @@
        Superfícies e texto
        ------------------------------------------------------------------------- */
 
-    --ui-color-canvas: #f4f4ef;
-    --ui-color-canvas-deep: #efefe8;
+    --ui-color-canvas: #f4f6f1;
+    --ui-color-canvas-deep: #ecefe8;
     --ui-color-surface: #fffefb;
-    --ui-color-surface-soft: #f0f0e9;
-    --ui-color-surface-muted: #e7eae2;
+    --ui-color-surface-soft: #f0f3ec;
+    --ui-color-surface-muted: #e5ebe3;
     --ui-color-surface-raised: #fffefb;
 
-    --ui-color-border: #d9e0d7;
-    --ui-color-border-strong: #b9c7bc;
+    --ui-color-border: #d9e2da;
+    --ui-color-border-strong: #b8c9bc;
 
-    --ui-color-text: #1d2922;
-    --ui-color-text-secondary: #647167;
-    --ui-color-text-muted: #879087;
-    --ui-color-focus: #386a8b;
-    --ui-color-overlay: rgb(15 26 20 / 0.58);
+    --ui-color-text: #16261f;
+    --ui-color-text-secondary: #53685e;
+    --ui-color-text-muted: #78887f;
+    --ui-color-focus: #157347;
+    --ui-color-overlay: rgb(14 32 25 / 0.54);
 
     /* -------------------------------------------------------------------------
        Tipografia
@@ -167,11 +167,11 @@
     --ui-radius-2xl: 1rem;
     --ui-radius-pill: 999px;
 
-    --ui-shadow-xs: 0 2px 8px rgb(25 35 28 / 0.03);
-    --ui-shadow-sm: 0 6px 18px rgb(25 35 28 / 0.04);
-    --ui-shadow-md: 0 10px 28px rgb(25 35 28 / 0.065);
-    --ui-shadow-lg: 0 22px 56px rgb(8 24 15 / 0.16);
-    --ui-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ui-color-focus) 14%, transparent);
+    --ui-shadow-xs: 0 2px 8px rgb(15 41 31 / 0.035);
+    --ui-shadow-sm: 0 8px 22px rgb(15 41 31 / 0.055);
+    --ui-shadow-md: 0 18px 46px rgb(15 41 31 / 0.08);
+    --ui-shadow-lg: 0 24px 64px rgb(10 30 22 / 0.18);
+    --ui-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ui-color-focus) 24%, transparent);
 
     --ui-control-height-sm: 2rem;
     --ui-control-height: 2.375rem;
@@ -225,19 +225,19 @@ html[data-theme='dark'],
     --ui-color-primary-muted: #2d4432;
     --ui-color-primary-border: #49643a;
 
-    --ui-color-canvas: #111418;
-    --ui-color-canvas-deep: #101317;
-    --ui-color-surface: #191e24;
-    --ui-color-surface-soft: #212830;
-    --ui-color-surface-muted: #2b343d;
-    --ui-color-surface-raised: #232b34;
-    --ui-color-border: #323c47;
-    --ui-color-border-strong: #495564;
-    --ui-color-text: #edf2f6;
-    --ui-color-text-secondary: #afbac6;
-    --ui-color-text-muted: #94a2ae;
-    --ui-color-focus: #cfe866;
-    --ui-color-overlay: rgb(0 0 0 / 0.72);
+    --ui-color-canvas: #0f1514;
+    --ui-color-canvas-deep: #0c1110;
+    --ui-color-surface: #161f1e;
+    --ui-color-surface-soft: #1d2926;
+    --ui-color-surface-muted: #24332f;
+    --ui-color-surface-raised: #1c2725;
+    --ui-color-border: #2a3a35;
+    --ui-color-border-strong: #3c524b;
+    --ui-color-text: #eef5f1;
+    --ui-color-text-secondary: #a2b6ad;
+    --ui-color-text-muted: #869b91;
+    --ui-color-focus: #65d49c;
+    --ui-color-overlay: rgb(4 12 9 / 0.72);
 
     --ui-color-info: #95c0e3;
     --ui-color-info-strong: #b6d7ef;
@@ -290,7 +290,7 @@ html[data-theme='dark'],
         --ui-transition: 0.01ms;
     }
 }
-/* Camada Campo: identidade e ações com contraste em ambos os temas. */
+/* Camada Campo + Esmeralda: identidade e ações com contraste em ambos os temas. */
 :root,
 [data-theme='sgc'] {
     --sgc-rail: #173c2e;
@@ -302,18 +302,45 @@ html[data-theme='dark'],
     --sgc-accent-hover: #c9e660;
     --sgc-on-accent: #233523;
     --sgc-on-primary: #ffffff;
+    --campo-emerald-a: #165b42;
+    --campo-emerald-b: #0f3f2e;
+    --campo-emerald-hover: #1b6c4f;
+    --campo-emerald-soft: #e7f3ec;
+    --campo-emerald-border: #bdd7c8;
+    --campo-emerald-ring: rgb(22 121 86 / .24);
 }
 html[data-theme='dark'],
 [data-theme='dark'] {
-    --sgc-rail: #151a20;
-    --sgc-rail-hover: #252c34;
-    --sgc-rail-text: #f2f5f7;
-    --sgc-rail-muted: #a4b0bb;
+    --sgc-rail: #12211c;
+    --sgc-rail-hover: #1c3129;
+    --sgc-rail-text: #eef5f1;
+    --sgc-rail-muted: #9cb3a8;
     --sgc-rail-divider: rgb(255 255 255 / 9%);
     --sgc-accent: #cfe866;
     --sgc-accent-hover: #e5fa98;
     --sgc-on-accent: #173c2e;
     --sgc-on-primary: #173c2e;
+    --campo-emerald-a: #1f7a57;
+    --campo-emerald-b: #14563d;
+    --campo-emerald-hover: #258d65;
+    --campo-emerald-soft: #1a2d27;
+    --campo-emerald-border: #2d5547;
+    --campo-emerald-ring: rgb(74 202 146 / .28);
+}
+
+.sinorb-wordmark {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+}
+.sinorb-wordmark > img {
+    display: block;
+    height: auto;
+    max-width: 100%;
+}
+html:not([data-theme='dark']) .sinorb-wordmark .sinorb-wordmark-dark,
+html[data-theme='dark'] .sinorb-wordmark .sinorb-wordmark-light {
+    display: none;
 }
 
 /* Bridge disponível também em layouts que não herdam o Bento. */

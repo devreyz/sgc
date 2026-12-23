@@ -19,4 +19,8 @@
     .campo-public-brand > img { display: block; width: 100%; height: 100%; object-fit: contain; }
     html:not([data-theme="dark"]) .campo-public-brand > img.sgc-mark-dark,
     html[data-theme="dark"] .campo-public-brand > img.sgc-mark-light { display: none; }
+    .sinorb-wordmark { display: inline-flex; align-items: center; line-height: 0; }
+    .sinorb-wordmark > img { display: block; height: auto; max-width: 100%; }
+    html:not([data-theme="dark"]) .sinorb-wordmark .sinorb-wordmark-dark,
+    html[data-theme="dark"] .sinorb-wordmark .sinorb-wordmark-light { display: none; }
 </style>

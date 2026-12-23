@@ -3,29 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F6F7F4">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#173c2e">
   <title>Sinorb • Offline</title>
+  @include('components.campo-public-theme')
+  @include('components.campo-public-style')
 
   <style>
     :root {
-      --bg: #f6f7f4;
-      --surface: #ffffff;
-      --surface-soft: #f3f4f1;
-      --text: #17221d;
-      --text-2: #5f6b65;
-      --muted: #87918c;
-      --border: #dce1db;
-      --border-soft: #e9ece7;
-      --green: #168a46;
-      --green-hover: #12783d;
-      --green-soft: #e8f4ec;
-      --purple: #8c59e8;
-      --purple-soft: #f1ebfb;
-      --orange: #c9780c;
-      --danger: #c85f59;
-      --danger-soft: #faecea;
-      --shadow: 0 16px 42px rgba(30, 42, 35, .07);
+      color-scheme: light;
+      --bg: #f4f6f1;
+      --surface: #fffefb;
+      --surface-soft: #f0f3ec;
+      --text: #14261e;
+      --text-2: #53685e;
+      --muted: #78887f;
+      --border: #dce5dd;
+      --border-soft: #e6ede7;
+      --green: #165b42;
+      --green-b: #0f3f2e;
+      --green-hover: #1b6c4f;
+      --green-soft: #e7f3ec;
+      --green-border: #b8d8c6;
+      --accent: #cfe866;
+      --danger: #a9362f;
+      --danger-soft: #fef2f1;
+      --shadow: 0 22px 54px rgb(15 41 31 / .08);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1514;
+      --surface: #161f1e;
+      --surface-soft: #1d2926;
+      --text: #eef5f1;
+      --text-2: #9eb3aa;
+      --muted: #82968d;
+      --border: #2a3a35;
+      --border-soft: #22302b;
+      --green: #42b883;
+      --green-b: #14563d;
+      --green-hover: #258d65;
+      --green-soft: #1a2d27;
+      --green-border: #2d5547;
+      --danger: #f4b7b2;
+      --danger-soft: #2f1b19;
+      --shadow: 0 24px 60px rgb(0 0 0 / .42);
     }
 
     * {
@@ -79,13 +101,10 @@
     }
 
     .accent-bar {
-      display: grid;
-      grid-template-columns: 1.55fr .78fr .67fr;
+      background: linear-gradient(90deg, #173c2e 0%, #165b42 62%, #cfe866 100%);
     }
 
-    .accent-bar span:nth-child(1) { background: var(--green); }
-    .accent-bar span:nth-child(2) { background: var(--purple); }
-    .accent-bar span:nth-child(3) { background: var(--orange); }
+    .accent-bar span { display: none; }
 
     .viewport {
       min-height: 0;
@@ -115,30 +134,28 @@
       gap: 12px;
     }
 
-    .brand strong {
-      display: block;
-      font-size: 17px;
-      line-height: 1;
-      letter-spacing: -.025em;
+    .brand {
+      display: grid;
+      justify-items: start;
+      gap: 4px;
     }
 
     .brand span {
       display: block;
-      margin-top: 4px;
       color: var(--muted);
-      font-size: 10px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 560;
     }
 
     .back-btn {
       width: 42px;
       height: 42px;
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 13px;
       display: grid;
       place-items: center;
-      color: #6d7772;
-      background: rgba(255,255,255,.7);
+      color: var(--text-2);
+      background: var(--surface);
       cursor: pointer;
     }
 
@@ -166,15 +183,15 @@
     }
 
     .state-mark {
-      width: 74px;
-      height: 74px;
-      margin-bottom: 20px;
-      border: 1px solid #ded7ec;
-      border-radius: 23px;
+      width: 72px;
+      height: 72px;
+      margin-bottom: 18px;
+      border: 1px solid var(--green-border);
+      border-radius: 50%;
       display: grid;
       place-items: center;
-      color: var(--purple);
-      background: var(--purple-soft);
+      color: var(--green);
+      background: var(--green-soft);
     }
 
     .state-mark .icon {
@@ -216,25 +233,45 @@
     }
 
     .primary-btn {
-      min-height: 46px;
-      padding: 0 16px;
+      min-height: 48px;
+      padding: 0 18px;
       border: 0;
-      border-radius: 15px;
+      border-radius: 14px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 9px;
       color: #fff;
-      background: var(--green);
-      font-size: 12px;
-      font-weight: 800;
+      background: linear-gradient(135deg, #165b42 0%, #0f3f2e 100%);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
       cursor: pointer;
-      box-shadow: 0 9px 22px rgba(22,138,70,.16);
+      box-shadow: 0 10px 24px rgb(15 63 46 / .2);
+      transition: transform .18s ease, box-shadow .18s ease;
     }
 
     .primary-btn:hover {
-      background: var(--green-hover);
+      background: linear-gradient(135deg, #1b6c4f 0%, #165b42 100%);
+      transform: translateY(-1px);
     }
+
+    .secondary-btn {
+      min-height: 48px;
+      padding: 0 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 660;
+      text-decoration: none;
+    }
+
+    .secondary-btn:hover { background: var(--surface-soft); border-color: var(--green-border); }
 
     .primary-btn:disabled {
       opacity: .7;
@@ -248,9 +285,9 @@
 
     .status-card {
       border: 1px solid var(--border);
-      border-radius: 26px;
+      border-radius: 24px;
       overflow: hidden;
-      background: rgba(255,255,255,.84);
+      background: var(--surface);
       box-shadow: var(--shadow);
     }
 
@@ -273,11 +310,11 @@
     .status-icon {
       width: 38px;
       height: 38px;
-      border-radius: 13px;
+      border-radius: 12px;
       display: grid;
       place-items: center;
-      color: var(--purple);
-      background: var(--purple-soft);
+      color: var(--green);
+      background: var(--green-soft);
     }
 
     .status-icon .icon {
@@ -329,7 +366,7 @@
       border-radius: 11px;
       display: grid;
       place-items: center;
-      color: #6d7772;
+      color: var(--text-2);
       background: var(--surface-soft);
     }
 
@@ -391,8 +428,8 @@
       display: grid;
       place-items: center;
       padding: 18px;
-      background: rgba(246,247,244,.82);
-      backdrop-filter: blur(8px);
+      background: rgb(14 32 25 / .46);
+      backdrop-filter: blur(10px);
       opacity: 0;
       visibility: hidden;
       transition: opacity .2s ease, visibility .2s ease;
@@ -405,12 +442,12 @@
 
     .connected-card {
       width: min(100%, 350px);
-      padding: 23px;
+      padding: 26px 24px;
       border: 1px solid var(--border);
-      border-radius: 23px;
+      border-radius: 24px;
       text-align: center;
-      background: #fff;
-      box-shadow: 0 20px 50px rgba(31,42,35,.12);
+      background: var(--surface);
+      box-shadow: 0 24px 64px rgb(10 30 22 / .24);
     }
 
     .connected-icon {
@@ -728,7 +765,7 @@
 
         <header class="header">
           <div class="brand">
-            <strong>Sinorb</strong>
+            <x-sinorb-wordmark width="110" />
             <span>{{ config('brand.description') }}</span>
           </div>
 
@@ -758,7 +795,7 @@
                   <svg class="icon" id="retryIcon"><use href="#i-refresh"></use></svg>
                   <span id="retryLabel">Tentar novamente</span>
                 </button>
-                <a class="primary-btn" href="/provider-offline.html#inicio">Abrir portais offline</a>
+                <a class="secondary-btn" href="/provider-offline.html#inicio">Abrir portais offline</a>
               </div>
             </section>
 

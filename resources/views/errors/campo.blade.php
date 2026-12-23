@@ -36,15 +36,14 @@
     <meta name="theme-color" content="#173c2e">
     <title>{{ $heading }} · Sinorb</title>
     <link rel="icon" href="/assets/favicon.ico">
-    <link rel="stylesheet" href="/assets/campo-errors.css?v=1">
+    <link rel="stylesheet" href="/assets/campo-errors.css?v=2">
     @include('components.campo-public-theme')
 </head>
 <body class="campo-error-page">
     <main class="campo-error-layout" aria-labelledby="campo-error-title">
         <div class="campo-error-art" aria-hidden="true">
             <div class="campo-error-brand">
-                <span class="campo-public-brand">@include('components.campo-mark')</span>
-                <span>Sinorb</span>
+                <x-sinorb variant="noturno" width="112" />
             </div>
             <div class="campo-error-lines"></div>
             <span class="campo-error-number">{{ $status }}</span>

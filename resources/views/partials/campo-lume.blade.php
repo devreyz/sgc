@@ -1,1 +1,1 @@
-<link rel="stylesheet" href="{{ asset('assets/campo-lume.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/campo-lume.css') }}?v=2">

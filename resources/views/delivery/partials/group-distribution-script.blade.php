@@ -4,6 +4,8 @@
     if (!dialog || !openBtn) return;
 
     const SCALE = 10000;
+    const MIN = 10; // 0,001 per official distribution
+    const colors = new Map();
     const COLORS = ['#157347', '#0f5c8a', '#b45309', '#6d28d9', '#be123c', '#0e7490', '#4d7c0f', '#7c2d12'];
     const els = {
         project: $('gd-project'),
@@ -43,7 +45,8 @@
 
     const toUnits = (value) => {
         if (typeof value === 'string') {
-            const normalized = value.trim().replace(/\s+/g, '').replace(/\./g, (m, i, s) => s.includes(',') ? '' : m).replace(',', '.');
+            const normalized = value.trim().replace(',', '.');
+            if (!/^\d{1,10}(?:\.\d{1,4})?$/.test(normalized)) return 0;
             const parsed = Number(normalized);
             return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * SCALE) : 0;
         }
@@ -63,7 +66,10 @@
             return (token === 'x' ? random & 15 : (random & 3) | 8).toString(16);
         });
     };
-    const producerColor = (index) => COLORS[index % COLORS.length];
+    const producerColor = id => {
+        if (!colors.has(id)) colors.set(id, COLORS[colors.size] || 'hsl('+Math.round(colors.size * 137.508 % 360)+' 58% 45%)');
+        return colors.get(id);
+    };
 
     function setNote(text = '', isError = false) {
         els.note.textContent = text;
@@ -127,10 +133,8 @@
     }
 
     function projectCustomers() {
-        const allowedIds = Array.isArray(S.project?.customerIds) && S.project.customerIds.length
-            ? new Set(S.project.customerIds.map(Number))
-            : null;
-        return ALL_CUSTOMERS.filter(c => !allowedIds || allowedIds.has(Number(c.id)));
+        const allowedIds = new Set((state.customerIds || []).map(Number));
+        return ALL_CUSTOMERS.filter(c => allowedIds.has(Number(c.id)));
     }
 
     function fillSelect(select, items, selectedValue = null, placeholder = '') {
@@ -155,14 +159,13 @@
     }
 
     function refreshCustomers() {
-        const prev = els.customer.value;
         const customers = projectCustomers();
-        const def = prev || S.project?.defaultCustomerId || (customers[0]?.id ?? '');
+        const def = customers.length === 1 ? customers[0].id : '';
         fillSelect(
             els.customer,
             customers.map(c => ({ value: c.id, label: c.name })),
             def,
-            customers.length ? '' : 'Nenhum destino habilitado no projeto'
+            customers.length ? 'Escolha o destino' : 'Nenhum destino habilitado no projeto'
         );
     }
 
@@ -203,10 +206,12 @@
             }
         }
 
-        const query = (els.search.value || '').trim().toLocaleLowerCase('pt-BR');
+        if (producers.length <= 5) els.search.value = '';
+        const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const query = fold(els.search.value.trim());
         els.search.hidden = producers.length <= 5;
         const filtered = query
-            ? producers.filter(p => p.name.toLocaleLowerCase('pt-BR').includes(query))
+            ? producers.filter(p => fold(p.name).includes(query))
             : producers;
 
         els.members.replaceChildren();
@@ -218,14 +223,16 @@
             return;
         }
 
-        filtered.forEach((producer, idx) => {
+        filtered.forEach(producer => {
             const orderIdx = state.priority.indexOf(producer.id);
             const selected = orderIdx !== -1;
             const row = document.createElement('button');
             row.type = 'button';
             row.className = 'gd-row';
             row.setAttribute('aria-pressed', selected ? 'true' : 'false');
-            row.style.setProperty('--producer', producerColor(selected ? orderIdx : idx));
+            row.style.setProperty('--producer', producerColor(producer.id));
+            row.dataset.producer = producer.id;
+            row.disabled = state.mode === 'member' && producer.id === Number(els.first.value);
 
             const nameSpan = document.createElement('span');
             nameSpan.textContent = (selected ? (orderIdx + 1) + 'º · ' : '') + producer.name;
@@ -240,7 +247,10 @@
                 const pos = state.priority.indexOf(producer.id);
                 if (pos === -1) state.priority.push(producer.id);
                 else state.priority.splice(pos, 1);
+                const offset = els.members.scrollTop;
                 renderMembers();
+                els.members.scrollTop = offset;
+                els.members.querySelector('[data-producer="'+producer.id+'"]')?.focus({preventScroll:true});
                 updateReadyState();
             });
             els.members.append(row);
@@ -259,12 +269,19 @@
         const totalAvailable = productId
             ? eligibleForProduct(productId).reduce((sum, d) => sum + d.balanceUnits, 0)
             : 0;
-        const ok = !state.loading && !state.busy && !!productId && !!customerId && qtyUnits > 0 && qtyUnits <= totalAvailable;
+        const ok = !state.loading && !state.busy && !!productId && !!customerId && qtyUnits >= MIN && qtyUnits <= totalAvailable;
         els.send.disabled = !ok;
         els.send.textContent = 'Revisar divisão';
 
-        if (!state.loading && productId && qtyUnits > totalAvailable) {
+        if (!state.loading && els.qty.value && qtyUnits < MIN) {
+            setNote('Use pelo menos 0,001 e até quatro casas decimais.', true);
+        } else if (!state.loading && productId && qtyUnits > totalAvailable) {
             setNote('A quantidade informada excede o saldo disponível (' + formatBr(totalAvailable) + ').', true);
+        } else if (!state.loading && productId && state.priority.length && qtyUnits >= MIN) {
+            const pool = eligibleForProduct(productId);
+            const preferred = pool.reduce((n,d) => n + (state.priority.includes(d.associateId) ? d.balanceUnits : 0),0);
+            const extra = Math.max(0, qtyUnits-preferred);
+            setNote(extra ? 'Complemento de outros produtores: '+formatBr(extra,pool[0].productUnit) : 'Os produtores prioritários cobrem a quantidade.');
         } else if (!state.loading) {
             setNote('');
         }
@@ -274,7 +291,7 @@
         const productId = currentProductId();
         const customerId = currentCustomerId();
         const qtyUnits = toUnits(els.qty.value);
-        if (!productId || !customerId || qtyUnits <= 0) return null;
+        if (!productId || !customerId || qtyUnits < MIN) return null;
 
         const pool = eligibleForProduct(productId);
         const totalAvailable = pool.reduce((sum, d) => sum + d.balanceUnits, 0);
@@ -296,13 +313,13 @@
         let remaining = qtyUnits;
         const allocations = [];
         for (const d of ordered) {
-            if (remaining <= 0) break;
+            if (remaining < MIN) break;
             if (allocations.length >= 100) {
                 setNote('A divisão ultrapassou o limite de 100 entregas em uma única operação. Informe uma quantidade menor.', true);
                 return null;
             }
             const take = Math.min(d.balanceUnits, remaining);
-            if (take <= 0) continue;
+            if (take < MIN) continue;
             allocations.push({
                 id: d.id,
                 associate_id: d.associateId,
@@ -315,6 +332,20 @@
                 quantity: toApiDecimal(take),
             });
             remaining -= take;
+        }
+
+        // Move just enough from the last eligible line to make a valid final portion.
+        if (remaining > 0 && remaining < MIN && allocations.length < 100) {
+            const extra = ordered.find(d => d.balanceUnits >= MIN && !allocations.some(a => a.id === d.id));
+            const donor = [...allocations].reverse().find(a => a.quantityUnits >= 2*MIN-remaining);
+            if (donor && extra) {
+                donor.quantityUnits -= MIN-remaining;
+                donor.quantity = toApiDecimal(donor.quantityUnits);
+                allocations.push({id: extra.id, associate_id: extra.associateId, associate_name: extra.associateName,
+                    date: extra.date, unit: extra.productUnit, balanceUnits: extra.balanceUnits, quantityUnits: MIN,
+                    balance: toApiDecimal(extra.balanceUnits), quantity: toApiDecimal(MIN)});
+                remaining = 0;
+            }
         }
 
         if (remaining > 0 || !allocations.length) {
@@ -350,16 +381,24 @@
             ' para ' + plan.customer_name +
             ' (' + plan.allocations.length + (plan.allocations.length === 1 ? ' entrega)' : ' entregas)');
 
-        const colorByProducer = new Map();
-        const getColor = (assocId) => {
-            if (!colorByProducer.has(assocId)) colorByProducer.set(assocId, producerColor(colorByProducer.size));
-            return colorByProducer.get(assocId);
-        };
-
+        let complement = 0;
         els.track.replaceChildren();
         els.lines.replaceChildren();
-        for (const alloc of plan.allocations) {
-            const color = getColor(alloc.associate_id);
+        const groups = new Map();
+        for (const entry of plan.allocations) {
+            const group = groups.get(entry.associate_id) || {
+                associate_id: entry.associate_id, associate_name: entry.associate_name,
+                unit: entry.unit, quantityUnits: 0, receipts: []
+            };
+            group.quantityUnits += entry.quantityUnits;
+            const date = entry.date ? entry.date.split('-').reverse().join('/') : '';
+            group.receipts.push(['#'+entry.id, date, formatBr(entry.quantityUnits, entry.unit)].filter(Boolean).join(' · '));
+            groups.set(entry.associate_id, group);
+        }
+        for (const alloc of groups.values()) {
+            const color = producerColor(alloc.associate_id);
+            const rank = state.priority.indexOf(alloc.associate_id);
+            if (rank < 0 && state.priority.length) complement += alloc.quantityUnits;
             const seg = document.createElement('span');
             seg.style.width = ((alloc.quantityUnits / plan.quantityUnits) * 100).toFixed(3) + '%';
             seg.style.background = color;
@@ -373,8 +412,18 @@
             line.style.padding = '10px 12px';
 
             const left = document.createElement('span');
-            const formattedDate = alloc.date ? alloc.date.split('-').reverse().join('/') : '';
-            left.textContent = alloc.associate_name + (formattedDate ? ' · ' + formattedDate : '');
+            left.textContent = alloc.associate_name;
+            const detail = document.createElement('small');
+            detail.className = 'gd-sub';
+            const role = rank >= 0 ? (rank+1)+'ª prioridade' : state.priority.length ? 'Complemento' : 'Ordem de entrega';
+            detail.textContent = role;
+            left.append(detail);
+            for (const receipt of alloc.receipts) {
+                const source = document.createElement('small');
+                source.className = 'gd-sub';
+                source.textContent = receipt;
+                left.append(source);
+            }
 
             const right = document.createElement('strong');
             right.textContent = formatBr(alloc.quantityUnits, alloc.unit);
@@ -383,9 +432,10 @@
             els.lines.append(line);
         }
 
-        setNote('Confira a divisão antes de confirmar.');
+        setNote(complement ? 'Outros produtores completam '+formatBr(complement,plan.unit)+'. Confira a divisão.' : 'Confira a divisão antes de confirmar.');
         updateReadyState();
-        els.preview.focus();
+        dialog.querySelector('.gd-body').scrollTop = 0;
+        els.preview.focus({preventScroll:true});
     }
 
     function backToEdit() {
@@ -400,7 +450,10 @@
 
     async function loadDeliveries() {
         if (!S.project?.id) return;
+        const sequence = state.sequence = (state.sequence || 0)+1;
         state.loading = true;
+        colors.clear();
+        state.deliveries = [];
         state.plan = null;
         state.operationKey = null;
         els.form.hidden = true;
@@ -418,8 +471,10 @@
             });
             if (!res.ok) throw new Error('Erro ' + res.status);
             const raw = await res.json();
+            if (sequence !== state.sequence) return;
+            state.customerIds = raw[0]?.customerIds ?? S.project.customerIds;
             state.deliveries = (Array.isArray(raw) ? raw : [])
-                .filter(d => d.status === 'approved' && toUnits(d.returnableQty ?? (Number(d.qty) - Number(d.distributedQty || 0))) > 0)
+                .filter(d => Number(d.productId)>0 && Number(d.associateId)>0 && d.status === 'approved' && toUnits(d.returnableQty ?? (Number(d.qty) - Number(d.distributedQty || 0))) >= MIN)
                 .map(d => ({
                     id: Number(d.id),
                     productId: Number(d.productId),
@@ -449,11 +504,14 @@
             renderMembers();
             updateReadyState();
         } catch (err) {
+            if (sequence !== state.sequence) return;
             els.loading.textContent = 'Não foi possível carregar os saldos agora. Tente novamente.';
             setNote(err?.message || 'Erro de conexão.', true);
         } finally {
-            state.loading = false;
-            updateReadyState();
+            if (sequence === state.sequence) {
+                state.loading = false;
+                updateReadyState();
+            }
         }
     }
 
@@ -480,10 +538,12 @@
             })),
         };
 
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(),30000);
         try {
             const url = ROUTES.del(plan.allocations[0].id) + '/distribute';
             const res = await fetch(url, {
-                method: 'POST',
+                method: 'POST', signal: controller.signal,
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
@@ -499,6 +559,7 @@
                 els.back.disabled = false;
                 els.close.disabled = false;
                 await loadDeliveries();
+                setNote('Saldos atualizados. Revise a divisão antes de confirmar novamente.', true);
                 return;
             }
             if (!res.ok || !body.success) {
@@ -512,7 +573,7 @@
             }
             state.plan = null;
             state.operationKey = null;
-            dialog.close();
+            closeGrouped();
             if (S.project?.id) {
                 loadProjectDeliveries(S.project.id, true);
                 loadDemands(S.project.id);
@@ -520,6 +581,7 @@
         } catch {
             setNote('Falha de rede ao enviar. Toque novamente para tentar com segurança.', true);
         } finally {
+            clearTimeout(timeout);
             state.busy = false;
             els.back.disabled = false;
             els.close.disabled = false;
@@ -528,6 +590,10 @@
     }
 
     function setMode(mode) {
+        if (state.mode === mode) return;
+        els.qty.value = '';
+        state.priority = [];
+        els.search.value = '';
         state.mode = mode;
         els.byProduct.setAttribute('aria-pressed', mode === 'product' ? 'true' : 'false');
         els.byMember.setAttribute('aria-pressed', mode === 'member' ? 'true' : 'false');
@@ -537,7 +603,11 @@
         updateReadyState();
     }
 
-    openBtn.addEventListener('click', () => {
+    const sheetKey = 'group-distribution';
+    const closeDirect = () => { if (dialog.open) dialog.close(); };
+    const closeGrouped = () => requestRegisterSheetClose(sheetKey,closeDirect);
+    function openGrouped(fromHistory = false) {
+        if (state.busy) return;
         if (!S.project?.id) {
             if (typeof toast === 'function') toast('Selecione um projeto antes de distribuir.', 'info');
             return;
@@ -545,26 +615,44 @@
         els.project.textContent = S.project.title || '';
         els.qty.value = '';
         els.search.value = '';
+        state.priority = [];
         if (!dialog.open) dialog.showModal();
+        if (!fromHistory) pushRegisterSheetState(sheetKey);
         loadDeliveries();
-    });
+    }
+    registerSheet(sheetKey,openGrouped,closeDirect);
+    openBtn.addEventListener('click', () => openGrouped());
 
     els.close.addEventListener('click', () => {
-        if (!state.busy && dialog.open) dialog.close();
+        if (!state.busy && dialog.open) closeGrouped();
     });
 
     dialog.addEventListener('cancel', (event) => {
-        if (state.busy) event.preventDefault();
+        event.preventDefault();
+        if (!state.busy) closeGrouped();
+    });
+
+    dialog.addEventListener('keydown', event => {
+        if (event.key === 'Escape') event.stopPropagation();
+        if (event.key === 'Enter' && event.target === els.qty && !event.isComposing) {
+            event.preventDefault();
+            if (!event.repeat && !state.plan) els.send.click();
+        }
     });
 
     els.byProduct.addEventListener('click', () => setMode('product'));
     els.byMember.addEventListener('click', () => setMode('member'));
     els.first.addEventListener('change', () => {
+        els.qty.value = '';
+        state.priority = [];
+        els.search.value = '';
         refreshProducts();
         renderMembers();
         updateReadyState();
     });
     els.product.addEventListener('change', () => {
+        els.qty.value = els.search.value = '';
+        state.priority = [];
         const products = productList();
         const selected = products.find(p => p.id === currentProductId());
         els.label.textContent = selected ? 'Quantidade (' + selected.unit + ')' : 'Quantidade';
@@ -577,6 +665,7 @@
 
     dialog.querySelectorAll('[data-increment]').forEach(btn => {
         btn.addEventListener('click', () => {
+            if (els.qty.value && !toUnits(els.qty.value) && Number(els.qty.value.replace(',', '.')) !== 0) return;
             const inc = toUnits(btn.dataset.increment);
             const cur = toUnits(els.qty.value);
             els.qty.value = toApiDecimal(cur + inc).replace('.', ',');

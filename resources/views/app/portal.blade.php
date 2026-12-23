@@ -9,29 +9,38 @@
     <link rel="manifest" href="/manifest.json?v=campo">
     <link rel="icon" href="/assets/favicon.ico?v=campo-light">
     <script src="{{ asset('assets/pwa-entry.js') }}?v=3"></script>
-    <link rel="stylesheet" href="{{ asset('assets/sgc-app-portal.css') }}?v=4">
+    @include('components.campo-public-style')
+    <link rel="stylesheet" href="{{ asset('assets/sgc-app-portal.css') }}?v=5">
     @include('partials.campo-lume')
 </head>
 <body>
+<div class="entry-ambient" aria-hidden="true">
+    <span class="entry-ambient-glow entry-ambient-glow--one"></span>
+    <span class="entry-ambient-glow entry-ambient-glow--two"></span>
+</div>
 <main class="entry-page">
     <div class="entry-shell">
         <header class="entry-brand">
             <a href="{{ route('home', ['apresentacao' => 1]) }}" aria-label="Conhecer o Sinorb">
-                <span class="entry-mark">
-                    <img class="entry-mark-light" src="{{ asset('assets/sgc-mark-light.png') }}" width="38" height="38" alt="">
-                    <img class="entry-mark-dark" src="{{ asset('assets/sgc-mark-dark.png') }}" width="38" height="38" alt="">
-                </span>
-                <span><strong>Sinorb</strong><small>{{ config('brand.description') }}</small></span>
+                <x-sinorb-wordmark width="130" />
+                <small>{{ config('brand.description') }}</small>
             </a>
         </header>
 
         <section class="entry-card" aria-labelledby="entry-title">
             <div class="entry-hero">
+                <span class="entry-eyebrow">
+                    <span class="entry-eyebrow-dot" aria-hidden="true"></span>
+                    Acesso ao sistema
+                </span>
                 <h1 id="entry-title">Acesse sua<br>organização.</h1>
                 <p>Projetos, entregas e serviços da sua organização.</p>
             </div>
             <div class="entry-actions">
-                <a class="entry-login" href="{{ route('login') }}">Entrar no Sinorb <span aria-hidden="true">→</span></a>
+                <a class="entry-login" href="{{ route('login') }}">
+                    <span>Entrar no Sinorb</span>
+                    <span class="entry-login-arrow" aria-hidden="true">→</span>
+                </a>
                 <nav class="entry-links" aria-label="Acesso e demonstração">
                     <a href="mailto:{{ config('legal.contact_email') }}?subject=Solicitar%20acesso%20ao%20Sinorb">Solicitar acesso</a>
                     <a href="{{ route('home', ['apresentacao' => 1]) }}#contato">Solicitar demonstração</a>

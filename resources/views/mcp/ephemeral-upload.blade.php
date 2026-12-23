@@ -4,61 +4,103 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <title>Enviar comprovante · SGC</title>
+    <title>Enviar comprovante · Sinorb</title>
+    @include('components.campo-public-theme')
+    @include('components.campo-public-style')
     <style>
         :root {
-            --bg-top: #eef6f0;
-            --bg-bottom: #f7faf8;
-            --card: #ffffff;
-            --border: #d7e5db;
-            --text: #163024;
-            --muted: #526b5e;
-            --emerald: #1f6f4a;
-            --emerald-hover: #18583b;
-            --accent-bg: #e7f3ec;
-            --danger-bg: #fef2f2;
-            --danger-border: #fecaca;
-            --danger-text: #991b1b;
+            --bg: #f4f6f1;
+            --card: #fffefb;
+            --soft: #eff5f0;
+            --border: #dce5dd;
+            --text: #14261e;
+            --muted: #53685e;
+            --emerald-a: #165b42;
+            --emerald-b: #0f3f2e;
+            --emerald-hover: #1b6c4f;
+            --accent-border: #b8d8c6;
+            --ring: rgb(22 121 86 / .26);
+            --danger-bg: #fef2f1;
+            --danger-border: #f0c2be;
+            --danger-text: #8f2a24;
+            --shadow: 0 24px 60px rgb(15 41 31 / .085), 0 2px 8px rgb(15 41 31 / .03);
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0f1514;
+            --card: #161f1e;
+            --soft: #1d2926;
+            --border: #2a3a35;
+            --text: #eef5f1;
+            --muted: #9eb3aa;
+            --emerald-a: #1f7a57;
+            --emerald-b: #14563d;
+            --emerald-hover: #258d65;
+            --accent-border: #2d5547;
+            --ring: rgb(74 202 146 / .32);
+            --danger-bg: #2f1b19;
+            --danger-border: #6b3430;
+            --danger-text: #f4b7b2;
+            --shadow: 0 26px 64px rgb(0 0 0 / .42);
         }
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            min-height: 100vh;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            min-height: 100dvh;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: var(--text);
-            background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 65%);
+            background: radial-gradient(circle at 0% 0%, rgb(121 184 153 / .2), transparent 45%), radial-gradient(circle at 100% 100%, rgb(207 232 102 / .12), transparent 45%), var(--bg);
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 20px;
         }
         .card {
+            position: relative;
+            overflow: hidden;
             width: 100%;
             max-width: 460px;
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 20px;
+            border-radius: 24px;
             padding: 28px 24px;
-            box-shadow: 0 18px 42px -24px rgba(22, 48, 36, 0.25);
+            box-shadow: var(--shadow);
+        }
+        .card::before {
+            position: absolute;
+            top: 0;
+            right: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #173c2e 0%, #165b42 62%, #cfe866 100%);
+            content: "";
+        }
+        .brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
         }
         .badge {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--emerald);
-            background: var(--accent-bg);
-            border: 1px solid #c6e1d1;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--emerald-a);
+            background: var(--soft);
+            border: 1px solid var(--accent-border);
             border-radius: 999px;
             padding: 5px 12px;
-            margin-bottom: 14px;
         }
+        html[data-theme="dark"] .badge { color: #8dd0a3; }
         h1 {
             font-size: 22px;
             line-height: 1.25;
             margin: 0 0 8px;
-            font-weight: 700;
+            font-weight: 740;
         }
         p {
             margin: 0 0 16px;
@@ -67,28 +109,29 @@
             line-height: 1.5;
         }
         .meta {
-            background: #f5faf7;
+            background: var(--soft);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px 14px;
+            border-radius: 15px;
+            padding: 13px 14px;
             margin-bottom: 18px;
             font-size: 13px;
             color: var(--text);
         }
         .meta div + div { margin-top: 6px; }
-        .meta strong { color: var(--emerald); }
+        .meta strong { color: var(--emerald-a); }
+        html[data-theme="dark"] .meta strong { color: #cfe866; }
         .dropzone {
             display: block;
-            border: 2px dashed #9fc5b0;
-            border-radius: 14px;
+            border: 2px dashed var(--accent-border);
+            border-radius: 16px;
             padding: 22px 16px;
             text-align: center;
             cursor: pointer;
-            background: #fafdfb;
+            background: var(--soft);
             transition: border-color .15s ease, background .15s ease;
             margin-bottom: 16px;
         }
-        .dropzone:hover { border-color: var(--emerald); background: #f2f9f5; }
+        .dropzone:hover { border-color: var(--emerald-a); }
         .dropzone input[type="file"] {
             position: absolute;
             width: 1px;
@@ -96,47 +139,52 @@
             overflow: hidden;
             clip: rect(0 0 0 0);
         }
-        .dropzone-title { font-weight: 600; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+        .dropzone-title { font-weight: 680; font-size: 15px; color: var(--text); margin-bottom: 4px; }
         .dropzone-hint { font-size: 12px; color: var(--muted); }
         .preview {
             display: none;
             margin-top: 12px;
-            border-radius: 10px;
+            border-radius: 12px;
             overflow: hidden;
             border: 1px solid var(--border);
-            background: #fff;
+            background: var(--card);
         }
         .preview img { width: 100%; max-height: 220px; object-fit: contain; display: block; }
-        .file-name { font-size: 13px; font-weight: 600; color: var(--emerald); margin-top: 10px; word-break: break-word; }
+        .file-name { font-size: 13px; font-weight: 600; color: var(--emerald-a); margin-top: 10px; word-break: break-word; }
+        html[data-theme="dark"] .file-name { color: #8dd0a3; }
         .alert {
             background: var(--danger-bg);
             border: 1px solid var(--danger-border);
             color: var(--danger-text);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 12px 14px;
             font-size: 13px;
             margin-bottom: 16px;
         }
         button {
             width: 100%;
+            min-height: 48px;
             border: 0;
-            border-radius: 12px;
-            background: var(--emerald);
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--emerald-a) 0%, var(--emerald-b) 100%);
             color: #fff;
             font-size: 15px;
-            font-weight: 600;
+            font-weight: 700;
             padding: 13px 16px;
             cursor: pointer;
-            transition: background .15s ease;
+            box-shadow: 0 10px 24px rgb(15 63 46 / .2);
+            transition: background .15s ease, transform .15s ease;
         }
-        button:hover { background: var(--emerald-hover); }
-        button:disabled { opacity: 0.65; cursor: not-allowed; }
+        button:hover { background: linear-gradient(135deg, var(--emerald-hover) 0%, var(--emerald-a) 100%); transform: translateY(-1px); }
+        button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+        button:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
         .success-icon {
             width: 56px;
             height: 56px;
             border-radius: 999px;
-            background: var(--accent-bg);
-            color: var(--emerald);
+            background: var(--soft);
+            border: 1px solid var(--accent-border);
+            color: var(--emerald-a);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -144,6 +192,7 @@
             font-weight: 700;
             margin-bottom: 14px;
         }
+        html[data-theme="dark"] .success-icon { color: #8dd0a3; }
         .footer-note {
             margin-top: 16px;
             font-size: 12px;
@@ -155,17 +204,26 @@
 <body>
     <main class="card">
         @if ($state === 'uploaded')
+            <div class="brand-row">
+                <x-sinorb-wordmark width="98" />
+                <div class="badge">Envio concluído</div>
+            </div>
             <div class="success-icon">✓</div>
-            <div class="badge">Envio concluído</div>
             <h1>Comprovante enviado com sucesso!</h1>
             <p>O arquivo <strong>{{ $filename ?? 'comprovante' }}</strong> foi anexado com segurança em <strong>{{ $organizationName }}</strong> ({{ $title }}).</p>
             <p>Você já pode fechar esta página e voltar para a conversa com o assistente.</p>
         @elseif ($state === 'expired' || $state === 'error')
-            <div class="badge">Link indisponível</div>
+            <div class="brand-row">
+                <x-sinorb-wordmark width="98" />
+                <div class="badge">Link indisponível</div>
+            </div>
             <h1>Não foi possível continuar</h1>
             <p>{{ $message }}</p>
         @else
-            <div class="badge">SGC · Envio seguro</div>
+            <div class="brand-row">
+                <x-sinorb-wordmark width="98" />
+                <div class="badge">Envio seguro</div>
+            </div>
             <h1>Enviar comprovante</h1>
             <p>Selecione uma foto ou documento para anexar em <strong>{{ $organizationName }}</strong>.</p>
 

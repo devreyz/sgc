@@ -8,19 +8,38 @@
     <title>{{ $state === 'ready' ? $title : 'Prévia indisponível' }} · Sinorb</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css">
+    @include('components.campo-public-theme')
+    @include('components.campo-public-style')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         :root {
-            --bg: #f4f4ef;
+            --bg: #f4f6f1;
             --surface: #fffefb;
-            --soft: #eef4f0;
-            --border: #d9e0d7;
-            --text: #163024;
-            --muted: #526b5e;
-            --primary: #173c2e;
-            --primary-hover: #214d3a;
-            --accent: #d9f172;
-            --accent-text: #1d2d1d;
+            --soft: #eff5f0;
+            --border: #dce5dd;
+            --text: #14261e;
+            --muted: #53685e;
+            --primary-a: #165b42;
+            --primary-b: #0f3f2e;
+            --primary-hover: #1b6c4f;
+            --accent-border: #b8d8c6;
+            --ring: rgb(22 121 86 / .26);
+            --shadow: 0 24px 60px rgb(15 41 31 / .085), 0 2px 8px rgb(15 41 31 / .03);
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0f1514;
+            --surface: #161f1e;
+            --soft: #1d2926;
+            --border: #2a3a35;
+            --text: #eef5f1;
+            --muted: #9eb3aa;
+            --primary-a: #1f7a57;
+            --primary-b: #14563d;
+            --primary-hover: #258d65;
+            --accent-border: #2d5547;
+            --ring: rgb(74 202 146 / .32);
+            --shadow: 0 26px 64px rgb(0 0 0 / .42);
         }
         * { box-sizing: border-box; }
         body {
@@ -28,61 +47,82 @@
             min-height: 100dvh;
             font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: var(--text);
-            background: radial-gradient(circle at top right, #e5efe7 0%, var(--bg) 52%);
+            background: radial-gradient(circle at 0% 0%, rgb(121 184 153 / .2), transparent 45%), radial-gradient(circle at 100% 100%, rgb(207 232 102 / .12), transparent 45%), var(--bg);
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 20px;
         }
         .card {
+            position: relative;
+            overflow: hidden;
             width: 100%;
             max-width: 520px;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 20px;
+            border-radius: 24px;
             padding: 28px 24px;
-            box-shadow: 0 20px 44px -26px rgba(23, 60, 46, 0.28);
+            box-shadow: var(--shadow);
+        }
+        .card::before {
+            position: absolute;
+            top: 0;
+            right: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #173c2e 0%, #165b42 62%, #cfe866 100%);
+            content: "";
+        }
+        .brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
         }
         .badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
-            color: var(--primary);
+            color: var(--primary-a);
             background: var(--soft);
-            border: 1px solid #c7d9cc;
+            border: 1px solid var(--accent-border);
             border-radius: 999px;
             padding: 5px 12px;
-            margin-bottom: 14px;
         }
+        html[data-theme="dark"] .badge { color: #8dd0a3; }
         h1 { margin: 0 0 8px; font-size: 21px; line-height: 1.25; }
         p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
         .meta {
-            background: #f6faf7;
+            background: var(--soft);
             border: 1px solid var(--border);
-            border-radius: 14px;
+            border-radius: 15px;
             padding: 14px;
             margin: 16px 0;
             font-size: 13px;
             display: grid;
             gap: 6px;
         }
-        .meta strong { color: var(--primary); }
+        .meta strong { color: var(--primary-a); }
+        html[data-theme="dark"] .meta strong { color: #cfe866; }
         .privacy {
             display: flex;
             align-items: flex-start;
             gap: 10px;
-            background: #eef6f0;
-            border: 1px solid #c8dfd0;
-            border-radius: 12px;
+            background: var(--soft);
+            border: 1px solid var(--accent-border);
+            border-radius: 14px;
             padding: 12px;
             font-size: 12.5px;
             line-height: 1.45;
-            color: #1f4d37;
+            color: var(--text);
             margin-bottom: 16px;
         }
-        .privacy i { font-size: 18px; flex: none; margin-top: 1px; }
+        .privacy i { font-size: 18px; flex: none; margin-top: 1px; color: var(--primary-a); }
+        html[data-theme="dark"] .privacy i { color: #65d49c; }
         .actions { display: grid; gap: 10px; }
         .btn {
             display: inline-flex;
@@ -90,8 +130,8 @@
             justify-content: center;
             gap: 8px;
             width: 100%;
-            min-height: 46px;
-            border-radius: 12px;
+            min-height: 48px;
+            border-radius: 14px;
             border: 1px solid var(--border);
             padding: 12px 16px;
             font-size: 14px;
@@ -99,20 +139,22 @@
             text-decoration: none;
             cursor: pointer;
             background: var(--soft);
-            color: var(--primary);
-            transition: background .15s ease, transform .12s ease;
+            color: var(--text);
+            transition: background .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
         }
-        .btn:hover { background: #e3eee6; }
+        .btn:hover { border-color: var(--accent-border); transform: translateY(-1px); }
+        .btn:focus-visible { outline: none !important; box-shadow: 0 0 0 3px var(--ring); }
         .btn-primary {
-            background: var(--primary);
-            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary-a) 0%, var(--primary-b) 100%);
+            border-color: transparent;
             color: #fff;
+            box-shadow: 0 10px 24px rgb(15 63 46 / .2);
         }
-        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:hover { background: linear-gradient(135deg, var(--primary-hover) 0%, var(--primary-a) 100%); border-color: transparent; }
         .btn-app {
-            background: var(--accent);
-            border-color: #c5de5e;
-            color: var(--accent-text);
+            background: #cfe866;
+            border-color: #bfd958;
+            color: #173c2e;
         }
         .status {
             font-size: 13px;
@@ -126,12 +168,18 @@
 <body>
     <main class="card">
         @if ($state === 'expired')
-            <div class="badge"><i class="ph-duotone ph-clock-countdown" aria-hidden="true"></i> Link indisponível</div>
+            <div class="brand-row">
+                <x-sinorb-wordmark width="98" />
+                <div class="badge"><i class="ph-duotone ph-clock-countdown" aria-hidden="true"></i> Link indisponível</div>
+            </div>
             <h1>Prévia expirada ou revogada</h1>
             <p>{{ $message }}</p>
             <p style="font-size:12.5px;">Por segurança, links temporários expiram rapidamente e os arquivos são removidos automaticamente do servidor.</p>
         @else
-            <div class="badge"><i class="ph-duotone ph-shield-check" aria-hidden="true"></i> {{ $organizationName }}</div>
+            <div class="brand-row">
+                <x-sinorb-wordmark width="98" />
+                <div class="badge"><i class="ph-duotone ph-shield-check" aria-hidden="true"></i> {{ $organizationName }}</div>
+            </div>
             <h1>{{ $title }}</h1>
             <p>Prévia temporária gerada para acesso seguro diretamente no seu dispositivo.</p>
 
