@@ -458,13 +458,14 @@
     }
 
     .ds-button.primary {
-        border: 1px solid var(--sgc-accent);
-        background: var(--sgc-accent);
-        color: var(--sgc-on-accent);
+        border: 1px solid transparent;
+        background: var(--theme-gradient-brand, var(--ui-color-primary));
+        color: var(--theme-on-emerald, var(--ui-color-surface));
+        box-shadow: var(--ui-shadow-primary, none);
     }
 
     .ds-button.primary:hover, .ds-form-submit:hover {
-        background: var(--sgc-accent-hover);
+        filter: brightness(1.06);
     }
 
     .ds-button.secondary {
@@ -1004,10 +1005,10 @@
         align-items: center;
         justify-content: center;
         padding: .36rem .52rem;
-        border: 1px solid var(--sgc-accent);
-        border-radius: 8px;
-        background: var(--sgc-accent);
-        color: var(--sgc-on-accent);
+        border: 1px solid transparent;
+        border-radius: var(--ui-radius-control, 10px);
+        background: var(--theme-gradient-brand, var(--ui-color-primary));
+        color: var(--theme-on-emerald, var(--ui-color-surface));
         cursor: pointer;
         font: inherit;
         font-size: .75rem;
@@ -1401,13 +1402,14 @@
     }
 
     .ds-doc-actions .ds-button.primary {
-        border-color: var(--sgc-accent);
-        background: var(--sgc-accent);
-        color: var(--sgc-on-accent);
+        border-color: transparent;
+        background: var(--theme-gradient-brand, var(--ui-color-primary));
+        color: var(--theme-on-emerald, var(--ui-color-surface));
+        box-shadow: var(--ui-shadow-primary, none);
     }
 
     .ds-doc-actions .ds-button.primary:hover {
-        background: var(--sgc-accent-hover);
+        filter: brightness(1.06);
     }
 
     .ds-quick-finance {
@@ -1737,17 +1739,19 @@
     }
     .ds-head {
         padding: clamp(1rem, 2.5vw, 1.5rem);
-        border-radius: 1rem;
-        border-color: var(--sgc-rail);
-        background: var(--sgc-rail);
-        color: var(--sgc-rail-text);
+        border-radius: var(--ui-radius-hero, 1.5rem);
+        border-color: color-mix(in srgb, var(--theme-accent, var(--ui-color-accent)) 18%, transparent);
+        background: var(--theme-gradient-hero, var(--ui-color-primary));
+        color: var(--theme-hero-text, var(--ui-color-surface));
+        box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm));
     }
     .ds-head-icon {
-        background: var(--sgc-accent);
-        color: var(--sgc-on-accent);
+        background: color-mix(in srgb, var(--theme-hero-text, var(--ui-color-surface)) 14%, transparent);
+        color: var(--theme-accent, var(--ui-color-accent));
+        border: 1px solid color-mix(in srgb, var(--theme-hero-text, var(--ui-color-surface)) 16%, transparent);
     }
     .ds-head-copy :is(h1, small, p) {
-        color: var(--sgc-rail-text);
+        color: var(--theme-hero-text, var(--ui-color-surface));
         white-space: normal;
         overflow-wrap: anywhere;
     }
@@ -1755,9 +1759,9 @@
         font-size: clamp(1.25rem, 2.5vw, 1.75rem);
         letter-spacing: -.025em;
     }
-    .ds-head-copy p { font-size: .875rem; }
+    .ds-head-copy p { font-size: .875rem; opacity: .82; }
     .dossier-page :is(a, button):focus-visible {
-        outline: 2px solid var(--sgc-accent);
+        outline: 2px solid var(--ui-color-focus-ring, var(--ui-color-primary));
         outline-offset: 3px;
     }
     @media (prefers-reduced-motion: reduce) {

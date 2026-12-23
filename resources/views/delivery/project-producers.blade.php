@@ -6,7 +6,13 @@
     $memberTermPlural = $tenant->associateTerm(plural: true) ?: 'Membros';
     $memberTermLower = mb_strtolower($memberTerm);
     $memberTermPluralLower = mb_strtolower($memberTermPlural);
-    $bentoNavigation = \App\Support\PortalNavigation::make('delivery', 'projects', $tenantSlug);
+    $projectStatusValue = $project->status instanceof \BackedEnum ? $project->status->value : (string) ($project->status ?? '');
+    $bentoNavigation = \App\Support\PortalNavigation::make(
+        'delivery',
+        'producers',
+        $tenantSlug,
+        ['project_id' => $project->id, 'project_active' => $projectStatusValue === 'active']
+    );
 
     $projectPeriod = collect([
         $project->start_date?->format('d/m/Y'),
@@ -83,12 +89,12 @@
         --pr-red-soft: var(--ui-color-danger-soft);
         --pr-red-border: var(--ui-color-danger-border);
 
-        --pr-cyan: #168eae;
-        --pr-cyan-soft: #ecf8fb;
-        --pr-cyan-border: #cae8ef;
+        --pr-cyan: var(--ui-color-info);
+        --pr-cyan-soft: var(--ui-color-info-soft);
+        --pr-cyan-border: var(--ui-color-info-border, var(--ui-color-border));
 
-        --pr-slate: #66756d;
-        --pr-slate-soft: #f1f5f3;
+        --pr-slate: var(--ui-color-text-secondary);
+        --pr-slate-soft: var(--ui-color-surface-soft);
 
         --pr-text: var(--ui-color-text);
         --pr-secondary: var(--ui-color-text-secondary);

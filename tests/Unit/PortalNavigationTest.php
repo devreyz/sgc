@@ -104,6 +104,22 @@ class PortalNavigationTest extends TestCase
         );
         $this->assertArrayNotHasKey('conference', $items);
         $this->assertArrayNotHasKey('printables', $items);
+        $this->assertArrayHasKey('notices', $items);
+        $this->assertArrayHasKey('hub', $items);
+
+        $contextual = PortalNavigation::make('delivery', 'producers', 'organizacao-principal', [
+            'project_id' => 42,
+            'project_active' => true,
+        ]);
+        $contextualItems = collect($contextual['items'])->keyBy('key');
+        $this->assertSame('producers', $contextual['active']);
+        $this->assertArrayHasKey('register', $contextualItems);
+        $this->assertArrayHasKey('deliveries', $contextualItems);
+        $this->assertArrayHasKey('producers', $contextualItems);
+        $this->assertArrayHasKey('associates', $contextualItems);
+        $this->assertArrayHasKey('planning', $contextualItems);
+        $this->assertStringEndsWith('/organizacao-principal/delivery/projects/42/register', $contextualItems['register']['url']);
+        $this->assertStringEndsWith('/organizacao-principal/delivery/projects/42/producers', $contextualItems['producers']['url']);
     }
 
     public function test_delivery_creation_routes_are_project_scoped(): void

@@ -10,45 +10,79 @@
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
     <link rel="manifest" href="/manifest.json?v=campo">
-    <meta name="theme-color" content="#173c2e">
+    <meta name="theme-color" content="#0f6c50">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('sgc-theme');
+            if (savedTheme === 'dark' || savedTheme === 'light') {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+        } catch (e) {}
+    </script>
     <style>
 
         *, *::before, *::after { box-sizing: border-box; }
 
         :root {
-            --primary: #16803d;
-            --primary-hover: #116a35;
-            --primary-soft: #eaf7ef;
-            --primary-border: #a8d8b8;
-            --secondary: #315c49;
+            --primary: #0f6c50;
+            --primary-hover: #0b523d;
+            --primary-soft: #e6f4ee;
+            --primary-border: #b3dcc8;
+            --secondary: #15805f;
             --danger: #b42318;
             --danger-soft: #fff1f0;
             --warning: #b54708;
             --warning-soft: #fff7e8;
-            --success: #16803d;
-            --success-soft: #eaf7ef;
+            --success: #0f6c50;
+            --success-soft: #e6f4ee;
             --info: #175cd3;
             --info-soft: #eff4ff;
 
-            --bg: #edf2ef;
+            --bg: #f1f5f2;
             --surface: #ffffff;
-            --surface-2: #f6f8f7;
-            --surface-3: #eef3f0;
-            --border: #d4ddd7;
-            --border-strong: #b8c7bd;
-            --text: #14231a;
-            --text-muted: #536159;
-            --text-light: #78857d;
+            --surface-2: #f6f9f7;
+            --surface-3: #ecf2ee;
+            --border: #d4e0d8;
+            --border-strong: #b4c8bc;
+            --text: #0f241c;
+            --text-muted: #4c6359;
+            --text-light: #6f847b;
 
-            --shadow-sm: 0 1px 2px rgba(15, 39, 24, .06);
-            --shadow-md: 0 8px 24px rgba(15, 39, 24, .10);
-            --shadow-lg: 0 20px 50px rgba(15, 39, 24, .18);
+            --shadow-sm: 0 1px 3px rgba(10, 42, 30, .06);
+            --shadow-md: 0 8px 24px rgba(10, 42, 30, .10);
+            --shadow-lg: 0 20px 50px rgba(10, 42, 30, .18);
 
-            --radius: 8px;
-            --radius-sm: 6px;
+            --radius: 12px;
+            --radius-sm: 9px;
             --header-height: 58px;
             --cart-width: 420px;
             --resizer-width: 7px;
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --primary: #22b57e;
+            --primary-hover: #2bc98e;
+            --primary-soft: rgba(34, 181, 126, .16);
+            --primary-border: rgba(34, 181, 126, .36);
+            --secondary: #48c996;
+            --danger: #f87171;
+            --danger-soft: rgba(248, 113, 113, .14);
+            --warning: #fbbf24;
+            --warning-soft: rgba(251, 191, 36, .14);
+            --success: #34d399;
+            --success-soft: rgba(52, 211, 153, .14);
+            --info: #60a5fa;
+            --info-soft: rgba(96, 165, 250, .14);
+
+            --bg: #08120e;
+            --surface: #0f1f19;
+            --surface-2: #142820;
+            --surface-3: #193128;
+            --border: rgba(167, 214, 192, .16);
+            --border-strong: rgba(167, 214, 192, .28);
+            --text: #eef6f2;
+            --text-muted: #9eb7ab;
+            --text-light: #789387;
         }
 
         html, body {

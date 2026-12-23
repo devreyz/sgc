@@ -6,7 +6,13 @@
 
 @php
     $tenantSlug = request()->route('tenant')->slug ?? request()->route('tenant');
-    $bentoNavigation = \App\Support\PortalNavigation::make('delivery', 'projects', $tenantSlug);
+    $projectStatusValue = $project->status instanceof \BackedEnum ? $project->status->value : (string) ($project->status ?? '');
+    $bentoNavigation = \App\Support\PortalNavigation::make(
+        'delivery',
+        'associates',
+        $tenantSlug,
+        ['project_id' => $project->id, 'project_active' => $projectStatusValue === 'active']
+    );
 @endphp
 
 @section('content')

@@ -68,10 +68,12 @@
 <x-delivery.quantity-adjustment-modal :tenant-slug="$currentTenant->slug" :csrf="csrf_token()" />
 <x-delivery.notes-modal />
 @php
+    $projectStatusValue = $project->status instanceof \BackedEnum ? $project->status->value : (string) ($project->status ?? '');
     $bentoNavigation = \App\Support\PortalNavigation::make(
         'delivery',
-        'projects',
+        'deliveries',
         $currentTenant->slug ?? request()->route('tenant'),
+        ['project_id' => $project->id, 'project_active' => $projectStatusValue === 'active'],
     );
 @endphp
 
@@ -79,7 +81,12 @@
 @include('delivery._campo-style')
 <div class="delivery-campo">
 
-<p><a class="btn btn-primary" href="{{ route('delivery.projects.planning', ['tenant' => $currentTenant->slug, 'project' => $project->id]) }}">Planejamento, atendimento e consumo</a></p>
+<div class="pd-quick-top-bar" style="display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;justify-content:flex-end;">
+    <a class="campo-button" href="{{ route('delivery.projects.planning', ['tenant' => $currentTenant->slug, 'project' => $project->id]) }}" style="display:inline-flex;align-items:center;gap:.45rem;min-height:40px;padding:.5rem .9rem;border-radius:12px;border:1px solid var(--ui-color-border-strong);background:var(--ui-color-surface);color:var(--ui-color-text);font-size:.82rem;font-weight:700;text-decoration:none;">
+        <i class="ph ph-calendar-check" aria-hidden="true"></i>
+        Planejamento, atendimento e consumo
+    </a>
+</div>
 <style>
     .pd-page,
     .pd-modal-scope,

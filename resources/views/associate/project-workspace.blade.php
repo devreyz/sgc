@@ -89,9 +89,9 @@
     --surface:var(--ui-color-surface,#fffefb);
     --soft:var(--ui-color-surface-soft,#f0f0e9);
     --raised:var(--ui-color-surface-raised,#fffefb);
-    --pw-accent:var(--sgc-accent,#cfe866);
-    --pw-on-accent:var(--sgc-on-accent,#233523);
-    --pw-brand:var(--ui-color-primary,#173c2e);
+    --pw-accent: var(--theme-accent, var(--ui-color-accent));
+    --pw-on-accent: var(--theme-on-accent, var(--ui-color-text));
+    --pw-brand: var(--ui-color-primary);
     --pw-brand-soft:var(--ui-color-primary-soft,#e7f0e7);
     --pw-shadow:0 3px 15px rgb(18 42 27 / 0.035);
     --pw-motion:cubic-bezier(.22,.72,.24,1);
@@ -392,13 +392,13 @@
 .info-dialog .dialog-foot .btn {min-height:40px;padding:9px 15px;border:1px solid var(--dia-border);border-radius:9px;background:var(--dia-surface);color:var(--dia-text);cursor:pointer;font:inherit;font-size:13px;font-weight:750}
 .project-workspace .receipts-table .action-col .btn,
 .info-dialog .dialog-foot .btn {
-    min-height:44px;
-    background:var(--sgc-accent);
-    border-color:var(--sgc-accent);
-    color:var(--sgc-on-accent);
+    min-height: 44px;
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    border-color: transparent;
+    color: var(--theme-on-emerald, var(--ui-color-surface));
 }
 .project-workspace .receipts-table .action-col .btn:hover,
-.info-dialog .dialog-foot .btn:hover { background:var(--sgc-accent-hover); }
+.info-dialog .dialog-foot .btn:hover { filter: brightness(1.06); }
 @media(max-width:640px) {
     .info-dialog { width:100%;height:100%;padding:0;overflow:hidden; }
     .info-dialog[open] { place-items:end stretch; }
@@ -511,9 +511,9 @@
 .project-workspace .quota-alert span {color:var(--text2)}
 /* No dark, o tom de marca vira ouro. As ações e superfícies não podem ficar verdes. */
 html[data-theme="dark"] .project-workspace .btn.primary,
-[data-theme="dark"] .project-workspace .btn.primary {color:var(--pw-on-accent);background:var(--pw-accent);border-color:var(--pw-accent)}
+[data-theme="dark"] .project-workspace .btn.primary { color: var(--theme-on-emerald, var(--ui-color-surface)); background: var(--theme-gradient-brand, var(--ui-color-primary)); border-color: transparent; }
 html[data-theme="dark"] .project-workspace .btn.primary:hover,
-[data-theme="dark"] .project-workspace .btn.primary:hover {color:var(--pw-on-accent);background:var(--sgc-accent-hover,#e5fa98);border-color:var(--sgc-accent-hover,#e5fa98)}
+[data-theme="dark"] .project-workspace .btn.primary:hover { color: var(--theme-on-emerald, var(--ui-color-surface)); background: var(--theme-gradient-brand, var(--ui-color-primary)); border-color: transparent; filter: brightness(1.06); }
 html[data-theme="dark"] .project-workspace :is(.filter-select,.sim-control),
 [data-theme="dark"] .project-workspace :is(.filter-select,.sim-control) {color-scheme:dark}
 html[data-theme="dark"] .project-workspace .pw-brand-text,

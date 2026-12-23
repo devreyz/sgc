@@ -299,10 +299,10 @@
   --svc-muted:var(--ui-color-text-muted,#879087);
   --svc-border:var(--ui-color-border,#d9e0d7);
   --svc-border-strong:var(--ui-color-border-strong,#b9c7bc);
-  --svc-accent:var(--sgc-accent,#cfe866);
-  --svc-on-accent:var(--sgc-on-accent,#233523);
-  --svc-hero:var(--sgc-rail,#173c2e);
-  --svc-hero-ink:var(--sgc-rail-text,#eff5ed);
+  --svc-accent: var(--theme-accent, var(--ui-color-accent));
+  --svc-on-accent: var(--theme-on-accent, var(--ui-color-text));
+  --svc-hero: var(--theme-gradient-hero, var(--ui-color-primary));
+  --svc-hero-ink: var(--theme-hero-text, var(--ui-color-surface));
   --svc-success:var(--ui-color-success,#207346);
   --svc-success-soft:var(--ui-color-success-soft,#e8f4e9);
   --svc-info:var(--ui-color-info,#386a8b);
@@ -334,9 +334,9 @@
 .service-execution :is(.svc-panel,.svc-quick-context,.svc-finance-strip) {min-width:0}
 
 /* 01 / Cabeçalho editorial de operação, sem cards soltos e sem gradientes. */
-.service-execution .svc-top {min-width:0;display:grid;gap:0;overflow:visible;border:1px solid var(--svc-border);border-radius:14px;background:var(--svc-surface);box-shadow:var(--svc-shadow)}
-.service-execution .svc-header {--status-tone:var(--svc-neutral);--status-soft:var(--svc-slate-soft);position:relative;display:flex;align-items:stretch;justify-content:space-between;gap:26px;min-width:0;overflow:hidden;padding:27px 30px 29px;background:var(--svc-hero);color:var(--svc-hero-ink);border-radius:13px 13px 0 0}
-.service-execution .svc-header::after {content:'Sinorb  /  CAMPO';position:absolute;right:28px;bottom:-9px;opacity:.055;font-size:clamp(35px,6vw,80px);font-weight:950;letter-spacing:-.075em;line-height:1;pointer-events:none;white-space:nowrap}
+.service-execution .svc-top {min-width:0;display:grid;gap:0;overflow:hidden;border:1px solid var(--svc-border);border-radius:var(--ui-radius-card,1.25rem);background:var(--svc-surface);box-shadow:var(--svc-shadow)}
+.service-execution .svc-header {--status-tone:var(--svc-neutral);--status-soft:var(--svc-slate-soft);position:relative;display:flex;align-items:stretch;justify-content:space-between;gap:26px;min-width:0;overflow:hidden;padding:26px 28px 28px;background:var(--svc-hero);color:var(--svc-hero-ink);border-radius:var(--ui-radius-card,1.25rem) var(--ui-radius-card,1.25rem) 0 0}
+.service-execution .svc-header::after {content:'';position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:999px;border:36px solid rgba(255,255,255,.045);pointer-events:none}
 .service-execution .svc-header.is-rejected {--status-tone:var(--svc-red);--status-soft:var(--svc-red-soft)}
 .service-execution .svc-header.is-progress {--status-tone:var(--svc-cyan);--status-soft:var(--svc-cyan-soft)}
 .service-execution .svc-header.is-submitted {--status-tone:var(--svc-amber);--status-soft:var(--svc-amber-soft)}
@@ -440,8 +440,8 @@
 }
 .service-execution .svc-btn,.service-execution .svc-table-link {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 15px;border:1px solid var(--svc-border-strong);border-radius:8px;background:var(--svc-surface);color:var(--svc-text);font-size:12px;font-weight:800;line-height:1.2;text-decoration:none;transition:background-color .15s,border-color .15s;white-space:normal}
 .service-execution .svc-btn:hover,.service-execution .svc-table-link:hover {background:var(--svc-soft);border-color:var(--svc-muted)}
-.service-execution .svc-btn.primary {background:var(--svc-accent);border-color:var(--svc-accent);color:var(--svc-on-accent);font-weight:850}
-.service-execution .svc-btn.primary:hover {background:var(--sgc-accent-hover,var(--svc-accent));border-color:var(--sgc-accent-hover,var(--svc-accent))}
+.service-execution .svc-btn.primary {background:var(--theme-gradient-brand,var(--ui-color-primary));border-color:transparent;color:var(--theme-on-emerald,var(--ui-color-surface));font-weight:800;box-shadow:var(--ui-shadow-primary,none)}
+.service-execution .svc-btn.primary:hover {filter:brightness(1.06);background:var(--theme-gradient-brand,var(--ui-color-primary));border-color:transparent;color:var(--theme-on-emerald,var(--ui-color-surface))}
 .service-execution .svc-btn i {font-size:16px}
 .service-execution .svc-alert {display:flex;align-items:flex-start;gap:11px;padding:12px 14px;margin:0 0 15px;border:1px solid var(--svc-blue-border);border-radius:9px;background:var(--svc-blue-soft);color:var(--svc-text-2);font-size:12px;line-height:1.5}
 .service-execution .svc-alert.danger {border-color:var(--svc-red-border);background:var(--svc-red-soft)}

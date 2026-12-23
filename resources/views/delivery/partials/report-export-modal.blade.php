@@ -74,9 +74,7 @@
         min-height: 68px;
         padding: .7rem .78rem;
         border-bottom: 1px solid var(--dr-border);
-        background:
-            radial-gradient(circle at 100% 0, rgba(124, 58, 237, .09), transparent 16rem),
-            linear-gradient(180deg, var(--dr-soft), var(--ui-color-surface));
+        background: var(--ui-color-surface);
     }
 
     .dr-head-icon,

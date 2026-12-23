@@ -71,9 +71,7 @@
     min-height: 66px;
     padding: .7rem .76rem;
     border-bottom: 1px solid var(--dn-border);
-    background:
-        radial-gradient(circle at 100% 0, rgba(37, 99, 235, .09), transparent 14rem),
-        linear-gradient(180deg, var(--dn-soft), var(--ui-color-surface));
+    background: var(--ui-color-surface);
 }
 
 .delivery-notes-head > div {

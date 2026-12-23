@@ -6,7 +6,13 @@
 @section('user-role', 'Gestão de entregas')
 
 @php
-    $bentoNavigation = \App\Support\PortalNavigation::make('delivery', 'projects', request()->route('tenant'));
+    $projectStatusValue = $project->status instanceof \BackedEnum ? $project->status->value : (string) ($project->status ?? '');
+    $bentoNavigation = \App\Support\PortalNavigation::make(
+        'delivery',
+        'associates',
+        request()->route('tenant'),
+        ['project_id' => $project->id, 'project_active' => $projectStatusValue === 'active']
+    );
 @endphp
 
 <x-delivery.notes-modal />

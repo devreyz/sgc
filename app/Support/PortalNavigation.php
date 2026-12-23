@@ -88,17 +88,35 @@ class PortalNavigation
                 ...(($memberActivity['contributions'] ?? false) || $active === 'contributions' ? [['key' => 'contributions', 'label' => 'Mensalidades', 'route' => 'contributions.member', 'icon' => 'calendar-check']] : []),
                 ...(($memberActivity['ledger'] ?? true) || $active === 'ledger' ? [['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet']] : []),
             ],
-            'delivery' => [
-                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
-                ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
-                ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
-                    ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text']] : []),
-            ],
+            'delivery' => isset($memberActivity['project_id'])
+                ? [
+                    ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house', 'mobile' => !($memberActivity['project_active'] ?? true)],
+                    ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
+                    ...(($memberActivity['project_active'] ?? true)
+                        ? [['key' => 'register', 'label' => 'Registrar', 'route' => 'delivery.register', 'parameters' => ['project' => $memberActivity['project_id']], 'icon' => 'package']]
+                        : []),
+                    ['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'delivery.projects.deliveries', 'parameters' => ['project' => $memberActivity['project_id']], 'icon' => 'list-checks'],
+                    ['key' => 'producers', 'label' => 'Comprovantes', 'mobile_label' => 'Comprov.', 'route' => 'delivery.projects.producers', 'parameters' => ['project' => $memberActivity['project_id']], 'icon' => 'receipt'],
+                    ['key' => 'associates', 'label' => 'Membros e cotas', 'mobile_label' => 'Cotas', 'route' => 'delivery.projects.associates.index', 'parameters' => ['project' => $memberActivity['project_id']], 'icon' => 'sliders-horizontal'],
+                    ['key' => 'planning', 'label' => 'Planejamento', 'route' => 'delivery.projects.planning', 'parameters' => ['project' => $memberActivity['project_id']], 'icon' => 'calendar-check', 'mobile' => false],
+                    ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
+                        ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text', 'mobile' => false]] : []),
+                ]
+                : [
+                    ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
+                    ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
+                    ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
+                        ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text']] : []),
+                    ...($tenantSlug ? [['key' => 'notices', 'label' => 'Avisos', 'route' => 'notifications.index', 'icon' => 'bell']] : []),
+                    ['key' => 'hub', 'label' => 'Hub de ferramentas', 'mobile_label' => 'Mais', 'route' => 'home', 'icon' => 'squares-four'],
+                ],
             'pre-distributions' => (auth()->user()?->hasAnyRole(['admin', 'super_admin', 'registrador_entregas']) ?? false)
                 ? [
                     ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
                     ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
                     ['key' => 'sheets', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],
+                    ...($tenantSlug ? [['key' => 'notices', 'label' => 'Avisos', 'route' => 'notifications.index', 'icon' => 'bell']] : []),
+                    ['key' => 'hub', 'label' => 'Hub de ferramentas', 'mobile_label' => 'Mais', 'route' => 'home', 'icon' => 'squares-four'],
                 ]
                 : [
                     ['key' => 'sheets', 'label' => 'Planilhas', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],

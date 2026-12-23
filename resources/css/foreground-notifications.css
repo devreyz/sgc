@@ -1,3 +1,4 @@
+/* Sinorb Campo + Esmeralda — Notificações em primeiro plano (100% variáveis globais) */
 #sgc-foreground-notices {
     position: fixed;
     z-index: 2147483001;
@@ -12,45 +13,52 @@
     grid-template-columns: 2.5rem minmax(0, 1fr) 2.75rem;
     align-items: start;
     gap: .65rem;
-    padding: .65rem;
-    border: 1px solid var(--ui-color-border, #cbdcd2);
-    border-radius: 1rem;
-    background: var(--ui-color-surface, #fffefa);
-    background: color-mix(in srgb, var(--ui-color-surface, #fffefa) 90%, transparent);
-    color: var(--ui-color-text, #172b21);
-    box-shadow: 0 12px 30px #102f2540;
+    padding: .7rem;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 1.1rem;
+    background: var(--ui-color-surface);
+    background: color-mix(in srgb, var(--ui-color-surface) 92%, transparent);
+    color: var(--ui-color-text);
+    box-shadow: var(--ui-shadow-lg);
     backdrop-filter: blur(18px) saturate(1.2);
     -webkit-backdrop-filter: blur(18px) saturate(1.2);
     pointer-events: auto;
     touch-action: none;
-    animation: sgc-notice-arrive .2s ease-out;
+    animation: sgc-notice-arrive .2s cubic-bezier(.16, 1, .3, 1);
 }
 
 .sgc-notice-icon, .sgc-notice-close {
     display: grid;
     place-items: center;
-    border-radius: .7rem;
+    border-radius: .78rem;
 }
 
 .sgc-notice-icon {
     width: 2.5rem;
     height: 2.5rem;
-    background: var(--sgc-accent, #cfe866);
-    color: var(--sgc-on-accent, #173c2e);
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+    box-shadow: var(--ui-shadow-primary, none);
 }
 .sgc-foreground-notice[data-tone="warning"] .sgc-notice-icon {
-    background: var(--ui-color-warning-soft, #ffeac3);
-    color: var(--ui-color-warning-strong, #694416);
+    background: var(--ui-color-warning-soft);
+    color: var(--ui-color-warning-strong, var(--ui-color-warning));
+    box-shadow: none;
+}
+.sgc-foreground-notice[data-tone="danger"] .sgc-notice-icon {
+    background: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger-strong, var(--ui-color-danger));
+    box-shadow: none;
 }
 
 .sgc-notice-message { min-width: 0; padding: .12rem 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.sgc-notice-message strong { display: block; font-size: .89rem; font-weight: 750; line-height: 1.35; }
-.sgc-notice-message span { display: -webkit-box; margin-top: .18rem; color: var(--ui-color-text-secondary, #4a6055); font-size: .8rem; line-height: 1.4; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sgc-notice-message strong { display: block; font-size: .89rem; font-weight: 750; line-height: 1.35; color: var(--ui-color-text); }
+.sgc-notice-message span { display: -webkit-box; margin-top: .18rem; color: var(--ui-color-text-secondary); font-size: .8rem; line-height: 1.4; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 a.sgc-notice-message:hover strong { text-decoration: underline; }
-.sgc-notice-close { width: 2.75rem; height: 2.75rem; border: 0; background: transparent; color: inherit; cursor: pointer; }
-.sgc-notice-close:hover { background: var(--ui-color-surface-soft, #eaf2ec); }
-.sgc-foreground-notice :is(a, button):focus-visible { outline: 2px solid var(--ui-color-focus, #557b36); outline-offset: 2px; }
+.sgc-notice-close { width: 2.75rem; height: 2.75rem; border: 0; background: transparent; color: var(--ui-color-text-secondary); cursor: pointer; }
+.sgc-notice-close:hover { background: var(--ui-color-surface-soft); color: var(--ui-color-text); }
+.sgc-foreground-notice :is(a, button):focus-visible { outline: 2px solid var(--ui-color-focus-ring, var(--ui-color-primary)); outline-offset: 2px; }
 .sgc-foreground-notice svg { width: 1.15rem; height: 1.15rem; }
 
-@keyframes sgc-notice-arrive { from { transform: translateY(-1rem); opacity: 0; } }
+@keyframes sgc-notice-arrive { from { transform: translateY(-1rem); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sgc-foreground-notice { animation: none; } }

@@ -320,34 +320,34 @@ body:has(.nav-tabs) .svc-bottom { display: none !important; }
     body:not(.has-app-nav):not(.has-active-app-nav) .svc-dashboard { padding-bottom: calc(71px + env(safe-area-inset-bottom,0px)); }
 }
 
-/* O tema escuro deve ser grafite e ouro, jamais verde escuro como superfície. */
+/* Tema unificado Campo + Esmeralda (claro e escuro via variáveis globais). */
 html[data-theme='dark'] .svc-dashboard,
 [data-theme='dark'] .svc-dashboard {
-    --svc-brand: var(--sgc-rail, #151a20);
-    --svc-brand-hover: var(--sgc-rail-hover, #252c34);
-    --svc-brand-ink: var(--sgc-rail-text, #f2f5f7);
-    --svc-gold: var(--sgc-accent, #cfe866);
-    --svc-gold-hover: var(--sgc-accent-hover, #e5fa98);
-    --svc-on-gold: var(--sgc-on-accent, #173c2e);
+    --svc-brand: var(--theme-emerald-a, var(--ui-color-primary));
+    --svc-brand-hover: var(--theme-emerald-b, var(--ui-color-primary));
+    --svc-brand-ink: var(--theme-hero-text, var(--ui-color-surface));
+    --svc-gold: var(--theme-accent, var(--ui-color-accent));
+    --svc-gold-hover: var(--theme-accent-hover, var(--theme-accent));
+    --svc-on-gold: var(--theme-on-accent, var(--ui-color-text));
 }
 html[data-theme='dark'] .svc-dashboard-head-icon,
-[data-theme='dark'] .svc-dashboard-head-icon { color: var(--svc-gold); }
+[data-theme='dark'] .svc-dashboard-head-icon { color: var(--ui-color-primary); background: var(--ui-color-brand-soft, var(--ui-color-surface)); }
 html[data-theme='dark'] .svc-dashboard-head-copy small::before,
-[data-theme='dark'] .svc-dashboard-head-copy small::before { background: var(--svc-gold); }
+[data-theme='dark'] .svc-dashboard-head-copy small::before { background: var(--ui-color-primary); }
 html[data-theme='dark'] .svc-head-action,
 [data-theme='dark'] .svc-head-action,
 html[data-theme='dark'] .svc-order-action:not(.open),
 [data-theme='dark'] .svc-order-action:not(.open),
 html[data-theme='dark'] .svc-mobile-action:not(.open),
 [data-theme='dark'] .svc-mobile-action:not(.open) {
-    color: var(--svc-on-gold); background: var(--svc-gold); border-color: var(--svc-gold);
+    color: var(--theme-on-emerald, var(--ui-color-surface)); background: var(--theme-gradient-brand, var(--ui-color-primary)); border-color: transparent;
 }
 html[data-theme='dark'] .svc-head-action:hover,
 [data-theme='dark'] .svc-head-action:hover,
 html[data-theme='dark'] .svc-order-action:not(.open):hover,
-[data-theme='dark'] .svc-order-action:not(.open):hover { background: var(--svc-gold-hover); }
+[data-theme='dark'] .svc-order-action:not(.open):hover { filter: brightness(1.06); }
 html[data-theme='dark'] .svc-work-strip,
-[data-theme='dark'] .svc-work-strip { border: 1px solid var(--svc-line); }
+[data-theme='dark'] .svc-work-strip { border: 1px solid color-mix(in srgb, var(--theme-accent, var(--ui-color-accent)) 20%, transparent); }
 html[data-theme='dark'] .svc-work-icon,
 [data-theme='dark'] .svc-work-icon { color: var(--svc-gold); }
 

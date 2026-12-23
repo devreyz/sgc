@@ -115,9 +115,7 @@
     justify-content: space-between;
     padding: .72rem .78rem;
     border-bottom: 1px solid var(--dm-border);
-    background:
-        radial-gradient(circle at 100% 0, rgba(124, 58, 237, .10), transparent 16rem),
-        linear-gradient(180deg, var(--dm-soft), var(--ui-color-surface));
+    background: var(--ui-color-surface);
 }
 
 .dm-head-info {

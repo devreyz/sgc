@@ -8,12 +8,43 @@
 <div class="delivery-campo">
 
 @php
+    $projectStatusValue = $project->status instanceof \BackedEnum ? $project->status->value : (string) ($project->status ?? '');
+    $bentoNavigation = \App\Support\PortalNavigation::make(
+        'delivery',
+        'planning',
+        $currentTenant->slug ?? request()->route('tenant'),
+        ['project_id' => $project->id, 'project_active' => $projectStatusValue === 'active']
+    );
     $base = route('delivery.projects.planning', ['tenant' => $currentTenant->slug, 'project' => $project->id]);
     $store = fn($action) => route('delivery.projects.planning.store', ['tenant' => $currentTenant->slug, 'project' => $project->id, 'action' => $action]);
     $num = fn($value) => $value === null ? 'Não calculável' : number_format((float) $value, 4, ',', '.');
 @endphp
 <style>
-.planning{max-width:1200px;margin:auto;color:var(--color-text,#20332a)}.planning section,.planning details{padding:1rem;margin:1rem 0;background:var(--color-surface,#fff);border:1px solid var(--color-border,#dce7e0);border-radius:12px}.planning h2{font-size:1.1rem;margin-bottom:.8rem}.planning summary{cursor:pointer;font-weight:600}.planning .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem;margin:.8rem 0}.planning label{display:flex;flex-direction:column;gap:.3rem;font-size:.85rem}.planning input,.planning select,.planning textarea{border:1px solid #c8d6cd;border-radius:7px;padding:.5rem;background:var(--color-surface,#fff);color:inherit;min-width:0}.planning textarea{min-height:75px}.planning button,.planning .link{display:inline-block;padding:.6rem .9rem;border-radius:8px;background: var(--ui-color-primary);color:var(--sgc-on-primary);border:0;cursor:pointer}.planning table{width:100%;border-collapse:collapse;font-size:.8rem}.planning td,.planning th{padding:.55rem;text-align:left;border-bottom:1px solid #dce7e0}.planning .scroll{overflow:auto}.planning .muted{font-size:.85rem;color:var(--color-text-secondary,#52645a)}.planning .error{color:#a32d2d}.planning nav{display:flex;gap:1rem;flex-wrap:wrap}.planning form{margin:.75rem 0}.planning :target{outline:2px solid #168a4d}
+.planning{display:grid;gap:1rem;width:100%;max-width:1280px;margin:auto;color:var(--ui-color-text)}
+.planning section,.planning details{position:relative;padding:1.15rem 1.25rem;margin:0;background:var(--ui-color-surface);border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-card,1.25rem);box-shadow:var(--ui-shadow-sm);overflow:hidden}
+.planning section:first-of-type::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--theme-gradient-accent-bar,var(--ui-color-accent))}
+.planning details{margin:.65rem 0;padding:.9rem 1rem;background:var(--ui-color-surface-soft)}
+.planning h2{font-size:1.12rem;font-weight:800;letter-spacing:-.02em;margin:0 0 .75rem;color:var(--ui-color-text)}
+.planning summary{cursor:pointer;font-weight:750;color:var(--ui-color-text)}
+.planning .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem;margin:.85rem 0}
+.planning label{display:flex;flex-direction:column;gap:.35rem;font-size:.82rem;font-weight:700;color:var(--ui-color-text-secondary)}
+.planning :is(input,select,textarea){border:1px solid var(--ui-color-border-strong,var(--ui-color-border));border-radius:var(--ui-radius-control,12px);padding:.55rem .75rem;background:var(--ui-color-surface);color:var(--ui-color-text);min-width:0;min-height:42px;font:inherit;font-size:.88rem}
+.planning :is(input,select,textarea):focus{border-color:var(--ui-color-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-color-primary) 16%,transparent);outline:none}
+.planning textarea{min-height:80px;resize:vertical}
+.planning :is(button,.link){display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:42px;padding:.58rem 1rem;border-radius:var(--ui-radius-control,12px);background:var(--theme-gradient-brand,var(--ui-color-primary));color:var(--theme-on-emerald,var(--ui-color-surface));border:0;cursor:pointer;font-weight:750;font-size:.84rem;text-decoration:none;box-shadow:var(--ui-shadow-primary,none);transition:filter .15s,transform .15s}
+.planning :is(button,.link):hover{filter:brightness(1.06);transform:translateY(-1px)}
+.planning table{width:100%;border-collapse:collapse;font-size:.82rem}
+.planning :is(td,th){padding:.65rem .75rem;text-align:left;border-bottom:1px solid var(--ui-color-border);color:var(--ui-color-text)}
+.planning th{background:var(--ui-color-table-head,var(--ui-color-surface-soft));color:var(--ui-color-text-secondary);font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.planning tbody tr:hover{background:var(--ui-color-row-hover,var(--ui-color-surface-soft))}
+.planning .scroll{overflow:auto;border:1px solid var(--ui-color-border);border-radius:14px;background:var(--ui-color-surface)}
+.planning .muted{font-size:.84rem;color:var(--ui-color-text-secondary)}
+.planning .error{padding:.85rem 1rem;border-radius:12px;background:var(--ui-color-danger-soft);border:1px solid color-mix(in srgb,var(--ui-color-danger) 25%,transparent);color:var(--ui-color-danger-strong,var(--ui-color-danger));font-weight:600}
+.planning nav{display:flex;gap:.45rem;flex-wrap:nowrap;overflow-x:auto;padding:.35rem .1rem .55rem;scrollbar-width:thin}
+.planning nav a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:38px;padding:.45rem .9rem;border-radius:999px;border:1px solid var(--ui-color-border);background:var(--ui-color-surface);color:var(--ui-color-text-secondary);font-size:.8rem;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.planning nav a:hover{border-color:var(--ui-color-primary);background:var(--ui-color-brand-soft,var(--ui-color-primary-soft));color:var(--ui-color-primary)}
+.planning form{margin:.6rem 0}
+.planning :target{outline:2px solid var(--ui-color-primary);outline-offset:3px}
 </style>
 <div class="planning">
 @if(in_array(strtolower((string) $project->type), ['paa', 'pnae'], true) && auth()->user()?->can('view_accounting_processes'))

@@ -2,13 +2,11 @@
  * Sinorb Campo + Esmeralda — Tema Unificado de Portais
  * Escopo: Portal de Entregas, Pré-distribuições, Portal do Prestador e Gestão de Serviços.
  * Regra estrita: 100% variáveis globais (--ui-* / --theme-*), zero hexes fixos.
+ * IMPORTANTE: Todos os --portal-* vivem em :root para que modais/sheets teleportados
+ * fora de .delivery-campo / .services-campo NUNCA fiquem transparentes.
  */
 
-/* ============================================================================
- * 01. UTILITÁRIOS DE BASE COMPARTILHADOS ENTRE PORTAIS
- * ============================================================================ */
-
-:is(.delivery-campo, .services-campo) {
+:root {
     --portal-card-bg: var(--ui-color-surface);
     --portal-card-soft: var(--ui-color-surface-soft);
     --portal-border: var(--ui-color-border);
@@ -31,118 +29,204 @@
 }
 
 /* ============================================================================
- * 02. SEÇÃO A — PORTAL DE ENTREGAS (COMPROVANTES, MEMBROS, LIMITES, MODAIS)
+ * 01. SEÇÃO A — PORTAL DE ENTREGAS (COMPROVANTES, SHEETS, MEMBROS, LIMITES)
  * ============================================================================ */
 
 /* A1. Comprovantes do membro / produtores (delivery/project-producers.blade.php) */
-body .delivery-campo .pr-head,
-body .delivery-campo .pr-overlay,
-body .delivery-campo .pr-dialog,
-body .delivery-campo .pr {
+:is(.pr, .pr-head, .pr-overlay, .pr-sheet, .pr-dialog) {
     --pr-cyan: var(--ui-color-info);
     --pr-cyan-soft: var(--ui-color-info-soft);
     --pr-cyan-border: var(--ui-color-info-border, var(--ui-color-border));
     --pr-slate: var(--ui-color-text-secondary);
     --pr-slate-soft: var(--ui-color-surface-soft);
     --pr-surface: var(--ui-color-surface);
+    --pr-soft: var(--ui-color-surface-soft);
     --pr-bg: var(--ui-color-surface-soft);
     --pr-border: var(--ui-color-border);
     --pr-ink: var(--ui-color-text);
+    --pr-text: var(--ui-color-text);
+    --pr-muted-text: var(--ui-color-text-secondary);
 }
 
-body .delivery-campo .pr-head {
+html body .delivery-campo .pr-head {
     position: relative;
     overflow: hidden;
     border-radius: var(--portal-radius);
     border: 1px solid var(--portal-border);
-    background: var(--portal-card-bg);
+    background: var(--ui-color-surface);
     box-shadow: var(--portal-shadow);
 }
-body .delivery-campo .pr-head::before {
+html body .delivery-campo .pr-head::before {
     content: "";
     position: absolute;
     inset: 0 0 auto;
     height: 3px;
     background: var(--portal-accent-bar);
 }
-body .delivery-campo .pr-head-icon {
+html body .delivery-campo .pr-head-icon {
     background: var(--portal-brand-grad);
     color: var(--portal-on-brand);
     border-radius: 14px;
     box-shadow: var(--ui-shadow-primary, none);
 }
-body .delivery-campo .pr-card {
+html body .delivery-campo .pr-card {
     border-radius: var(--portal-radius);
     border-color: var(--portal-border);
-    background: var(--portal-card-bg);
+    background: var(--ui-color-surface);
     box-shadow: var(--portal-shadow);
-    color: var(--portal-text);
+    color: var(--ui-color-text);
 }
-body .delivery-campo .pr-btn {
+html body :is(.delivery-campo, .pr-sheet, .pr-dialog, .pr-overlay) .pr-btn {
     border-radius: var(--portal-radius-sm);
     font-weight: 700;
 }
-body .delivery-campo .pr-btn.primary {
-    background: var(--portal-brand-grad);
-    border-color: transparent;
-    color: var(--portal-on-brand);
-    box-shadow: var(--ui-shadow-primary, none);
+html body :is(.delivery-campo, .pr-sheet, .pr-dialog, .pr-overlay) .pr-btn.primary {
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    border-color: transparent !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+    box-shadow: var(--ui-shadow-primary, none) !important;
 }
-body .delivery-campo .pr-btn.primary:hover:not(:disabled) {
+html body :is(.delivery-campo, .pr-sheet, .pr-dialog, .pr-overlay) .pr-btn.primary:hover:not(:disabled) {
     filter: brightness(1.06);
-    color: var(--portal-on-brand);
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
 }
-body .delivery-campo .pr-btn.danger {
+html body :is(.delivery-campo, .pr-sheet, .pr-dialog, .pr-overlay) .pr-btn.danger {
     color: var(--ui-color-danger);
     border-color: color-mix(in srgb, var(--ui-color-danger) 30%, var(--portal-border));
 }
-body .delivery-campo .pr-table th,
-body .pr-sheet .pr-table th {
-    background: var(--ui-color-table-head, var(--portal-card-soft));
-    color: var(--portal-sub);
+html body :is(.delivery-campo, .pr-sheet) .pr-table th {
+    background: var(--ui-color-table-head, var(--ui-color-surface-soft));
+    color: var(--ui-color-text-secondary);
 }
-body .delivery-campo .pr-table tbody tr:hover,
-body .pr-sheet .pr-table tbody tr:hover {
-    background: var(--ui-color-row-hover, var(--portal-card-soft));
-}
-body .pr-overlay,
-body .delivery-campo .pr-overlay {
-    background: var(--portal-backdrop);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-body .pr-sheet,
-body .delivery-campo .pr-sheet,
-body .pr-dialog,
-body .delivery-campo .pr-dialog {
-    background: var(--portal-card-bg);
-    color: var(--portal-text);
-    border: 1px solid var(--portal-border);
-    border-radius: 22px;
-    box-shadow: var(--portal-shadow-lg);
-}
-body .pr-sheet-head,
-body .delivery-campo .pr-sheet-head,
-body .pr-sheet-footer,
-body .delivery-campo .pr-sheet-footer {
-    background: var(--portal-card-soft);
-    border-color: var(--portal-border);
-}
-body .pr-dialog::backdrop,
-body .delivery-campo .pr-dialog::backdrop {
-    background: var(--portal-backdrop);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-body .pr-sheet .pr-receipt {
-    background: var(--portal-card-soft);
-    border-color: var(--portal-border);
-    border-radius: 14px;
-    color: var(--portal-text);
+html body :is(.delivery-campo, .pr-sheet) .pr-table tbody tr:hover {
+    background: var(--ui-color-row-hover, var(--ui-color-surface-soft));
 }
 
-/* A2. Membros no projeto (delivery/project-associates.blade.php) */
-body .delivery-campo .pam-shell {
+/* Sheet de comprovantes — 100% opaco, acima da floating dock */
+html body .pr-overlay,
+html body .delivery-campo .pr-overlay {
+    position: fixed !important;
+    z-index: 100000 !important;
+    inset: 0 !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: flex-end !important;
+    padding: 0 !important;
+    background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+html body .pr-overlay[hidden],
+html body .delivery-campo .pr-overlay[hidden] {
+    display: none !important;
+}
+html body .pr-sheet,
+html body .delivery-campo .pr-sheet {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: min(48rem, 100%);
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden !important;
+    margin: 0 !important;
+    border: 0;
+    border-left: 1px solid var(--ui-color-border);
+    border-radius: 22px 0 0 22px;
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
+    box-shadow: var(--ui-shadow-lg) !important;
+}
+html body .pr-sheet-head,
+html body .delivery-campo .pr-sheet-head {
+    position: relative !important;
+    z-index: 2 !important;
+    flex: 0 0 auto !important;
+    background: var(--ui-color-surface) !important;
+    border-bottom: 1px solid var(--ui-color-border) !important;
+    color: var(--ui-color-text) !important;
+}
+html body .pr-sheet-icon,
+html body .delivery-campo .pr-sheet-icon {
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft)) !important;
+    color: var(--ui-color-primary) !important;
+    border-radius: 12px;
+}
+html body .pr-sheet-body,
+html body .delivery-campo .pr-sheet-body {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto !important;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--ui-color-surface-soft) !important;
+    color: var(--ui-color-text) !important;
+}
+html body .pr-sheet-footer,
+html body .delivery-campo .pr-sheet-footer {
+    position: relative !important;
+    z-index: 2 !important;
+    flex: 0 0 auto !important;
+    background: var(--ui-color-surface) !important;
+    border-top: 1px solid var(--ui-color-border) !important;
+    padding-bottom: max(0.9rem, env(safe-area-inset-bottom)) !important;
+}
+html body .pr-sheet .pr-receipt {
+    background: var(--ui-color-surface) !important;
+    border: 1px solid var(--ui-color-border) !important;
+    border-radius: 16px;
+    color: var(--ui-color-text) !important;
+    box-shadow: var(--ui-shadow-sm);
+}
+html body .pr-dialog,
+html body .delivery-campo .pr-dialog {
+    margin: auto !important;
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
+    border: 1px solid var(--ui-color-border) !important;
+    border-radius: 22px !important;
+    box-shadow: var(--ui-shadow-lg) !important;
+}
+html body .pr-dialog::backdrop,
+html body .delivery-campo .pr-dialog::backdrop {
+    background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+/* A2. Modais compartilhados de entrega (dist, edit, notes, adjust, report, confirm, select) */
+html body :is(#dm-overlay, #dm-confirm-overlay, #dm-notice-overlay, #em-overlay, #delivery-notes-overlay, #dqa-overlay, .dr-modal, .pd-modal-scope .confirm-overlay, .pd-integrity-overlay, .dist-summary-overlay, .modal-overlay) {
+    z-index: 100000 !important;
+    background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+html body :is(.dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .confirm-box, .dist-summary-box, .modal-box, .quota-modal-box) {
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
+    border: 1px solid var(--ui-color-border) !important;
+    border-radius: 22px !important;
+    box-shadow: var(--ui-shadow-lg) !important;
+}
+html body :is(.dm-head, .em-head, .delivery-notes-head, .dqa-head, .dr-head, .dist-summary-head, .modal-header) {
+    background: var(--ui-color-surface) !important;
+    border-bottom: 1px solid var(--ui-color-border) !important;
+    color: var(--ui-color-text) !important;
+}
+html body :is(.dm-foot, .em-foot, .delivery-notes-foot, .dqa-foot, .dr-foot, .quota-footer) {
+    background: var(--ui-color-surface) !important;
+    border-top: 1px solid var(--ui-color-border) !important;
+}
+html body :is(.dm-btn.primary, .em-btn.primary, .dr-btn.primary, .confirm-buttons .btn-primary, .btn-submit) {
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    border-color: transparent !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+    box-shadow: var(--ui-shadow-primary, none) !important;
+}
+
+/* A3. Membros no projeto (delivery/project-associates.blade.php) */
+html body .delivery-campo .pam-shell {
     --pam-slate: var(--ui-color-text-secondary);
     --pam-slate-soft: var(--ui-color-surface-soft);
     --pam-secondary: var(--ui-color-text-secondary);
@@ -150,143 +234,134 @@ body .delivery-campo .pam-shell {
     --pam-surface: var(--ui-color-surface);
     --pam-border: var(--ui-color-border);
 }
-body .delivery-campo .pam-context,
-body .delivery-campo .pam-brief,
-body .delivery-campo .pam-workspace,
-body .delivery-campo .pam-item {
+html body .delivery-campo :is(.pam-context, .pam-brief, .pam-workspace, .pam-item) {
     border-radius: var(--portal-radius);
     border-color: var(--portal-border);
-    background: var(--portal-card-bg);
+    background: var(--ui-color-surface);
     box-shadow: var(--portal-shadow);
-    color: var(--portal-text);
+    color: var(--ui-color-text);
 }
-body .delivery-campo .pam-context {
+html body .delivery-campo .pam-context {
     position: relative;
     overflow: hidden;
 }
-body .delivery-campo .pam-context::before {
+html body .delivery-campo .pam-context::before {
     content: "";
     position: absolute;
     inset: 0 0 auto;
     height: 3px;
     background: var(--portal-accent-bar);
 }
-body .delivery-campo .pam-skeleton {
-    background: var(--portal-card-soft);
+html body .delivery-campo .pam-skeleton {
+    background: var(--ui-color-surface-soft);
     border-color: var(--portal-border);
 }
-body .delivery-campo .pam-search-wrap input {
+html body .delivery-campo .pam-search-wrap input {
     padding-left: 2.55rem;
 }
-body .delivery-campo .pam-modal {
-    background: var(--portal-backdrop);
+html body .delivery-campo .pam-modal {
+    z-index: 100000 !important;
+    background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
-body .delivery-campo .pam-modal-card {
+html body .delivery-campo .pam-modal-card {
     margin: auto;
     border-radius: 22px;
     border: 1px solid var(--portal-border);
-    background: var(--portal-card-bg);
-    color: var(--portal-text);
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
     box-shadow: var(--portal-shadow-lg);
 }
-body .delivery-campo .pam-modal-head,
-body .delivery-campo .pam-modal-actions {
-    background: var(--portal-card-soft);
+html body .delivery-campo :is(.pam-modal-head, .pam-modal-actions) {
+    background: var(--ui-color-surface) !important;
     border-color: var(--portal-border);
 }
-body .delivery-campo :is(.pam-btn-primary, .pam-primary) {
-    background: var(--portal-brand-grad);
-    color: var(--portal-on-brand);
-    border-color: transparent;
+html body .delivery-campo :is(.pam-btn-primary, .pam-primary) {
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+    border-color: transparent !important;
     box-shadow: var(--ui-shadow-primary, none);
 }
 
-/* A3. Limites e cotas por produto (delivery/project-product-limits.blade.php) */
-body .delivery-campo .plb-head,
-body .delivery-campo .plb-picker,
-body .delivery-campo .plb-workspace,
-body .delivery-campo .plb-card {
+/* A4. Limites e cotas por produto (delivery/project-product-limits.blade.php) */
+html body .delivery-campo :is(.plb-head, .plb-picker, .plb-workspace, .plb-card) {
     border-radius: var(--portal-radius);
     border-color: var(--portal-border);
-    background: var(--portal-card-bg);
+    background: var(--ui-color-surface);
     box-shadow: var(--portal-shadow);
-    color: var(--portal-text);
+    color: var(--ui-color-text);
 }
-body .delivery-campo .plb-head {
+html body .delivery-campo .plb-head {
     position: relative;
     overflow: hidden;
 }
-body .delivery-campo .plb-head::before {
+html body .delivery-campo .plb-head::before {
     content: "";
     position: absolute;
     inset: 0 0 auto;
     height: 3px;
     background: var(--portal-accent-bar);
 }
-body .delivery-campo .plb-meter {
-    background: var(--portal-card-soft);
+html body .delivery-campo .plb-meter {
+    background: var(--ui-color-surface-soft);
 }
-body .delivery-campo .plb-meter > span {
+html body .delivery-campo .plb-meter > span {
     background: var(--portal-brand-grad);
 }
-body .delivery-campo .plb-meter.warning > span {
+html body .delivery-campo .plb-meter.warning > span {
     background: var(--ui-color-warning);
 }
-body .delivery-campo .plb-meter.danger > span {
+html body .delivery-campo .plb-meter.danger > span {
     background: var(--ui-color-danger);
 }
-body .delivery-campo .plb-dialog {
+html body .delivery-campo .plb-dialog {
     margin: auto;
     border-radius: 22px;
     border: 1px solid var(--portal-border);
-    background: var(--portal-card-bg);
-    color: var(--portal-text);
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
     box-shadow: var(--portal-shadow-lg);
 }
-body .delivery-campo .plb-dialog::backdrop {
-    background: var(--portal-backdrop);
+html body .delivery-campo .plb-dialog::backdrop {
+    background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
-body .delivery-campo .plb-dialog-head {
-    background: var(--portal-card-soft);
+html body .delivery-campo .plb-dialog-head {
+    background: var(--ui-color-surface) !important;
     border-color: var(--portal-border);
 }
 
-/* A4. Limites do associado e detalhes (delivery/associate-product-limits & associate-project) */
-body .delivery-campo .limits-surface,
-body .delivery-campo .limit-card,
-body .delivery-campo .ap-shell .ap-card {
+/* A5. Limites do associado e detalhes */
+html body .delivery-campo :is(.limits-surface, .limit-card, .ap-shell .ap-card) {
     border-radius: var(--portal-radius);
     border-color: var(--portal-border);
-    background: var(--portal-card-bg);
+    background: var(--ui-color-surface);
     box-shadow: var(--portal-shadow);
-    color: var(--portal-text);
+    color: var(--ui-color-text);
 }
-body .delivery-campo .limits-surface:first-of-type {
+html body .delivery-campo .limits-surface:first-of-type {
     position: relative;
     overflow: hidden;
 }
-body .delivery-campo .limits-surface:first-of-type::before {
+html body .delivery-campo .limits-surface:first-of-type::before {
     content: "";
     position: absolute;
     inset: 0 0 auto;
     height: 3px;
     background: var(--portal-accent-bar);
 }
-body .delivery-campo .limits-search-wrap input {
+html body .delivery-campo .limits-search-wrap input {
     padding-left: 2.55rem;
 }
-body .delivery-campo .limit-usage-track,
-body .delivery-campo .ap-progress-track {
-    background: var(--portal-card-soft);
+html body .delivery-campo :is(.limit-usage-track, .ap-progress-track) {
+    background: var(--ui-color-surface-soft);
 }
-body .delivery-campo .limit-usage-fill {
+html body .delivery-campo .limit-usage-fill {
     background: var(--portal-brand-grad);
 }
-body .delivery-campo .ap-shell {
+html body .delivery-campo .ap-shell {
     --ap-primary: var(--ui-color-primary);
     --ap-primary-dark: var(--theme-emerald-a, var(--ui-color-primary));
     --ap-primary-deep: var(--theme-emerald-b, var(--ui-color-primary));
@@ -296,65 +371,80 @@ body .delivery-campo .ap-shell {
     --tab-tone: var(--ui-color-text-secondary);
 }
 
-/* A5. Entregas gerais, planejamento, cardápio e registro */
-body .delivery-campo :is(.da-section, .planning-card, .menu-card, .reg-card) {
+/* A6. Entregas gerais, planejamento, cardápio e registro */
+html body .delivery-campo :is(.da-section, .planning-card, .menu-card, .reg-card) {
     border-radius: var(--portal-radius);
     border-color: var(--portal-border);
-    background: var(--portal-card-bg);
+    background: var(--ui-color-surface);
     box-shadow: var(--portal-shadow);
 }
-body .delivery-campo :is(.delivery-admin-page, .planning, .menu-plan, .reg-page) {
-    color: var(--portal-text);
+html body .delivery-campo :is(.delivery-admin-page, .planning, .menu-plan, .reg-page) {
+    color: var(--ui-color-text);
 }
-body .delivery-campo .pd-modal-scope :is(.modal, .modal-card, .modal-panel),
-body .delivery-campo :is(.dist-modal-card, .edit-delivery-modal-card, .notes-modal-card, .qty-adj-modal-card, .report-export-modal-card) {
-    border-radius: 22px;
+html body .delivery-campo .reg-page .card {
+    border-radius: var(--portal-radius);
     border-color: var(--portal-border);
-    background: var(--portal-card-bg);
-    color: var(--portal-text);
-    box-shadow: var(--portal-shadow-lg);
+    background: var(--ui-color-surface);
+    box-shadow: var(--portal-shadow);
+}
+html body .delivery-campo .reg-page .project-bar {
+    position: relative;
+    overflow: hidden;
+    background: var(--ui-color-surface) !important;
+    border-bottom: 1px solid var(--ui-color-border) !important;
+}
+html body .delivery-campo .reg-page .project-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--portal-accent-bar);
+}
+html body .delivery-campo .reg-page .project-bar-icon {
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft)) !important;
+    color: var(--ui-color-primary) !important;
+    border-radius: 12px;
 }
 
 /* ============================================================================
- * 03. SEÇÃO B — PORTAL DO PRESTADOR & GESTÃO DE SERVIÇOS
+ * 02. SEÇÃO B — PORTAL DO PRESTADOR & GESTÃO DE SERVIÇOS
  * ============================================================================ */
 
-/* B1. Dashboard do prestador (provider/services-dashboard.blade.php) */
-body .svc-dashboard {
+html body .svc-dashboard {
     --svc-ink: var(--ui-color-text);
+    --svc-secondary: var(--ui-color-text-secondary);
     --svc-muted: var(--ui-color-text-muted);
     --svc-paper: var(--ui-color-surface);
-    --svc-soft: var(--ui-color-surface-soft);
+    --svc-paper-2: var(--ui-color-surface-soft);
+    --svc-paper-3: var(--ui-color-surface-soft);
     --svc-line: var(--ui-color-border);
+    --svc-line-strong: var(--ui-color-border-strong, var(--ui-color-border));
     --svc-brand: var(--theme-emerald-a, var(--ui-color-primary));
     --svc-brand-hover: var(--theme-emerald-b, var(--ui-color-primary));
     --svc-brand-ink: var(--theme-hero-text, var(--ui-color-surface));
     --svc-gold: var(--theme-accent, var(--ui-color-accent));
     --svc-gold-hover: var(--theme-accent-hover, var(--theme-accent));
+    --svc-on-gold: var(--theme-on-accent, var(--ui-color-text));
     color: var(--ui-color-text);
 }
-body .svc-dashboard .svc-work {
-    background: var(--theme-gradient-hero, var(--ui-color-primary));
-    color: var(--theme-hero-text, var(--ui-color-surface));
-    border-radius: var(--ui-radius-hero, 1.5rem);
-    box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm));
+html body .svc-dashboard .svc-work-strip {
+    background: var(--theme-gradient-hero, var(--ui-color-primary)) !important;
+    color: var(--theme-hero-text, var(--ui-color-surface)) !important;
+    border-radius: var(--ui-radius-hero, 1.5rem) !important;
+    box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm)) !important;
 }
-body .svc-dashboard .svc-head-action,
-body .svc-dashboard .svc-order-action:not(.open) {
-    background: var(--theme-gradient-brand, var(--ui-color-primary));
-    border-color: transparent;
-    color: var(--theme-on-emerald, var(--ui-color-surface));
+html body .svc-dashboard :is(.svc-head-action, .svc-order-action:not(.open), .svc-mobile-action:not(.open)) {
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    border-color: transparent !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
     border-radius: var(--ui-radius-control, 12px);
     box-shadow: var(--ui-shadow-primary, none);
 }
-body .svc-dashboard .svc-head-action:hover,
-body .svc-dashboard .svc-order-action:not(.open):hover {
+html body .svc-dashboard :is(.svc-head-action, .svc-order-action:not(.open)):hover {
     filter: brightness(1.06);
-    color: var(--theme-on-emerald, var(--ui-color-surface));
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
 }
-body .svc-dashboard .svc-card,
-body .svc-dashboard .svc-panel,
-body .svc-dashboard .svc-section {
+html body .svc-dashboard :is(.svc-card, .svc-panel, .svc-section) {
     background: var(--ui-color-surface);
     border-color: var(--ui-color-border);
     border-radius: var(--ui-radius-card, 1.25rem);
@@ -362,61 +452,136 @@ body .svc-dashboard .svc-section {
     color: var(--ui-color-text);
 }
 
-/* B2. Ordens, criação, financeiro e despesas do prestador */
-body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) {
-    --svc-ink: var(--ui-color-text);
-    --svc-muted: var(--ui-color-text-muted);
-    --svc-paper: var(--ui-color-surface);
-    --svc-surface: var(--ui-color-surface);
-    --svc-soft: var(--ui-color-surface-soft);
-    --svc-line: var(--ui-color-border);
-    --svc-border: var(--ui-color-border);
-    --svc-brand: var(--theme-emerald-a, var(--ui-color-primary));
-    --svc-brand-hover: var(--theme-emerald-b, var(--ui-color-primary));
-    --svc-brand-ink: var(--theme-hero-text, var(--ui-color-surface));
-    --svc-accent: var(--theme-accent, var(--ui-color-accent));
+html body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) {
     color: var(--ui-color-text);
 }
-body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) :is(.btn-primary, .primary) {
-    background: var(--theme-gradient-brand, var(--ui-color-primary));
-    border-color: transparent;
-    color: var(--theme-on-emerald, var(--ui-color-surface));
+html body .orders-page :is(.ow-new) {
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    border-color: transparent !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
     box-shadow: var(--ui-shadow-primary, none);
 }
-body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) :is(header.hero, .orders-hero, .finance-hero, .svc-create-hero) {
-    background: var(--theme-gradient-hero, var(--ui-color-primary));
-    color: var(--theme-hero-text, var(--ui-color-surface));
-    border-radius: var(--ui-radius-hero, 1.5rem);
-    box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm));
+html body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) :is(.btn-primary, .primary) {
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    border-color: transparent !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+    box-shadow: var(--ui-shadow-primary, none);
 }
-body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) table thead th {
+html body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) :is(header.hero, .orders-hero, .finance-hero, .svc-create-hero) {
+    background: var(--theme-gradient-hero, var(--ui-color-primary)) !important;
+    color: var(--theme-hero-text, var(--ui-color-surface)) !important;
+    border-radius: var(--ui-radius-hero, 1.5rem) !important;
+    box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm)) !important;
+}
+html body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) table thead th {
     background: var(--ui-color-table-head, var(--ui-color-surface-soft));
     color: var(--ui-color-text-secondary);
 }
-body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) table tbody tr:hover {
+html body :is(.orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail) table tbody tr:hover {
     background: var(--ui-color-row-hover, var(--ui-color-surface-soft));
 }
 
-/* B3. Gestão de serviços (services/*.blade.php) */
-body .services-campo :is(.cm-page, .dossier-page, .catalog-workspace, .catalog-config, .service-builder, .provider-preview, .providers-workspace, .provider-form-page, .reports-workspace, .agreements-workspace, .sim-workspace, .simulation-result) {
-    color: var(--portal-text);
+html body .services-campo :is(.cm-page, .dossier-page, .catalog-workspace, .catalog-config, .service-builder, .provider-preview, .providers-workspace, .provider-form-page, .reports-workspace, .agreements-workspace, .sim-workspace, .simulation-result) {
+    color: var(--ui-color-text);
 }
-body .services-campo :is(.dossier-page, .catalog-workspace, .catalog-config, .service-builder, .provider-preview, .providers-workspace, .provider-form-page, .reports-workspace, .agreements-workspace, .sim-workspace, .simulation-result) :is(section, article) {
-    border-color: var(--portal-border);
+html body .services-campo :is(.cm-card, .dossier-card, .catalog-card, .provider-card, .rp-card, .ag-card, .sim-card) {
+    background: var(--ui-color-surface);
+    border-color: var(--ui-color-border);
+    border-radius: var(--ui-radius-card, 1.25rem);
+    box-shadow: var(--ui-shadow-sm);
+    color: var(--ui-color-text);
 }
-body .services-campo :is(.cm-card, .dossier-card, .catalog-card, .provider-card, .rp-card, .ag-card, .sim-card) {
-    background: var(--portal-card-bg);
-    border-color: var(--portal-border);
-    border-radius: var(--portal-radius);
-    box-shadow: var(--portal-shadow);
-    color: var(--portal-text);
+html body .services-campo .sg-toolbar {
+    position: relative;
+    overflow: hidden;
 }
-body .services-campo table thead th {
-    background: var(--ui-color-table-head, var(--portal-card-soft));
-    color: var(--portal-sub);
+html body .services-campo .sg-toolbar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--theme-gradient-accent-bar, var(--ui-color-accent));
 }
-body .services-campo table tbody tr:hover {
-    background: var(--ui-color-row-hover, var(--portal-card-soft));
+html body .services-campo :is(.cm-dialog, .sg-dialog, .svc-dialog) {
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
+    border: 1px solid var(--ui-color-border) !important;
+    border-radius: 22px !important;
+    box-shadow: var(--ui-shadow-lg) !important;
+}
+html body .services-campo :is(.cm-dialog, .sg-dialog, .svc-dialog)::backdrop {
+    background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+html body .services-campo table thead th {
+    background: var(--ui-color-table-head, var(--ui-color-surface-soft));
+    color: var(--ui-color-text-secondary);
+}
+html body .services-campo table tbody tr:hover {
+    background: var(--ui-color-row-hover, var(--ui-color-surface-soft));
+}
+
+/* ============================================================================
+ * 03. SEÇÃO C — COMPRADOR, VISUALIZADOR DE ENTREGAS, CAIXA/BENTO & DIALOGS
+ * ============================================================================ */
+
+html body .bento-grid .bento-card {
+    border-radius: var(--ui-radius-card, 1.25rem);
+    border: 1px solid var(--ui-color-border);
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    box-shadow: var(--ui-shadow-sm);
+}
+html body .bento-grid :is(.btn-primary, .button-primary) {
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    border-color: transparent !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+    border-radius: var(--ui-radius-control, 12px);
+    box-shadow: var(--ui-shadow-primary, none);
+}
+html body .bento-grid :is(.btn-primary, .button-primary):hover:not(:disabled) {
+    filter: brightness(1.06);
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+}
+html body .bento-grid .buyer-row:hover {
+    background: var(--ui-color-row-hover, var(--ui-color-surface-soft));
+    border-radius: var(--ui-radius-control, 10px);
+}
+
+html body :is(.viewer-projects, .watch-page) {
+    color: var(--ui-color-text);
+}
+html body :is(.viewer-projects .viewer-card, .watch-page .watch-section) {
+    border-radius: var(--ui-radius-card, 1.25rem);
+    border-color: var(--ui-color-border);
+    background: var(--ui-color-surface);
+    box-shadow: var(--ui-shadow-sm);
+}
+html body .watch-page .watch-button {
+    border-radius: var(--ui-radius-control, 12px);
+    border-color: var(--ui-color-border-strong, var(--ui-color-border));
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font-weight: 700;
+}
+html body .watch-page .watch-button:hover {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+}
+html body :is(.dossier-dialog, .expense-dialog) {
+    margin: auto;
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
+    border: 1px solid var(--ui-color-border) !important;
+    border-radius: 22px !important;
+    box-shadow: var(--ui-shadow-lg) !important;
+}
+html body :is(.dossier-dialog, .expense-dialog)::backdrop {
+    background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 /* ============================================================================
@@ -424,33 +589,74 @@ body .services-campo table tbody tr:hover {
  * ============================================================================ */
 
 @media (max-width: 767px) {
-    body :is(.svc-dashboard, .orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail, .cm-page, .dossier-page, .pam-shell, .pr, .limits-surface:last-of-type, .ap-shell, .delivery-admin-page, .planning, .menu-plan, .reg-page) {
+    html body :is(.svc-dashboard, .orders-page, .svc-create, .service-finance, .expenses-page, .expense-detail, .cm-page, .dossier-page, .pam-shell, .pr, .limits-surface:last-of-type, .ap-shell, .delivery-admin-page, .planning, .menu-plan, .reg-page, .bento-grid, .viewer-projects, .watch-page) {
         padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+    html body .reg-page #toast-root,
+    html body #toast-root {
+        bottom: calc(var(--app-mobile-nav-height, 76px) + env(safe-area-inset-bottom) + 18px) !important;
+    }
+    html body .reg-page .scroll-top-btn,
+    html body .scroll-top-btn {
+        bottom: calc(var(--app-mobile-nav-height, 76px) + env(safe-area-inset-bottom) + 18px) !important;
     }
 }
 
 @media (max-width: 640px) {
-    body .pr-overlay,
-    body .delivery-campo .pr-overlay,
-    body .delivery-campo .pam-modal {
-        align-items: flex-end;
-        padding: 0;
+    html body .pr-overlay,
+    html body .delivery-campo .pr-overlay,
+    html body .delivery-campo .pam-modal,
+    html body #dm-overlay,
+    html body #em-overlay,
+    html body #delivery-notes-overlay,
+    html body #dqa-overlay,
+    html body .dr-modal,
+    html body .modal-overlay,
+    html body .dist-summary-overlay {
+        align-items: flex-end !important;
+        justify-content: center !important;
+        padding: 0 !important;
     }
-    body .pr-sheet,
-    body .delivery-campo .pr-sheet,
-    body .delivery-campo .pam-modal-card,
-    body .delivery-campo .plb-dialog {
-        inset: auto 0 0;
-        width: 100%;
-        max-width: 100%;
-        margin: 0;
-        max-height: 90dvh;
-        border-radius: 22px 22px 0 0;
-        border-bottom: 0;
+    html body .pr-sheet,
+    html body .delivery-campo .pr-sheet {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: min(92dvh, 100dvh) !important;
+        max-height: 92dvh !important;
+        margin: 0 !important;
+        margin-top: auto !important;
+        border-left: 0 !important;
+        border-bottom: 0 !important;
+        border-top: 1px solid var(--ui-color-border) !important;
+        border-radius: 22px 22px 0 0 !important;
     }
-    body .pr-sheet-footer,
-    body .delivery-campo .pr-sheet-footer,
-    body .delivery-campo .pam-modal-actions {
-        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    html body .pr-sheet-head,
+    html body .delivery-campo .pr-sheet-head {
+        padding-top: 0.9rem !important;
+        border-radius: 22px 22px 0 0 !important;
+    }
+    html body .pr-sheet-head::before,
+    html body .delivery-campo .pr-sheet-head::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 40px;
+        height: 4px;
+        transform: translateX(-50%);
+        border-radius: 999px;
+        background: var(--ui-color-border-strong, var(--ui-color-border));
+    }
+    html body :is(.delivery-campo .pam-modal-card, .delivery-campo .plb-dialog, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .modal-box, .services-campo .cm-dialog, .services-campo .sg-dialog, .services-campo .svc-dialog, .dossier-dialog, .expense-dialog) {
+        inset: auto 0 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        max-height: 92dvh !important;
+        border-radius: 22px 22px 0 0 !important;
+        border-bottom: 0 !important;
+    }
+    html body :is(.pr-sheet-footer, .delivery-campo .pr-sheet-footer, .delivery-campo .pam-modal-actions, .dm-foot, .em-foot, .delivery-notes-foot, .dqa-foot, .dr-foot, .quota-footer) {
+        padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
     }
 }

@@ -5,7 +5,13 @@
 @section('user-role', 'Registrador')
 
 @php
-    $bentoNavigation = \App\Support\PortalNavigation::make('delivery', 'register', $currentTenant->slug ?? request()->route('tenant'));
+    $projectStatusValue = $project->status instanceof \BackedEnum ? $project->status->value : (string) ($project->status ?? '');
+    $bentoNavigation = \App\Support\PortalNavigation::make(
+        'delivery',
+        'register',
+        $currentTenant->slug ?? request()->route('tenant'),
+        ['project_id' => $project->id, 'project_active' => $projectStatusValue === 'active']
+    );
 @endphp
 {{-- ─────────────── MODAL DISTRIBUIR (componente unificado) ──────── --}}
 <x-delivery.dist-modal
@@ -893,12 +899,13 @@
 @media(min-width:1380px){.reg-page{grid-template-columns:405px minmax(0,1fr)}}
 
 /* projeto */
-.project-bar{min-height:64px;padding:.58rem .65rem;gap:.5rem;border:0;border-bottom:1px solid var(--r-border);border-radius:0;background:radial-gradient(circle at 100% 0,rgba(124,58,237,.08),transparent 13rem),linear-gradient(180deg,var(--r-blue-soft),var(--ui-color-surface))}
-.project-bar-icon{width:38px;height:38px;border-radius:10px;background:var(--r-blue-soft);color:var(--r-blue);display:inline-flex;align-items:center;justify-content:center}
-.project-bar-title{font-size:.84rem;font-weight:700;letter-spacing:-.015em;color:var(--r-text)}
+.project-bar{position:relative;overflow:hidden;min-height:66px;padding:.72rem .82rem;gap:.62rem;border:0;border-bottom:1px solid var(--r-border);border-radius:0;background:var(--ui-color-surface)}
+.project-bar::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--theme-gradient-accent-bar,var(--ui-color-accent))}
+.project-bar-icon{width:40px;height:40px;border-radius:12px;background:var(--ui-color-brand-soft,var(--r-green-soft));color:var(--ui-color-primary);display:inline-flex;align-items:center;justify-content:center}
+.project-bar-title{font-size:.88rem;font-weight:800;letter-spacing:-.02em;color:var(--r-text)}
 .project-bar-sub{font-size:.75rem;color:var(--r-text-3)}
-.project-bar-btn{min-height:34px;padding:.35rem .5rem;border:1px solid rgba(37,99,235,.18);border-radius:9px;background: var(--ui-color-surface);color:var(--r-blue);font-size:.75rem;font-weight:780}
-#pb-badge{display:inline-flex!important;align-items:center;min-height:24px;padding:.14rem .38rem!important;border:1px solid rgba(22,138,77,.14);background:var(--r-green-soft)!important;color:var(--r-green)!important;font-size:.75rem!important;font-weight:700!important}
+.project-bar-btn{min-height:36px;padding:.38rem .65rem;border:1px solid var(--ui-color-border-strong);border-radius:10px;background:var(--ui-color-surface);color:var(--ui-color-primary);font-size:.76rem;font-weight:750}
+#pb-badge{display:inline-flex!important;align-items:center;min-height:24px;padding:.14rem .45rem!important;border:1px solid color-mix(in srgb,var(--ui-color-primary) 22%,transparent);border-radius:999px!important;background:var(--ui-color-brand-soft,var(--r-green-soft))!important;color:var(--ui-color-primary)!important;font-size:.72rem!important;font-weight:750!important}
 
 /* entrada */
 .entry-card .card-body{gap:.42rem!important}
@@ -923,7 +930,7 @@
 .q-pill.active,.q-pill[data-q="A"].active{border-color:rgba(22,138,77,.18);background:var(--r-green-soft);color:var(--r-green)}
 .q-pill[data-q="B"].active{border-color:rgba(200,116,8,.18);background:var(--r-amber-soft);color:var(--ui-color-warning-strong)}
 .q-pill[data-q="C"].active{border-color:rgba(207,63,63,.18);background:var(--r-red-soft);color:var(--ui-color-danger-strong)}
-.btn-submit{min-height:44px;margin-top:.52rem;padding:.54rem .7rem;border:1px solid rgba(22,138,77,.2);border-radius:10px;background:linear-gradient(180deg,#1b9554,var(--r-green));box-shadow:0 4px 12px rgba(22,138,77,.1);font-size:.79rem;font-weight:700}
+.btn-submit{min-height:46px;margin-top:.52rem;padding:.58rem .85rem;border:0;border-radius:var(--ui-radius-control,12px);background:var(--theme-gradient-brand,var(--r-green));color:var(--theme-on-emerald,var(--ui-color-surface));box-shadow:var(--ui-shadow-primary,none);font-size:.82rem;font-weight:750}
 .btn-submit:disabled{box-shadow:none;opacity:.42}
 
 /* histórico */
@@ -965,8 +972,8 @@
 .delivery-page-btn{display:inline-flex;align-items:center;justify-content:center;gap:.2rem;font-weight:760}
 
 /* modais */
-.modal-overlay{background:rgba(15,23,42,.46);backdrop-filter:blur(2px)}.modal-box{max-height:88dvh;border:1px solid var(--r-border);border-radius:16px 16px 0 0;background: var(--ui-color-surface);box-shadow:0 -18px 48px rgba(15,23,42,.18)}
-.modal-header{min-height:52px;padding:.54rem .62rem;border-bottom:1px solid var(--r-border);background:radial-gradient(circle at 100% 0,rgba(124,58,237,.06),transparent 11rem),linear-gradient(180deg,var(--r-soft),var(--ui-color-surface))}
+.modal-overlay{z-index:100000;background:var(--ui-color-backdrop,var(--ui-color-overlay));backdrop-filter:blur(8px)}.modal-box{max-height:90dvh;border:1px solid var(--r-border);border-radius:22px 22px 0 0;background:var(--ui-color-surface);box-shadow:var(--ui-shadow-lg)}
+.modal-header{min-height:54px;padding:.68rem .8rem;border-bottom:1px solid var(--r-border);background:var(--ui-color-surface)}
 .modal-title{font-size:.78rem;font-weight:700}.modal-close{width:33px;height:33px;border:1px solid var(--r-border);border-radius:9px;background: var(--ui-color-surface);display:inline-flex;align-items:center;justify-content:center}
 .modal-search-wrap{padding:.44rem .56rem}.modal-search{min-height:39px;padding:.42rem .52rem;border:1px solid var(--r-border-2);border-radius:9px;font-size:.75rem}.modal-search:focus{border-color:var(--r-blue);box-shadow:0 0 0 3px rgba(37,99,235,.06)}
 .modal-item{min-height:54px;gap:.44rem;padding:.44rem .58rem}.modal-item:hover,.modal-item.highlighted{background:linear-gradient(90deg,var(--r-blue-soft),var(--ui-color-surface) 74%)}
