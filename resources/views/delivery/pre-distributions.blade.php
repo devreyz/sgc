@@ -47,14 +47,24 @@
                 <p>Selecione uma planilha para conferir quantidades e acompanhar os registros.</p>
             </div>
         </div>
-        <form class="pd-filters" data-filter>
-            <label class="pd-field-search">
-                <span>Pesquisar</span>
-                <span class="pd-input-icon"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" maxlength="100" placeholder="Nome ou código PD"></span>
-            </label>
-            <label><span>Data</span><input type="date" name="date"></label>
-            <label><span>Situação</span><select name="status"><option value="">Todas as situações</option><option value="draft">Rascunho</option><option value="completed">Concluída</option><option value="cancelled">Cancelada</option></select></label>
-            <button class="btn-secondary" type="submit"><i class="ph ph-funnel" aria-hidden="true"></i> Filtrar</button>
+        <form class="pd-filters" data-filter data-mobile-filters>
+            <div class="pd-filters-bar">
+                <label class="pd-field-search">
+                    <span>Pesquisar</span>
+                    <span class="pd-input-icon"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" maxlength="100" placeholder="Nome ou código PD" data-mobile-filters-ignore></span>
+                </label>
+                <button type="button" class="sgc-filter-toggle-btn sgc-filter-toggle-only-mobile pd-filter-toggle" data-mobile-filters-toggle aria-expanded="false">
+                    <i class="ph ph-sliders-horizontal" aria-hidden="true"></i>
+                    <span>Filtros</span>
+                    <span class="sgc-filter-count" data-mobile-filters-count hidden>0</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="pd-filters-drawer" data-mobile-filters-body>
+                <label><span>Data</span><input type="date" name="date"></label>
+                <label><span>Situação</span><select name="status"><option value="">Todas as situações</option><option value="draft">Rascunho</option><option value="completed">Concluída</option><option value="cancelled">Cancelada</option></select></label>
+                <button class="btn-secondary" type="submit"><i class="ph ph-funnel" aria-hidden="true"></i> Filtrar</button>
+            </div>
         </form>
         @if($manager)
             <div class="pd-selection-bar">

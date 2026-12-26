@@ -100,15 +100,35 @@
     font-weight: 870; letter-spacing: -.065em; line-height: 1.09;
 }
 .svc-dashboard-head-copy p { max-width: 620px; margin: 0; color: var(--svc-secondary); font-size: 13px; }
+.svc-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
 .svc-head-action {
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
     flex-shrink: 0; min-height: 44px; padding: 11px 17px;
-    color: #fff; background: var(--svc-brand); border: 1px solid var(--svc-brand);
-    border-radius: 9px; font-size: 12px; font-weight: 820;
-    transition: background .15s ease, border-color .15s ease;
+    color: var(--theme-on-emerald, #fff); background: var(--theme-gradient-brand, var(--svc-brand));
+    border: 1px solid transparent; border-radius: 12px;
+    font-size: 13px; font-weight: 780; box-shadow: var(--ui-shadow-primary, none);
+    transition: background .15s ease, border-color .15s ease, filter .15s ease, transform .15s ease;
 }
 .svc-head-action .ph-fill { font-size: 17px; }
-.svc-head-action:hover { background: var(--svc-brand-hover); }
+.svc-head-action:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.svc-head-action-secondary {
+    background: var(--svc-paper);
+    color: var(--svc-ink);
+    border: 1px solid var(--svc-line-strong);
+    box-shadow: none;
+}
+.svc-head-action-secondary:hover {
+    background: var(--svc-paper-2);
+    border-color: var(--svc-brand);
+    color: var(--svc-brand);
+    filter: none;
+}
 
 /* Painel operacional primeiro: números essenciais em uma faixa única. */
 .svc-overview { display: grid; gap: 15px; min-width: 0; }
@@ -267,6 +287,7 @@ body:has(.nav-tabs) .svc-bottom { display: none !important; }
     .svc-dashboard-head-icon { flex-basis: 39px; width: 39px; height: 39px; margin-top: 15px; font-size: 18px; }
     .svc-dashboard-head h1 { font-size: clamp(29px, 7vw, 37px); }
     .svc-dashboard-head-copy p { font-size: 12px; }
+    .svc-head-actions { display: grid; grid-template-columns: 1fr auto; width: 100%; }
     .svc-head-action { width: 100%; }
     .svc-work-strip { padding: 22px 12px; }
     .svc-work-item { flex-direction: column; text-align: center; gap: 9px; padding: 0 5px; }
@@ -383,8 +404,18 @@ html[data-theme='dark'] .svc-work-icon,
 .svc-agenda [hidden] { display: none; }
 .svc-agenda { scroll-margin-top: calc(var(--app-header-rendered-height, 64px) + 12px); }
 .svc-agenda-today,.svc-agenda-feedback button {
-    min-height: 44px; padding: .4rem .9rem; border: 1px solid var(--svc-line);
-    border-radius: 8px; background: var(--svc-gold); color: var(--svc-on-gold); font-weight: 700;
+    min-height: 40px; padding: .4rem .95rem;
+    border: 1px solid color-mix(in srgb, var(--ui-color-primary) 26%, var(--svc-line));
+    border-radius: 10px;
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+    font-size: .82rem; font-weight: 760; cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.svc-agenda-today:hover,.svc-agenda-feedback button:hover {
+    background: var(--svc-brand);
+    color: var(--svc-brand-ink);
+    border-color: transparent;
 }
 .svc-agenda-legend,.svc-agenda-feedback { display:flex; flex-wrap:wrap; gap:.5rem 1rem; padding:.6rem 1rem; color:var(--svc-secondary); font-size:.8rem; margin:0; }
 .svc-agenda-feedback:has([data-agenda-message]:empty) { padding:0; }
@@ -405,31 +436,48 @@ html[data-theme='dark'] .svc-work-icon,
     border-radius:8px; background:var(--svc-paper-2); color:var(--svc-ink);
     font-size:.85rem; line-height:1.1; cursor:pointer;
 }
-.svc-calendar-cell[aria-current="date"] { border-color:var(--svc-gold); }
-.svc-calendar-cell:is([aria-pressed="true"], [data-loading-selected]) { background:var(--svc-gold); color:var(--svc-on-gold); }
+.svc-calendar-cell[aria-current="date"] { border-color:var(--ui-color-primary); box-shadow:inset 0 0 0 1px var(--ui-color-primary); }
+.svc-calendar-cell:is([aria-pressed="true"], [data-loading-selected]) { background:var(--svc-brand); color:var(--svc-brand-ink); border-color:transparent; }
 [data-agenda-months][aria-busy="true"] { position:relative; }
 [data-agenda-months][aria-busy="true"]::before {
     content:""; position:absolute; inset:0 0 auto; height:2px;
-    background:var(--svc-gold); z-index:1; pointer-events:none;
+    background:var(--ui-color-primary); z-index:1; pointer-events:none;
 }
 .svc-calendar-cell:focus-visible { outline-offset:-3px; }
 .svc-calendar-cell .svc-day-marker { width:.4rem; height:.4rem; }
 .svc-calendar-cell .svc-day-count { font-size:.65rem; }
 .svc-agenda [data-red-day], .svc-holiday-name { color:var(--ui-color-danger-strong, var(--svc-danger)); }
 .svc-calendar-cell:is([aria-pressed="true"], [data-loading-selected])[data-red-day],
-.svc-month-day summary[aria-current="date"] [data-red-day] { color:#801e18; }
+.svc-month-day summary[aria-current="date"] [data-red-day] { color:#fecaca; }
 .svc-calendar-cell[data-holiday] > span:first-child { text-decoration:underline; text-underline-offset:2px; }
 .svc-holiday-name { margin:0; padding:.6rem .75rem; font-weight:700; }
 .svc-month-details { display:grid; gap:4px; margin-top:.65rem; }
 .svc-month-details .is-empty:not([data-selected]),
 [data-mode="calendar"] .svc-month-details .svc-month-day:not([data-selected]) { display:none; }
-.svc-agenda-switch { margin:.65rem .75rem 0; }
-.svc-agenda-switch button { min-height:44px; }
+.svc-agenda-switch {
+    display: inline-grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+    margin: .75rem 1rem 0; padding: 4px;
+    border: 1px solid var(--svc-line); border-radius: 12px;
+    background: var(--svc-paper-2);
+}
+.svc-agenda-switch[hidden] { display: none !important; }
+.svc-agenda-switch button {
+    min-height: 38px; padding: .42rem 1rem; border: 0; border-radius: 9px;
+    background: transparent; color: var(--svc-secondary);
+    font: inherit; font-size: .82rem; font-weight: 760; cursor: pointer;
+    transition: background-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.svc-agenda-switch button:hover { color: var(--svc-ink); }
+.svc-agenda-switch button[aria-pressed="true"] {
+    background: var(--theme-gradient-brand, var(--svc-brand));
+    color: var(--theme-on-emerald, var(--svc-brand-ink));
+    box-shadow: var(--ui-shadow-xs, 0 1px 4px rgb(0 0 0 / .08));
+}
 .svc-weekday { text-align:center; color:var(--svc-secondary); font-size:.75rem; }
 .svc-month-day { min-width:0; border:1px solid var(--svc-line); border-radius:8px; background:var(--svc-paper-2); }
-.svc-month-day summary { display:flex; align-items:center; justify-content:space-between; gap:.3rem; min-height:44px; padding:.35rem .5rem; cursor:pointer; }
+.svc-month-day summary { display:flex; align-items:center; justify-content:space-between; gap:.3rem; min-height:44px; padding:.35rem .5rem; cursor:pointer; list-style:none; }
 .svc-month-day summary::-webkit-details-marker { display:none; }
-.svc-month-day summary[aria-current="date"] { border-radius:7px; background:var(--svc-gold); color:var(--svc-on-gold); }
+.svc-month-day summary[aria-current="date"] { border-radius:7px; background:var(--svc-brand); color:var(--svc-brand-ink); }
 .svc-day-count { display:inline-flex; align-items:center; gap:.25rem; font-size:.75rem; }
 .svc-day-accessible,.svc-day-description { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
 .svc-month-day[open] { grid-column:1/-1; }
@@ -488,7 +536,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         .svc-agenda-dialog[open]::backdrop { opacity:0; }
     }
 }
-.svc-day-create { display:inline-flex; align-items:center; min-height:44px; margin:.6rem; padding:.45rem .8rem; border-radius:8px; background:var(--svc-gold); color:var(--svc-on-gold); font-weight:750; }
+.svc-day-create { display:inline-flex; align-items:center; min-height:44px; margin:.6rem; padding:.45rem .95rem; border-radius:10px; background:var(--theme-gradient-brand, var(--svc-brand)); color:var(--theme-on-emerald, var(--svc-brand-ink)); font-weight:750; box-shadow:var(--ui-shadow-primary, none); }
 .svc-agenda-month[data-slide="next"] { animation:svc-slide-next .24s ease-out; }
 .svc-agenda-month[data-slide="previous"] { animation:svc-slide-previous .24s ease-out; }
 @keyframes svc-slide-next { from { transform:translateX(100%); } }
@@ -511,14 +559,19 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
                 <p>{{ $isOperator ? 'Acompanhe execução, pagamentos e próximas ordens.' : 'Acompanhe sua agenda, execuções e valores.' }}</p>
             </div>
         </div>
-        <a class="svc-head-action" href="{{ route('provider.orders.create', $tenantSlug) }}">
-            <i class="ph-fill ph-plus" aria-hidden="true"></i>
-            Nova ordem
-        </a>
+        <div class="svc-head-actions">
+            <a class="svc-head-action" href="{{ route('provider.orders.create', $tenantSlug) }}">
+                <i class="ph-fill ph-plus" aria-hidden="true"></i>
+                Nova ordem
+            </a>
+            @if($provider || $operator)
+                <a class="svc-head-action svc-head-action-secondary" href="{{ url('/provider-offline.html').'?'.http_build_query(['tenant' => $tenantSlug, 'screen' => 'inicio']) }}" data-provider-offline-link>
+                    <i class="ph-fill ph-cloud-slash" aria-hidden="true"></i>
+                    <span>Modo offline</span>
+                </a>
+            @endif
+        </div>
     </header>
-    @if($provider || $operator)
-        <a class="svc-head-action" href="{{ url('/provider-offline.html').'?'.http_build_query(['tenant' => $tenantSlug, 'screen' => 'inicio']) }}" data-provider-offline-link>Modo offline</a>
-    @endif
 
     <div class="svc-agenda-layout">
         @include('provider._dashboard-agenda')

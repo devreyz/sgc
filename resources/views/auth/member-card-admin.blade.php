@@ -25,7 +25,7 @@
 @endphp
 <div class="col-span-full"><div class="ui-page card-admin mx-auto grid w-full max-w-6xl gap-4">
     <x-member-card.header :title="$associate->display_name" :subtitle="'Matrícula '.\App\Services\MemberCardPdf::membershipNumber($associate)">
-        <a class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--sgc-rail-divider)] px-3 text-sm font-semibold text-[var(--sgc-rail-text)] hover:bg-white/10" href="{{ route('member-card.index', $tenant->slug) }}">
+        <a class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-semibold text-[var(--theme-hero-text)] hover:bg-white/10" href="{{ route('member-card.index', $tenant->slug) }}">
             <i class="ph ph-arrow-left" aria-hidden="true"></i> Lista de sócios
         </a>
     </x-member-card.header>

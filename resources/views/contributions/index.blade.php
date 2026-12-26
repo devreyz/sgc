@@ -5,9 +5,9 @@
 @push('styles')
 <style>
     .contributions-page { width:min(100%,72rem); margin-inline:auto; }
-    .contribution-hero { padding:1.25rem; border-radius:var(--ui-radius-xl); background:var(--sgc-rail); color:var(--sgc-rail-text); }
-    .contribution-hero h1 { margin:0; font-size:clamp(1.35rem,4vw,2rem); line-height:1.2; }
-    .contribution-hero p { margin:.45rem 0 0; color:var(--sgc-rail-muted); font-size:.85rem; }
+    .contribution-hero { position: relative; overflow: hidden; padding: 1.35rem 1.45rem; border-radius: var(--ui-radius-hero, 1.5rem); border: 1px solid color-mix(in srgb, var(--theme-accent, var(--ui-color-accent)) 18%, transparent); background: var(--theme-gradient-hero, var(--ui-color-primary)); color: var(--theme-hero-text, var(--ui-color-surface)); box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm)); }
+    .contribution-hero h1 { margin: 0; font-size: clamp(1.35rem, 4vw, 2rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; color: inherit; }
+    .contribution-hero p { margin: .45rem 0 0; color: color-mix(in srgb, var(--theme-hero-text, var(--ui-color-surface)) 80%, transparent); font-size: .86rem; }
     .contribution-nav { display:flex; gap:.45rem; overflow-x:auto; padding-block:.2rem; }
     .contribution-nav a { flex:none; }
     .contribution-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }

@@ -660,3 +660,222 @@ html body :is(.dossier-dialog, .expense-dialog)::backdrop {
         padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
     }
 }
+
+/* ============================================================================
+ * 05. MODERNIZAÇÃO GLOBAL DE <details> / <summary> (ZERO TRIÂNGULO NATIVO)
+ * ============================================================================ */
+
+:is(.campo-shell, main, .service-grid, .cm-page, .acc-shell, .delivery-campo, .services-campo) details > summary {
+    list-style: none !important;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+:is(.campo-shell, main, .service-grid, .cm-page, .acc-shell, .delivery-campo, .services-campo) details > summary::-webkit-details-marker {
+    display: none !important;
+}
+:is(.campo-shell, main, .service-grid, .cm-page, .acc-shell, .delivery-campo, .services-campo) details > summary::marker {
+    content: "" !important;
+    display: none !important;
+}
+
+/* Card accordion moderno Campo + Esmeralda para accordions de módulos */
+:is(.sgc-accordion, .cm-mobile-settings, .acc-disclosure, details.rp-field, .cc-history),
+:is(.service-grid, .cm-page, article.accountability-sheet) details:not(.cm-period, .svc-month-day, .acc-advanced, .no-card-accordion) {
+    border: 1px solid var(--ui-color-border);
+    border-radius: 14px;
+    background: var(--ui-color-surface);
+    box-shadow: var(--ui-shadow-xs, none);
+    overflow: hidden;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+:is(.sgc-accordion, .cm-mobile-settings, .acc-disclosure, details.rp-field, .cc-history)[open],
+:is(.service-grid, .cm-page, article.accountability-sheet) details:not(.cm-period, .svc-month-day, .acc-advanced, .no-card-accordion)[open] {
+    border-color: color-mix(in srgb, var(--ui-color-primary) 30%, var(--ui-color-border));
+}
+
+:is(.sgc-accordion, .cm-mobile-settings, .acc-disclosure, details.rp-field, .cc-history) > summary,
+:is(.service-grid, .cm-page, article.accountability-sheet) details:not(.cm-period, .svc-month-day, .acc-advanced, .no-card-accordion) > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    min-height: 46px;
+    padding: .72rem .95rem;
+    font-size: .88rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ui-color-text);
+    background: var(--ui-color-surface);
+    transition: background-color .15s ease, color .15s ease;
+}
+
+:is(.sgc-accordion, .cm-mobile-settings, .acc-disclosure, details.rp-field, .cc-history) > summary:hover,
+:is(.service-grid, .cm-page, article.accountability-sheet) details:not(.cm-period, .svc-month-day, .acc-advanced, .no-card-accordion) > summary:hover {
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-primary);
+}
+
+:is(.sgc-accordion, .cm-mobile-settings, .acc-disclosure, details.rp-field, .cc-history) > summary:focus-visible,
+:is(.service-grid, .cm-page, article.accountability-sheet) details:not(.cm-period, .svc-month-day, .acc-advanced, .no-card-accordion) > summary:focus-visible {
+    outline: 2px solid var(--ui-color-focus-ring, var(--ui-color-primary));
+    outline-offset: -2px;
+}
+
+/* Chevron CSS puro automático apenas quando o summary ainda não possui seta própria */
+:is(.campo-shell, main, .service-grid, .cm-page, .acc-shell, .delivery-campo, .services-campo) details:not(.svc-month-day) > summary:not(:has(.ph-caret-down, .acc-advanced-caret, .pd-caret, .sgc-accordion-caret, svg))::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-left: auto;
+    border-radius: 999px;
+    background-color: var(--ui-color-text-secondary);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+    transition: transform .18s ease, background-color .15s ease;
+}
+
+:is(.campo-shell, main, .service-grid, .cm-page, .acc-shell, .delivery-campo, .services-campo) details[open]:not(.svc-month-day) > summary:not(:has(.ph-caret-down, .acc-advanced-caret, .pd-caret, .sgc-accordion-caret, svg))::after {
+    transform: rotate(180deg);
+    background-color: var(--ui-color-primary);
+}
+
+.sgc-accordion-caret {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 1rem;
+    color: var(--ui-color-text-secondary);
+    transition: transform .18s ease, color .15s ease;
+}
+details[open] > summary .sgc-accordion-caret {
+    transform: rotate(180deg);
+    color: var(--ui-color-primary);
+}
+.sgc-accordion-body {
+    padding: .85rem .95rem .95rem;
+    border-top: 1px solid var(--ui-color-border);
+    background: var(--ui-color-surface-soft);
+}
+.sgc-accordion-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    min-width: 0;
+}
+.sgc-accordion-label > i {
+    color: var(--ui-color-primary);
+    font-size: 1.1rem;
+    flex: 0 0 auto;
+}
+
+/* ============================================================================
+ * 06. SISTEMA REUTILIZÁVEL DE FILTROS COLAPSÁVEIS NO MOBILE
+ * ============================================================================ */
+
+@keyframes sgcFilterSlide {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.sgc-filter-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 40px;
+    padding: .45rem .8rem;
+    border: 1px solid var(--ui-color-border-strong, var(--ui-color-border));
+    border-radius: 999px;
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.sgc-filter-toggle-btn:hover {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-primary);
+}
+.sgc-filter-toggle-btn > .ph-caret-down {
+    font-size: .82rem;
+    transition: transform .18s ease;
+}
+[data-mobile-filters].is-filters-open .sgc-filter-toggle-btn {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+}
+[data-mobile-filters].is-filters-open .sgc-filter-toggle-btn > .ph-caret-down {
+    transform: rotate(180deg);
+}
+.sgc-filter-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 .35rem;
+    border-radius: 999px;
+    background: var(--ui-color-primary);
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+    font-size: .68rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.sgc-filter-count[hidden] {
+    display: none !important;
+}
+
+@media (min-width: 768px) {
+    .sgc-mobile-filters-bar {
+        display: none !important;
+    }
+    .sgc-filter-toggle-only-mobile {
+        display: none !important;
+    }
+    [data-mobile-filters-body] {
+        display: contents !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .sgc-mobile-filters-bar {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        width: 100%;
+    }
+    .sgc-mobile-filters-bar > label,
+    .sgc-mobile-filters-bar > .sgc-mobile-search-slot {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    [data-mobile-filters]:not(.is-filters-open) [data-mobile-filters-body] {
+        display: none !important;
+    }
+    [data-mobile-filters].is-filters-open [data-mobile-filters-body] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .75rem;
+        width: 100%;
+        padding-top: .75rem;
+        border-top: 1px solid var(--ui-color-border);
+        animation: sgcFilterSlide .18s ease;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-mobile-filters].is-filters-open [data-mobile-filters-body],
+    details > summary::after,
+    .sgc-accordion-caret,
+    .sgc-filter-toggle-btn > .ph-caret-down {
+        animation: none !important;
+        transition: none !important;
+    }
+}

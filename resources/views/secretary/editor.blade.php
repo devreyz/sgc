@@ -81,11 +81,16 @@ body:has(.se-shell) .bento-container{min-width:0}
     --se-subtle:var(--ui-color-surface-soft,var(--color-surface-soft,#f4f5f0));
     --se-text:var(--ui-color-text,var(--color-text,#202b24));
     --se-muted:var(--ui-color-text-secondary,var(--color-text-secondary,#637269));
-    --se-border:var(--ui-color-border,var(--color-border,#d9e1d8));
-    --se-strong:var(--ui-color-primary-strong,#173c2e);
-    --se-accent:var(--sgc-accent,var(--campo-lime,#cfe866));
-    --se-on-accent:var(--sgc-on-accent,#20351f);
-    --se-on-strong:#fff;
+    --se-bg: var(--ui-color-canvas);
+    --se-surface: var(--ui-color-surface);
+    --se-subtle: var(--ui-color-surface-soft);
+    --se-text: var(--ui-color-text);
+    --se-muted: var(--ui-color-text-secondary);
+    --se-border: var(--ui-color-border);
+    --se-strong: var(--ui-color-primary);
+    --se-accent: var(--theme-accent, var(--ui-color-accent));
+    --se-on-accent: var(--theme-on-accent, var(--ui-color-text));
+    --se-on-strong: var(--theme-on-emerald, var(--ui-color-surface));
     --se-danger:var(--ui-color-danger,#b73b45);
     --se-danger-soft:var(--ui-color-danger-soft,#fff1f0);
     --se-warning:var(--ui-color-warning,#a66913);
@@ -94,11 +99,21 @@ body:has(.se-shell) .bento-container{min-width:0}
 }
 html[data-theme="dark"] :is(.se-shell,.se-head,.se-sheet,.se-dialog),
 [data-theme="dark"] :is(.se-shell,.se-head,.se-sheet,.se-dialog){
-    --se-bg:var(--ui-color-canvas,#111418);--se-surface:var(--ui-color-surface,#191e24);--se-subtle:var(--ui-color-surface-soft,#212830);--se-text:var(--ui-color-text,#edf2f6);
-    --se-muted:var(--ui-color-text-secondary,#afbac6);--se-border:var(--ui-color-border,#323c47);--se-strong:var(--sgc-accent,#cfe866);
-    --se-accent:var(--sgc-accent,#cfe866);--se-on-accent:var(--sgc-on-accent,#173c2e);--se-on-strong:var(--se-on-accent);
-    --se-danger:#f19c9c;--se-danger-soft:#35272d;--se-warning:#e7bc72;--se-focus:var(--se-accent);
-    color-scheme:dark;
+    --se-bg: var(--ui-color-canvas);
+    --se-surface: var(--ui-color-surface);
+    --se-subtle: var(--ui-color-surface-soft);
+    --se-text: var(--ui-color-text);
+    --se-muted: var(--ui-color-text-secondary);
+    --se-border: var(--ui-color-border);
+    --se-strong: var(--ui-color-primary);
+    --se-accent: var(--theme-accent, var(--ui-color-accent));
+    --se-on-accent: var(--theme-on-accent, var(--ui-color-text));
+    --se-on-strong: var(--theme-on-emerald, var(--ui-color-surface));
+    --se-danger: var(--ui-color-danger);
+    --se-danger-soft: var(--ui-color-danger-soft);
+    --se-warning: var(--ui-color-warning);
+    --se-focus: var(--ui-color-focus-ring, var(--ui-color-primary));
+    color-scheme: dark;
 }
 .se-shell *, .se-shell *::before,.se-shell *::after,.se-head *, .se-head *::before,.se-sheet *,.se-dialog *{box-sizing:border-box}
 .se-shell [hidden],.se-head [hidden],.se-sheet [hidden],.se-dialog [hidden]{display:none!important}

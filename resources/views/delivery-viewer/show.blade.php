@@ -86,7 +86,7 @@
         place-items: center;
         border: 1px solid var(--watch-border);
         border-radius: 8px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--watch-secondary);
         text-decoration: none;
         cursor: pointer;
@@ -246,7 +246,7 @@
         place-items: center;
         padding: 0 .24rem;
         border-radius: 999px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--tab-tone);
         font-size: .53rem;
         font-weight: 850;
@@ -354,7 +354,7 @@
     .watch-row-progress {
         overflow: hidden;
         border-radius: 999px;
-        background: #e8eeea;
+        background: var(--ui-color-surface-soft);
     }
 
     .watch-main-meter { height: 10px; margin: .65rem 0 .42rem; }
@@ -389,7 +389,7 @@
         border: 1px solid var(--watch-border-strong);
         border-radius: 8px;
         outline: none;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--watch-text);
         font: inherit;
         font-size: .7rem;
@@ -441,7 +441,7 @@
         border-collapse: separate;
         border-spacing: 0;
         overflow: hidden;
-        background: #fff;
+        background: var(--ui-color-surface);
         font-size: .68rem;
     }
 
@@ -490,7 +490,7 @@
 
     .watch-distribution-row td {
         padding: .38rem .5rem .38rem 1.75rem;
-        background: #f8fbf9;
+        background: var(--ui-color-surface-soft);
         color: var(--watch-secondary);
         font-size: .62rem;
     }
@@ -505,7 +505,7 @@
         padding:.2rem .34rem;
         border:1px solid var(--watch-border);
         border-radius:6px;
-        background:#fff;
+        background:var(--ui-color-surface);
         color:var(--watch-secondary);
         cursor:pointer;
         font:inherit;
@@ -515,7 +515,7 @@
 
     /* Entregas mobile - desktop usa tabela */
     .watch-deliveries { display:none; padding:.62rem; }
-    .watch-delivery { overflow:hidden; margin-bottom:.5rem; border:1px solid var(--watch-border); border-left:3px solid var(--watch-blue); border-radius:9px; background:#fff; }
+    .watch-delivery { overflow:hidden; margin-bottom:.5rem; border:1px solid var(--watch-border); border-left:3px solid var(--watch-blue); border-radius:9px; background:var(--ui-color-surface); }
     .watch-delivery-main { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.48rem; padding:.58rem; align-items:start; }
     .watch-delivery h3 { margin:0; overflow:hidden; color:var(--watch-text); font-size:.74rem; font-weight:820; text-overflow:ellipsis; white-space:nowrap; }
     .watch-delivery p { margin:.08rem 0 0; color:var(--watch-faded); font-size:.58rem; }
@@ -524,8 +524,8 @@
     .watch-value span { display:block; color:var(--watch-faded); font-size:.55rem; }
     .watch-value strong { display:block; margin-top:.04rem; color:var(--watch-text); font-size:.65rem; font-weight:820; }
     .watch-destinations { display:flex; flex-wrap:wrap; gap:.28rem; padding:.5rem .58rem; border-top:1px solid var(--watch-border); background:var(--watch-soft); }
-    .watch-destination { display:inline-flex; gap:.2rem; align-items:center; padding:.22rem .32rem; border:1px solid var(--watch-border); border-radius:6px; background:#fff; color:var(--watch-secondary); font-size:.56rem; }
-    .delivery-note-trigger { display:inline-flex; min-height:30px; gap:.25rem; align-items:center; margin:0 .58rem .52rem; padding:.34rem .46rem; border:1px solid var(--watch-border); border-radius:7px; background:#fff; color:var(--watch-secondary); cursor:pointer; font:inherit; font-size:.58rem; font-weight:760; }
+    .watch-destination { display:inline-flex; gap:.2rem; align-items:center; padding:.22rem .32rem; border:1px solid var(--watch-border); border-radius:6px; background:var(--ui-color-surface); color:var(--watch-secondary); font-size:.56rem; }
+    .delivery-note-trigger { display:inline-flex; min-height:30px; gap:.25rem; align-items:center; margin:0 .58rem .52rem; padding:.34rem .46rem; border:1px solid var(--watch-border); border-radius:7px; background:var(--ui-color-surface); color:var(--watch-secondary); cursor:pointer; font:inherit; font-size:.58rem; font-weight:760; }
 
     /* Documentos em uma única tabela */
     .document-type { display:inline-flex; gap:.28rem; align-items:center; font-weight:790; color:var(--watch-text); }
@@ -537,7 +537,7 @@
     .watch-notes { display:grid; grid-template-columns:minmax(260px,.6fr) minmax(0,1.4fr); gap:.65rem; padding:.65rem; }
     .watch-note-form { padding:.62rem; border:1px solid var(--watch-border); border-radius:9px; background:var(--watch-soft); }
     .watch-note-form textarea { min-height:120px; resize:vertical; }
-    .watch-note-list { overflow:hidden; border:1px solid var(--watch-border); border-radius:9px; background:#fff; }
+    .watch-note-list { overflow:hidden; border:1px solid var(--watch-border); border-radius:9px; background:var(--ui-color-surface); }
     .watch-note { padding:.62rem .68rem; }
     .watch-note + .watch-note { border-top:1px solid var(--watch-border); }
     .watch-note-meta { display:flex; gap:.5rem; align-items:flex-start; justify-content:space-between; color:var(--watch-faded); font-size:.57rem; }
@@ -545,7 +545,7 @@
     .watch-delete { border:0; background:transparent; color:var(--watch-red); cursor:pointer; font:inherit; font-size:.57rem; font-weight:820; }
 
     /* Estados */
-    .watch-loading { display:grid; min-height:220px; place-items:center; border:1px solid var(--watch-border); border-radius:12px; background:#fff; color:var(--watch-secondary); font-size:.7rem; text-align:center; }
+    .watch-loading { display:grid; min-height:220px; place-items:center; border:1px solid var(--watch-border); border-radius:12px; background:var(--ui-color-surface); color:var(--watch-secondary); font-size:.7rem; text-align:center; }
     .watch-spinner { width:28px; height:28px; margin:0 auto .58rem; border:3px solid var(--watch-border); border-top-color:var(--watch-green); border-radius:50%; animation:watch-spin .72s linear infinite; }
     @keyframes watch-spin { to { transform:rotate(360deg); } }
     .watch-error { padding:.68rem; border:1px solid var(--watch-red-border); border-radius:8px; background:var(--watch-red-soft); color:#9f3434; font-size:.66rem; font-weight:650; }
@@ -621,7 +621,7 @@
             border:1px solid var(--watch-border);
             border-left:3px solid var(--watch-green);
             border-radius:8px;
-            background:#fff;
+            background:var(--ui-color-surface);
         }
         .watch-data-table tr:last-child { margin-bottom:0; }
         .watch-data-table tr[hidden] { display:none !important; }

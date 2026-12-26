@@ -5695,17 +5695,30 @@ body.register-sheet-open #delivery-notes-overlay.open {
   color:var(--cw-ink);
 }
 [data-theme='dark'] :is(.reg-page,.modal-overlay,.dist-summary-overlay,#toast-root,#dm-overlay,#delivery-notes-overlay) {
-  --cw-canvas:#111418;--cw-surface: var(--ui-color-surface);--cw-raised:#20262d;
-  --cw-muted-surface:#20262c;--cw-border: var(--ui-color-border);--cw-border-strong: var(--ui-color-border-strong);
-  --cw-ink:#edf2f6;--cw-secondary:#b6c1c7;--cw-muted: var(--ui-color-text-muted);
-  --cw-forest:#cfe866;--cw-lime:#cfe866;--cw-accent-ink:#191e24;
-  --cw-green: var(--ui-color-primary);--cw-green-soft: var(--ui-color-primary-soft);
-  --cw-amber: var(--ui-color-warning);--cw-amber-soft: var(--ui-color-warning-soft);
-  --cw-blue: var(--ui-color-info);--cw-blue-soft: var(--ui-color-info-soft);
-  --cw-red: var(--ui-color-danger);--cw-red-soft: var(--ui-color-danger-soft);
-  --cw-gray:#a0adb6;--cw-gray-soft:#293137;
-  --cw-shadow:0 5px 20px rgba(0,0,0,.16);
-  color-scheme:dark;
+  --cw-canvas: var(--ui-color-canvas);
+  --cw-surface: var(--ui-color-surface);
+  --cw-raised: var(--ui-color-surface-soft);
+  --cw-muted-surface: var(--ui-color-surface-soft);
+  --cw-border: var(--ui-color-border);
+  --cw-border-strong: var(--ui-color-border-strong);
+  --cw-ink: var(--ui-color-text);
+  --cw-secondary: var(--ui-color-text-secondary);
+  --cw-muted: var(--ui-color-text-muted);
+  --cw-forest: var(--ui-color-primary);
+  --cw-lime: var(--theme-accent, var(--ui-color-accent));
+  --cw-accent-ink: var(--theme-on-accent, var(--ui-color-text));
+  --cw-green: var(--ui-color-primary);
+  --cw-green-soft: var(--ui-color-primary-soft);
+  --cw-amber: var(--ui-color-warning);
+  --cw-amber-soft: var(--ui-color-warning-soft);
+  --cw-blue: var(--ui-color-info);
+  --cw-blue-soft: var(--ui-color-info-soft);
+  --cw-red: var(--ui-color-danger);
+  --cw-red-soft: var(--ui-color-danger-soft);
+  --cw-gray: var(--ui-color-text-secondary);
+  --cw-gray-soft: var(--ui-color-surface-soft);
+  --cw-shadow: var(--ui-shadow-md);
+  color-scheme: dark;
 }
 .reg-page {grid-column:1/-1!important;min-width:0;max-width:1480px!important;
   width:100%!important;margin:0 auto!important;padding:0 0 clamp(18px,3vw,40px)!important;

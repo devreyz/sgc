@@ -157,10 +157,12 @@ class PortalNavigation
                 ['key' => 'new-receipt', 'label' => 'Novo recibo', 'route' => 'finance.receipts.create', 'icon' => 'plus-circle'],
             ],
             'accounting' => [
-                ['key' => 'queue', 'label' => 'Visão geral', 'mobile_label' => 'Início', 'route' => 'accounting.index', 'icon' => 'list-checks'],
-                ['key' => 'processes', 'label' => 'Faturamentos', 'mobile_label' => 'Faturas', 'route' => 'accounting.processes.index', 'icon' => 'flow-arrow'],
-                ['key' => 'source-receipts', 'label' => 'Documentos de origem', 'mobile_label' => 'Origem', 'route' => 'accounting.source-receipts.index', 'icon' => 'qr-code'],
+                ['key' => 'queue', 'label' => 'Visão geral', 'mobile_label' => 'Início', 'route' => 'accounting.index', 'icon' => 'house'],
+                ['key' => 'processes', 'label' => 'Faturamentos', 'mobile_label' => 'Faturas', 'route' => 'accounting.processes.index', 'icon' => 'receipt'],
+                ['key' => 'reports', 'label' => 'Relatórios', 'mobile_label' => 'Relatórios', 'route' => 'accounting.reports.analytical-deliveries', 'icon' => 'chart-bar'],
                 ['key' => 'fiscal', 'label' => 'Documentos fiscais', 'mobile_label' => 'Fiscais', 'route' => 'accounting.fiscal.index', 'icon' => 'file-text'],
+                ['key' => 'source-receipts', 'label' => 'Documentos de origem', 'mobile_label' => 'Origem', 'route' => 'accounting.source-receipts.index', 'icon' => 'qr-code'],
+                ['key' => 'program-documents', 'label' => 'PAA / PNAE', 'route' => 'accounting.program-documents.index', 'icon' => 'files', 'mobile' => false],
                 ['key' => 'settings', 'label' => 'Configuração', 'route' => 'accounting.fiscal.settings', 'icon' => 'gear', 'mobile' => false],
                 ...((auth()->user() && app(\App\Services\Accounting\AccountingAccessService::class)->canManage(auth()->user(), (int) session('tenant_id')))
                     ? [['key' => 'access', 'label' => 'Acessos', 'route' => 'accounting.access.index', 'icon' => 'shield-check', 'mobile' => false]]

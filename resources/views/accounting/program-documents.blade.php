@@ -6,7 +6,7 @@
 @section('user-role', 'Contabilidade')
 
 @php
-    $bentoNavigation = \App\Support\PortalNavigation::make('accounting', 'processes', $tenant->slug);
+    $bentoNavigation = \App\Support\PortalNavigation::make('accounting', 'program-documents', $tenant->slug);
 @endphp
 
 @push('styles')
@@ -15,6 +15,17 @@
 
 @section('content')
 <main class="acc-shell">
+    <nav class="acc-subtabs" aria-label="Seções de relatórios contábeis">
+        <a class="acc-subtab" href="{{ route('accounting.reports.analytical-deliveries', $tenant->slug) }}">
+            <i class="ph ph-chart-bar" aria-hidden="true"></i>
+            Relatório analítico
+        </a>
+        <a class="acc-subtab is-active" href="{{ route('accounting.program-documents.index', $tenant->slug) }}" aria-current="page">
+            <i class="ph ph-files" aria-hidden="true"></i>
+            Documentos PAA / PNAE
+        </a>
+    </nav>
+
     <header class="acc-topbar">
         <div class="acc-heading">
             <p class="acc-eyebrow">Programas públicos</p>

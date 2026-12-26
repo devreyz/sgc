@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#173c2e">
+    <meta name="theme-color" content="#0f6c50">
     @include('components.campo-public-theme')
 
     <title>
@@ -22,12 +22,12 @@
         :root {
             color-scheme: light;
 
-            --green: #1f8450;
-            --green-strong: #17683f;
-            --green-soft: #edf8f2;
+            --green: #0f6c50;
+            --green-strong: #0b523d;
+            --green-soft: #e6f4ee;
 
-            --blue: #3975bf;
-            --blue-soft: #eef4fb;
+            --blue: #2563eb;
+            --blue-soft: #eff4ff;
 
             --amber: #a96f17;
             --amber-soft: #fff7e8;
@@ -38,30 +38,76 @@
             --violet: #7857a6;
             --violet-soft: #f5f1fa;
 
-            --text: #18231d;
-            --text-2: #526159;
-            --muted: #7f8c85;
+            --text: #0f241c;
+            --text-2: #4c6359;
+            --muted: #6f847b;
 
-            --border: #dce5df;
-            --border-soft: #eaf0ec;
+            --border: #d4e0d8;
+            --border-soft: #e6efe9;
 
             --surface: #ffffff;
-            --surface-soft: #f8faf9;
+            --surface-soft: #f6f9f7;
 
             --page:
                 linear-gradient(
                     180deg,
-                    #eef6f1 0,
-                    #f6f8f7 260px,
-                    #f7f9f8 100%
+                    #e8f3ed 0,
+                    #f2f6f3 260px,
+                    #f4f7f5 100%
                 );
 
             --hero:
                 linear-gradient(
                     135deg,
                     #ffffff 0%,
-                    #f4faf6 55%,
-                    #eef5f1 100%
+                    #f2f9f5 55%,
+                    #e9f4ee 100%
+                );
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+
+            --green: #22b57e;
+            --green-strong: #34d399;
+            --green-soft: rgba(34, 181, 126, .16);
+
+            --blue: #60a5fa;
+            --blue-soft: rgba(96, 165, 250, .14);
+
+            --amber: #fbbf24;
+            --amber-soft: rgba(251, 191, 36, .14);
+
+            --red: #f87171;
+            --red-soft: rgba(248, 113, 113, .14);
+
+            --violet: #c4b5fd;
+            --violet-soft: rgba(167, 139, 250, .14);
+
+            --text: #eef6f2;
+            --text-2: #a8c0b4;
+            --muted: #789387;
+
+            --border: rgba(167, 214, 192, .18);
+            --border-soft: rgba(167, 214, 192, .12);
+
+            --surface: #0f1f19;
+            --surface-soft: #142820;
+
+            --page:
+                linear-gradient(
+                    180deg,
+                    #0b1a14 0,
+                    #08120e 280px,
+                    #08120e 100%
+                );
+
+            --hero:
+                linear-gradient(
+                    135deg,
+                    #132a21 0%,
+                    #0f1f19 55%,
+                    #0b1712 100%
                 );
         }
 

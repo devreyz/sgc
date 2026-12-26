@@ -170,7 +170,7 @@
 
     .associate-status.is-active {
         border-color: rgba(22, 163, 74, .24);
-        background: #ecfdf5;
+        background: var(--ui-color-success-soft);
         color: #047857;
     }
 
@@ -180,7 +180,7 @@
 
     .associate-status.is-unconfigured {
         border-color: rgba(217, 119, 6, .25);
-        background: #fffbeb;
+        background: var(--ui-color-warning-soft);
         color: #92400e;
     }
 
@@ -244,7 +244,7 @@
         padding: .85rem;
         border: 1px solid #fecaca;
         border-radius: 11px;
-        background: #fff7f7;
+        background: var(--ui-color-danger-soft);
         color: #991b1b;
         font-size: .72rem;
         font-weight: 650;
@@ -402,7 +402,7 @@
         flex: 0 0 auto;
         place-items: center;
         border-radius: 11px;
-        background: #ecfdf5;
+        background: var(--ui-color-success-soft);
         color: var(--associate-green-dark);
     }
 
@@ -701,12 +701,12 @@
     }
 
     .associate-delivery-status.pending {
-        background: #fef3c7;
+        background: var(--ui-color-warning-soft);
         color: #92400e;
     }
 
     .associate-delivery-status.rejected {
-        background: #fee2e2;
+        background: var(--ui-color-danger-soft);
         color: #991b1b;
     }
 

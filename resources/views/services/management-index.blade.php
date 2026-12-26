@@ -37,41 +37,41 @@
 <style>
 /* Sinorb CAMPO / Gestão de serviços: CSS local, sem alterar a shell ou outros módulos. */
 .cm-page {
-    --cm-bg: var(--ui-color-canvas, #f4f4ef);
-    --cm-panel: #fffefb;
-    --cm-panel-alt: #f7f8f4;
-    --cm-ink: #202c25;
-    --cm-heading: #172b21;
-    --cm-muted: #63716a;
-    --cm-subtle: #89938d;
-    --cm-line: #d9e1d9;
-    --cm-line-soft: #e9ece5;
-    --cm-brand: #173c2e;
-    --cm-on-brand: #fff;
-    --cm-mark: #cfe866;
-    --cm-mark-ink: #173c2e;
-    --cm-shadow: 0 3px 16px rgb(26 55 35 / 0.035);
-    --cm-warning-fg: #96610e;
-    --cm-warning-bg: #fff4de;
-    --cm-warning-line: #f1ddb4;
-    --cm-info-fg: #2861a8;
-    --cm-info-bg: #ebf3ff;
-    --cm-info-line: #d2e2fa;
-    --cm-progress-fg: #136c85;
-    --cm-progress-bg: #e7f5f8;
-    --cm-progress-line: #c6e4eb;
-    --cm-review-fg: #7751a8;
-    --cm-review-bg: #f4edff;
-    --cm-review-line: #e3d5f6;
-    --cm-success-fg: #257349;
-    --cm-success-bg: #eaf6ee;
-    --cm-success-line: #cce7d6;
-    --cm-danger-fg: #a84041;
-    --cm-danger-bg: #fff0f0;
-    --cm-danger-line: #f0cbcb;
-    --cm-neutral-fg: #60716a;
-    --cm-neutral-bg: #f0f3ef;
-    --cm-neutral-line: #dce4dd;
+    --cm-bg: var(--ui-color-canvas);
+    --cm-panel: var(--ui-color-surface);
+    --cm-panel-alt: var(--ui-color-surface-soft);
+    --cm-ink: var(--ui-color-text);
+    --cm-heading: var(--ui-color-text);
+    --cm-muted: var(--ui-color-text-secondary);
+    --cm-subtle: var(--ui-color-text-muted);
+    --cm-line: var(--ui-color-border);
+    --cm-line-soft: color-mix(in srgb, var(--ui-color-border) 68%, transparent);
+    --cm-brand: var(--ui-color-primary);
+    --cm-on-brand: var(--theme-on-emerald, var(--ui-color-surface));
+    --cm-mark: var(--theme-accent, var(--ui-color-accent));
+    --cm-mark-ink: var(--theme-on-accent, var(--ui-color-text));
+    --cm-shadow: var(--ui-shadow-sm);
+    --cm-warning-fg: var(--ui-color-warning-strong, var(--ui-color-warning));
+    --cm-warning-bg: var(--ui-color-warning-soft);
+    --cm-warning-line: var(--ui-color-warning-border, var(--ui-color-border));
+    --cm-info-fg: var(--ui-color-info-strong, var(--ui-color-info));
+    --cm-info-bg: var(--ui-color-info-soft);
+    --cm-info-line: var(--ui-color-info-border, var(--ui-color-border));
+    --cm-progress-fg: var(--ui-color-cyan-strong, var(--ui-color-info));
+    --cm-progress-bg: var(--ui-color-cyan-soft, var(--ui-color-info-soft));
+    --cm-progress-line: var(--ui-color-cyan-border, var(--ui-color-border));
+    --cm-review-fg: var(--ui-color-violet-strong, var(--ui-color-primary));
+    --cm-review-bg: var(--ui-color-violet-soft, var(--ui-color-primary-soft));
+    --cm-review-line: var(--ui-color-violet-border, var(--ui-color-border));
+    --cm-success-fg: var(--ui-color-success-strong, var(--ui-color-success));
+    --cm-success-bg: var(--ui-color-success-soft);
+    --cm-success-line: var(--ui-color-success-border, var(--ui-color-border));
+    --cm-danger-fg: var(--ui-color-danger-strong, var(--ui-color-danger));
+    --cm-danger-bg: var(--ui-color-danger-soft);
+    --cm-danger-line: var(--ui-color-danger-border, var(--ui-color-border));
+    --cm-neutral-fg: var(--ui-color-text-secondary);
+    --cm-neutral-bg: var(--ui-color-surface-soft);
+    --cm-neutral-line: var(--ui-color-border);
     display: grid;
     grid-column: 1 / -1;
     width: 100%;
@@ -129,18 +129,17 @@
 .cm-page :is(button,a) { -webkit-tap-highlight-color: transparent; }
 .cm-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: .3rem .1rem .15rem; }
 .cm-heading-copy { min-width: 0; }
-.cm-eyebrow { display: flex; gap: .62rem; align-items: center; color: var(--cm-brand); font-size: .72rem; font-weight: 800; letter-spacing: .055em; text-transform: uppercase; }
-.cm-eyebrow::before { content: ""; width: 25px; height: 6px; flex: 0 0 auto; border-radius: 99px; background: var(--cm-mark); }
-.cm-heading h1 { margin: .5rem 0 .27rem; color: var(--cm-heading); font-size: clamp(1.5rem, 2.65vw, 2.05rem); font-weight: 830; letter-spacing: -.038em; line-height: 1.14; }
+.cm-eyebrow { display: inline-flex; gap: .5rem; align-items: center; color: var(--cm-brand); font-size: .72rem; font-weight: 800; letter-spacing: .055em; text-transform: uppercase; }
+.cm-eyebrow::before { content: ""; width: 22px; height: 3px; flex: 0 0 auto; border-radius: 99px; background: var(--theme-gradient-accent-bar, var(--cm-brand)); }
+.cm-heading h1 { margin: .42rem 0 .25rem; color: var(--cm-heading); font-size: clamp(1.5rem, 2.65vw, 2.05rem); font-weight: 830; letter-spacing: -.038em; line-height: 1.14; }
 .cm-heading p { margin: 0; color: var(--cm-muted); font-size: .87rem; line-height: 1.48; }
 .cm-toolbar-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .cm-btn { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: .45rem; padding: .58rem .85rem; border: 1px solid var(--cm-line); border-radius: 10px; background: var(--cm-panel); color: var(--cm-ink); font-size: .78rem; font-weight: 760; cursor: pointer; white-space: nowrap; transition: background-color .14s, border-color .14s, transform .14s; }
 .cm-btn:hover { border-color: var(--cm-brand); background: var(--cm-panel-alt); }
 .cm-btn svg, .cm-search-icon svg, .cm-filter-icon svg, .cm-empty-icon svg { width: 17px; height: 17px; flex: none; stroke: currentColor; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.cm-btn-primary { border-color: var(--cm-brand); background: var(--cm-brand); color: var(--cm-on-brand); }
-.cm-btn-primary:hover { background: var(--cm-brand); color: var(--cm-on-brand); filter: brightness(.94); }
-.cm-btn-primary .cm-plus { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 6px; background: var(--cm-mark); color: var(--cm-mark-ink); }
-.cm-btn-primary .cm-plus svg { width: 15px; height: 15px; stroke-width: 2.3; }
+.cm-btn-primary { border-color: transparent; background: var(--theme-gradient-brand, var(--cm-brand)); color: var(--cm-on-brand); box-shadow: var(--ui-shadow-primary, none); }
+.cm-btn-primary:hover { background: var(--theme-gradient-brand, var(--cm-brand)); color: var(--cm-on-brand); filter: brightness(1.06); }
+.cm-btn-primary > i { font-size: 1rem; }
 .cm-btn-danger { color: var(--cm-danger-fg); border-color: var(--cm-danger-line); background: var(--cm-danger-bg); }
 .cm-filters { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(178px, 232px) auto; gap: .7rem; align-items: end; padding: .9rem; border: 1px solid var(--cm-line); border-radius: 13px; background: var(--cm-panel); box-shadow: var(--cm-shadow); }
 .cm-field { display: grid; gap: .38rem; min-width: 0; }
@@ -375,10 +374,28 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
     .cm-order .cm-icon-action:active { transform: none; }
 }
 .cm-mobile-settings { display: none; }
+.cm-filters-bar { display: contents; }
+.cm-filters-drawer { display: contents; }
+.cm-quick-links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .5rem; }
+.cm-quick-links-grid .cm-btn { width: 100%; justify-content: flex-start; }
 @media (max-width: 767px) {
-    .cm-mobile-settings { display: block; padding: .65rem .8rem; border: 1px solid var(--cm-line); border-radius: 10px; background: var(--cm-panel); }
-    .cm-mobile-settings summary { cursor: pointer; font-weight: 700; }
-    .cm-mobile-settings a { margin-top: .6rem; margin-inline-end: .35rem; }
+    .cm-mobile-settings { display: block; }
+    .cm-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; padding: .78rem; }
+    .cm-filters-bar { display: flex; align-items: flex-end; gap: .5rem; width: 100%; }
+    .cm-filters-bar > .cm-search-field { flex: 1 1 auto; min-width: 0; }
+    .cm-filters-bar > .cm-search-field > .cm-field-label { display: none; }
+    .cm-filter-toggle { flex: 0 0 auto; min-height: 44px; border-radius: 10px; padding-inline: .8rem; }
+    .cm-filters.is-filters-open .cm-filters-drawer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .7rem;
+        padding-top: .75rem;
+        border-top: 1px solid var(--cm-line-soft);
+    }
+    .cm-filters.is-filters-open .cm-filter-actions {
+        display: grid;
+        grid-template-columns: 1fr auto;
+    }
 }
 </style>
 
@@ -391,14 +408,18 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
         </div>
         <div class="cm-toolbar-actions" aria-label="Ações de serviços">
             @if($canExpense)
-                <a class="cm-btn" href="{{ route('services.management.expenses', $tenant->slug) }}">Despesas</a>
+                <a class="cm-btn" href="{{ route('services.management.expenses', $tenant->slug) }}">
+                    <i class="ph ph-receipt" aria-hidden="true"></i> Despesas
+                </a>
             @endif
             @if($canManageAgreements)
-                <a class="cm-btn" href="{{ route('services.management.agreements', $tenant->slug) }}">Acordos</a>
+                <a class="cm-btn" href="{{ route('services.management.agreements', $tenant->slug) }}">
+                    <i class="ph ph-handshake" aria-hidden="true"></i> Acordos
+                </a>
             @endif
             @if($canCreate)
                 <a class="cm-btn cm-btn-primary" href="{{ route('services.management.create', $tenant->slug) }}">
-                    <span class="cm-plus" aria-hidden="true"><i class="ph-duotone ph-plus"></i></span>
+                    <i class="ph ph-plus" aria-hidden="true"></i>
                     Lançar serviço
                 </a>
             @endif
@@ -408,53 +429,92 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
     {{-- Mantém os alertas reais (sucesso, erro, validação) do módulo. --}}
     @include('services._workspace-messages')
 
-    @if(auth()->user()->checkPermissionTo('manage_service_providers'))
-        <details class="cm-mobile-settings">
-            <summary>Cadastros de serviços</summary>
-            <a class="cm-btn" href="{{ route('services.providers.index', $tenant->slug) }}">Prestadores</a>
+    @php
+        $canManageCatalog = auth()->user()->checkPermissionTo('manage_service_catalog');
+        $canManageProviders = auth()->user()->checkPermissionTo('manage_service_providers');
+        $canViewReports = auth()->user()->checkPermissionTo('view_service_reports');
+    @endphp
+    @if($canManageProviders || $canManageCatalog || $canViewReports)
+        <details class="sgc-accordion cm-mobile-settings">
+            <summary>
+                <span class="sgc-accordion-label">
+                    <i class="ph-duotone ph-squares-four" aria-hidden="true"></i>
+                    Cadastros e ferramentas de serviços
+                </span>
+                <i class="ph ph-caret-down sgc-accordion-caret" aria-hidden="true"></i>
+            </summary>
+            <div class="sgc-accordion-body">
+                <div class="cm-quick-links-grid">
+                    @if($canManageProviders)
+                        <a class="cm-btn" href="{{ route('services.providers.index', $tenant->slug) }}">
+                            <i class="ph ph-users-three" aria-hidden="true"></i> Prestadores
+                        </a>
+                    @endif
+                    @if($canManageCatalog)
+                        <a class="cm-btn" href="{{ route('services.catalog.index', $tenant->slug) }}">
+                            <i class="ph ph-wrench" aria-hidden="true"></i> Catálogo
+                        </a>
+                    @endif
+                    @if($canViewReports)
+                        <a class="cm-btn" href="{{ route('services.management.reports', $tenant->slug) }}">
+                            <i class="ph ph-chart-bar" aria-hidden="true"></i> Prestação de contas
+                        </a>
+                    @endif
+                </div>
+            </div>
         </details>
     @endif
 
-    <form class="cm-filters" method="get" action="{{ route('services.management.index', $tenant->slug) }}" role="search" aria-label="Filtrar ordens">
-        <label class="cm-field cm-search-field">
-            <span class="cm-field-label">Buscar ordem ou pessoa</span>
-            <span class="cm-control">
-                <span class="cm-search-icon" aria-hidden="true"><i class="ph-duotone ph-magnifying-glass"></i></span>
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="Beneficiário, serviço, número ou prestador" autocomplete="off">
-            </span>
-        </label>
-        <label class="cm-field cm-status-field">
-            <span class="cm-field-label">Situação</span>
-            <span class="cm-control">
-                <select name="status">
-                    <option value="">Todas as situações</option>
-                    @foreach($states as $key => $label)
-                        <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
-                    @endforeach
-                    <option value="awaiting_billing" @selected(request('status') === 'awaiting_billing')>Aguardando faturamento</option>
-                    <option value="billed" @selected(request('status') === 'billed')>Faturadas</option>
-                </select>
-                <span class="cm-filter-icon" aria-hidden="true"><i class="ph-duotone ph-caret-down"></i></span>
-            </span>
-        </label>
-        <div class="cm-filter-actions">
-            <button class="cm-btn cm-btn-primary" type="submit">Filtrar</button>
-            @if($hasFilters)
-                <a class="cm-clear" href="{{ route('services.management.index', $tenant->slug) }}" aria-label="Limpar filtros">Limpar</a>
-            @endif
-        </div>
-        <details class="cm-period" @if($hasPeriodFilter) open @endif>
-            <summary>
-                Filtrar por período
+    <form class="cm-filters" method="get" action="{{ route('services.management.index', $tenant->slug) }}" role="search" aria-label="Filtrar ordens" data-mobile-filters>
+        <div class="cm-filters-bar">
+            <label class="cm-field cm-search-field">
+                <span class="cm-field-label">Buscar ordem ou pessoa</span>
+                <span class="cm-control">
+                    <span class="cm-search-icon" aria-hidden="true"><i class="ph-duotone ph-magnifying-glass"></i></span>
+                    <input type="search" name="q" value="{{ request('q') }}" placeholder="Beneficiário, serviço, número ou prestador" autocomplete="off" data-mobile-filters-ignore>
+                </span>
+            </label>
+            <button type="button" class="sgc-filter-toggle-btn sgc-filter-toggle-only-mobile cm-filter-toggle" data-mobile-filters-toggle aria-expanded="false">
+                <i class="ph ph-sliders-horizontal" aria-hidden="true"></i>
+                <span>Filtros</span>
+                <span class="sgc-filter-count" data-mobile-filters-count hidden>0</span>
                 <i class="ph ph-caret-down" aria-hidden="true"></i>
-                @if($hasPeriodFilter)<span class="cm-period-note">Período aplicado</span>@endif
-            </summary>
-            <div class="cm-period-fields">
-                <label class="cm-field"><span class="cm-field-label">De</span><input type="date" name="from" value="{{ request('from') }}"></label>
-                <label class="cm-field"><span class="cm-field-label">Até</span><input type="date" name="to" value="{{ request('to') }}"></label>
+            </button>
+        </div>
+        <div class="cm-filters-drawer" data-mobile-filters-body>
+            <label class="cm-field cm-status-field">
+                <span class="cm-field-label">Situação</span>
+                <span class="cm-control">
+                    <select name="status">
+                        <option value="">Todas as situações</option>
+                        @foreach($states as $key => $label)
+                            <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
+                        @endforeach
+                        <option value="awaiting_billing" @selected(request('status') === 'awaiting_billing')>Aguardando faturamento</option>
+                        <option value="billed" @selected(request('status') === 'billed')>Faturadas</option>
+                    </select>
+                    <span class="cm-filter-icon" aria-hidden="true"><i class="ph-duotone ph-caret-down"></i></span>
+                </span>
+            </label>
+            <div class="cm-filter-actions">
+                <button class="cm-btn cm-btn-primary" type="submit">Filtrar</button>
+                @if($hasFilters)
+                    <a class="cm-clear" href="{{ route('services.management.index', $tenant->slug) }}" aria-label="Limpar filtros">Limpar</a>
+                @endif
             </div>
-            <label><input type="checkbox" name="undated" value="1" @checked(request()->boolean('undated'))> Mostrar só ordens sem data</label>
-        </details>
+            <details class="cm-period" @if($hasPeriodFilter) open @endif>
+                <summary>
+                    Filtrar por período
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                    @if($hasPeriodFilter)<span class="cm-period-note">Período aplicado</span>@endif
+                </summary>
+                <div class="cm-period-fields">
+                    <label class="cm-field"><span class="cm-field-label">De</span><input type="date" name="from" value="{{ request('from') }}"></label>
+                    <label class="cm-field"><span class="cm-field-label">Até</span><input type="date" name="to" value="{{ request('to') }}"></label>
+                </div>
+                <label class="cm-undated-check"><input type="checkbox" name="undated" value="1" @checked(request()->boolean('undated'))> Mostrar só ordens sem data</label>
+            </details>
+        </div>
     </form>
 
     <div class="cm-results" aria-live="polite">

@@ -212,19 +212,21 @@
     .expense-new {
         display: inline-flex;
         min-height: 44px;
-        gap: .32rem;
+        gap: .4rem;
         align-items: center;
         justify-content: center;
-        padding: .44rem .68rem;
-        border: 1px solid transparent;
-        border-radius: var(--ui-radius-control, 10px);
-        background: var(--theme-gradient-brand, var(--ui-color-primary));
-        color: var(--theme-on-emerald, var(--ui-color-surface));
+        padding: .48rem .9rem;
+        border: 1px solid color-mix(in srgb, var(--ui-color-surface) 85%, transparent);
+        border-radius: 12px;
+        background: var(--ui-color-surface);
+        color: var(--ui-color-primary);
         cursor: pointer;
         font: inherit;
-        font-size: .75rem;
-        font-weight: 700;
+        font-size: .82rem;
+        font-weight: 780;
         white-space: nowrap;
+        box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+        transition: transform .15s ease, filter .15s ease;
     }
 
     .expense-new:focus-visible {
@@ -924,21 +926,22 @@
     .expense-attachment-preview,
     .expense-attachment-link {
         display: grid;
-        width: 76px;
-        min-height: 62px;
+        width: 80px;
+        height: 62px;
         place-items: center;
         overflow: hidden;
         border: 1px solid var(--ui-color-border);
-        border-radius: 9px;
-        background: var(--ui-color-surface);
+        border-radius: 10px;
+        background: var(--ui-color-surface-soft);
         color: var(--ex-muted);
         text-decoration: none;
     }
 
     .expense-attachment-preview img,
     .expense-attachment-link img {
+        display: block;
         width: 100%;
-        height: 62px;
+        height: 100%;
         object-fit: cover;
     }
 
@@ -1897,6 +1900,7 @@
                                                                 src="{{ route((($management ?? false) ? 'services.management.expenses.documents.show' : 'provider.expenses.documents.show'), [$tenantSlug, $document]) }}"
                                                                 alt="Prévia de {{ $document->name }}"
                                                                 loading="lazy"
+                                                                onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ph-duotone ph-image','aria-hidden':'true'}))"
                                                             >
                                                         @else
                                                             <i class="ph-duotone ph-file-pdf" aria-hidden="true"></i>
@@ -2078,6 +2082,7 @@
                                                 src="{{ route((($management ?? false) ? 'services.management.expenses.documents.show' : 'provider.expenses.documents.show'), [$tenantSlug, $document]) }}"
                                                 alt="Prévia de {{ $document->name }}"
                                                 loading="lazy"
+                                                onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ph-duotone ph-image','aria-hidden':'true'}))"
                                             >
                                         @else
                                             <i class="ph-duotone ph-file-pdf" aria-hidden="true"></i>

@@ -1,5 +1,6 @@
 import "./bootstrap";
 import "./pwa-notifications";
+import "./mobile-filter-drawer";
 import { Passkeys } from '@laravel/passkeys';
 import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { documentText, documentFilename } from './document-text';

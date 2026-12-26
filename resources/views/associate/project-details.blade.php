@@ -155,7 +155,7 @@
         place-items: center;
         border: 1px solid var(--color-border);
         border-radius: 11px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--color-text-secondary);
         text-decoration: none;
         transition:
@@ -345,12 +345,12 @@
     }
 
     .pd-alert.warning .pd-alert-icon {
-        background: #fef3c7;
+        background: var(--ui-color-warning-soft);
         color: var(--pd-amber);
     }
 
     .pd-alert.danger .pd-alert-icon {
-        background: #fee2e2;
+        background: var(--ui-color-danger-soft);
         color: var(--pd-red);
     }
 
@@ -563,7 +563,7 @@
         height: 8px;
         overflow: hidden;
         border-radius: 999px;
-        background: #e4ebe6;
+        background: var(--ui-color-surface-soft);
     }
 
     .pd-progress > span {
@@ -654,7 +654,7 @@
         height: 9px;
         overflow: hidden;
         border-radius: 999px;
-        background: #e7ede9;
+        background: var(--ui-color-surface-soft);
     }
 
     .pd-fin-state-bar > span {
@@ -904,7 +904,7 @@
         overflow: hidden;
         border: 1px solid var(--color-border);
         border-radius: 11px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .pd-org summary {
@@ -1003,7 +1003,7 @@
         overflow: hidden;
         border: 1px solid var(--color-border);
         border-radius: 11px;
-        background: #fff;
+        background: var(--ui-color-surface);
     }
 
     .pd-demand-toggle summary {
@@ -1134,7 +1134,7 @@
         padding: .47rem .62rem;
         border: 1px solid var(--color-border-strong);
         border-radius: 10px;
-        background: #fff;
+        background: var(--ui-color-surface);
         color: var(--color-text-secondary);
         font-size: .72rem;
         font-weight: 780;
@@ -1371,7 +1371,7 @@
         min-height: 36px;
         border: 1px solid var(--color-border) !important;
         border-radius: 9px !important;
-        background: #fff !important;
+        background: var(--ui-color-surface) !important;
         color: var(--color-text-secondary) !important;
         font-size: .72rem !important;
         font-weight: 780 !important;

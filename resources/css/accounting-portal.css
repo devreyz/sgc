@@ -1952,3 +1952,263 @@ html[data-theme="dark"] .member-receipt-selection-total strong { color: var(--ac
         transition-duration: .01ms !important;
     }
 }
+
+/* ============================================================================
+ * CENTRAL CONTÁBIL, SUB-ABAS, CHIPS RÁPIDOS E FILTROS COLAPSÁVEIS MOBILE
+ * ============================================================================ */
+
+.accounting-dashboard .dashboard-section-action.is-primary {
+    background: var(--theme-gradient-brand, var(--acc-primary));
+    border-color: transparent;
+    color: var(--theme-on-emerald, #fff);
+    box-shadow: var(--ui-shadow-primary, none);
+}
+.accounting-dashboard .dashboard-section-action.is-primary:hover {
+    filter: brightness(1.06);
+    color: var(--theme-on-emerald, #fff);
+}
+
+.acc-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: .72rem;
+}
+.acc-hub-card {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .72rem;
+    padding: .9rem 1rem;
+    border: 1px solid var(--acc-border);
+    border-radius: 16px;
+    background: var(--acc-surface);
+    color: var(--acc-text);
+    text-decoration: none;
+    box-shadow: var(--ui-shadow-xs, none);
+    transition: border-color .16s ease, background-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.acc-hub-card:hover {
+    border-color: var(--acc-primary);
+    background: var(--acc-soft);
+    transform: translateY(-1px);
+    box-shadow: var(--ui-shadow-sm, none);
+}
+.acc-hub-card.is-highlight {
+    border-color: color-mix(in srgb, var(--acc-primary) 35%, var(--acc-border));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--acc-primary) 8%, var(--acc-surface)), var(--acc-surface));
+}
+.acc-hub-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--acc-primary-soft);
+    color: var(--acc-primary);
+    font-size: 1.2rem;
+}
+.acc-hub-card.is-highlight .acc-hub-icon {
+    background: var(--theme-gradient-brand, var(--acc-primary));
+    color: var(--theme-on-emerald, #fff);
+}
+html[data-theme="dark"] .acc-hub-card:not(.is-highlight) .acc-hub-icon {
+    color: var(--acc-accent);
+}
+.acc-hub-copy {
+    display: grid;
+    gap: .16rem;
+    min-width: 0;
+}
+.acc-hub-copy strong {
+    font-size: .86rem;
+    font-weight: 780;
+    line-height: 1.25;
+    color: var(--acc-text);
+}
+.acc-hub-copy small {
+    font-size: .74rem;
+    line-height: 1.35;
+    color: var(--acc-secondary);
+}
+.acc-hub-arrow {
+    color: var(--acc-muted);
+    font-size: .95rem;
+    transition: transform .15s ease, color .15s ease;
+}
+.acc-hub-card:hover .acc-hub-arrow {
+    color: var(--acc-primary);
+    transform: translateX(2px);
+}
+
+.acc-subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    padding: .35rem;
+    width: fit-content;
+    max-width: 100%;
+    border: 1px solid var(--acc-border);
+    border-radius: 14px;
+    background: var(--acc-surface);
+    box-shadow: var(--ui-shadow-xs, none);
+}
+.acc-subtab {
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
+    min-height: 38px;
+    padding: .42rem .9rem;
+    border-radius: 10px;
+    color: var(--acc-secondary);
+    font-size: .8rem;
+    font-weight: 720;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease;
+}
+.acc-subtab:hover {
+    color: var(--acc-primary);
+    background: var(--acc-soft);
+}
+.acc-subtab.is-active {
+    background: var(--theme-gradient-brand, var(--acc-primary));
+    color: var(--theme-on-emerald, #fff);
+    box-shadow: var(--ui-shadow-primary, none);
+}
+
+.acc-quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin-bottom: .65rem;
+}
+.acc-quick-chips-panel {
+    padding: .75rem 1rem 0;
+    margin-bottom: 0;
+}
+.acc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .36rem;
+    min-height: 34px;
+    padding: .36rem .78rem;
+    border: 1px solid var(--acc-border);
+    border-radius: 999px;
+    background: var(--acc-surface);
+    color: var(--acc-secondary);
+    font: inherit;
+    font-size: .75rem;
+    font-weight: 720;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.acc-chip:hover {
+    border-color: var(--acc-primary);
+    color: var(--acc-primary);
+    background: var(--acc-primary-soft);
+}
+.acc-chip.is-active,
+.acc-chip[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--theme-gradient-brand, var(--acc-primary));
+    color: var(--theme-on-emerald, #fff);
+}
+
+.acc-panel-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+@media (min-width: 768px) {
+    .accounting-processes .acc-filter-toggle {
+        pointer-events: none;
+    }
+    .accounting-processes .acc-filter-toggle > .ph-caret-down,
+    .accounting-processes .acc-filter-toggle > .sgc-filter-count {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .acc-hub-grid {
+        grid-template-columns: 1fr;
+    }
+    .acc-hub-card {
+        padding: .8rem .88rem;
+    }
+    .acc-subtabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+    .acc-subtab {
+        justify-content: center;
+        padding-inline: .5rem;
+    }
+    .acc-quick-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: .15rem;
+    }
+    .acc-quick-chips::-webkit-scrollbar {
+        display: none;
+    }
+    .acc-quick-chips-panel {
+        padding: .65rem .8rem 0;
+    }
+    .acc-filters .acc-field-search {
+        grid-column: 1 / -1;
+    }
+    .accounting-dashboard .dashboard-section-action.is-primary span {
+        display: inline;
+    }
+    .accounting-dashboard .dashboard-section-action.is-primary {
+        width: auto;
+        padding: 0 .85rem;
+    }
+}
+
+@media (max-width: 520px) {
+    .accounting-dashboard .dashboard-section-action.is-primary {
+        width: auto;
+        padding: 0 .78rem;
+    }
+    .accounting-dashboard .dashboard-section-action.is-primary span {
+        display: inline;
+    }
+}
+
+.acc-disclosure {
+    border: 1px solid var(--acc-border);
+    border-radius: 14px;
+    background: var(--acc-surface);
+    padding: 0;
+    overflow: hidden;
+}
+.acc-disclosure > summary {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    min-height: 46px;
+    padding: .7rem .95rem;
+    border-radius: 0;
+    color: var(--acc-text);
+    background: var(--acc-surface);
+}
+.acc-disclosure > summary:hover {
+    background: var(--acc-soft);
+    color: var(--acc-primary);
+}
+.acc-disclosure-body {
+    margin-top: 0;
+    border: 0;
+    border-top: 1px solid var(--acc-border);
+    border-radius: 0;
+}

@@ -11,7 +11,7 @@
 
 @push('styles')
 <style>
-        .campo-invitations .btn[aria-current="page"] { background: var(--sgc-accent); color: var(--sgc-on-accent); }
+        .campo-invitations .btn[aria-current="page"] { background: var(--theme-gradient-brand, var(--ui-color-primary)); color: var(--theme-on-emerald, var(--ui-color-surface)); border-color: transparent; box-shadow: var(--ui-shadow-primary, none); }
         .campo-invitations {
             --access-primary: var(--color-primary, var(--ui-color-primary));
             --access-primary-dark: var(--color-primary-dark, var(--ui-color-primary-strong));

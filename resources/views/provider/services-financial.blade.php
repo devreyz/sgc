@@ -45,39 +45,39 @@
 
 <style>
     .service-finance {
-        --sf-green: var(--ws-green, #219653);
-        --sf-green-soft: #edf8f2;
-        --sf-green-border: #cce8d7;
+        --sf-green: var(--ui-color-success-strong, var(--ui-color-success));
+        --sf-green-soft: var(--ui-color-success-soft);
+        --sf-green-border: var(--ui-color-success-border, var(--ui-color-border));
 
-        --sf-blue: var(--ws-blue, #3478d4);
-        --sf-blue-soft: #edf4ff;
-        --sf-blue-border: #cfe0f7;
+        --sf-blue: var(--ui-color-info-strong, var(--ui-color-info));
+        --sf-blue-soft: var(--ui-color-info-soft);
+        --sf-blue-border: var(--ui-color-info-border, var(--ui-color-border));
 
-        --sf-violet: var(--ws-purple, #8a4bd2);
-        --sf-violet-soft: #f5efff;
-        --sf-violet-border: #e1d2f4;
+        --sf-violet: var(--ui-color-violet-strong, var(--ui-color-primary));
+        --sf-violet-soft: var(--ui-color-violet-soft, var(--ui-color-primary-soft));
+        --sf-violet-border: var(--ui-color-violet-border, var(--ui-color-border));
 
-        --sf-amber: var(--ws-amber, #c38418);
-        --sf-amber-soft: #fff7e8;
-        --sf-amber-border: #f0dcae;
+        --sf-amber: var(--ui-color-warning-strong, var(--ui-color-warning));
+        --sf-amber-soft: var(--ui-color-warning-soft);
+        --sf-amber-border: var(--ui-color-warning-border, var(--ui-color-border));
 
-        --sf-red: var(--ws-red, #cf5050);
-        --sf-red-soft: #fff0f0;
+        --sf-red: var(--ui-color-danger-strong, var(--ui-color-danger));
+        --sf-red-soft: var(--ui-color-danger-soft);
 
-        --sf-cyan: #168eae;
-        --sf-cyan-soft: #ecf8fb;
+        --sf-cyan: var(--ui-color-cyan-strong, var(--ui-color-info));
+        --sf-cyan-soft: var(--ui-color-cyan-soft, var(--ui-color-info-soft));
 
-        --sf-text: #17211d;
-        --sf-text-2: #59655f;
-        --sf-muted: #89938e;
-        --sf-border: #dde5e0;
-        --sf-soft: #f7faf8;
+        --sf-text: var(--ui-color-text);
+        --sf-text-2: var(--ui-color-text-secondary);
+        --sf-muted: var(--ui-color-text-muted);
+        --sf-border: var(--ui-color-border);
+        --sf-soft: var(--ui-color-surface-soft);
 
         display: grid;
         grid-column: 1 / -1;
         width: min(100%, 1260px);
         min-width: 0;
-        gap: .72rem;
+        gap: .85rem;
         margin-inline: auto;
         color: var(--sf-text);
     }
@@ -97,15 +97,25 @@
        ========================================================= */
 
     .sf-head {
+        position: relative;
+        overflow: hidden;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: .75rem;
         align-items: center;
         min-width: 0;
-        padding: .76rem .84rem;
+        padding: .95rem 1.05rem;
         border: 1px solid var(--sf-border);
-        border-radius: 12px;
+        border-radius: var(--ui-radius-card, 18px);
         background: var(--ui-color-surface);
+        box-shadow: var(--ui-shadow-sm);
+    }
+    .sf-head::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 3px;
+        background: var(--theme-gradient-accent-bar, var(--ui-color-primary));
     }
 
     .sf-head-main {
@@ -688,12 +698,40 @@
 
     @media (max-width: 820px) {
         .sf-summary {
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: .45rem;
+            overflow: visible;
+            border: 0;
+            background: transparent;
         }
 
+        .sf-summary-item,
         .sf-summary-item + .sf-summary-item {
-            border-top: 1px solid var(--sf-border);
-            border-left: 0;
+            grid-template-columns: 1fr;
+            justify-items: start;
+            gap: .42rem;
+            padding: .72rem .65rem;
+            border: 1px solid var(--sf-border);
+            border-radius: 14px;
+            background: var(--ui-color-surface);
+            box-shadow: var(--ui-shadow-xs, none);
+        }
+
+        .sf-summary-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            font-size: .92rem;
+        }
+
+        .sf-summary-copy small {
+            font-size: .64rem;
+            line-height: 1.2;
+        }
+
+        .sf-summary-copy strong {
+            font-size: clamp(.76rem, 3.2vw, .96rem);
+            letter-spacing: -.02em;
         }
 
         .sf-table-wrap {

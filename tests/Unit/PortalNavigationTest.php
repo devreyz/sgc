@@ -197,6 +197,8 @@ class PortalNavigationTest extends TestCase
         $this->assertSame('processes', $navigation['active']);
         $this->assertStringEndsWith('/organizacao-principal/accounting', $items['queue']['url']);
         $this->assertStringEndsWith('/organizacao-principal/accounting/processes', $items['processes']['url']);
+        $this->assertStringEndsWith('/organizacao-principal/accounting/reports/analytical-deliveries', $items['reports']['url']);
+        $this->assertStringEndsWith('/organizacao-principal/accounting/program-documents', $items['program-documents']['url']);
         $this->assertStringEndsWith('/organizacao-principal/accounting/source-receipts', $items['source-receipts']['url']);
         $this->assertArrayNotHasKey('document-verification', $items);
         $this->assertStringEndsWith('/organizacao-principal/accounting/fiscal', $items['fiscal']['url']);

@@ -286,6 +286,22 @@
         gap: .32rem;
     }
 
+    details.rp-field[open] > :not(summary) {
+        padding-inline: .9rem;
+    }
+    details.rp-field[open] > :last-child {
+        padding-bottom: .85rem;
+    }
+    details.rp-field > summary {
+        list-style: none;
+        cursor: pointer;
+    }
+    details.rp-field > summary::-webkit-details-marker { display: none; }
+    details.rp-field[open] > summary {
+        border-bottom: 1px solid var(--ui-color-border);
+        margin-bottom: .35rem;
+    }
+
     .rp-field label,
     .rp-field > span {
         color: var(--rp-text-2);

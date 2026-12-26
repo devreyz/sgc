@@ -57,12 +57,9 @@
                 <i class="ph ph-chart-bar" aria-hidden="true"></i>
                 Relatório analítico
             </a>
-            <a
-                class="acc-button"
-                href="{{ route('accounting.index', ['tenant' => $tenant->slug]) }}"
-            >
-                <i class="ph ph-list-checks" aria-hidden="true"></i>
-                Visão geral
+            <a class="acc-button" href="{{ route('accounting.program-documents.index', ['tenant' => $tenant->slug]) }}">
+                <i class="ph ph-files" aria-hidden="true"></i>
+                PAA / PNAE
             </a>
 
             @can('create', \App\Models\CustomerBillingReceipt::class)
@@ -77,7 +74,7 @@
         </div>
     </header>
 
-    <section class="acc-panel">
+    <section class="acc-panel" data-mobile-filters>
         <header class="process-section-head">
             <div class="process-section-title">
                 <span class="process-section-icon" aria-hidden="true">
@@ -91,16 +88,22 @@
             </div>
 
             <div class="process-section-actions">
-                <span class="process-section-count">
-                    <i class="ph ph-funnel"></i>
-                    Filtros
-                </span>
+                <button
+                    type="button"
+                    class="process-section-count sgc-filter-toggle-btn acc-filter-toggle"
+                    data-mobile-filters-toggle
+                    aria-expanded="false"
+                >
+                    <i class="ph ph-sliders-horizontal" aria-hidden="true"></i>
+                    <span>Filtros</span>
+                    <span class="sgc-filter-count" data-mobile-filters-count hidden>0</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </button>
             </div>
         </header>
 
         <form class="acc-filters" data-process-filters>
-                <x-quick-period start="[name=from]" end="[name=until]" />
-            <label class="acc-field">
+            <label class="acc-field acc-field-search">
                 <span>
                     <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
                     Buscar
@@ -113,8 +116,12 @@
                     maxlength="100"
                     autocomplete="off"
                     placeholder="Número, projeto ou destinatário"
+                    data-mobile-filters-ignore
                 >
             </label>
+
+            <div class="acc-filters-drawer" data-mobile-filters-body>
+                <x-quick-period start="[name=from]" end="[name=until]" />
 
             <label class="acc-field">
                 <span>
@@ -265,6 +272,7 @@
                     </label>
                 </div>
             </details>
+            </div>
         </form>
 
         <div class="acc-table-wrap">

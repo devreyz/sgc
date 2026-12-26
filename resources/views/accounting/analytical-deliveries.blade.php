@@ -6,7 +6,7 @@
 @section('user-role', 'Contabilidade')
 
 @php
-    $bentoNavigation = \App\Support\PortalNavigation::make('accounting', 'processes', $tenant->slug);
+    $bentoNavigation = \App\Support\PortalNavigation::make('accounting', 'reports', $tenant->slug);
     $oldValue = fn (string $key, string $default = ''): string => is_scalar(old($key)) ? (string) old($key) : $default;
     $selectedProjects = array_map('strval', array_filter((array) old('project_ids', []), 'is_scalar'));
     $selectedColumns = (array) old('columns', old('grouping') ? [] : $defaultColumns);
@@ -18,6 +18,17 @@
 
 @section('content')
 <main class="acc-shell">
+    <nav class="acc-subtabs" aria-label="Seções de relatórios contábeis">
+        <a class="acc-subtab is-active" href="{{ route('accounting.reports.analytical-deliveries', $tenant->slug) }}" aria-current="page">
+            <i class="ph ph-chart-bar" aria-hidden="true"></i>
+            Relatório analítico
+        </a>
+        <a class="acc-subtab" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">
+            <i class="ph ph-files" aria-hidden="true"></i>
+            Documentos PAA / PNAE
+        </a>
+    </nav>
+
     <header class="acc-topbar">
         <div class="acc-heading">
             <p class="acc-eyebrow">Relatórios contábeis</p>

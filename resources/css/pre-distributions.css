@@ -246,6 +246,10 @@
 .pd-filters > label, .pd-detail-filters > label { flex: 0 1 190px; }
 .pd-filters > .pd-field-search, .pd-detail-filters > .pd-field-search { flex: 1 1 240px; }
 .pd-filters > button, .pd-detail-filters > button { min-width: 98px; }
+.pd-filters-bar { display: contents; }
+.pd-filters-drawer { display: contents; }
+.pd-filters-drawer > label { flex: 0 1 190px; }
+.pd-filters-drawer > button { min-width: 98px; }
 
 .pd-selection-bar {
     display: flex;
@@ -791,6 +795,22 @@
 
 @media (max-width: 767px) {
     .pd-workspace { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+    .pd-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; padding: .82rem; }
+    .pd-filters-bar { display: flex; align-items: flex-end; gap: .5rem; width: 100%; }
+    .pd-filters-bar > .pd-field-search { flex: 1 1 auto; min-width: 0; }
+    .pd-filters-bar > .pd-field-search > span:first-child { display: none; }
+    .pd-filter-toggle { flex: 0 0 auto; min-height: 44px; padding-inline: .8rem; border-radius: var(--pd-radius-sm); }
+    .pd-filters.is-filters-open .pd-filters-drawer {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: .65rem;
+        padding-top: .75rem;
+        border-top: 1px solid var(--pd-border);
+    }
+    .pd-filters.is-filters-open .pd-filters-drawer > button {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
 }
 
 @media (max-width: 640px) {
@@ -801,10 +821,10 @@
     .pd-app-head-actions { width: 100%; }
     .pd-app-head-actions > * { flex: 1 1 0; justify-content: center; }
     .pd-section-heading { margin-bottom: .7rem; }
-    .pd-filters, .pd-detail-filters { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .85rem; }
-    .pd-filters > .pd-field-search, .pd-detail-filters > .pd-field-search { grid-column: 1 / -1; }
-    .pd-filters > label, .pd-detail-filters > label { min-width: 0; }
-    .pd-filters > button, .pd-detail-filters > button { grid-column: 1 / -1; }
+    .pd-detail-filters { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .85rem; }
+    .pd-detail-filters > .pd-field-search { grid-column: 1 / -1; }
+    .pd-detail-filters > label { min-width: 0; }
+    .pd-detail-filters > button { grid-column: 1 / -1; }
     .pd-selection-bar { align-items: stretch; }
     .pd-selection-bar > .pd-actions { width: 100%; }
     .pd-selection-bar > .pd-actions > * { flex: 1; }

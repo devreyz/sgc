@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#173c2e">
+  <meta name="theme-color" content="#0f6c50">
   <meta name="description" content="Sinorb — {{ config('brand.description') }}. Pessoas, projetos, entregas, financeiro e prestação de contas em uma gestão conectada.">
   <meta name="robots" content="index,follow">
   <meta property="og:type" content="website">
@@ -29,12 +29,12 @@
 }
 .theme-toggle-input:checked ~ .campo-landing {
   color-scheme:dark;
-  --lp-canvas:#111418;--lp-surface:#191e24;--lp-surface-soft:#212830;
-  --lp-ink:#edf2f6;--lp-muted:#afbac6;--lp-faint:#8794a0;--lp-rule:#323c47;
-  --lp-deep:#151a20;--lp-deep-hover:#222a33;--lp-on-deep:#f2f5f7;
-  --lp-accent:#cfe866;--lp-on-accent:#173c2e;--lp-accent-hover:#e5fa98;
-  --lp-success:#91d2aa;--lp-warn:#e8bf79;--lp-alert-bg:#302b22;
-  --lp-shadow:0 22px 60px rgba(0,0,0,.16);
+  --lp-canvas:#08120e;--lp-surface:#0f1f19;--lp-surface-soft:#142820;
+  --lp-ink:#eef6f2;--lp-muted:#a8c0b4;--lp-faint:#789387;--lp-rule:rgba(167,214,192,.18);
+  --lp-deep:#14563d;--lp-deep-hover:#1f7a57;--lp-on-deep:#f2f9f5;
+  --lp-accent:#cfe866;--lp-on-accent:#103828;--lp-accent-hover:#def289;
+  --lp-success:#48c996;--lp-warn:#fbbf24;--lp-alert-bg:rgba(251,191,36,.12);
+  --lp-shadow:0 22px 60px rgba(0,0,0,.38);
 }
 html {scroll-padding-top:90px}
 .campo-landing *,.campo-landing *::before,.campo-landing *::after {box-sizing:border-box}
@@ -50,14 +50,14 @@ html {scroll-padding-top:90px}
 .campo-landing .lp-eyebrow,.campo-landing .lp-section-index {display:block;color:var(--lp-success);font-weight:850;font-size:11px;letter-spacing:.16em;line-height:1.3}
 .campo-landing .lp-button {display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:52px;padding:13px 20px;border:1px solid var(--lp-rule);border-radius:9px;font-size:13px;font-weight:760;letter-spacing:-.01em;white-space:nowrap;transition:background .16s,border-color .16s,transform .16s}
 .campo-landing .lp-button:hover {transform:translateY(-1px)}
-.campo-landing .lp-button-primary {background:var(--lp-deep);color:var(--lp-on-deep);border-color:var(--lp-deep)}
-.campo-landing .lp-button-primary:hover {background:var(--lp-deep-hover);border-color:var(--lp-deep-hover)}
+.campo-landing .lp-button-primary {background:linear-gradient(135deg,#165b42,#0f3f2e);color:#ffffff;border-color:transparent}
+.campo-landing .lp-button-primary:hover {filter:brightness(1.06)}
 .campo-landing .lp-button-outline {background:transparent;color:var(--lp-ink);border-color:var(--lp-rule)}
 .campo-landing .lp-button-outline:hover {background:var(--lp-surface)}
 .campo-landing .lp-button-gold {background:var(--lp-accent);color:var(--lp-on-accent);border-color:var(--lp-accent)}
 .campo-landing .lp-button-gold:hover {background:var(--lp-accent-hover)}
-.theme-toggle-input:checked ~ .campo-landing .lp-button-primary {background:var(--lp-accent);border-color:var(--lp-accent);color:var(--lp-on-accent)}
-.theme-toggle-input:checked ~ .campo-landing .lp-button-primary:hover {background:var(--lp-accent-hover)}
+.theme-toggle-input:checked ~ .campo-landing .lp-button-primary {background:linear-gradient(135deg,#1f7a57,#14563d);border-color:transparent;color:#ffffff}
+.theme-toggle-input:checked ~ .campo-landing .lp-button-primary:hover {filter:brightness(1.08)}
 .campo-landing .lp-text-link {display:inline-flex;align-items:center;gap:11px;color:var(--lp-ink);font-size:13px;font-weight:800;border-bottom:1px solid currentColor;padding-bottom:8px}
 .campo-landing .lp-text-link svg {width:16px;height:16px;transition:transform .2s}
 .campo-landing .lp-text-link:hover svg {transform:translateX(4px)}
@@ -76,10 +76,10 @@ html {scroll-padding-top:90px}
 .campo-landing .lp-main-nav a {font-size:12px;font-weight:730;color:var(--lp-muted);transition:color .15s}
 .campo-landing .lp-main-nav a:hover {color:var(--lp-ink)}
 .campo-landing .lp-header-actions {display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:4px}
-.campo-landing .lp-signin {display:inline-flex;align-items:center;gap:11px;padding:0 17px;height:43px;border-radius:8px;background:var(--lp-deep);color:var(--lp-on-deep);font-size:12px;font-weight:800}
-.campo-landing .lp-signin:hover {background:var(--lp-deep-hover)}
+.campo-landing .lp-signin {display:inline-flex;align-items:center;gap:11px;padding:0 17px;height:43px;border-radius:10px;background:linear-gradient(135deg,#165b42,#0f3f2e);color:#ffffff;font-size:12px;font-weight:800}
+.campo-landing .lp-signin:hover {filter:brightness(1.06)}
 .campo-landing .lp-signin .lp-icon {width:16px;height:16px}
-.theme-toggle-input:checked ~ .campo-landing .lp-signin {background:var(--lp-accent);color:var(--lp-on-accent)}
+.theme-toggle-input:checked ~ .campo-landing .lp-signin {background:linear-gradient(135deg,#1f7a57,#14563d);color:#ffffff}
 .campo-landing .lp-install {display:inline-flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid var(--lp-rule);border-radius:8px;background:var(--lp-surface);color:var(--lp-ink);font-size:11px;font-weight:750}
 .campo-landing .lp-install .lp-icon {width:16px;height:16px}
 .campo-landing .lp-menu-button {display:none;place-items:center;width:44px;height:44px;border:1px solid var(--lp-rule);background:var(--lp-surface);color:var(--lp-ink);border-radius:8px}

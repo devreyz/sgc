@@ -177,6 +177,12 @@
     .sg-entry [hidden] { display: none !important; }
     .sg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .7rem; }
     .sg-mobile-label { display: none; }
+    .service-grid details > summary { list-style: none; cursor: pointer; }
+    .service-grid details > summary::-webkit-details-marker { display: none; }
+    .service-grid details > summary::marker { content: ""; display: none; }
+    .service-grid details[open] > :not(summary) { margin-inline: .85rem; }
+    .service-grid details[open] > :last-child { margin-bottom: .85rem; }
+    .service-grid details[open] > summary { border-bottom: 1px solid var(--ui-color-border); margin-bottom: .75rem; }
     @media (max-width: 767px) {
         .service-grid { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
     }
