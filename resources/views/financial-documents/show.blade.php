@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#0f6c50">
+    <meta name="theme-color" content="#173c2e">
     @include('components.campo-public-theme')
 
     <title>
@@ -22,8 +22,8 @@
         :root {
             color-scheme: light;
 
-            --green: #0f6c50;
-            --green-strong: #0b523d;
+            --green: #165b42;
+            --green-strong: #0f3f2e;
             --green-soft: #e6f4ee;
 
             --blue: #2563eb;

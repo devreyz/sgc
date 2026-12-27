@@ -1,6 +1,6 @@
 window.SGC_LEGAL_CONFIG = {
   productName: "Sinorb",
-  productFullName: "Sistema de Gestão Cooperativa",
+  productFullName: "Sistema Integrado para Organizações",
 
   // Dados públicos de identificação e contato do responsável pelo Sinorb.
   providerName: "José Reis",

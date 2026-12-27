@@ -5,12 +5,15 @@
 @section('user-role', 'Registrador')
 
 @php
-    $projectStatusValue = $project->status instanceof \BackedEnum ? $project->status->value : (string) ($project->status ?? '');
+    $navProject = $project ?? $selectedProject ?? null;
+    $projectStatusValue = $navProject?->status instanceof \BackedEnum
+        ? $navProject->status->value
+        : (string) ($navProject?->status ?? '');
     $bentoNavigation = \App\Support\PortalNavigation::make(
         'delivery',
         'register',
         $currentTenant->slug ?? request()->route('tenant'),
-        ['project_id' => $project->id, 'project_active' => $projectStatusValue === 'active']
+        $navProject ? ['project_id' => $navProject->id, 'project_active' => $projectStatusValue === 'active'] : []
     );
 @endphp
 {{-- ─────────────── MODAL DISTRIBUIR (componente unificado) ──────── --}}

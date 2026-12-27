@@ -43,7 +43,12 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 a { color: var(--link); text-underline-offset: .22em; }
-html body a:focus-visible { outline: none !important; box-shadow: 0 0 0 3px var(--ring); }
+html body :is(a, button):focus-visible { outline: none !important; box-shadow: 0 0 0 3px var(--ring); }
+
+.sinorb-wordmark { display: inline-flex; align-items: center; line-height: 0; }
+.sinorb-wordmark > img { display: block; height: auto; max-width: 100%; }
+html:not([data-theme="dark"]) .sinorb-wordmark .sinorb-wordmark-dark,
+html[data-theme="dark"] .sinorb-wordmark .sinorb-wordmark-light { display: none; }
 
 .entry-ambient {
     position: fixed;
@@ -87,9 +92,33 @@ html body a:focus-visible { outline: none !important; box-shadow: 0 0 0 3px var(
     padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 .entry-shell { flex: none; width: min(100%, 920px); margin: auto; animation: entry-rise-in 420ms cubic-bezier(.22, 1, .36, 1) both; }
-.entry-brand { margin-bottom: clamp(14px, 3dvh, 26px); }
+.entry-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: clamp(14px, 3dvh, 26px);
+}
 .entry-brand a { display: grid; justify-items: start; gap: .35rem; width: fit-content; color: var(--ink); text-decoration: none; border-radius: 10px; }
 .entry-brand small { display: block; color: var(--muted); font-size: .8rem; font-weight: 560; }
+
+.entry-theme-toggle {
+    display: inline-grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color .16s ease, background-color .16s ease;
+}
+.entry-theme-toggle:hover { border-color: var(--link); background: var(--soft); }
+.entry-theme-toggle svg { width: 19px; height: 19px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html:not([data-theme="dark"]) .entry-theme-toggle .icon-sun,
+html[data-theme="dark"] .entry-theme-toggle .icon-moon { display: none; }
 
 .entry-card {
     position: relative;
