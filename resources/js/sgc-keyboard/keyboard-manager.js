@@ -11,6 +11,7 @@ import { SuggestionEngine } from './suggestion-engine.js';
 import { applySuggestion } from './autocomplete-engine.js';
 import { InputAdapter } from './input-adapter.js';
 import { ShortcutManager } from './shortcut-manager.js';
+import { FeedbackEngine } from './feedback-engine.js';
 import { MobileKeyboard } from './layouts/mobile-keyboard.js';
 import { DesktopUI } from './layouts/desktop-ui.js';
 
@@ -28,10 +29,13 @@ export class KeyboardManager {
             suggestionsUrl: config.suggestionsUrl || null,
         });
         this.adapter = new InputAdapter();
+        this.feedback = new FeedbackEngine({ storage: this.storage });
 
         this.activeContext = null;
         this.lastValidContext = null;
         this.prefsDialog = null;
+        this.returnPill = null;
+        this.returnPillDismissed = false;
 
         const callbacks = {
             storage: this.storage,
@@ -43,6 +47,7 @@ export class KeyboardManager {
 
         this.mobile = new MobileKeyboard({
             ...callbacks,
+            feedback: this.feedback,
             onInsertText: (txt) => {
                 if (!this.activeContext) return;
                 const opts = this.mobile.mode === 'numeric' || this.activeContext.isNumeric
@@ -97,7 +102,9 @@ export class KeyboardManager {
             onToggleCalc: () => {
                 if (this.device.getEffectiveMode() === 'off') return;
                 if (this.device.shouldUseVirtualKeyboard()) {
-                    if (this.mobile.visible) this.mobile.setMode(this.mobile.mode === 'calc' ? 'text' : 'calc');
+                    const ctx = this.activeContext || this.lastValidContext;
+                    if (!ctx?.isNumeric) return;
+                    if (this.mobile.visible) this.mobile.setMode(this.mobile.mode === 'calc' ? 'numeric' : 'calc');
                     else this.desktop.toggleCalc();
                 } else {
                     this.desktop.toggleCalc();
@@ -107,8 +114,86 @@ export class KeyboardManager {
             onCalcKey: (key) => this.desktop.handleCalcKey(key),
         });
 
+        this._buildReturnPill();
         this._bindGlobalEvents();
         this._syncMenuLabel();
+    }
+
+    _buildReturnPill() {
+        this.returnPill = document.createElement('div');
+        this.returnPill.className = 'sgc-kb-root sgc-kb-return-pill';
+        this.returnPill.hidden = true;
+        this.returnPill.setAttribute('role', 'region');
+        this.returnPill.setAttribute('aria-label', 'Voltar ao teclado SGC');
+        this.returnPill.innerHTML = `
+            <button type="button" class="sgc-kb-return-btn" data-return-sgc>
+                <i class="ph-fill ph-keyboard" aria-hidden="true"></i>
+                <span>Usar teclado SGC</span>
+            </button>
+            <button type="button" class="sgc-kb-return-close" data-return-dismiss aria-label="Ocultar aviso">×</button>
+        `;
+
+        this.returnPill.querySelectorAll('button').forEach((btn) => {
+            btn.addEventListener('pointerdown', (e) => e.preventDefault());
+        });
+        this.returnPill.querySelector('[data-return-sgc]').addEventListener('click', () => {
+            this.feedback.trigger('fn');
+            this._switchBackToSgcKeyboard();
+        });
+        this.returnPill.querySelector('[data-return-dismiss]').addEventListener('click', () => {
+            this.returnPillDismissed = true;
+            this._hideReturnPill();
+        });
+
+        document.body.append(this.returnPill);
+    }
+
+    _shouldOfferReturnPill() {
+        const mode = this.storage.getPrefs().mode;
+        if (mode !== 'native') return false;
+        return Boolean((this.device.hasTouch && this.device.isSmallViewport) || this.device.isAndroidApp);
+    }
+
+    _positionReturnPill() {
+        if (!this.returnPill || this.returnPill.hidden) return;
+        const vv = window.visualViewport;
+        if (vv) {
+            const bottomOffset = Math.max(8, Math.round(window.innerHeight - (vv.height + vv.offsetTop) + 8));
+            this.returnPill.style.bottom = `${bottomOffset}px`;
+        } else {
+            this.returnPill.style.bottom = 'calc(12px + env(safe-area-inset-bottom, 0px))';
+        }
+    }
+
+    _showReturnPill() {
+        if (!this.returnPill || this.returnPillDismissed) return;
+        this.returnPill.hidden = false;
+        this._positionReturnPill();
+    }
+
+    _hideReturnPill() {
+        if (!this.returnPill) return;
+        this.returnPill.hidden = true;
+    }
+
+    _switchBackToSgcKeyboard() {
+        const ctx = this.activeContext || this.lastValidContext;
+        this.returnPillDismissed = false;
+        this._hideReturnPill();
+        this.storage.updatePrefs({ mode: 'auto' });
+        this.device.resetPhysicalKeyboardDetection();
+        this._syncMenuLabel();
+
+        if (ctx?.element?.isConnected) {
+            this.activeContext = ctx;
+            this.adapter.suppressNativeIme(ctx.element);
+            this.desktop.hideSuggestions();
+            this.desktop.hideCalcFab();
+            ctx.element.focus?.({ preventScroll: true });
+            this.mobile.open(ctx);
+            this.adapter.ensureVisible(ctx.element, this.mobile.getHeight());
+            this._refreshSuggestions();
+        }
     }
 
     _bindGlobalEvents() {
@@ -117,7 +202,14 @@ export class KeyboardManager {
         document.addEventListener('input', (e) => this._onInput(e), true);
         document.addEventListener('keydown', (e) => this._onKeyDown(e), true);
         document.addEventListener('scroll', () => this.desktop.reposition(), { passive: true, capture: true });
-        window.addEventListener('resize', () => this.desktop.reposition(), { passive: true });
+        window.addEventListener('resize', () => {
+            this.desktop.reposition();
+            this._positionReturnPill();
+        }, { passive: true });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => this._positionReturnPill(), { passive: true });
+            window.visualViewport.addEventListener('scroll', () => this._positionReturnPill(), { passive: true });
+        }
         document.addEventListener('click', (e) => {
             if (e.target.closest?.('[data-sgc-keyboard-prefs-toggle]')) {
                 e.preventDefault();
@@ -167,6 +259,7 @@ export class KeyboardManager {
         if (mode === 'off') return;
 
         if (mode === 'mobile') {
+            this._hideReturnPill();
             this.adapter.suppressNativeIme(el);
             this.desktop.hideSuggestions();
             this.desktop.hideCalcFab();
@@ -174,6 +267,14 @@ export class KeyboardManager {
             this.adapter.ensureVisible(el, this.mobile.getHeight());
             this._refreshSuggestions();
             return;
+        }
+
+        // Em modo nativo no celular, exibe pílula flutuante para voltar ao teclado SGC em 1 toque
+        this.returnPillDismissed = false;
+        if (this._shouldOfferReturnPill()) {
+            this._showReturnPill();
+        } else {
+            this._hideReturnPill();
         }
 
         // Desktop / teclado físico
@@ -205,6 +306,7 @@ export class KeyboardManager {
             this.adapter.restoreNativeIme(el);
             this.suggestions.cancelPending();
             this.desktop.hideSuggestions();
+            this._hideReturnPill();
             if (this.mobile.visible) {
                 this._closeMobile(false);
             }
@@ -300,10 +402,14 @@ export class KeyboardManager {
         const el = this.activeContext?.element;
         this._closeMobile(false);
         this.storage.updatePrefs({ mode: 'native' });
+        this.returnPillDismissed = false;
         this._syncMenuLabel();
         if (el) {
             this.adapter.restoreNativeIme(el);
             el.focus();
+            if (this._shouldOfferReturnPill()) {
+                this._showReturnPill();
+            }
         }
     }
 
@@ -335,6 +441,9 @@ export class KeyboardManager {
             return true;
         }
         if (this.mobile.visible) {
+            if (this.mobile.closeTransientUi?.()) {
+                return true;
+            }
             this._closeMobile(true);
             return true;
         }
@@ -379,6 +488,7 @@ export class KeyboardManager {
                     <label class="sgc-kb-pref-option"><input type="radio" name="kb_mode" value="off" ${prefs.mode === 'off' ? 'checked' : ''}><span><strong>Desativar SGC Keyboard</strong><small>Reverte completamente para o comportamento padrão do navegador.</small></span></label>
                     <label class="sgc-kb-pref-check"><input type="checkbox" name="kb_desktop_sug" ${prefs.desktopSuggestions ? 'checked' : ''}> Mostrar sugestões contextuais no desktop</label>
                     <label class="sgc-kb-pref-check"><input type="checkbox" name="kb_haptics" ${prefs.haptics ? 'checked' : ''}> Vibração tátil ao digitar (quando suportado)</label>
+                    <label class="sgc-kb-pref-check"><input type="checkbox" name="kb_sound" ${prefs.sound ? 'checked' : ''}> Som suave ao tocar nas teclas</label>
                     <div class="sgc-kb-prefs-clear">
                         <button type="button" class="sgc-kb-btn is-secondary" data-clear-learned>Limpar termos aprendidos</button>
                         <button type="button" class="sgc-kb-btn is-secondary" data-clear-calc>Limpar cálculos</button>
@@ -402,9 +512,11 @@ export class KeyboardManager {
             const mode = this.prefsDialog.querySelector('input[name="kb_mode"]:checked')?.value || 'auto';
             const desktopSuggestions = Boolean(this.prefsDialog.querySelector('input[name="kb_desktop_sug"]')?.checked);
             const haptics = Boolean(this.prefsDialog.querySelector('input[name="kb_haptics"]')?.checked);
-            this.storage.updatePrefs({ mode, desktopSuggestions, haptics });
+            const sound = Boolean(this.prefsDialog.querySelector('input[name="kb_sound"]')?.checked);
+            this.storage.updatePrefs({ mode, desktopSuggestions, haptics, sound });
             this.device.resetPhysicalKeyboardDetection();
             if (mode !== 'mobile' && mode !== 'virtual') this._closeMobile(false);
+            if (mode !== 'native') this._hideReturnPill();
             if (!desktopSuggestions) this.desktop.hideSuggestions();
             this._syncMenuLabel();
             this.prefsDialog.close();

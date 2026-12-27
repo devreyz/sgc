@@ -169,26 +169,46 @@
     to { transform: translateY(0); opacity: 1; }
 }
 
-/* Barra de sugestões mobile (até 3) */
-.sgc-kb-suggest-bar {
+/* Cabeçalho único limpo */
+.sgc-kb-top-strip {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.15rem 0.15rem 0.35rem;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.1rem 0.18rem 0.42rem;
+    min-height: 44px;
+}
+
+.sgc-kb-top-main {
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+    flex: 1 1 auto;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
 }
 
-.sgc-kb-suggest-bar::-webkit-scrollbar {
+.sgc-kb-top-main::-webkit-scrollbar {
     display: none;
+}
+
+.sgc-kb-field-hint {
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--kb-muted);
+    padding-inline: 0.4rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .sgc-kb-sug-chip {
     display: inline-flex;
     align-items: center;
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-width: 0;
-    max-width: 55%;
+    max-width: 170px;
     border-radius: 999px;
     background: var(--kb-bg);
     border: 1px solid var(--kb-border);
@@ -307,27 +327,97 @@
 }
 
 .sgc-kb-key {
+    position: relative;
     flex: 1 1 0;
     min-width: 0;
-    min-height: 44px;
+    min-height: 46px;
     padding: 0 0.2rem;
     border: 1px solid var(--kb-border);
-    border-bottom-width: 2px;
-    border-radius: 10px;
+    border-bottom-width: 2.5px;
+    border-bottom-color: var(--kb-border-strong);
+    border-radius: 11px;
     background: var(--kb-bg);
     color: var(--kb-text);
-    font-size: 1.05rem;
+    font-size: 1.08rem;
     font-weight: 600;
     line-height: 1;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--kb-primary-strong) 8%, transparent);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.08s ease, transform 0.06s ease;
+    transition: background-color 0.07s ease, border-color 0.07s ease, transform 0.06s ease;
 }
 
-.sgc-kb-key:active {
-    background: var(--kb-bg-soft);
-    transform: translateY(1px);
+.sgc-kb-key:active,
+.sgc-kb-key.is-pressed {
+    background: color-mix(in srgb, var(--kb-primary) 12%, var(--kb-bg));
+    border-color: var(--kb-primary);
+    transform: translateY(1px) scale(0.97);
+}
+
+.sgc-kb-key.has-accents::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--kb-muted);
+    opacity: 0.55;
+}
+
+.sgc-kb-key.is-enter-text {
+    font-size: 0.78rem;
+    letter-spacing: -0.01em;
+}
+
+/* Pop-up ampliado acima da tecla pressionada */
+.sgc-kb-key-popup {
+    position: fixed;
+    z-index: 100350;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    border: 1.5px solid var(--kb-primary);
+    background: var(--kb-bg);
+    color: var(--kb-text);
+    font-size: 1.55rem;
+    font-weight: 700;
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--kb-primary-strong) 26%, transparent);
+    pointer-events: none;
+}
+
+/* Pop-up de acentos por long-press */
+.sgc-kb-accent-popup {
+    position: fixed;
+    z-index: 100360;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.28rem;
+    border-radius: 14px;
+    border: 1.5px solid var(--kb-primary);
+    background: var(--kb-bg);
+    box-shadow: 0 14px 34px color-mix(in srgb, var(--kb-primary-strong) 30%, transparent);
+}
+
+.sgc-kb-accent-opt {
+    min-width: 38px;
+    min-height: 40px;
+    padding: 0 0.35rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--kb-text);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.sgc-kb-accent-opt.is-selected,
+.sgc-kb-accent-opt:hover {
+    background: var(--kb-primary);
+    color: #ffffff;
 }
 
 .sgc-kb-key.is-accent {
@@ -457,8 +547,8 @@
 }
 
 .sgc-kb-num-grid .sgc-kb-key {
-    min-height: 48px;
-    font-size: 1.18rem;
+    min-height: 52px;
+    font-size: 1.24rem;
 }
 
 /* ==================== CALCULADORA & 8 GADGETS ==================== */
@@ -489,39 +579,105 @@
     font-size: 0.95rem;
 }
 
-.sgc-kb-gadget-tabs {
+.sgc-kb-gadget-header {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 0.1rem;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.1rem 0.15rem;
 }
 
-.sgc-kb-gadget-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-.sgc-kb-gadget-tab {
-    flex: 0 0 auto;
+.sgc-kb-gadget-header-left {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    min-height: 36px;
-    padding: 0.25rem 0.6rem;
-    border: 1px solid var(--kb-border);
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.sgc-kb-gadget-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--kb-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sgc-kb-gadget-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 34px;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--kb-border-strong);
     border-radius: 999px;
     background: var(--kb-bg);
-    color: var(--kb-muted);
+    color: var(--kb-primary);
+    font-size: 0.74rem;
+    font-weight: 750;
+}
+
+.sgc-kb-tools-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 34px;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--kb-border-strong);
+    border-radius: 999px;
+    background: var(--kb-bg);
+    color: var(--kb-text);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 750;
     white-space: nowrap;
 }
 
-.sgc-kb-gadget-tab.is-active {
+.sgc-kb-tools-toggle.is-open {
     background: var(--kb-primary);
     border-color: var(--kb-primary-strong);
     color: #ffffff;
+}
+
+.sgc-kb-tools-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.45rem;
+    border-radius: 13px;
+    border: 1px solid var(--kb-border-strong);
+    background: var(--kb-bg);
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--kb-primary-strong) 14%, transparent);
+}
+
+.sgc-kb-tools-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 40px;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--kb-border);
+    border-radius: 10px;
+    background: var(--kb-bg-soft);
+    color: var(--kb-text);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+.sgc-kb-tools-item i {
+    color: var(--kb-primary);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.sgc-kb-tools-item.is-active {
+    background: var(--kb-primary);
+    border-color: var(--kb-primary-strong);
+    color: #ffffff;
+}
+
+.sgc-kb-tools-item.is-active i {
+    color: var(--kb-accent);
 }
 
 .sgc-kb-gadget-panel {
@@ -1087,12 +1243,61 @@
     border-top: 1px solid var(--kb-border);
 }
 
+/* Pílula flutuante para voltar ao teclado SGC quando no teclado nativo */
+.sgc-kb-return-pill {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 100310;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--kb-primary);
+    color: #ffffff;
+    border: 1px solid color-mix(in srgb, var(--kb-accent) 45%, var(--kb-primary-strong));
+    box-shadow: 0 12px 30px color-mix(in srgb, var(--kb-primary-strong) 34%, transparent);
+    overflow: hidden;
+    animation: sgc-kb-slide-up 0.16s ease-out;
+}
+
+.sgc-kb-return-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 40px;
+    padding: 0 0.9rem 0 1rem;
+    border: 0;
+    background: transparent;
+    color: #ffffff !important;
+    font-size: 0.82rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.sgc-kb-return-btn i {
+    color: var(--kb-accent);
+    font-size: 1.05rem;
+}
+
+.sgc-kb-return-close {
+    min-width: 36px;
+    min-height: 40px;
+    border: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.86) !important;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .sgc-kb-mobile,
     .sgc-kb-icon-btn,
     .sgc-kb-btn,
     .sgc-kb-key,
-    .sgc-kb-calc-fab {
+    .sgc-kb-calc-fab,
+    .sgc-kb-return-pill {
         animation: none !important;
         transition: none !important;
     }

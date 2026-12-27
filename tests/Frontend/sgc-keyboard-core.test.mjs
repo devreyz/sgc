@@ -33,6 +33,8 @@ import {
 
 import { InputAdapter } from '../../resources/js/sgc-keyboard/input-adapter.js';
 import { ShortcutManager } from '../../resources/js/sgc-keyboard/shortcut-manager.js';
+import { FeedbackEngine } from '../../resources/js/sgc-keyboard/feedback-engine.js';
+import { allowedModesForContext } from '../../resources/js/sgc-keyboard/layouts/mobile-keyboard.js';
 
 /* ===================== CALCULADORA SEGURA (ZERO EVAL) ===================== */
 
@@ -277,4 +279,37 @@ test('ShortcutManager captures = when calculator is active and leaves outside in
     } finally {
         globalThis.document = prevDocument;
     }
+});
+
+/* ===================== MODOS CONTEXTUAIS & FEEDBACK ===================== */
+
+test('allowedModesForContext separates text and numeric inputs strictly', () => {
+    assert.deepEqual(allowedModesForContext({ isNumeric: false }), ['text']);
+    assert.deepEqual(allowedModesForContext({ isNumeric: true }), ['numeric', 'calc']);
+    assert.deepEqual(allowedModesForContext(null), ['text']);
+});
+
+test('FeedbackEngine respects preferences and degrades safely without browser audio', () => {
+    const patterns = [];
+    const storage = {
+        getPrefs: () => ({ haptics: true, sound: false }),
+    };
+    const fakeNav = { vibrate: (p) => patterns.push(p) };
+    const engine = new FeedbackEngine({ storage, navigatorRef: fakeNav, windowRef: {} });
+
+    engine.trigger('key');
+    engine.trigger('fn');
+    engine.trigger('accent');
+    assert.equal(patterns.length, 3);
+    assert.equal(patterns[0], 10);
+    assert.equal(patterns[1], 16);
+    assert.deepEqual(patterns[2], [8, 18, 8]);
+
+    // Quando haptics desativado, não vibra; sound ativo sem AudioContext não lança exceção
+    const mutedStorage = { getPrefs: () => ({ haptics: false, sound: true }) };
+    const mutedEngine = new FeedbackEngine({ storage: mutedStorage, navigatorRef: fakeNav, windowRef: {} });
+    assert.doesNotThrow(() => mutedEngine.trigger('key'));
+    assert.equal(patterns.length, 3);
+    engine.destroy();
+    mutedEngine.destroy();
 });

@@ -1,7 +1,11 @@
 /**
- * SGC Keyboard — MobileKeyboard
- * Teclado virtual completo PT-BR (QWERTY + acentos + símbolos + numérico especializado + slider
- * + calculadora e 8 gadgets). Usa preventDefault() em pointerdown para nunca roubar o foco do campo.
+ * SGC Keyboard — MobileKeyboard (Contextual, Simples & Tátil)
+ * - Adequação estrita por tipo de campo:
+ *     Texto   → apenas teclado QWERTY PT-BR (sem calculadora nem 123/Calc)
+ *     Numérico → teclado numérico especializado + seletor compacto [123 | Calc]
+ * - Cabeçalho único limpo (sem barras empilhadas)
+ * - Long-press de acentos (320ms) com popup flutuante e seleção por deslize/toque
+ * - Feedback visual (estado .is-pressed + balão ampliado) e sensitivo (FeedbackEngine)
  */
 import { GadgetsSuite } from '../gadgets/index.js';
 import { formatBr } from '../calculator-engine.js';
@@ -18,11 +22,44 @@ const SYMBOL_ROWS = [
     ['.', ',', '?', '!', "'", '+', '%', '=', '#'],
 ];
 
-const ACCENT_ROW = ['á', 'é', 'í', 'ó', 'ú', 'â', 'ê', 'ô', 'ã', 'õ'];
+const ACCENT_MAP = {
+    a: ['á', 'à', 'â', 'ã'],
+    e: ['é', 'ê'],
+    i: ['í'],
+    o: ['ó', 'ô', 'õ'],
+    u: ['ú'],
+    c: ['ç'],
+    n: ['ñ'],
+};
+
+/**
+ * Helper puro exportado para testes automatizados.
+ * Garante que campos de texto nunca ofereçam calculadora e campos numéricos
+ * nunca misturem teclado alfabético.
+ */
+export function allowedModesForContext(ctx) {
+    return ctx?.isNumeric ? ['numeric', 'calc'] : ['text'];
+}
 
 export class MobileKeyboard {
-    constructor({ storage, onInsertText, onToggleSign, onBackspace, onMoveCursor, onSetValue, onClear, onApplySuggestion, onDismissSuggestion, onUseNative, onClose, onEnter, getContext }) {
+    constructor({
+        storage,
+        feedback = null,
+        onInsertText,
+        onToggleSign,
+        onBackspace,
+        onMoveCursor,
+        onSetValue,
+        onClear,
+        onApplySuggestion,
+        onDismissSuggestion,
+        onUseNative,
+        onClose,
+        onEnter,
+        getContext,
+    }) {
         this.storage = storage;
+        this.feedback = feedback;
         this.onInsertText = onInsertText;
         this.onToggleSign = onToggleSign;
         this.onBackspace = onBackspace;
@@ -37,14 +74,20 @@ export class MobileKeyboard {
         this.getContext = getContext;
 
         this.visible = false;
-        this.minimized = false;
         this.mode = 'text'; // 'text' | 'numeric' | 'calc'
         this.layer = 'alpha'; // 'alpha' | 'symbols'
         this.shift = false;
         this.caps = false;
         this.lastShiftTap = 0;
+        this.currentSuggestions = [];
+
         this.holdTimer = null;
         this.holdInterval = null;
+        this.accentTimer = null;
+        this.accentPopupOpen = false;
+        this.accentOptions = [];
+        this.accentSelectedIndex = -1;
+        this.activePointerKey = null;
 
         this.root = document.createElement('section');
         this.root.className = 'sgc-kb-root sgc-kb-mobile';
@@ -52,138 +95,188 @@ export class MobileKeyboard {
         this.root.setAttribute('aria-label', 'Teclado inteligente SGC');
         this.root.hidden = true;
 
+        this.keyPopup = document.createElement('div');
+        this.keyPopup.className = 'sgc-kb-root sgc-kb-key-popup';
+        this.keyPopup.setAttribute('aria-hidden', 'true');
+        this.keyPopup.hidden = true;
+
+        this.accentPopup = document.createElement('div');
+        this.accentPopup.className = 'sgc-kb-root sgc-kb-accent-popup';
+        this.accentPopup.setAttribute('role', 'menu');
+        this.accentPopup.setAttribute('aria-label', 'Acentos');
+        this.accentPopup.hidden = true;
+
         this.gadgets = new GadgetsSuite({
             storage: this.storage,
             getContext: this.getContext,
             onInsert: (formatted) => {
+                this._pulse('done');
                 this.onSetValue?.(formatted, { dispatchChange: true });
-                this.setMode(this.getContext()?.isNumeric ? 'numeric' : 'text');
+                this.setMode('numeric');
             },
-            onClose: () => this.setMode(this.getContext()?.isNumeric ? 'numeric' : 'text'),
+            onClose: () => this.setMode('numeric'),
         });
 
         this._build();
     }
 
-    _vibrate() {
-        try {
-            if (this.storage?.getPrefs()?.haptics && typeof navigator !== 'undefined' && navigator.vibrate) {
-                navigator.vibrate(7);
-            }
-        } catch {}
+    _pulse(kind = 'key') {
+        this.feedback?.trigger?.(kind);
     }
 
     _build() {
-        // Barra de sugestões prioritárias (até 3)
-        this.suggestBar = document.createElement('div');
-        this.suggestBar.className = 'sgc-kb-suggest-bar';
+        // Cabeçalho único limpo
+        this.topStrip = document.createElement('div');
+        this.topStrip.className = 'sgc-kb-top-strip';
 
-        // Barra de ferramentas / modos
-        this.toolbar = document.createElement('div');
-        this.toolbar.className = 'sgc-kb-toolbar';
-        this.toolbar.innerHTML = `
-            <div class="sgc-kb-modes">
-                <button type="button" class="sgc-kb-mode-btn" data-mode="text">ABC</button>
-                <button type="button" class="sgc-kb-mode-btn" data-mode="numeric">123</button>
-                <button type="button" class="sgc-kb-mode-btn" data-mode="calc"><i class="ph-fill ph-calculator" aria-hidden="true"></i> Calc</button>
-            </div>
-            <div class="sgc-kb-actions">
-                <button type="button" class="sgc-kb-icon-btn" data-action="native" title="Usar teclado do sistema" aria-label="Usar teclado do sistema"><i class="ph ph-keyboard" aria-hidden="true"></i></button>
-                <button type="button" class="sgc-kb-icon-btn" data-action="minimize" title="Minimizar" aria-label="Minimizar teclado"><i class="ph ph-caret-down" aria-hidden="true"></i></button>
-                <button type="button" class="sgc-kb-icon-btn is-done" data-action="done" title="Concluir" aria-label="Concluir"><i class="ph ph-check" aria-hidden="true"></i></button>
-            </div>
+        this.topMain = document.createElement('div');
+        this.topMain.className = 'sgc-kb-top-main';
+
+        this.topActions = document.createElement('div');
+        this.topActions.className = 'sgc-kb-actions';
+        this.topActions.innerHTML = `
+            <button type="button" class="sgc-kb-icon-btn" data-action="native" title="Usar teclado do sistema" aria-label="Usar teclado do sistema"><i class="ph ph-keyboard" aria-hidden="true"></i></button>
+            <button type="button" class="sgc-kb-icon-btn is-done" data-action="done" title="Concluir" aria-label="Concluir"><i class="ph ph-check" aria-hidden="true"></i></button>
         `;
 
-        this.toolbar.querySelectorAll('button').forEach((btn) => {
+        this.topActions.querySelectorAll('button').forEach((btn) => {
             btn.addEventListener('pointerdown', (e) => e.preventDefault());
         });
-        this.toolbar.querySelectorAll('[data-mode]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                this._vibrate();
-                this.setMode(btn.dataset.mode);
-            });
-        });
-        this.toolbar.querySelector('[data-action="native"]').addEventListener('click', () => {
-            this._vibrate();
+        this.topActions.querySelector('[data-action="native"]').addEventListener('click', () => {
+            this._pulse('fn');
             this.onUseNative?.();
         });
-        this.toolbar.querySelector('[data-action="minimize"]').addEventListener('click', () => {
-            this._vibrate();
-            this.toggleMinimize();
-        });
-        this.toolbar.querySelector('[data-action="done"]').addEventListener('click', () => {
-            this._vibrate();
+        this.topActions.querySelector('[data-action="done"]').addEventListener('click', () => {
+            this._pulse('done');
             this.onClose?.(true);
         });
+
+        this.topStrip.append(this.topMain, this.topActions);
 
         this.body = document.createElement('div');
         this.body.className = 'sgc-kb-body';
 
-        this.root.append(this.suggestBar, this.toolbar, this.body);
-        document.body.append(this.root);
+        this.root.append(this.topStrip, this.body);
+        document.body.append(this.root, this.keyPopup, this.accentPopup);
     }
 
     open(ctx) {
+        this._hideKeyPopup();
+        this._closeAccentPopup();
         this.visible = true;
-        this.minimized = false;
-        this.root.classList.remove('is-minimized');
         this.root.hidden = false;
-        this.mode = ctx?.defaultKeyboardMode || 'text';
+        const allowed = allowedModesForContext(ctx);
+        this.mode = allowed[0]; // 'numeric' ou 'text'
         this.layer = 'alpha';
         this.shift = false;
+        this.currentSuggestions = [];
+        this._renderTopStrip();
         this._renderBody();
-        this._syncModeButtons();
     }
 
     close() {
         this._stopHold();
+        this._hideKeyPopup();
+        this._closeAccentPopup();
+        this.gadgets.closeToolsMenu();
         this.visible = false;
         this.root.hidden = true;
     }
 
-    toggleMinimize() {
-        this.minimized = !this.minimized;
-        this.root.classList.toggle('is-minimized', this.minimized);
-        const icon = this.toolbar.querySelector('[data-action="minimize"] i');
-        if (icon) icon.className = this.minimized ? 'ph ph-caret-up' : 'ph ph-caret-down';
+    /**
+     * Fecha pop-ups internos (acentos ou menu de ferramentas) antes de fechar o teclado.
+     */
+    closeTransientUi() {
+        if (this.accentPopupOpen) {
+            this._closeAccentPopup();
+            return true;
+        }
+        if (this.mode === 'calc' && this.gadgets.closeToolsMenu()) {
+            return true;
+        }
+        return false;
     }
 
     setMode(mode) {
+        const ctx = this.getContext?.();
+        const allowed = allowedModesForContext(ctx);
+        if (!allowed.includes(mode)) {
+            this._pulse('error');
+            return;
+        }
+        this._hideKeyPopup();
+        this._closeAccentPopup();
         this.mode = mode;
-        this.minimized = false;
-        this.root.classList.remove('is-minimized');
         if (mode === 'calc') {
             this.gadgets.setTab('calculator');
             this.gadgets.seedFromContext();
         }
+        this._renderTopStrip();
         this._renderBody();
-        this._syncModeButtons();
     }
 
     getHeight() {
         if (!this.visible) return 0;
-        return this.root.offsetHeight || (this.minimized ? 52 : 308);
-    }
-
-    _syncModeButtons() {
-        this.toolbar.querySelectorAll('[data-mode]').forEach((btn) => {
-            btn.classList.toggle('is-active', btn.dataset.mode === this.mode);
-        });
+        return this.root.offsetHeight || 286;
     }
 
     renderSuggestions(items = []) {
-        const top = (items || []).slice(0, 3);
-        if (!top.length || this.mode !== 'text') {
-            this.suggestBar.innerHTML = '';
-            this.suggestBar.hidden = true;
+        this.currentSuggestions = (items || []).slice(0, 3);
+        if (this.mode === 'text' && this.visible) {
+            this._renderTopStrip();
+        }
+    }
+
+    _renderTopStrip() {
+        const ctx = this.getContext?.() || {};
+
+        if (ctx.isNumeric) {
+            const seg = document.createElement('div');
+            seg.className = 'sgc-kb-modes';
+            seg.setAttribute('role', 'tablist');
+            [
+                { id: 'numeric', label: '123', icon: '' },
+                { id: 'calc', label: 'Calc', icon: 'ph-fill ph-calculator' },
+            ].forEach((m) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `sgc-kb-mode-btn ${this.mode === m.id ? 'is-active' : ''}`;
+                btn.setAttribute('role', 'tab');
+                btn.setAttribute('aria-selected', String(this.mode === m.id));
+                if (m.icon) {
+                    const ic = document.createElement('i');
+                    ic.className = m.icon;
+                    ic.setAttribute('aria-hidden', 'true');
+                    btn.append(ic, ' ');
+                }
+                btn.append(m.label);
+                btn.addEventListener('pointerdown', (e) => e.preventDefault());
+                btn.addEventListener('click', () => {
+                    this._pulse('fn');
+                    this.setMode(m.id);
+                });
+                seg.append(btn);
+            });
+
+            this.topMain.replaceChildren(seg);
+            this.topMain.classList.remove('is-suggestions');
             return;
         }
-        this.suggestBar.hidden = false;
+
+        // Modo texto: mostra até 3 chips de sugestão ou rótulo discreto do campo
+        this.topMain.classList.add('is-suggestions');
+        if (!this.currentSuggestions.length) {
+            const label = document.createElement('span');
+            label.className = 'sgc-kb-field-hint';
+            label.textContent = ctx.label || 'Digitar texto';
+            this.topMain.replaceChildren(label);
+            return;
+        }
+
         const frag = document.createDocumentFragment();
-        top.forEach((item) => {
+        this.currentSuggestions.forEach((item) => {
             const chip = document.createElement('div');
-            chip.className = 'sgc-kb-sug-chip';
-            if (item.category === 'Correção') chip.classList.add('is-correction');
+            chip.className = `sgc-kb-sug-chip ${item.category === 'Correção' ? 'is-correction' : ''}`;
 
             const mainBtn = document.createElement('button');
             mainBtn.type = 'button';
@@ -196,7 +289,7 @@ export class MobileKeyboard {
             }
             mainBtn.addEventListener('pointerdown', (e) => e.preventDefault());
             mainBtn.addEventListener('click', () => {
-                this._vibrate();
+                this._pulse('fn');
                 this.onApplySuggestion?.(item);
             });
 
@@ -206,12 +299,97 @@ export class MobileKeyboard {
             closeBtn.setAttribute('aria-label', `Descartar ${item.label || item.value}`);
             closeBtn.textContent = '×';
             closeBtn.addEventListener('pointerdown', (e) => e.preventDefault());
-            closeBtn.addEventListener('click', () => this.onDismissSuggestion?.(item));
+            closeBtn.addEventListener('click', () => {
+                this._pulse('key');
+                this.onDismissSuggestion?.(item);
+            });
 
             chip.append(mainBtn, closeBtn);
             frag.append(chip);
         });
-        this.suggestBar.replaceChildren(frag);
+        this.topMain.replaceChildren(frag);
+    }
+
+    _showKeyPopup(btn, label) {
+        if (!btn || !this.visible) return;
+        const rect = btn.getBoundingClientRect();
+        this.keyPopup.textContent = label;
+        this.keyPopup.hidden = false;
+        const popupW = Math.max(44, rect.width + 12);
+        const popupH = 52;
+        const left = Math.max(6, Math.min(window.innerWidth - popupW - 6, rect.left + rect.width / 2 - popupW / 2));
+        const top = Math.max(6, rect.top - popupH - 8);
+        this.keyPopup.style.width = `${Math.round(popupW)}px`;
+        this.keyPopup.style.height = `${popupH}px`;
+        this.keyPopup.style.left = `${Math.round(left)}px`;
+        this.keyPopup.style.top = `${Math.round(top)}px`;
+    }
+
+    _hideKeyPopup() {
+        this.keyPopup.hidden = true;
+    }
+
+    _openAccentPopup(btn, variants) {
+        this._hideKeyPopup();
+        this.accentPopupOpen = true;
+        this.accentOptions = variants;
+        this.accentSelectedIndex = 0;
+
+        const frag = document.createDocumentFragment();
+        variants.forEach((ch, idx) => {
+            const opt = document.createElement('button');
+            opt.type = 'button';
+            opt.className = `sgc-kb-accent-opt ${idx === 0 ? 'is-selected' : ''}`;
+            opt.dataset.char = ch;
+            opt.setAttribute('role', 'menuitem');
+            opt.textContent = ch;
+            opt.addEventListener('pointerdown', (e) => e.preventDefault());
+            opt.addEventListener('click', () => {
+                this._pulse('key');
+                this._typeChar(ch);
+                this._closeAccentPopup();
+            });
+            frag.append(opt);
+        });
+        this.accentPopup.replaceChildren(frag);
+        this.accentPopup.hidden = false;
+
+        const rect = btn.getBoundingClientRect();
+        const popW = this.accentPopup.offsetWidth || variants.length * 42 + 12;
+        const popH = this.accentPopup.offsetHeight || 50;
+        const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left + rect.width / 2 - popW / 2));
+        const top = Math.max(8, rect.top - popH - 10);
+        this.accentPopup.style.left = `${Math.round(left)}px`;
+        this.accentPopup.style.top = `${Math.round(top)}px`;
+        this._pulse('accent');
+    }
+
+    _updateAccentSelectionFromPoint(clientX) {
+        if (!this.accentPopupOpen) return;
+        const opts = Array.from(this.accentPopup.querySelectorAll('.sgc-kb-accent-opt'));
+        if (!opts.length) return;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        opts.forEach((opt, idx) => {
+            const r = opt.getBoundingClientRect();
+            const center = r.left + r.width / 2;
+            const d = Math.abs(clientX - center);
+            if (d < bestDist) {
+                bestDist = d;
+                bestIdx = idx;
+            }
+        });
+        this.accentSelectedIndex = bestIdx;
+        opts.forEach((opt, idx) => opt.classList.toggle('is-selected', idx === bestIdx));
+    }
+
+    _closeAccentPopup() {
+        clearTimeout(this.accentTimer);
+        this.accentTimer = null;
+        this.accentPopupOpen = false;
+        this.accentOptions = [];
+        this.accentSelectedIndex = -1;
+        this.accentPopup.hidden = true;
     }
 
     _startHold(action) {
@@ -219,7 +397,7 @@ export class MobileKeyboard {
         action();
         this.holdTimer = setTimeout(() => {
             this.holdInterval = setInterval(action, 65);
-        }, 380);
+        }, 360);
     }
 
     _stopHold() {
@@ -229,37 +407,103 @@ export class MobileKeyboard {
         this.holdInterval = null;
     }
 
-    _makeKey(label, { className = '', onPress, ariaLabel = null, repeat = false } = {}) {
+    _makeKey(label, { className = '', onPress, ariaLabel = null, repeat = false, popup = false, accents = null, kind = 'key' } = {}) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `sgc-kb-key ${className}`.trim();
+        btn.className = `sgc-kb-key ${className} ${accents?.length ? 'has-accents' : ''}`.trim();
         btn.textContent = label;
         if (ariaLabel) btn.setAttribute('aria-label', ariaLabel);
 
+        let longPressTriggered = false;
+        let pointerActive = false;
+
+        const clearPressed = () => {
+            pointerActive = false;
+            btn.classList.remove('is-pressed');
+            if (this.activePointerKey === btn) {
+                this._hideKeyPopup();
+                this.activePointerKey = null;
+            }
+        };
+
         btn.addEventListener('pointerdown', (e) => {
             e.preventDefault();
-            this._vibrate();
-            if (repeat) this._startHold(() => onPress?.());
+            pointerActive = true;
+            longPressTriggered = false;
+            this.activePointerKey = btn;
+            btn.classList.add('is-pressed');
+
+            if (repeat) {
+                this._pulse(kind);
+                this._startHold(() => onPress?.());
+                return;
+            }
+
+            this._pulse(kind);
+            if (popup) {
+                this._showKeyPopup(btn, label);
+            }
+            if (accents?.length) {
+                btn.setPointerCapture?.(e.pointerId);
+                this.accentTimer = setTimeout(() => {
+                    if (!pointerActive) return;
+                    longPressTriggered = true;
+                    this._openAccentPopup(btn, accents);
+                }, 320);
+            }
         });
-        if (repeat) {
-            ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => {
-                btn.addEventListener(ev, () => this._stopHold());
-            });
-        } else {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                onPress?.();
+
+        if (accents?.length) {
+            btn.addEventListener('pointermove', (e) => {
+                if (this.accentPopupOpen && longPressTriggered) {
+                    this._updateAccentSelectionFromPoint(e.clientX);
+                }
             });
         }
+
+        const finishPress = (shouldFire) => {
+            if (!pointerActive && !repeat) return;
+            clearTimeout(this.accentTimer);
+            this.accentTimer = null;
+
+            if (repeat) {
+                this._stopHold();
+                clearPressed();
+                return;
+            }
+
+            if (longPressTriggered) {
+                const chosen = this.accentOptions[this.accentSelectedIndex];
+                if (shouldFire && chosen) {
+                    this._typeChar(chosen);
+                }
+                this._closeAccentPopup();
+                clearPressed();
+                return;
+            }
+
+            clearPressed();
+            if (shouldFire) {
+                onPress?.();
+            }
+        };
+
+        btn.addEventListener('pointerup', (e) => {
+            e.preventDefault();
+            finishPress(true);
+        });
+        btn.addEventListener('pointercancel', () => finishPress(false));
+        btn.addEventListener('pointerleave', () => {
+            if (!longPressTriggered) finishPress(false);
+        });
+
         return btn;
     }
 
     _renderBody() {
         if (this.mode === 'numeric') {
-            this.suggestBar.hidden = true;
             this._renderNumeric();
         } else if (this.mode === 'calc') {
-            this.suggestBar.hidden = true;
             this.body.replaceChildren(this.gadgets.el);
             this.gadgets.syncContext();
         } else {
@@ -268,32 +512,22 @@ export class MobileKeyboard {
     }
 
     _renderText() {
+        const ctx = this.getContext?.() || {};
         const wrap = document.createElement('div');
         wrap.className = 'sgc-kb-text-pad';
 
-        // Barra rápida de acentos em português
-        if (this.layer === 'alpha') {
-            const accentRow = document.createElement('div');
-            accentRow.className = 'sgc-kb-accent-row';
-            ACCENT_ROW.forEach((ch) => {
-                const out = (this.shift || this.caps) ? ch.toUpperCase() : ch;
-                accentRow.append(this._makeKey(out, {
-                    className: 'is-accent',
-                    onPress: () => this._typeChar(out),
-                }));
-            });
-            wrap.append(accentRow);
-        }
-
         const rows = this.layer === 'alpha' ? QWERTY_ROWS : SYMBOL_ROWS;
+        const upper = this.layer === 'alpha' && (this.shift || this.caps);
+
         rows.forEach((chars, rowIdx) => {
             const row = document.createElement('div');
             row.className = `sgc-kb-row is-row-${rowIdx}`;
 
             if (rowIdx === 2 && this.layer === 'alpha') {
-                const shiftBtn = this._makeKey(this.caps ? '⇪' : '⇧', {
+                row.append(this._makeKey(this.caps ? '⇪' : '⇧', {
                     className: `is-fn is-shift ${(this.shift || this.caps) ? 'is-active' : ''}`,
                     ariaLabel: this.caps ? 'Caps Lock ativo' : 'Maiúsculas',
+                    kind: 'fn',
                     onPress: () => {
                         const now = Date.now();
                         if (now - this.lastShiftTap < 320) {
@@ -308,13 +542,16 @@ export class MobileKeyboard {
                         this.lastShiftTap = now;
                         this._renderText();
                     },
-                });
-                row.append(shiftBtn);
+                }));
             }
 
             chars.forEach((ch) => {
-                const out = (this.layer === 'alpha' && (this.shift || this.caps)) ? ch.toUpperCase() : ch;
+                const out = upper ? ch.toUpperCase() : ch;
+                const rawAccents = this.layer === 'alpha' ? ACCENT_MAP[ch] : null;
+                const accents = rawAccents ? rawAccents.map((a) => (upper ? a.toUpperCase() : a)) : null;
                 row.append(this._makeKey(out, {
+                    popup: true,
+                    accents,
                     onPress: () => this._typeChar(out),
                 }));
             });
@@ -324,6 +561,7 @@ export class MobileKeyboard {
                     className: 'is-fn is-backspace',
                     ariaLabel: 'Apagar',
                     repeat: true,
+                    kind: 'fn',
                     onPress: () => this.onBackspace?.(),
                 }));
             }
@@ -331,22 +569,26 @@ export class MobileKeyboard {
             wrap.append(row);
         });
 
-        // Linha inferior: símbolos, setas cursor, espaço, ponto e concluir
+        // Linha inferior limpa e contextual
+        const enterLabel = ctx.tag === 'TEXTAREA' ? '↵' : (ctx.type === 'search' ? 'Buscar' : '✓');
+        const enterAria = ctx.tag === 'TEXTAREA' ? 'Nova linha' : (ctx.type === 'search' ? 'Buscar' : 'Confirmar');
+
         const bottom = document.createElement('div');
         bottom.className = 'sgc-kb-row is-bottom';
         bottom.append(
-            this._makeKey(this.layer === 'alpha' ? '#+=' : 'ABC', {
+            this._makeKey(this.layer === 'alpha' ? '?123' : 'ABC', {
                 className: 'is-fn',
+                kind: 'fn',
                 onPress: () => {
                     this.layer = this.layer === 'alpha' ? 'symbols' : 'alpha';
                     this._renderText();
                 },
             }),
-            this._makeKey('←', { className: 'is-fn is-cursor', ariaLabel: 'Cursor à esquerda', repeat: true, onPress: () => this.onMoveCursor?.(-1) }),
+            this._makeKey('←', { className: 'is-fn is-cursor', ariaLabel: 'Cursor à esquerda', repeat: true, kind: 'fn', onPress: () => this.onMoveCursor?.(-1) }),
             this._makeKey('espaço', { className: 'is-space', onPress: () => this.onInsertText?.(' ') }),
-            this._makeKey('→', { className: 'is-fn is-cursor', ariaLabel: 'Cursor à direita', repeat: true, onPress: () => this.onMoveCursor?.(1) }),
-            this._makeKey('.', { className: 'is-fn', onPress: () => this.onInsertText?.('.') }),
-            this._makeKey('↵', { className: 'is-enter', ariaLabel: 'Confirmar', onPress: () => this.onEnter?.() })
+            this._makeKey('→', { className: 'is-fn is-cursor', ariaLabel: 'Cursor à direita', repeat: true, kind: 'fn', onPress: () => this.onMoveCursor?.(1) }),
+            this._makeKey(',', { className: 'is-fn', popup: true, onPress: () => this.onInsertText?.(',') }),
+            this._makeKey(enterLabel, { className: `is-enter ${ctx.type === 'search' ? 'is-enter-text' : ''}`, ariaLabel: enterAria, kind: 'done', onPress: () => this.onEnter?.() })
         );
         wrap.append(bottom);
 
@@ -362,11 +604,11 @@ export class MobileKeyboard {
     }
 
     _renderNumeric() {
-        const ctx = this.getContext() || {};
+        const ctx = this.getContext?.() || {};
         const wrap = document.createElement('div');
         wrap.className = 'sgc-kb-num-pad';
 
-        // Barra informativa: unidade, precisão, sinal e contexto operacional (segura contra XSS)
+        // Barra compacta de contexto: unidade, saldo/decimais e botão ±
         const info = document.createElement('div');
         info.className = 'sgc-kb-num-info';
 
@@ -404,14 +646,13 @@ export class MobileKeyboard {
             signBtn.textContent = '±';
             signBtn.addEventListener('pointerdown', (e) => e.preventDefault());
             signBtn.addEventListener('click', () => {
-                this._vibrate();
+                this._pulse('fn');
                 this.onToggleSign?.();
             });
             info.append(signBtn);
         }
         wrap.append(info);
 
-        // Slider automático quando min e max finitos existem
         if (Number.isFinite(ctx.min) && Number.isFinite(ctx.max) && ctx.max > ctx.min) {
             const sliderWrap = document.createElement('div');
             sliderWrap.className = 'sgc-kb-slider-wrap';
@@ -440,22 +681,22 @@ export class MobileKeyboard {
         };
 
         const padKeys = [
-            { l: '7', fn: () => this.onInsertText?.('7') },
-            { l: '8', fn: () => this.onInsertText?.('8') },
-            { l: '9', fn: () => this.onInsertText?.('9') },
-            { l: '⌫', c: 'is-fn', aria: 'Apagar', repeat: true, fn: () => this.onBackspace?.() },
-            { l: '4', fn: () => this.onInsertText?.('4') },
-            { l: '5', fn: () => this.onInsertText?.('5') },
-            { l: '6', fn: () => this.onInsertText?.('6') },
-            { l: '+1', c: 'is-fn', fn: () => step(1) },
-            { l: '1', fn: () => this.onInsertText?.('1') },
-            { l: '2', fn: () => this.onInsertText?.('2') },
-            { l: '3', fn: () => this.onInsertText?.('3') },
-            { l: '−1', c: 'is-fn', fn: () => step(-1) },
-            { l: 'C', c: 'is-fn', aria: 'Limpar', fn: () => this.onClear?.() },
-            { l: '0', fn: () => this.onInsertText?.('0') },
-            { l: ctx.decimals > 0 ? ',' : '00', c: ctx.decimals > 0 ? '' : 'is-fn', fn: () => this.onInsertText?.(ctx.decimals > 0 ? ',' : '00') },
-            { l: '✓', c: 'is-enter', aria: 'Confirmar', fn: () => this.onClose?.(true) },
+            { l: '7', popup: true, fn: () => this.onInsertText?.('7') },
+            { l: '8', popup: true, fn: () => this.onInsertText?.('8') },
+            { l: '9', popup: true, fn: () => this.onInsertText?.('9') },
+            { l: '⌫', c: 'is-fn', aria: 'Apagar', repeat: true, kind: 'fn', fn: () => this.onBackspace?.() },
+            { l: '4', popup: true, fn: () => this.onInsertText?.('4') },
+            { l: '5', popup: true, fn: () => this.onInsertText?.('5') },
+            { l: '6', popup: true, fn: () => this.onInsertText?.('6') },
+            { l: '+1', c: 'is-fn', kind: 'fn', fn: () => step(1) },
+            { l: '1', popup: true, fn: () => this.onInsertText?.('1') },
+            { l: '2', popup: true, fn: () => this.onInsertText?.('2') },
+            { l: '3', popup: true, fn: () => this.onInsertText?.('3') },
+            { l: '−1', c: 'is-fn', kind: 'fn', fn: () => step(-1) },
+            { l: 'C', c: 'is-fn', aria: 'Limpar', kind: 'fn', fn: () => this.onClear?.() },
+            { l: '0', popup: true, fn: () => this.onInsertText?.('0') },
+            { l: ctx.decimals > 0 ? ',' : '00', c: ctx.decimals > 0 ? '' : 'is-fn', popup: ctx.decimals > 0, fn: () => this.onInsertText?.(ctx.decimals > 0 ? ',' : '00') },
+            { l: '✓', c: 'is-enter', aria: 'Confirmar', kind: 'done', fn: () => this.onClose?.(true) },
         ];
 
         padKeys.forEach((def) => {
@@ -463,6 +704,8 @@ export class MobileKeyboard {
                 className: def.c || '',
                 ariaLabel: def.aria || null,
                 repeat: Boolean(def.repeat),
+                popup: Boolean(def.popup),
+                kind: def.kind || 'key',
                 onPress: def.fn,
             }));
         });
@@ -473,6 +716,10 @@ export class MobileKeyboard {
 
     destroy() {
         this._stopHold();
+        this._hideKeyPopup();
+        this._closeAccentPopup();
+        this.keyPopup.remove();
+        this.accentPopup.remove();
         this.root.remove();
     }
 }

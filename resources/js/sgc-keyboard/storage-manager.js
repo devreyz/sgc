@@ -8,6 +8,7 @@ const DEFAULT_PREFS = {
     mode: 'auto', // 'auto' | 'virtual' | 'native' | 'off'
     desktopSuggestions: true,
     haptics: true,
+    sound: false,
     decimals: 2,
     shortcut: 'Alt+K',
 };

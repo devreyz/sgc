@@ -123,6 +123,7 @@ export class GadgetsSuite {
         this.onClose = onClose;
 
         this.activeTab = 'calculator';
+        this.toolsMenuOpen = false;
         this.expression = '';
         this.lastResult = null;
         this.sumItems = [];
@@ -156,28 +157,73 @@ export class GadgetsSuite {
         this.contextBanner.className = 'sgc-kb-ctx-banner';
         this.contextBanner.hidden = true;
 
-        this.tabsBar = document.createElement('div');
-        this.tabsBar.className = 'sgc-kb-gadget-tabs';
-        this.tabsBar.setAttribute('role', 'tablist');
+        this.header = document.createElement('div');
+        this.header.className = 'sgc-kb-gadget-header';
 
-        GADGET_TABS.forEach((tab) => {
+        this.headerLeft = document.createElement('div');
+        this.headerLeft.className = 'sgc-kb-gadget-header-left';
+
+        this.backBtn = document.createElement('button');
+        this.backBtn.type = 'button';
+        this.backBtn.className = 'sgc-kb-gadget-back';
+        this.backBtn.innerHTML = '<i class="ph ph-arrow-left" aria-hidden="true"></i><span>Calculadora</span>';
+        this.backBtn.hidden = true;
+        this.backBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+        this.backBtn.addEventListener('click', () => this.setTab('calculator'));
+
+        this.headerTitle = document.createElement('strong');
+        this.headerTitle.className = 'sgc-kb-gadget-title';
+        this.headerTitle.textContent = 'Calculadora';
+
+        this.headerLeft.append(this.backBtn, this.headerTitle);
+
+        this.toolsToggle = document.createElement('button');
+        this.toolsToggle.type = 'button';
+        this.toolsToggle.className = 'sgc-kb-tools-toggle';
+        this.toolsToggle.setAttribute('aria-expanded', 'false');
+        this.toolsToggle.innerHTML = '<span>Ferramentas</span><i class="ph ph-caret-down" aria-hidden="true"></i>';
+        this.toolsToggle.addEventListener('pointerdown', (e) => e.preventDefault());
+        this.toolsToggle.addEventListener('click', () => this.toggleToolsMenu());
+
+        this.header.append(this.headerLeft, this.toolsToggle);
+
+        this.toolsMenu = document.createElement('div');
+        this.toolsMenu.className = 'sgc-kb-tools-menu';
+        this.toolsMenu.hidden = true;
+        this.toolsMenu.setAttribute('role', 'menu');
+
+        GADGET_TABS.filter((tab) => tab.id !== 'calculator').forEach((tab) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'sgc-kb-gadget-tab';
+            btn.className = 'sgc-kb-tools-item';
             btn.dataset.tab = tab.id;
-            btn.title = tab.title;
-            btn.setAttribute('role', 'tab');
-            btn.innerHTML = `<i class="ph-fill ${tab.icon}" aria-hidden="true"></i><span>${tab.label}</span>`;
+            btn.setAttribute('role', 'menuitem');
+            btn.innerHTML = `<i class="ph-fill ${tab.icon}" aria-hidden="true"></i><span>${tab.title}</span>`;
             btn.addEventListener('pointerdown', (e) => e.preventDefault());
             btn.addEventListener('click', () => this.setTab(tab.id));
-            this.tabsBar.append(btn);
+            this.toolsMenu.append(btn);
         });
 
         this.panel = document.createElement('div');
         this.panel.className = 'sgc-kb-gadget-panel';
 
-        this.el.append(this.contextBanner, this.tabsBar, this.panel);
+        this.el.append(this.contextBanner, this.header, this.toolsMenu, this.panel);
         this.render();
+    }
+
+    toggleToolsMenu(force = null) {
+        this.toolsMenuOpen = force === null ? !this.toolsMenuOpen : Boolean(force);
+        this.toolsMenu.hidden = !this.toolsMenuOpen;
+        this.toolsToggle.classList.toggle('is-open', this.toolsMenuOpen);
+        this.toolsToggle.setAttribute('aria-expanded', String(this.toolsMenuOpen));
+        const icon = this.toolsToggle.querySelector('i');
+        if (icon) icon.className = this.toolsMenuOpen ? 'ph ph-caret-up' : 'ph ph-caret-down';
+    }
+
+    closeToolsMenu() {
+        if (!this.toolsMenuOpen) return false;
+        this.toggleToolsMenu(false);
+        return true;
     }
 
     syncContext() {
@@ -202,6 +248,7 @@ export class GadgetsSuite {
 
     setTab(tabId) {
         this.activeTab = tabId;
+        this.toggleToolsMenu(false);
         this.render();
     }
 
@@ -287,10 +334,13 @@ export class GadgetsSuite {
 
     render() {
         this.syncContext();
-        this.tabsBar.querySelectorAll('.sgc-kb-gadget-tab').forEach((btn) => {
+        const currentTab = GADGET_TABS.find((t) => t.id === this.activeTab) || GADGET_TABS[0];
+        const isCalc = currentTab.id === 'calculator';
+        this.backBtn.hidden = isCalc;
+        this.headerTitle.textContent = currentTab.title;
+        this.toolsMenu.querySelectorAll('.sgc-kb-tools-item').forEach((btn) => {
             const active = btn.dataset.tab === this.activeTab;
             btn.classList.toggle('is-active', active);
-            btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
 
         this._calcExpr = null;
