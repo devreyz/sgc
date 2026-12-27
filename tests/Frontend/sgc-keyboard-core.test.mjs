@@ -1,0 +1,280 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    evaluateExpression,
+    previewExpression,
+    roundDecimal,
+    formatBr,
+    formatForInput,
+} from '../../resources/js/sgc-keyboard/calculator-engine.js';
+
+import {
+    calcPercentage,
+    convertUnit,
+    calcRuleOfThree,
+    calcProportionalSplit,
+    calcSummation,
+    parseLocaleNumber,
+} from '../../resources/js/sgc-keyboard/gadgets/index.js';
+
+import {
+    StorageManager,
+    isSensitiveValue,
+} from '../../resources/js/sgc-keyboard/storage-manager.js';
+
+import {
+    suggestDictionary,
+} from '../../resources/js/sgc-keyboard/suggestions/dictionary-ptbr.js';
+
+import {
+    applySuggestion,
+} from '../../resources/js/sgc-keyboard/autocomplete-engine.js';
+
+import { InputAdapter } from '../../resources/js/sgc-keyboard/input-adapter.js';
+import { ShortcutManager } from '../../resources/js/sgc-keyboard/shortcut-manager.js';
+
+/* ===================== CALCULADORA SEGURA (ZERO EVAL) ===================== */
+
+test('calculator handles basic arithmetic and avoids IEEE-754 float artifacts', () => {
+    assert.deepEqual(evaluateExpression('0.1 + 0.2'), { ok: true, value: 0.3 });
+    assert.deepEqual(evaluateExpression('10,5 + 2,25'), { ok: true, value: 12.75 });
+    assert.deepEqual(evaluateExpression('2(3 + 4)'), { ok: true, value: 14 });
+    assert.deepEqual(evaluateExpression('100 ÷ 4 × 2'), { ok: true, value: 50 });
+    assert.deepEqual(evaluateExpression('-5 + 12'), { ok: true, value: 7 });
+});
+
+test('calculator handles financial percentages intuitively', () => {
+    assert.deepEqual(evaluateExpression('200 - 10%'), { ok: true, value: 180 });
+    assert.deepEqual(evaluateExpression('200 + 15%'), { ok: true, value: 230 });
+    assert.deepEqual(evaluateExpression('200 * 10%'), { ok: true, value: 20 });
+    assert.deepEqual(evaluateExpression('50%'), { ok: true, value: 0.5 });
+});
+
+test('calculator blocks division by zero and arbitrary code injection', () => {
+    assert.equal(evaluateExpression('10 / 0').ok, false);
+    assert.equal(evaluateExpression('alert(1)').ok, false);
+    assert.equal(evaluateExpression('constructor.constructor("return 1")()').ok, false);
+    assert.equal(evaluateExpression('2 + (3').ok, false);
+    assert.equal(evaluateExpression('').ok, false);
+    assert.equal(previewExpression('2 * (3 + 4'), 14);
+});
+
+test('rounding and BR formatting work accurately', () => {
+    assert.equal(roundDecimal(12.345, 2, 'half-up'), 12.35);
+    assert.equal(roundDecimal(12.341, 2, 'ceil'), 12.35);
+    assert.equal(roundDecimal(12.349, 2, 'floor'), 12.34);
+    assert.equal(roundDecimal(12.349, 2, 'trunc'), 12.34);
+    assert.equal(formatBr(1234.5, 2), '1.234,50');
+    assert.equal(formatForInput(12.5, 3, { useComma: true }), '12,5');
+    assert.equal(formatForInput(12.5, 3, { useComma: false }), '12.5');
+});
+
+/* ===================== GADGETS UTILITÁRIOS ===================== */
+
+test('gadgets calculate percentage, unit conversion, rule of three, and summation', () => {
+    assert.equal(parseLocaleNumber('12,75'), 12.75);
+    assert.equal(calcPercentage('discount', 100, 12.5).value, 87.5);
+    assert.equal(calcPercentage('increase', 200, 10).value, 220);
+    assert.equal(calcPercentage('of', 500, 20).value, 100);
+    assert.equal(calcPercentage('ratio', 25, 200).value, 12.5);
+    assert.equal(calcPercentage('ratio', 10, 0).ok, false);
+
+    assert.equal(convertUnit('massa', 2.5, 't', 'kg').value, 2500);
+    assert.equal(convertUnit('massa', 500, 'g', 'kg').value, 0.5);
+    assert.equal(convertUnit('volume', 1500, 'mL', 'L').value, 1.5);
+    assert.equal(convertUnit('unidades', 3, 'dz', 'un').value, 36);
+    assert.equal(convertUnit('tempo', 90, 'min', 'h').value, 1.5);
+    assert.equal(convertUnit('area', 2, 'ha', 'm2').value, 20000);
+
+    assert.equal(calcRuleOfThree(10, 50, 25).value, 125);
+    assert.equal(calcRuleOfThree(0, 50, 25).ok, false);
+
+    assert.deepEqual(calcSummation([10.5, 20.25, 0.25, NaN]), { count: 3, total: 31 });
+});
+
+test('proportional split guarantees exact total with residual adjustment', () => {
+    const equal3 = calcProportionalSplit(100, [1, 1, 1], 2);
+    assert.equal(equal3.ok, true);
+    assert.deepEqual(equal3.shares, [33.33, 33.33, 33.34]);
+    assert.equal(roundDecimal(equal3.shares.reduce((a, b) => a + b, 0), 2), 100);
+
+    const weighted = calcProportionalSplit(10, [2, 1, 1], 3);
+    assert.deepEqual(weighted.shares, [5, 2.5, 2.5]);
+    assert.equal(calcProportionalSplit(100, [0, 0], 2).ok, false);
+});
+
+/* ===================== PRIVACIDADE & MULTI-TENANT STORAGE ===================== */
+
+function memoryStorage() {
+    const map = new Map();
+    return {
+        getItem: (k) => (map.has(k) ? map.get(k) : null),
+        setItem: (k, v) => map.set(k, String(v)),
+        removeItem: (k) => map.delete(k),
+    };
+}
+
+test('storage isolates tenant+user and strictly rejects PII', () => {
+    const backing = memoryStorage();
+    const tenantA = new StorageManager({ tenantSlug: 'org-a', userKey: '1', storage: backing });
+    const tenantB = new StorageManager({ tenantSlug: 'org-b', userKey: '1', storage: backing });
+
+    assert.equal(isSensitiveValue('123.456.789-00'), true);
+    assert.equal(isSensitiveValue('12.345.678/0001-99'), true);
+    assert.equal(isSensitiveValue('joao@sinorb.com.br'), true);
+    assert.equal(isSensitiveValue('Banana Prata'), false);
+
+    assert.equal(tenantA.learn('123.456.789-00', 'associate'), false);
+    assert.equal(tenantA.learn('12.345.678/0001-99', 'customer'), false);
+    assert.equal(tenantA.learn('contato@exemplo.com', 'general'), false);
+    assert.equal(tenantA.learn('secreto', 'general', { sensitive: true }), false);
+    assert.equal(tenantA.learn('Entrega realizada conforme romaneio', 'observation'), true);
+
+    assert.equal(tenantA.getLearned().length, 1);
+    assert.equal(tenantB.getLearned().length, 0);
+
+    tenantA.pushCalcHistory({ expr: '100+20', result: 120, formatted: '120' });
+    assert.equal(tenantA.getCalcHistory().length, 1);
+    assert.equal(tenantB.getCalcHistory().length, 0);
+
+    tenantA.dismiss('Entrega realizada conforme romaneio');
+    assert.equal(tenantA.getLearned().length, 0);
+    assert.equal(tenantA.isDismissed('Entrega realizada conforme romaneio'), true);
+});
+
+/* ===================== DICIONÁRIO PT-BR & AUTOCOMPLETAR ===================== */
+
+test('PT-BR dictionary suggests words and spelling/accent corrections', () => {
+    const byPrefix = suggestDictionary('entr');
+    assert.ok(byPrefix.some((item) => /entrega/i.test(item.value)));
+
+    const correction = suggestDictionary('associado');
+    assert.ok(correction.length >= 1);
+});
+
+test('autocomplete replaces current word or entity cleanly preserving cursor', () => {
+    const wordResult = applySuggestion('Entrega de ban', 14, { value: 'banana', isWord: true }, { appendSpace: true });
+    assert.equal(wordResult.text, 'Entrega de banana ');
+    assert.equal(wordResult.cursor, wordResult.text.length);
+
+    const entityResult = applySuggestion('João', 4, { value: 'João da Silva', category: 'Associado' }, { appendSpace: false });
+    assert.equal(entityResult.text, 'João da Silva');
+});
+
+/* ===================== INPUT ADAPTER (<input type="number">) ===================== */
+
+function createFakeNumberInput(initial = '') {
+    let raw = initial;
+    return {
+        tagName: 'INPUT',
+        type: 'number',
+        isConnected: true,
+        dispatched: [],
+        get value() { return raw; },
+        set value(next) {
+            const s = String(next);
+            // Simula comportamento real do HTML5 <input type="number">: descarta ponto final / "-" isolado
+            raw = /^-?\d+(\.\d+)?$/.test(s) ? s : '';
+        },
+        dispatchEvent(ev) {
+            this.dispatched.push(ev.type);
+            return true;
+        },
+    };
+}
+
+test('InputAdapter handles pending decimal, maxDecimals, backspace and toggleSign on number inputs', () => {
+    const adapter = new InputAdapter();
+    const input = createFakeNumberInput('');
+
+    adapter.insertText(input, '1', { maxDecimals: 2 });
+    adapter.insertText(input, '2', { maxDecimals: 2 });
+    assert.equal(input.value, '12');
+
+    // Vírgula pendente NÃO deve limpar o valor para ""
+    adapter.insertText(input, ',', { maxDecimals: 2 });
+    assert.equal(input.value, '12');
+    assert.equal(adapter.hasPendingDecimal(input), true);
+
+    // Backspace cancela apenas a vírgula pendente
+    adapter.backspace(input);
+    assert.equal(adapter.hasPendingDecimal(input), false);
+    assert.equal(input.value, '12');
+
+    // Digitar vírgula + dígitos respeita maxDecimals
+    adapter.insertText(input, ',', { maxDecimals: 2 });
+    adapter.insertText(input, '5', { maxDecimals: 2 });
+    adapter.insertText(input, '7', { maxDecimals: 2 });
+    adapter.insertText(input, '9', { maxDecimals: 2 }); // ignorado (>2 casas)
+    assert.equal(input.value, '12.57');
+
+    // Toggle de sinal positivo ↔ negativo
+    adapter.toggleSign(input);
+    assert.equal(input.value, '-12.57');
+    adapter.toggleSign(input);
+    assert.equal(input.value, '12.57');
+
+    // maxDecimals = 0 impede vírgula
+    const intInput = createFakeNumberInput('5');
+    adapter.insertText(intInput, ',', { maxDecimals: 0 });
+    assert.equal(adapter.hasPendingDecimal(intInput), false);
+});
+
+/* ===================== SHORTCUT MANAGER ===================== */
+
+test('ShortcutManager captures = when calculator is active and leaves outside inputs untouched', () => {
+    const prevDocument = globalThis.document;
+    const listeners = new Map();
+    globalThis.document = {
+        addEventListener: (type, fn) => listeners.set(type, fn),
+        removeEventListener: (type) => listeners.delete(type),
+    };
+
+    try {
+        const keys = [];
+        let toggled = 0;
+        let calcActive = true;
+        const manager = new ShortcutManager({
+            onToggleCalc: () => { toggled += 1; },
+            isCalcActive: () => calcActive,
+            onCalcKey: (k) => keys.push(k),
+        });
+
+        const dispatchKey = (key, target, mods = {}) => {
+            let prevented = false;
+            let stopped = false;
+            listeners.get('keydown')({
+                key,
+                target,
+                defaultPrevented: false,
+                altKey: Boolean(mods.altKey),
+                ctrlKey: Boolean(mods.ctrlKey),
+                metaKey: Boolean(mods.metaKey),
+                preventDefault: () => { prevented = true; },
+                stopPropagation: () => { stopped = true; },
+            });
+            return { prevented, stopped };
+        };
+
+        const calcEl = { tagName: 'ASIDE', closest: (sel) => (sel === '.sgc-kb-desktop-calc' ? {} : null) };
+        const resEq = dispatchKey('=', calcEl);
+        assert.equal(resEq.prevented, true);
+        assert.deepEqual(keys, ['=']);
+
+        // Campo <input> fora da calculadora não deve ser sequestrado
+        const outsideInput = { tagName: 'INPUT', closest: () => null };
+        const resOutside = dispatchKey('5', outsideInput);
+        assert.equal(resOutside.prevented, false);
+        assert.deepEqual(keys, ['=']);
+
+        // Atalho global Alt+K funciona em qualquer contexto
+        const resAltK = dispatchKey('k', outsideInput, { altKey: true });
+        assert.equal(resAltK.prevented, true);
+        assert.equal(toggled, 1);
+
+        manager.destroy();
+    } finally {
+        globalThis.document = prevDocument;
+    }
+});

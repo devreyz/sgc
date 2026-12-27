@@ -8,7 +8,7 @@ const PROVIDER_PAGE = '/provider-offline.html';
 const PROVIDER_ASSETS = [PROVIDER_PAGE, '/assets/provider-offline.css', '/assets/provider-offline.js',
     '/assets/provider-offline-store.js', '/assets/provider-offline-document.js', '/assets/icons/campo-dark-192.png'];
 const PUBLIC_ASSET = /^(?:\/(?:assets|icons)\/.*|\/favicon[^/]*)\.(?:png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf)$/i;
-const PHOSPHOR_ASSET = /^\/npm\/@phosphor-icons\/web@2\.1\.2\/src\/regular\/(?:style\.css|Phosphor\.(?:woff2?|ttf))$/;
+const PHOSPHOR_ASSET = /^\/npm\/@phosphor-icons\/web@2\.1\.2\/src\/(?:regular|fill)\/(?:style\.css|Phosphor(?:-Fill)?\.(?:woff2?|ttf))$/;
 const DAY = 24 * 60 * 60 * 1000;
 const REFRESH_INTERVAL = 10 * 60 * 1000;
 const SHELL_MAX_AGE = 7 * DAY;

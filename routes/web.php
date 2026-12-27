@@ -386,6 +386,10 @@ Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associ
 });
 
 Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(function () {
+    Route::get('/sgc-keyboard/suggestions', [\App\Http\Controllers\KeyboardSuggestionController::class, 'index'])
+        ->middleware('throttle.operations:120,1')
+        ->name('sgc-keyboard.suggestions');
+
     Route::prefix('product-prices')->name('product-prices.')->controller(\App\Http\Controllers\ProductPriceController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::prefix('catalog/{entry}/fiscal')->whereNumber('entry')->controller(\App\Http\Controllers\ProductFiscalController::class)->group(function () {

@@ -83,6 +83,7 @@
     });
 
     window.sgcOverlayBack = () => {
+        if (window.SgcKeyboard?.handleBack?.()) return true;
         if (traversing || closingLegacy) return true;
         sync();
         const top = [...layers.keys()].at(-1);

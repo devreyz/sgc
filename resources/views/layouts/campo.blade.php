@@ -55,6 +55,10 @@
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css"
     >
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css"
+    >
 
     <style>
 
@@ -3772,6 +3776,27 @@
                         ></i>
                     </a>
 
+                    @if(config('sgc_keyboard.enabled'))
+                    <button
+                        type="button"
+                        class="user-menu-item"
+                        data-sgc-keyboard-prefs-toggle
+                    >
+                        <span class="user-menu-icon tone-primary" aria-hidden="true">
+                            <i class="ph-duotone ph-keyboard"></i>
+                        </span>
+
+                        <span class="user-menu-text">
+                            <h4>Teclado inteligente SGC</h4>
+                            <p data-sgc-keyboard-mode-label>Automático · Sugestões e calculadora</p>
+                        </span>
+                        <i
+                            class="ph ph-caret-right user-menu-arrow"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+                    @endif
+
                     @if($currentTenantSlug)
                     <a
                         href="{{ route('wallet.show', ['tenant' => $currentTenantSlug]) }}"
@@ -4110,6 +4135,22 @@
                 data-provider-offline-url="{{ route('provider.offline.data', ['tenant' => $currentTenantSlug]) }}"></script>
         @endif
     @endauth
+    <?php
+        $sgcKeyboardConfig = config('sgc_keyboard.enabled') ? [
+            'enabled' => true,
+            'tenantSlug' => $currentTenantSlug,
+            'userKey' => auth()->check()
+                ? substr(hash_hmac('sha256', (string) auth()->id(), (string) config('app.key')), 0, 16)
+                : 'guest',
+            'suggestionsUrl' => ($currentTenantSlug && auth()->check())
+                ? route('sgc-keyboard.suggestions', ['tenant' => $currentTenantSlug])
+                : null,
+            'routeName' => request()->route()?->getName(),
+        ] : ['enabled' => false];
+    ?>
+    <script>
+        window.SgcKeyboardConfig = <?= json_encode($sgcKeyboardConfig, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
+    </script>
     @stack('scripts')
 </body>
 </html>
