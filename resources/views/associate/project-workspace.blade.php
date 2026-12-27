@@ -723,7 +723,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             if(active&&innerWidth<760)button.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
         });
         document.getElementById('aw-content')?.setAttribute('aria-labelledby',`aw-tab-${section}`);
-        if(!options.skipHash)history.replaceState(null,'',`#${section}`);
+        if(!options.skipHash)history.replaceState(history.state || {},'',`#${section}`);
         load();
         // Preserve visual position when the user is already reading the content.
         // On small screens, reposition only if the section is outside the viewport.

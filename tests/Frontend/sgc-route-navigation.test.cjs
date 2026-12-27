@@ -88,16 +88,46 @@ test('tabs and filters replace the current entry and Back restores the filtered 
     assert.equal(app.back(), false);
 });
 
-test('returning to a previously visited tab removes the nested branch', () => {
+test('returning to a previously visited tab removes the nested branch and preserves portal home', () => {
     const app = browser('/');
     app.go('/tenant-a/delivery/projects');
     app.go('/tenant-a/delivery/projects/10/associates');
     app.go('/tenant-a/delivery/projects/10/associates/20');
     app.go('/tenant-a/delivery/conference-sheets', true);
     assert.equal(app.path, '/tenant-a/delivery/conference-sheets');
-    assert.equal(app.depth, 2);
+    assert.equal(app.depth, 3);
+    app.back();
+    assert.equal(app.path, '/tenant-a/delivery/projects');
     app.back();
     assert.equal(app.path, '/');
+});
+
+test('portal tabs return to the portal home before reaching the global hub', () => {
+    const accounting = browser('/');
+    accounting.go('/tenant-a/accounting');
+    accounting.go('/tenant-a/accounting/processes', true);
+    accounting.go('/tenant-a/accounting/fiscal', true);
+    assert.equal(accounting.path, '/tenant-a/accounting/fiscal');
+    accounting.back();
+    assert.equal(accounting.path, '/tenant-a/accounting');
+    accounting.back();
+    assert.equal(accounting.path, '/');
+
+    const provider = browser('/');
+    provider.go('/tenant-a/provider');
+    provider.go('/tenant-a/provider/orders', true);
+    provider.back();
+    assert.equal(provider.path, '/tenant-a/provider');
+    provider.back();
+    assert.equal(provider.path, '/');
+
+    const services = browser('/');
+    services.go('/tenant-a/services-management');
+    services.go('/tenant-a/services-management/expenses', true);
+    services.back();
+    assert.equal(services.path, '/tenant-a/services-management');
+    services.back();
+    assert.equal(services.path, '/');
 });
 
 test('deep links return to valid parents when there is no entry from this app', () => {
@@ -121,6 +151,30 @@ test('deep links return to valid parents when there is no entry from this app', 
     assert.equal(viewer.path, '/tenant-a/delivery-viewer/projects/10');
     viewer.back();
     assert.equal(viewer.path, '/tenant-a/delivery-viewer');
+
+    const analytical = browser('/tenant-a/accounting/reports/analytical-deliveries');
+    analytical.back();
+    assert.equal(analytical.path, '/tenant-a/accounting');
+
+    const billingCreate = browser('/tenant-a/accounting/billings/create');
+    billingCreate.back();
+    assert.equal(billingCreate.path, '/tenant-a/accounting/processes');
+
+    const programReview = browser('/tenant-a/accounting/program-documents/5/review');
+    programReview.back();
+    assert.equal(programReview.path, '/tenant-a/accounting/program-documents');
+    programReview.back();
+    assert.equal(programReview.path, '/tenant-a/accounting');
+
+    const serviceCreate = browser('/tenant-a/services-management/orders/create');
+    serviceCreate.back();
+    assert.equal(serviceCreate.path, '/tenant-a/services-management');
+
+    const providerOrder = browser('/tenant-a/provider/orders/12');
+    providerOrder.back();
+    assert.equal(providerOrder.path, '/tenant-a/provider/orders');
+    providerOrder.back();
+    assert.equal(providerOrder.path, '/tenant-a/provider');
 });
 
 test('an overlay closes first and external links and files keep their normal behavior', () => {

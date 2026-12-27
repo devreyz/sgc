@@ -19,7 +19,7 @@
     </div>
 
     @forelse($projects as $project)
-        <a class="bento-card col-span-4" style="text-decoration:none;color:var(--color-text);" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">
+        <a class="bento-card col-span-4" style="text-decoration:none;color:var(--ui-color-text);" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">
             <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
                 <div>
                     <h2 style="font-size:1.05rem;line-height:1.25;">{{ $project->title }}</h2>

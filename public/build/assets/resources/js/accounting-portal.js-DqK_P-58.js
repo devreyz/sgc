@@ -479,7 +479,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const y=document.querySele
                             ${d("ph-caret-right")}
                         </button>
                     </div>
-                `,e.querySelectorAll("[data-page]").forEach(f=>f.addEventListener("click",()=>b(Number(f.dataset.page))));const _=new URL(window.location.href);Object.entries(r).forEach(([f,$])=>$?_.searchParams.set(f,$):_.searchParams.delete(f)),_.searchParams.delete("page"),history.replaceState({},"",_)}catch(v){v.name!=="AbortError"&&(s.innerHTML=`
+                `,e.querySelectorAll("[data-page]").forEach(f=>f.addEventListener("click",()=>b(Number(f.dataset.page))));const _=new URL(window.location.href);Object.entries(r).forEach(([f,$])=>$?_.searchParams.set(f,$):_.searchParams.delete(f)),_.searchParams.delete("page"),history.replaceState(history.state||{},"",_)}catch(v){v.name!=="AbortError"&&(s.innerHTML=`
                         <tr>
                             <td colspan="7">
                                 <div class="acc-error">

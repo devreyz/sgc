@@ -9,28 +9,41 @@
         @foreach(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as $weekday)
             <span class="svc-weekday" aria-hidden="true">{{ $weekday }}</span>
         @endforeach
-        @for($blank = 0; $blank < $start->dayOfWeek; $blank++)
-            <span class="svc-day-blank" aria-hidden="true"></span>
-        @endfor
-        @for($day = $start->copy(); $day->lt($end); $day->addDay())
+        @php
+            $gridStart = $start->copy()->subDays($start->dayOfWeek);
+        @endphp
+        @for($slot = 0; $slot < 42; $slot++)
             @php
+                $day = $gridStart->copy()->addDays($slot);
+                $isOutside = $day->month !== $start->month || $day->year !== $start->year;
                 $date = $day->toDateString();
-                $items = $agendaDays->get($date, collect());
+                $items = $isOutside ? collect() : $agendaDays->get($date, collect());
                 $planned = $items->whereIn('operational_status', ['draft', 'scheduled'])->count();
                 $processed = $items->whereIn('operational_status', ['submitted', 'validated'])->count();
-                $holiday = $holidays[$day->format('m-d')] ?? null;
+                $holiday = $isOutside ? null : ($holidays[$day->format('m-d')] ?? null);
             @endphp
-            <button type="button" class="svc-calendar-cell" data-day="{{ $date }}" data-label="{{ $day->locale('pt_BR')->translatedFormat('l, d/m/Y') }}"
-                @if($day->isSunday() || $holiday) data-red-day @endif
-                @if($holiday) data-holiday title="{{ $holiday }}" @endif
-                aria-controls="agenda-day-{{ $date }}" aria-pressed="false"
-                @if($day->isSameDay($today)) aria-current="date" @endif
-                aria-label="{{ $day->locale('pt_BR')->translatedFormat('l, d/m/Y') }}{{ $holiday ? ', feriado: '.$holiday : '' }}: {{ $items->count() }} ordens, {{ $planned }} previstas e {{ $processed }} executadas">
-                <span>{{ $day->format('d') }}</span>
-                @if($items->isNotEmpty())
-                    <span class="svc-day-count" aria-hidden="true"><span class="svc-day-marker" @if($planned) data-planned @endif @if($processed) data-completed @endif></span>{{ $items->count() }}</span>
-                @endif
-            </button>
+            @if($isOutside)
+                <button type="button" class="svc-calendar-cell is-outside"
+                    data-outside-month="1"
+                    data-outside-date="{{ $date }}"
+                    data-outside-direction="{{ $day->lt($start) ? 'previous' : 'next' }}"
+                    @if($day->isSunday()) data-red-day @endif
+                    aria-label="Ir para {{ $day->locale('pt_BR')->translatedFormat('d/m/Y') }}">
+                    <span>{{ $day->format('d') }}</span>
+                </button>
+            @else
+                <button type="button" class="svc-calendar-cell" data-day="{{ $date }}" data-label="{{ $day->locale('pt_BR')->translatedFormat('l, d/m/Y') }}"
+                    @if($day->isSunday() || $holiday) data-red-day @endif
+                    @if($holiday) data-holiday title="{{ $holiday }}" @endif
+                    aria-controls="agenda-day-{{ $date }}" aria-pressed="false"
+                    @if($day->isSameDay($today)) aria-current="date" @endif
+                    aria-label="{{ $day->locale('pt_BR')->translatedFormat('l, d/m/Y') }}{{ $holiday ? ', feriado: '.$holiday : '' }}: {{ $items->count() }} ordens, {{ $planned }} previstas e {{ $processed }} executadas">
+                    <span>{{ $day->format('d') }}</span>
+                    @if($items->isNotEmpty())
+                        <span class="svc-day-count" aria-hidden="true"><span class="svc-day-marker" @if($planned) data-planned @endif @if($processed) data-completed @endif></span>{{ $items->count() }}</span>
+                    @endif
+                </button>
+            @endif
         @endfor
     </div>
     <div class="svc-month-details">

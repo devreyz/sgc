@@ -6,7 +6,7 @@
 @section('user-role', 'Contabilidade')
 
 @php
-    $bentoNavigation = \App\Support\PortalNavigation::make('accounting', 'processes', $tenant->slug);
+    $bentoNavigation = \App\Support\PortalNavigation::make('accounting', 'program-documents', $tenant->slug);
     $isInvoice = $snapshot['source'] === 'xml';
     $format = $isInvoice ? 'XML' : 'PDF';
     $externalProducts = collect($snapshot['external']['rows'])->unique(fn ($row) => ($row['code'] ?? '')."\n".$row['product']);

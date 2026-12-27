@@ -43,7 +43,7 @@
         </div>
 
         <div id="items" style="display:grid;gap:1rem;">
-            <div class="request-item" style="border:1px solid var(--color-border);border-radius:8px;padding:1rem;">
+            <div class="request-item" style="border:1px solid var(--ui-color-border);border-radius:12px;padding:1rem;background:var(--ui-color-surface);">
                 <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;">
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label">Produto</label>
@@ -109,7 +109,7 @@ addButton.addEventListener('click', () => {
     const index = document.querySelectorAll('.request-item').length;
     const wrapper = document.createElement('div');
     wrapper.className = 'request-item';
-    wrapper.style = 'border:1px solid var(--color-border);border-radius:8px;padding:1rem;';
+    wrapper.style = 'border:1px solid var(--ui-color-border);border-radius:12px;padding:1rem;background:var(--ui-color-surface);';
     wrapper.innerHTML = `
         <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;">
             <div class="form-group" style="margin-bottom:0;">

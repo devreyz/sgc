@@ -53,15 +53,6 @@
         </div>
 
         <div class="acc-inline-actions">
-            <a class="acc-button" href="{{ route('accounting.reports.analytical-deliveries', ['tenant' => $tenant->slug]) }}">
-                <i class="ph ph-chart-bar" aria-hidden="true"></i>
-                Relatório analítico
-            </a>
-            <a class="acc-button" href="{{ route('accounting.program-documents.index', ['tenant' => $tenant->slug]) }}">
-                <i class="ph ph-files" aria-hidden="true"></i>
-                PAA / PNAE
-            </a>
-
             @can('create', \App\Models\CustomerBillingReceipt::class)
                 <a
                     class="acc-button acc-button-primary"

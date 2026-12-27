@@ -1,0 +1,479 @@
+/*
+ * Sinorb Campo + Esmeralda — Custom Inputs (Calendar 6 linhas fixas, Select com busca,
+ * file inputs, checkboxes/radios)
+ * 100% variáveis globais (--ui-color-* / --theme-*), suporte claro e escuro.
+ */
+
+.sgc-native-control-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.sgc-ui-control {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+}
+
+.sgc-date-trigger,
+.sgc-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .55rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .56rem .8rem;
+    border: 1px solid var(--ui-color-border-strong, var(--ui-color-border));
+    border-radius: var(--ui-radius-control, 12px);
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font-family: inherit;
+    font-size: .86rem;
+    font-weight: 550;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: var(--ui-shadow-xs, none);
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.sgc-date-trigger:hover:not(:disabled),
+.sgc-select-trigger:hover:not(:disabled) {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-surface-soft);
+}
+
+.sgc-date-trigger:focus-visible,
+.sgc-select-trigger:focus-visible,
+.sgc-date-trigger.is-open,
+.sgc-select-trigger.is-open {
+    outline: none;
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 18%, transparent);
+}
+
+.sgc-date-trigger:disabled,
+.sgc-select-trigger:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+    background: var(--ui-color-surface-soft);
+}
+
+.sgc-date-trigger.is-placeholder .sgc-date-value,
+.sgc-select-trigger.is-placeholder .sgc-select-value {
+    color: var(--ui-color-text-muted);
+    font-weight: 500;
+}
+
+.sgc-date-value,
+.sgc-select-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.sgc-ui-trailing-icon {
+    flex: 0 0 auto;
+    font-size: 1.05rem;
+    color: var(--ui-color-text-secondary);
+    transition: transform .18s ease, color .15s ease;
+}
+
+.sgc-select-trigger.is-open .sgc-select-caret {
+    transform: rotate(180deg);
+    color: var(--ui-color-primary);
+}
+.sgc-date-trigger.is-open .sgc-ui-trailing-icon {
+    color: var(--ui-color-primary);
+}
+
+/* Backdrop & Popover / Sheet */
+.sgc-ui-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100190;
+    background: var(--ui-color-backdrop, rgb(10 24 18 / .48));
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.sgc-ui-backdrop[hidden] {
+    display: none !important;
+}
+
+.sgc-ui-popover {
+    position: fixed;
+    z-index: 100200;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 18px;
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    box-shadow: var(--ui-shadow-lg, 0 18px 48px rgb(0 0 0 / .2));
+    animation: sgcPopIn .16s ease-out;
+}
+@keyframes sgcPopIn {
+    from { opacity: 0; transform: translateY(6px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sgc-ui-popover.is-sheet {
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 82dvh !important;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+    animation: sgcSheetIn .2s ease-out;
+}
+@keyframes sgcSheetIn {
+    from { opacity: .6; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Custom Calendar — SEMPRE 6 linhas fixas (42 células) sem flicker */
+.sgc-popover-calendar {
+    padding: .85rem;
+    gap: .6rem;
+}
+
+.sgc-cal-head {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 38px;
+    align-items: center;
+    gap: .4rem;
+}
+
+.sgc-cal-nav {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 10px;
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-text);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+.sgc-cal-nav:hover {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+}
+
+.sgc-cal-title {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    min-height: 38px;
+    padding: .3rem .6rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .92rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.sgc-cal-title:hover {
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-primary);
+}
+
+.sgc-cal-body {
+    /* Altura estável para alternar entre dias e seletor de meses sem flicker */
+    min-height: 274px;
+    display: grid;
+    align-content: start;
+}
+
+.sgc-cal-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: .35rem;
+}
+.sgc-cal-week span {
+    text-align: center;
+    font-size: .72rem;
+    font-weight: 760;
+    color: var(--ui-color-text-secondary);
+}
+.sgc-cal-week span.is-sunday {
+    color: var(--ui-color-danger-strong, var(--ui-color-danger));
+}
+
+.sgc-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(6, 38px);
+    gap: 4px;
+}
+
+.sgc-cal-day {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 38px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .84rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color .13s ease, color .13s ease, border-color .13s ease;
+}
+.sgc-cal-day:hover:not(:disabled):not(.is-selected) {
+    background: var(--ui-color-surface-soft);
+    border-color: var(--ui-color-border);
+}
+.sgc-cal-day.is-sunday:not(.is-selected) {
+    color: var(--ui-color-danger-strong, var(--ui-color-danger));
+}
+.sgc-cal-day.is-outside:not(.is-selected) {
+    opacity: .4;
+    color: var(--ui-color-text-secondary);
+    font-weight: 500;
+}
+.sgc-cal-day.is-outside:hover:not(:disabled):not(.is-selected) {
+    opacity: .72;
+}
+.sgc-cal-day.is-today:not(.is-selected) {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+    font-weight: 800;
+}
+.sgc-cal-day.is-selected {
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+    font-weight: 800;
+    opacity: 1;
+}
+.sgc-cal-day:disabled {
+    opacity: .24;
+    cursor: not-allowed;
+    text-decoration: line-through;
+}
+
+.sgc-cal-month-panel {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, 54px);
+    gap: .5rem;
+    padding-top: .45rem;
+}
+.sgc-cal-month-panel[hidden] {
+    display: none !important;
+}
+.sgc-cal-month-btn {
+    border: 1px solid var(--ui-color-border);
+    border-radius: 12px;
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .86rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.sgc-cal-month-btn:hover {
+    border-color: var(--ui-color-primary);
+    color: var(--ui-color-primary);
+}
+.sgc-cal-month-btn.is-selected {
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+    border-color: transparent;
+}
+
+.sgc-cal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--ui-color-border);
+}
+.sgc-cal-foot-btn {
+    min-height: 36px;
+    padding: .35rem .85rem;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 10px;
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 720;
+    cursor: pointer;
+}
+.sgc-cal-foot-btn.is-today-btn {
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    border-color: color-mix(in srgb, var(--ui-color-primary) 26%, var(--ui-color-border));
+    color: var(--ui-color-primary);
+}
+.sgc-cal-foot-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.sgc-cal-foot-btn[hidden] {
+    display: none !important;
+}
+
+/* Custom Select Dropdown */
+.sgc-select-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: .6rem .65rem;
+    border-bottom: 1px solid var(--ui-color-border);
+    background: var(--ui-color-surface-soft);
+}
+.sgc-select-search-wrap > i {
+    position: absolute;
+    left: 1.25rem;
+    color: var(--ui-color-text-muted);
+    font-size: .95rem;
+    pointer-events: none;
+}
+.sgc-select-search {
+    width: 100%;
+    min-height: 38px;
+    padding: .42rem .75rem .42rem 2.15rem;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 10px;
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .84rem;
+}
+.sgc-select-search:focus {
+    outline: none;
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-color-primary) 18%, transparent);
+}
+
+.sgc-select-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .35rem;
+    display: grid;
+    gap: 2px;
+}
+
+.sgc-select-group-label {
+    padding: .45rem .65rem .2rem;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ui-color-text-muted);
+}
+
+.sgc-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .55rem;
+    width: 100%;
+    min-height: 40px;
+    padding: .48rem .7rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .85rem;
+    font-weight: 560;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease;
+}
+.sgc-select-option:hover:not(:disabled),
+.sgc-select-option.is-focused:not(:disabled) {
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-primary);
+}
+.sgc-select-option.is-selected {
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+    font-weight: 760;
+}
+.sgc-select-option:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.sgc-select-option-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.sgc-select-check {
+    flex: 0 0 auto;
+    font-size: .95rem;
+    color: var(--ui-color-primary);
+}
+.sgc-select-empty {
+    padding: 1.1rem .8rem;
+    text-align: center;
+    color: var(--ui-color-text-secondary);
+    font-size: .83rem;
+}
+
+/* Polimento global de outros inputs (file, checkbox, radio) nos portais */
+:is(.campo-shell, main, .acc-shell, .pd-workspace, .service-grid, .cm-page) input[type="checkbox"],
+:is(.campo-shell, main, .acc-shell, .pd-workspace, .service-grid, .cm-page) input[type="radio"] {
+    accent-color: var(--ui-color-primary);
+}
+:is(.campo-shell, main, .acc-shell, .pd-workspace, .service-grid, .cm-page) input[type="file"]::file-selector-button {
+    margin-right: .65rem;
+    padding: .42rem .8rem;
+    border: 1px solid color-mix(in srgb, var(--ui-color-primary) 30%, var(--ui-color-border));
+    border-radius: 9px;
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 720;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+:is(.campo-shell, main, .acc-shell, .pd-workspace, .service-grid, .cm-page) input[type="file"]::file-selector-button:hover {
+    background: var(--ui-color-primary);
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sgc-ui-popover,
+    .sgc-ui-popover.is-sheet {
+        animation: none !important;
+    }
+}

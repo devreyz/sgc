@@ -13,7 +13,6 @@
    <p>Imprima o relatório completo do faturamento que representa as entregas, preços, taxas, descontos e totais usados na emissão externa.</p>
   </div>
   <div class="acc-inline-actions">
-   <a class="acc-button" href="{{ route('accounting.processes.index',['tenant'=>$tenant->slug]) }}"><i class="ph ph-receipt" aria-hidden="true"></i> Faturamentos</a>
    @can('view_accounting_fiscal_settings')<a class="acc-button" href="{{ route('accounting.fiscal.settings',['tenant'=>$tenant->slug]) }}"><i class="ph ph-gear-six" aria-hidden="true"></i> Configuração padrão</a>@endcan
   </div>
  </header>

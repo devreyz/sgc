@@ -107,13 +107,14 @@
                 weekday.textContent = label;
                 grid.append(weekday);
             }
-            for (let offset = first.getDay(); offset > 0; offset--) grid.append(document.createElement('span'));
-            const count = new Date(year, number, 0).getDate();
-            for (let day = 1; day <= count; day++) {
+            const gridStart = new Date(year, number - 1, 1 - first.getDay());
+            for (let slot = 0; slot < 42; slot++) {
+                const current = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + slot);
+                const isOutside = current.getMonth() !== first.getMonth() || current.getFullYear() !== first.getFullYear();
                 const cell = document.createElement('span');
-                cell.className = 'svc-calendar-cell';
-                cell.textContent = String(day).padStart(2, '0');
-                cell.toggleAttribute('data-red-day', new Date(year, number - 1, day).getDay() === 0);
+                cell.className = isOutside ? 'svc-calendar-cell is-outside' : 'svc-calendar-cell';
+                cell.textContent = String(current.getDate()).padStart(2, '0');
+                cell.toggleAttribute('data-red-day', current.getDay() === 0);
                 grid.append(cell);
             }
             for (const [name, offset] of [['previous', -1], ['next', 1]]) {
@@ -139,7 +140,7 @@
                 if (!month) {
                     const placeholder = months.firstElementChild.dataset.month === key
                         ? months.firstElementChild : showPlaceholder(date, direction);
-                    const previewCells = placeholder.querySelectorAll('.svc-calendar-cell');
+                    const previewCells = placeholder.querySelectorAll('.svc-calendar-cell:not(.is-outside)');
                     previewCells.forEach((cell, index) => cell.toggleAttribute('data-loading-selected', index + 1 === Number(date.slice(-2))));
                     sidebar.textContent = 'Carregando ordens…';
                     message.textContent = 'Carregando ordens…';
@@ -215,6 +216,11 @@
         retry.addEventListener('click', () => { if (failed) showMonth(failed.direction, failed.date, failed.focus); });
 
         months.addEventListener('click', event => {
+            const outsideCell = event.target.closest('[data-outside-date]');
+            if (outsideCell && performance.now() >= ignoreClickUntil) {
+                showMonth(outsideCell.dataset.outsideDirection || 'next', outsideCell.dataset.outsideDate, true);
+                return;
+            }
             const cell = event.target.closest('[data-day]');
             if (cell && performance.now() >= ignoreClickUntil) {
                 selectDay(cell, true);

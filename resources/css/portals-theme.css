@@ -879,3 +879,95 @@ details[open] > summary .sgc-accordion-caret {
         transition: none !important;
     }
 }
+
+/* ============================================================================
+ * 07. PORTAL COMPRADOR (BENTO & AUTHORIZATIONS) — CAMPO + ESMERALDA
+ * ============================================================================ */
+
+:is(.bento-grid, .ba-shell, .bas-shell) {
+    --color-surface: var(--ui-color-surface);
+    --color-surface-soft: var(--ui-color-surface-soft);
+    --color-border: var(--ui-color-border);
+    --color-text: var(--ui-color-text);
+    --color-text-secondary: var(--ui-color-text-secondary);
+    --color-text-muted: var(--ui-color-text-muted);
+    --color-primary: var(--ui-color-primary);
+    --color-primary-dark: var(--ui-color-primary);
+    --color-danger: var(--ui-color-danger-strong, var(--ui-color-danger));
+    color: var(--ui-color-text);
+}
+.bento-grid .bento-card {
+    background: var(--ui-color-surface);
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-card, 1.25rem);
+    color: var(--ui-color-text);
+    box-shadow: var(--ui-shadow-sm);
+}
+.bento-grid .stat-label {
+    color: var(--ui-color-text-secondary);
+    font-size: .8rem;
+    font-weight: 700;
+}
+.bento-grid .stat-value {
+    color: var(--ui-color-text);
+    font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+    font-weight: 820;
+    font-variant-numeric: tabular-nums;
+}
+.bento-grid .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: .55rem .95rem;
+    border-radius: var(--ui-radius-control, 12px);
+    border: 1px solid var(--ui-color-border-strong, var(--ui-color-border));
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font-size: .84rem;
+    font-weight: 720;
+    text-decoration: none;
+    cursor: pointer;
+}
+.bento-grid .btn-primary {
+    border-color: transparent;
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+    box-shadow: var(--ui-shadow-primary, none);
+}
+:is(.ba-head, .bas-head) {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--ui-radius-card, 1.25rem) !important;
+    border: 1px solid var(--ui-color-border) !important;
+    border-left: 1px solid var(--ui-color-border) !important;
+    box-shadow: var(--ui-shadow-sm);
+}
+:is(.ba-head, .bas-head)::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--theme-gradient-accent-bar, var(--ui-color-primary));
+}
+:is(.ba-panel, .bas-panel) {
+    border-radius: var(--ui-radius-card, 1.25rem) !important;
+    box-shadow: var(--ui-shadow-sm);
+}
+.ba-switcher a.is-active,
+.bas-btn-primary {
+    border-color: transparent !important;
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+}
+.bas-alert-error {
+    border-color: var(--ui-color-danger-border, var(--ui-color-danger)) !important;
+    background: var(--ui-color-danger-soft) !important;
+    color: var(--ui-color-danger-strong, var(--ui-color-danger)) !important;
+}
+.bas-dialog {
+    border-radius: 22px !important;
+    border: 1px solid var(--ui-color-border) !important;
+    background: var(--ui-color-surface) !important;
+    color: var(--ui-color-text) !important;
+}

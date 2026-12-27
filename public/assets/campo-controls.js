@@ -42,43 +42,54 @@
 
     // Preserve the original select, its validation and its submitted value.
     const prepared = new WeakSet();
-    window.campoSearchSelects = root => root.querySelectorAll('select[data-campo-search]').forEach(select => {
-        if (prepared.has(select)) return;
-        if (select.options.length < 12 || select.multiple || select.disabled) return;
-        prepared.add(select);
-        const input = document.createElement('input');
-        input.type = 'search';
-        input.placeholder = select.dataset.campoSearch;
-        input.setAttribute('aria-label', input.placeholder);
-        input.className = 'campo-filter';
-        const hint = document.createElement('small');
-        hint.setAttribute('role','status');
-        hint.className = 'campo-filter-status';
-        const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        const options = [...select.options].filter(option => !option.hidden);
-        function filter() {
-            const words = normalize(input.value).trim().split(/\s+/);
-            let count = 0;
-            for (const option of options) {
-                const matches = words.every(word => normalize(option.text).includes(word));
-                if (matches && !option.disabled) count++;
-                option.hidden = !option.selected && !matches;
-            }
-            hint.textContent = !input.value.trim() ? '' : count
-                ? count + ' resultado(s). Escolha na lista para alterar a seleção.'
-                : 'Nenhum resultado. A seleção foi mantida.';
+    window.campoSearchSelects = root => {
+        if (window.SgcCustomControls) {
+            window.SgcCustomControls.enhance(root || document);
+            return;
         }
-        input.addEventListener('input',filter);
-        input.addEventListener('keydown', event => {
-            if (event.key === 'Enter') { event.preventDefault(); select.focus(); }
+        root.querySelectorAll('select[data-campo-search]').forEach(select => {
+            if (prepared.has(select)) return;
+            if (select.options.length < 12 || select.multiple || select.disabled) return;
+            prepared.add(select);
+            const input = document.createElement('input');
+            input.type = 'search';
+            input.placeholder = select.dataset.campoSearch;
+            input.setAttribute('aria-label', input.placeholder);
+            input.className = 'campo-filter';
+            const hint = document.createElement('small');
+            hint.setAttribute('role','status');
+            hint.className = 'campo-filter-status';
+            const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const options = [...select.options].filter(option => !option.hidden);
+            function filter() {
+                const words = normalize(input.value).trim().split(/\s+/);
+                let count = 0;
+                for (const option of options) {
+                    const matches = words.every(word => normalize(option.text).includes(word));
+                    if (matches && !option.disabled) count++;
+                    option.hidden = !option.selected && !matches;
+                }
+                hint.textContent = !input.value.trim() ? '' : count
+                    ? count + ' resultado(s). Escolha na lista para alterar a seleção.'
+                    : 'Nenhum resultado. A seleção foi mantida.';
+            }
+            input.addEventListener('input',filter);
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Enter') { event.preventDefault(); select.focus(); }
+            });
+            select.addEventListener('change',()=>{ input.value=''; filter(); });
+            if (root === document) select.form?.addEventListener('reset',()=>queueMicrotask(filter));
+            const label = select.closest('label');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'campo-filter-group';
+            wrapper.append(input,hint);
+            (label || select).before(wrapper);
         });
-        select.addEventListener('change',()=>{ input.value=''; filter(); });
-        if (root === document) select.form?.addEventListener('reset',()=>queueMicrotask(filter));
-        const label = select.closest('label');
-        const wrapper = document.createElement('div');
-        wrapper.className = 'campo-filter-group';
-        wrapper.append(input,hint);
-        (label || select).before(wrapper);
-    });
-    window.campoSearchSelects(document);
+    };
+    const runInitialSearchSelects = () => window.campoSearchSelects(document);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', runInitialSearchSelects, { once: true });
+    } else {
+        queueMicrotask(runInitialSearchSelects);
+    }
 })();

@@ -1129,7 +1129,7 @@ import './qr-scanner-core';
 
                 browserUrl.searchParams.delete("page");
 
-                history.replaceState({}, "", browserUrl);
+                history.replaceState(history.state || {}, "", browserUrl);
             } catch (error) {
                 if (error.name !== "AbortError") {
                     tableBody.innerHTML = `

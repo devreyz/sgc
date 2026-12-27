@@ -428,13 +428,24 @@ html[data-theme='dark'] .svc-work-icon,
 .svc-agenda-scroll:focus-visible,.svc-month-day summary:focus-visible { outline:2px solid var(--svc-focus); outline-offset:-2px; }
 .svc-agenda-month { padding:.75rem; }
 .svc-agenda-month h3 { margin:0 0 .6rem; font-weight:800; text-transform:capitalize; }
-.svc-month-grid { display:none; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; touch-action:pan-y pinch-zoom; }
+.svc-month-grid { display:none; grid-template-columns:repeat(7,minmax(0,1fr)); grid-template-rows:auto repeat(6,minmax(0,1fr)); gap:4px; touch-action:pan-y pinch-zoom; }
 [data-mode="calendar"] .svc-month-grid { display:grid; }
 .svc-calendar-cell {
     display:grid; place-content:center; justify-items:center; gap:2px; min-width:0;
     height:clamp(36px, 11vw, 54px); padding:2px; border:1px solid var(--svc-line);
     border-radius:8px; background:var(--svc-paper-2); color:var(--svc-ink);
     font-size:.85rem; line-height:1.1; cursor:pointer;
+    transition:opacity .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.svc-calendar-cell.is-outside {
+    opacity:.42;
+    background:transparent;
+    border-color:color-mix(in srgb, var(--svc-line) 65%, transparent);
+    color:var(--svc-secondary);
+}
+.svc-calendar-cell.is-outside:hover {
+    opacity:.75;
+    background:var(--svc-paper-2);
 }
 .svc-calendar-cell[aria-current="date"] { border-color:var(--ui-color-primary); box-shadow:inset 0 0 0 1px var(--ui-color-primary); }
 .svc-calendar-cell:is([aria-pressed="true"], [data-loading-selected]) { background:var(--svc-brand); color:var(--svc-brand-ink); border-color:transparent; }

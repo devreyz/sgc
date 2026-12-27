@@ -5765,7 +5765,7 @@ if (requestedDeliveryId) {
         const query = params.toString();
 
         window.history.replaceState(
-            null,
+            window.history.state || {},
             '',
             `${window.location.pathname}${query ? `?${query}` : ''}`
         );

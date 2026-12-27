@@ -32,11 +32,6 @@
             <h1>Documentos PAA e PNAE</h1>
             <p>Gere relatórios a partir das distribuições aprovadas, importe documentos externos e organize dossiês de conferência.</p>
         </div>
-        <div class="acc-back-links">
-            <a class="acc-button" href="{{ route('accounting.reports.analytical-deliveries', $tenant->slug) }}">
-                <i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar ao relatório analítico
-            </a>
-        </div>
     </header>
 
     @if($errors->any())
@@ -104,7 +99,7 @@
                                     <button class="acc-button" type="submit" formaction="{{ route('accounting.program-documents.import', $tenant->slug) }}">Importar e conferir</button>
                                 </div>
                             @else
-                                <p class="acc-help">A extração do PDF CPR está indisponível neste servidor.</p>
+                                <p class="acc-help">A extração automática de PDF CPR requer <code>pdftotext</code> configurado via <code>DOCUMENT_PDFTOTEXT</code> no arquivo <code>.env</code> do servidor. A geração de relatórios PAA/PNAE e a importação de XML NF-e já funcionam normalmente.</p>
                             @endif
                         </div>
                     </details>

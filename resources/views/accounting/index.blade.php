@@ -158,65 +158,18 @@
                     <i class="ph-fill ph-squares-four"></i>
                 </span>
                 <div class="dashboard-section-copy">
-                    <h2 id="accounting-flows-title">Fluxos rápidos da contabilidade</h2>
-                    <p>Acesse diretamente faturamentos, relatórios, documentos públicos e conferências.</p>
+                    <h2 id="accounting-flows-title">Ferramentas e configurações</h2>
+                    <p>Recursos complementares que não ficam fixos na barra inferior.</p>
                 </div>
             </div>
         </header>
 
         <div class="acc-hub-grid">
-            @can('create', \App\Models\CustomerBillingReceipt::class)
-                <a class="acc-hub-card is-highlight" href="{{ route('accounting.billings.create', ['tenant' => $tenant->slug]) }}">
-                    <span class="acc-hub-icon" aria-hidden="true"><i class="ph-fill ph-plus-circle"></i></span>
-                    <span class="acc-hub-copy">
-                        <strong>Novo faturamento</strong>
-                        <small>Montar cobrança com distribuições aprovadas</small>
-                    </span>
-                    <i class="ph ph-arrow-right acc-hub-arrow" aria-hidden="true"></i>
-                </a>
-            @endcan
-
-            <a class="acc-hub-card" href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}">
-                <span class="acc-hub-icon" aria-hidden="true"><i class="ph-fill ph-receipt"></i></span>
-                <span class="acc-hub-copy">
-                    <strong>Faturamentos</strong>
-                    <small>Acompanhar cobranças, autorizações e recebimentos</small>
-                </span>
-                <i class="ph ph-arrow-right acc-hub-arrow" aria-hidden="true"></i>
-            </a>
-
-            <a class="acc-hub-card" href="{{ route('accounting.reports.analytical-deliveries', ['tenant' => $tenant->slug]) }}">
-                <span class="acc-hub-icon" aria-hidden="true"><i class="ph-fill ph-chart-bar"></i></span>
-                <span class="acc-hub-copy">
-                    <strong>Relatório analítico</strong>
-                    <small>Consolidado de entregas em PDF por projeto e período</small>
-                </span>
-                <i class="ph ph-arrow-right acc-hub-arrow" aria-hidden="true"></i>
-            </a>
-
             <a class="acc-hub-card" href="{{ route('accounting.program-documents.index', ['tenant' => $tenant->slug]) }}">
                 <span class="acc-hub-icon" aria-hidden="true"><i class="ph-fill ph-files"></i></span>
                 <span class="acc-hub-copy">
                     <strong>Documentos PAA / PNAE</strong>
                     <small>Importar CPR e NF-e, conferir e montar dossiês</small>
-                </span>
-                <i class="ph ph-arrow-right acc-hub-arrow" aria-hidden="true"></i>
-            </a>
-
-            <a class="acc-hub-card" href="{{ route('accounting.fiscal.index', ['tenant' => $tenant->slug]) }}">
-                <span class="acc-hub-icon" aria-hidden="true"><i class="ph-fill ph-file-text"></i></span>
-                <span class="acc-hub-copy">
-                    <strong>Folhas fiscais</strong>
-                    <small>Faturamentos validados prontos para emissão externa</small>
-                </span>
-                <i class="ph ph-arrow-right acc-hub-arrow" aria-hidden="true"></i>
-            </a>
-
-            <a class="acc-hub-card" href="{{ route('accounting.source-receipts.index', ['tenant' => $tenant->slug]) }}">
-                <span class="acc-hub-icon" aria-hidden="true"><i class="ph-fill ph-qr-code"></i></span>
-                <span class="acc-hub-copy">
-                    <strong>Comprovantes e QR</strong>
-                    <small>Localizar produtores ou ler QR Code de origem</small>
                 </span>
                 <i class="ph ph-arrow-right acc-hub-arrow" aria-hidden="true"></i>
             </a>
@@ -252,6 +205,25 @@
                 </a>
             @endif
         </div>
+
+        @if($canManageAccountingAccess)
+            <details class="sgc-accordion" style="margin-top: .85rem;">
+                <summary>
+                    <span class="sgc-accordion-label">
+                        <i class="ph-duotone ph-info" aria-hidden="true"></i>
+                        Como ativar todos os recursos da contabilidade
+                    </span>
+                    <i class="ph ph-caret-down sgc-accordion-caret" aria-hidden="true"></i>
+                </summary>
+                <div class="sgc-accordion-body">
+                    <ol class="grid gap-2 pl-5 text-sm" style="margin:0;color:var(--ui-color-text-secondary);line-height:1.5;">
+                        <li><strong>Permissões e escopos:</strong> atribua a função <em>Contabilidade</em> ao usuário e libere projetos ou faturamentos em <em>Acessos contábeis</em> (tesouraria e administração já têm acesso integral).</li>
+                        <li><strong>Folha fiscal padrão:</strong> em <em>Configuração fiscal</em>, escolha o tipo de documento (NF-e/NFS-e/Outro), a origem do valor e ative a configuração para liberar a impressão completa das folhas validadas.</li>
+                        <li><strong>PAA / PNAE e conferência CPR:</strong> cadastre projetos do tipo PAA ou PNAE. Relatórios PDF e importação de XML NF-e já funcionam; para extrair PDFs CPR automaticamente, configure <code>DOCUMENT_PDFTOTEXT</code> no arquivo <code>.env</code> do servidor.</li>
+                    </ol>
+                </div>
+            </details>
+        @endif
     </section>
 
     <section

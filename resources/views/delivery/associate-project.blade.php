@@ -4122,7 +4122,7 @@
 
             apSection = button.dataset.section;
             apPage = 1;
-            history.replaceState(null, '', `#${apSection}`);
+            history.replaceState(history.state || {}, '', `#${apSection}`);
             loadSection();
         });
     });

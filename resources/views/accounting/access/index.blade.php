@@ -21,7 +21,20 @@
   </form>
  </section>
  <section class="acc-panel"><div class="acc-section-heading"><div><span>Acessos atuais</span><h2>Liberações registradas</h2></div></div>
-  <div class="acc-table-wrap acc-table-wrap--always"><table class="acc-table"><thead><tr><th>Usuário</th><th>Escopo</th><th>Estado</th><th></th></tr></thead><tbody>@forelse($scopes as $scope)<tr><td>#{{ $scope->user_id }}</td><td>{{ $scope->scope_key }}</td><td><span class="acc-badge {{ $scope->active ? 'acc-badge-success' : '' }}">{{ $scope->active ? 'Ativo' : 'Removido' }}</span></td><td>@if($scope->active)<form method="POST" action="{{ route('accounting.access.destroy',['tenant'=>$tenant->slug,'scope'=>$scope]) }}">@csrf @method('DELETE')<button class="acc-button acc-button-danger" type="submit">Remover</button></form>@endif</td></tr>@empty<tr><td colspan="4">Nenhum acesso específico foi liberado.</td></tr>@endforelse</tbody></table></div>
+  @php
+   $userLabels = $memberships->mapWithKeys(fn ($m) => [(int) $m->user_id => ($m->tenant_name ?: $m->user?->name ?: ('Usuário #'.$m->user_id))]);
+   $projectLabels = $projects->mapWithKeys(fn ($p) => [(int) $p->id => 'Projeto: '.$p->title]);
+   $billingLabels = $billings->mapWithKeys(fn ($b) => [(int) $b->id => 'Faturamento: '.($b->receipt_label ?: '#'.$b->id)]);
+   $receiptLabels = $sourceReceipts->mapWithKeys(fn ($r) => [(int) $r->id => 'Comprovante: '.($r->receipt_label ?: '#'.$r->id)]);
+   $describeScope = fn ($scope) => match ($scope->scope_type) {
+       'project' => $projectLabels->get((int) $scope->scope_id, 'Projeto #'.$scope->scope_id),
+       'project_type' => 'Tipo de projeto: '.strtoupper((string) $scope->scope_value),
+       'customer_billing_receipt' => $billingLabels->get((int) $scope->scope_id, 'Faturamento #'.$scope->scope_id),
+       'associate_receipt' => $receiptLabels->get((int) $scope->scope_id, 'Comprovante #'.$scope->scope_id),
+       default => $scope->scope_key,
+   };
+  @endphp
+  <div class="acc-table-wrap acc-table-wrap--always"><table class="acc-table"><thead><tr><th>Usuário</th><th>Escopo</th><th>Estado</th><th></th></tr></thead><tbody>@forelse($scopes as $scope)<tr><td>{{ $userLabels->get((int) $scope->user_id, 'Usuário #'.$scope->user_id) }}</td><td>{{ $describeScope($scope) }}</td><td><span class="acc-badge {{ $scope->active ? 'acc-badge-success' : '' }}">{{ $scope->active ? 'Ativo' : 'Removido' }}</span></td><td>@if($scope->active)<form method="POST" action="{{ route('accounting.access.destroy',['tenant'=>$tenant->slug,'scope'=>$scope]) }}">@csrf @method('DELETE')<button class="acc-button acc-button-danger" type="submit">Remover</button></form>@endif</td></tr>@empty<tr><td colspan="4">Nenhum acesso específico foi liberado.</td></tr>@endforelse</tbody></table></div>
  </section>
 </main>
 @endsection
