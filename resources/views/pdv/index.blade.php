@@ -10,12 +10,13 @@
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
     <link rel="manifest" href="/manifest.json?v=campo">
-    <meta name="theme-color" content="#0f6c50">
+    <meta name="theme-color" content="#173c2e">
     <script>
         try {
-            const savedTheme = localStorage.getItem('sgc-theme');
+            const savedTheme = localStorage.getItem('sgc-campo-theme') || localStorage.getItem('sgc-theme');
             if (savedTheme === 'dark' || savedTheme === 'light') {
                 document.documentElement.setAttribute('data-theme', savedTheme);
+                document.querySelector('meta[name="theme-color"]').content = savedTheme === 'dark' ? '#101715' : '#173c2e';
             }
         } catch (e) {}
     </script>
@@ -24,36 +25,36 @@
         *, *::before, *::after { box-sizing: border-box; }
 
         :root {
-            --primary: #0f6c50;
-            --primary-hover: #0b523d;
-            --primary-soft: #e6f4ee;
-            --primary-border: #b3dcc8;
-            --secondary: #15805f;
-            --danger: #b42318;
-            --danger-soft: #fff1f0;
-            --warning: #b54708;
-            --warning-soft: #fff7e8;
-            --success: #0f6c50;
-            --success-soft: #e6f4ee;
-            --info: #175cd3;
-            --info-soft: #eff4ff;
+            --primary: #173c2e;
+            --primary-hover: #214d3a;
+            --primary-soft: #e7f0e7;
+            --primary-border: #bfd4c4;
+            --secondary: #207346;
+            --danger: #a94a3b;
+            --danger-soft: #f9e9e5;
+            --warning: #926122;
+            --warning-soft: #fbf1db;
+            --success: #207346;
+            --success-soft: #e8f4e9;
+            --info: #386a8b;
+            --info-soft: #e9f2f6;
 
-            --bg: #f1f5f2;
-            --surface: #ffffff;
-            --surface-2: #f6f9f7;
-            --surface-3: #ecf2ee;
-            --border: #d4e0d8;
-            --border-strong: #b4c8bc;
-            --text: #0f241c;
-            --text-muted: #4c6359;
-            --text-light: #6f847b;
+            --bg: #f4f4ef;
+            --surface: #fffefb;
+            --surface-2: #f0f0e9;
+            --surface-3: #e7eae2;
+            --border: #d9e0d7;
+            --border-strong: #b9c7bc;
+            --text: #1d2922;
+            --text-muted: #58665c;
+            --text-light: #79857b;
 
-            --shadow-sm: 0 1px 3px rgba(10, 42, 30, .06);
-            --shadow-md: 0 8px 24px rgba(10, 42, 30, .10);
-            --shadow-lg: 0 20px 50px rgba(10, 42, 30, .18);
+            --shadow-sm: 0 2px 8px rgba(23, 60, 46, .05);
+            --shadow-md: 0 10px 26px rgba(23, 60, 46, .09);
+            --shadow-lg: 0 22px 54px rgba(10, 30, 22, .22);
 
-            --radius: 12px;
-            --radius-sm: 9px;
+            --radius: 14px;
+            --radius-sm: 10px;
             --header-height: 58px;
             --cart-width: 420px;
             --resizer-width: 7px;
@@ -63,7 +64,7 @@
             --primary: #22b57e;
             --primary-hover: #2bc98e;
             --primary-soft: rgba(34, 181, 126, .16);
-            --primary-border: rgba(34, 181, 126, .36);
+            --primary-border: rgba(34, 181, 126, .34);
             --secondary: #48c996;
             --danger: #f87171;
             --danger-soft: rgba(248, 113, 113, .14);
@@ -74,15 +75,15 @@
             --info: #60a5fa;
             --info-soft: rgba(96, 165, 250, .14);
 
-            --bg: #08120e;
-            --surface: #0f1f19;
-            --surface-2: #142820;
-            --surface-3: #193128;
-            --border: rgba(167, 214, 192, .16);
-            --border-strong: rgba(167, 214, 192, .28);
-            --text: #eef6f2;
-            --text-muted: #9eb7ab;
-            --text-light: #789387;
+            --bg: #101715;
+            --surface: #16201d;
+            --surface-2: #1c2925;
+            --surface-3: #22322d;
+            --border: rgba(182, 211, 196, .16);
+            --border-strong: rgba(182, 211, 196, .28);
+            --text: #eff5f0;
+            --text-muted: #a6bbb0;
+            --text-light: #7c9489;
         }
 
         html, body {

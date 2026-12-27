@@ -26,6 +26,25 @@
     --portal-radius: var(--ui-radius-card, 1.25rem);
     --portal-radius-sm: var(--ui-radius-control, 0.75rem);
     --portal-backdrop: var(--ui-color-backdrop, var(--ui-color-overlay));
+
+    /* Ponte global para views legadas que ainda consomem --color-* / --radius-* */
+    --color-surface: var(--ui-color-surface);
+    --color-surface-soft: var(--ui-color-surface-soft);
+    --color-surface-muted: var(--ui-color-surface-muted);
+    --color-border: var(--ui-color-border);
+    --color-border-strong: var(--ui-color-border-strong, var(--ui-color-border));
+    --color-text: var(--ui-color-text);
+    --color-text-secondary: var(--ui-color-text-secondary);
+    --color-text-muted: var(--ui-color-text-muted);
+    --color-primary: var(--ui-color-primary);
+    --color-primary-dark: var(--ui-color-primary-strong, var(--ui-color-primary));
+    --color-primary-deep: var(--ui-color-primary-deep, var(--ui-color-primary));
+    --color-danger: var(--ui-color-danger-strong, var(--ui-color-danger));
+    --color-success: var(--ui-color-success-strong, var(--ui-color-success));
+    --color-warning: var(--ui-color-warning-strong, var(--ui-color-warning));
+    --color-info: var(--ui-color-info-strong, var(--ui-color-info));
+    --radius-md: var(--ui-radius-control, 12px);
+    --radius-lg: var(--ui-radius-card, 18px);
 }
 
 /* ============================================================================
@@ -970,4 +989,143 @@ details[open] > summary .sgc-accordion-caret {
     border: 1px solid var(--ui-color-border) !important;
     background: var(--ui-color-surface) !important;
     color: var(--ui-color-text) !important;
+}
+
+/* ============================================================================
+ * 08. PERFIL, SEGURANÇA E NOTIFICAÇÕES — LEGIBILIDADE & CAMPO + ESMERALDA
+ * ============================================================================ */
+
+.profile-shell .profile-card {
+    border-radius: var(--ui-radius-card, 18px);
+    box-shadow: var(--ui-shadow-sm);
+}
+.profile-shell .profile-card-head h2 {
+    font-size: .95rem;
+}
+.profile-shell .profile-card-head p {
+    font-size: .78rem;
+}
+.profile-shell .profile-card:first-child {
+    position: relative;
+}
+.profile-shell .profile-card:first-child::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--theme-gradient-accent-bar, var(--ui-color-primary));
+    z-index: 1;
+}
+
+.campo-security .status {
+    font-size: .8rem;
+    border-radius: 14px;
+    padding: .78rem .92rem;
+}
+.campo-security :is(.security-card, .passkey-card, .oauth-card) {
+    border-radius: var(--ui-radius-card, 18px);
+    box-shadow: var(--ui-shadow-sm);
+}
+.campo-security :is(p, small, .muted) {
+    font-size: max(.76rem, 1em);
+}
+
+.notifications-shell .notifications-list-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--ui-radius-card, 18px);
+    box-shadow: var(--ui-shadow-sm);
+}
+.notifications-shell .notifications-list-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--theme-gradient-accent-bar, var(--ui-color-primary));
+}
+.notifications-shell .notification-filter {
+    border-radius: 999px;
+    min-height: 38px;
+    padding: .35rem .85rem;
+}
+.notifications-shell .notification-filter.active {
+    border-color: transparent;
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+    box-shadow: var(--ui-shadow-primary, none);
+}
+.notifications-shell .notification-filter.active .notification-filter-count {
+    background: rgb(255 255 255 / .22);
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+}
+
+.notify-settings-head {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .85rem;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: .75rem;
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-card, 18px);
+    background: var(--ui-color-surface);
+    box-shadow: var(--ui-shadow-sm);
+}
+.notify-settings-head::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--theme-gradient-accent-bar, var(--ui-color-primary));
+}
+.notify-settings-head h1 {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+    font-weight: 820;
+    letter-spacing: -.03em;
+    color: var(--ui-color-text);
+}
+.notify-settings-head p {
+    margin: .22rem 0 0;
+    font-size: .84rem;
+    color: var(--ui-color-text-secondary);
+}
+.notify-settings .notify-event {
+    border-radius: var(--ui-radius-card, 18px);
+    box-shadow: var(--ui-shadow-xs, none);
+}
+.notify-settings .notify-roles label {
+    border-radius: 999px;
+    padding: .36rem .72rem;
+    cursor: pointer;
+    transition: border-color .14s ease, background-color .14s ease, color .14s ease;
+}
+.notify-settings .notify-roles label:has(input:checked) {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+    font-weight: 700;
+}
+.notify-settings .notify-save button {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    border-radius: var(--ui-radius-control, 12px);
+    padding: .62rem 1.2rem;
+    background: var(--theme-gradient-brand, var(--ui-color-primary)) !important;
+    color: var(--theme-on-emerald, var(--ui-color-surface)) !important;
+    box-shadow: var(--ui-shadow-primary, none);
+    cursor: pointer;
+}
+.notify-settings .notify-save button:hover {
+    filter: brightness(1.06);
+}
+
+@media (max-width: 767px) {
+    html body :is(.profile-shell, .campo-security .security-page, .notifications-shell, .notify-settings) {
+        padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
 }

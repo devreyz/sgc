@@ -448,6 +448,154 @@
     font-size: .83rem;
 }
 
+.sgc-date-wrap.has-clear .sgc-date-trigger {
+    padding-right: 2.35rem;
+}
+
+.sgc-ui-clear-btn {
+    position: absolute;
+    right: 2.15rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-text-secondary);
+    font-size: .78rem;
+    cursor: pointer;
+    z-index: 2;
+    transition: background-color .14s ease, color .14s ease;
+}
+.sgc-ui-clear-btn:hover {
+    background: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger-strong, var(--ui-color-danger));
+}
+.sgc-ui-clear-btn[hidden] {
+    display: none !important;
+}
+
+.sgc-cal-title.is-static {
+    cursor: default;
+}
+.sgc-cal-title.is-static:hover {
+    background: transparent;
+    color: var(--ui-color-text);
+}
+
+.sgc-cal-body.is-month-only {
+    min-height: 236px;
+}
+
+.sgc-cal-time-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    padding: .55rem .7rem;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 12px;
+    background: var(--ui-color-surface-soft);
+}
+.sgc-cal-time-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    font-size: .8rem;
+    font-weight: 720;
+    color: var(--ui-color-text-secondary);
+}
+.sgc-cal-time-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+.sgc-cal-time-input {
+    width: 48px;
+    min-height: 36px;
+    padding: .2rem .35rem;
+    border: 1px solid var(--ui-color-border-strong, var(--ui-color-border));
+    border-radius: 9px;
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 760;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.sgc-cal-time-input:focus {
+    outline: none;
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-color-primary) 18%, transparent);
+}
+.sgc-cal-time-sep {
+    font-weight: 800;
+    color: var(--ui-color-text-secondary);
+}
+
+.sgc-cal-foot-group {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+.sgc-cal-foot-btn.is-apply-btn {
+    border-color: transparent;
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    color: var(--theme-on-emerald, var(--ui-color-surface));
+    box-shadow: var(--ui-shadow-primary, none);
+}
+
+/* Padronização global de x-quick-period e x-quick-filter */
+.quick-tools:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .42rem;
+}
+.quick-tools button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: .35rem .8rem;
+    border: 1px solid var(--ui-color-border-strong, var(--ui-color-border));
+    border-radius: 999px;
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text-secondary);
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 720;
+    cursor: pointer;
+    transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+.quick-tools button:hover {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+}
+.quick-tools .campo-filter {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 42px;
+    padding: .5rem .85rem;
+    border: 1px solid var(--ui-color-border-strong, var(--ui-color-border));
+    border-radius: var(--ui-radius-control, 12px);
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font: inherit;
+    font-size: .85rem;
+}
+.quick-tools .campo-filter:focus {
+    outline: none;
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 16%, transparent);
+}
+
 /* Polimento global de outros inputs (file, checkbox, radio) nos portais */
 :is(.campo-shell, main, .acc-shell, .pd-workspace, .service-grid, .cm-page) input[type="checkbox"],
 :is(.campo-shell, main, .acc-shell, .pd-workspace, .service-grid, .cm-page) input[type="radio"] {

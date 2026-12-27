@@ -28,6 +28,16 @@
 
 @section('content')
 <div class="notify-settings">
+    <header class="notify-settings-head">
+        <div>
+            <h1>Preferências de notificação</h1>
+            <p>Escolha quais eventos aparecem na central, chegam ao app Android e para quais funções são enviados.</p>
+        </div>
+        <a class="sgc-filter-toggle-btn" href="{{ route('notifications.index', ['tenant' => $tenant]) }}" style="text-decoration:none;">
+            <i class="ph ph-arrow-left" aria-hidden="true"></i>
+            <span>Central de avisos</span>
+        </a>
+    </header>
     <form method="POST" action="{{ route('notifications.settings.update', ['tenant' => $tenant]) }}">
         @csrf
         @method('PUT')
@@ -64,7 +74,7 @@
                 @endforeach
             </section>
         @endforeach
-        <div class="notify-save"><button type="submit">Salvar preferências</button></div>
+        <div class="notify-save"><button type="submit"><i class="ph ph-check" aria-hidden="true"></i> Salvar preferências</button></div>
     </form>
 </div>
 @endsection

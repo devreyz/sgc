@@ -3,8 +3,12 @@
  * 1) Custom Calendar Date Picker para <input type="date">:
  *    - Sempre 6 linhas fixas (42 células) com dias de outros meses visíveis e opacos
  *    - Zero flicker ou salto de altura ao navegar entre meses
- *    - Seletor rápido de mês/ano, Hoje e Limpar
- * 2) Custom Select para <select> de escolha única:
+ *    - Seletor rápido de mês/ano, Hoje, Limpar e botão rápido × no trigger
+ * 2) Custom DateTime-Local Picker para <input type="datetime-local">:
+ *    - Mesmo calendário fixo de 42 células + barra de hora/minuto, Agora e Aplicar
+ * 3) Custom Month Picker para <input type="month">:
+ *    - Seletor de 12 meses com navegação de ano e Mês atual
+ * 4) Custom Select para <select> de escolha única:
  *    - Popover/sheet em document.body (nunca cortado por overflow:hidden)
  *    - Busca integrada automática (>= 7 opções ou [data-campo-search])
  *    - Suporte a <optgroup>, teclado, opções disabled/hidden e MutationObserver AJAX
@@ -33,12 +37,24 @@
         String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
     const pad = (num) => String(num).padStart(2, '0');
-    const toIso = (y, m, d) => `${String(y).padStart(4, '0')}-${pad(m + 1)}-${pad(d)}`;
-    const formatBr = (iso) => {
+    const toIsoDate = (y, m, d) => `${String(y).padStart(4, '0')}-${pad(m + 1)}-${pad(d)}`;
+    const toIsoMonth = (y, m) => `${String(y).padStart(4, '0')}-${pad(m + 1)}`;
+    const formatBrDate = (iso) => {
         const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? '').trim());
         return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
     };
-    const parseIso = (iso) => {
+    const formatBrDateTime = (iso) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(iso ?? '').trim());
+        if (!match) return formatBrDate(iso);
+        return `${match[3]}/${match[2]}/${match[1]} · ${match[4]}:${match[5]}`;
+    };
+    const formatBrMonth = (iso) => {
+        const match = /^(\d{4})-(\d{2})/.exec(String(iso ?? '').trim());
+        if (!match) return '';
+        const idx = Number(match[2]) - 1;
+        return idx >= 0 && idx < 12 ? `${MONTH_NAMES[idx]} de ${match[1]}` : '';
+    };
+    const parseIsoDate = (iso) => {
         const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? '').trim());
         if (!match) return null;
         const y = Number(match[1]);
@@ -47,6 +63,17 @@
         const date = new Date(y, m, d);
         if (date.getFullYear() !== y || date.getMonth() !== m || date.getDate() !== d) return null;
         return date;
+    };
+    const parseIsoTime = (iso) => {
+        const match = /[T ](\d{2}):(\d{2})/.exec(String(iso ?? '').trim());
+        return match ? { h: Math.min(23, Number(match[1])), m: Math.min(59, Number(match[2])) } : null;
+    };
+    const parseIsoMonth = (iso) => {
+        const match = /^(\d{4})-(\d{2})/.exec(String(iso ?? '').trim());
+        if (!match) return null;
+        const y = Number(match[1]);
+        const m = Number(match[2]) - 1;
+        return m >= 0 && m < 12 ? { y, m } : null;
     };
 
     const isEligible = (el) => {
@@ -73,13 +100,32 @@
         });
     }
 
+    function createClearButton(input, onClear) {
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'sgc-ui-clear-btn';
+        clearBtn.setAttribute('aria-label', 'Limpar valor');
+        clearBtn.title = 'Limpar';
+        clearBtn.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+        clearBtn.hidden = true;
+        clearBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (input.disabled || input.required) return;
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            onClear();
+        });
+        return clearBtn;
+    }
+
     /* =====================================================================
      * POPOVER / SHEET COMPARTILHADO
      * ===================================================================== */
 
     let activePopover = null;
     let activeTrigger = null;
-    let activeHost = null;
 
     function getBackdrop() {
         let backdrop = document.getElementById('sgc-ui-backdrop');
@@ -109,13 +155,13 @@
 
         const rect = trigger.getBoundingClientRect();
         const isCalendar = popover.classList.contains('sgc-popover-calendar');
-        const desiredWidth = isCalendar ? Math.min(320, window.innerWidth - 20) : Math.max(rect.width, 220);
+        const desiredWidth = isCalendar ? Math.min(324, window.innerWidth - 20) : Math.max(rect.width, 220);
         const width = Math.min(desiredWidth, window.innerWidth - 20);
         popover.style.width = `${width}px`;
 
         const spaceBelow = window.innerHeight - rect.bottom - 12;
         const spaceAbove = rect.top - 12;
-        const popHeight = popover.offsetHeight || (isCalendar ? 378 : 300);
+        const popHeight = popover.offsetHeight || (isCalendar ? 390 : 300);
 
         let top;
         let maxHeight = 360;
@@ -144,7 +190,6 @@
         activePopover.remove();
         activePopover = null;
         activeTrigger = null;
-        activeHost = null;
         getBackdrop().hidden = true;
         if (trigger) {
             trigger.setAttribute('aria-expanded', 'false');
@@ -152,20 +197,18 @@
         }
     }
 
-    function openPopover(popover, trigger, hostContainer) {
+    function openPopover(popover, trigger) {
         const wasSame = activeTrigger === trigger;
         closeActivePopover();
         if (wasSame) return false;
 
         popover.setAttribute('data-sgc-ui-popover', '1');
-        // Renderizar dentro de dialog aberto quando aplicável para respeitar o top-layer do showModal()
         const parentDialog = trigger.closest('dialog[open]');
         const mountTarget = parentDialog || document.body;
         mountTarget.append(popover);
 
         activePopover = popover;
         activeTrigger = trigger;
-        activeHost = mountTarget;
         trigger.setAttribute('aria-expanded', 'true');
         trigger.classList.add('is-open');
 
@@ -200,27 +243,32 @@
     }, { passive: true, capture: true });
 
     /* =====================================================================
-     * CUSTOM DATE PICKER (6 LINHAS FIXAS / 42 CÉLULAS, ZERO FLICKER)
+     * CUSTOM DATE & DATETIME-LOCAL PICKER (6 LINHAS FIXAS / 42 CÉLULAS)
      * ===================================================================== */
 
-    function openDatePopover(input, trigger) {
+    function openCalendarPopover(input, trigger, withTime = false) {
         if (input.disabled || input.readOnly) return;
 
         const today = new Date();
-        const todayIso = toIso(today.getFullYear(), today.getMonth(), today.getDate());
-        const selected = parseIso(input.value);
-        let viewYear = (selected || today).getFullYear();
-        let viewMonth = (selected || today).getMonth();
-        let pickerMode = 'days'; // 'days' | 'months'
+        const todayIso = toIsoDate(today.getFullYear(), today.getMonth(), today.getDate());
+        const selectedDate = parseIsoDate(input.value);
+        const selectedTime = parseIsoTime(input.value);
+
+        let viewYear = (selectedDate || today).getFullYear();
+        let viewMonth = (selectedDate || today).getMonth();
+        let draftDateIso = selectedDate ? toIsoDate(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()) : '';
+        let draftHour = selectedTime ? selectedTime.h : today.getHours();
+        let draftMinute = selectedTime ? selectedTime.m : today.getMinutes();
+        let pickerMode = 'days';
 
         const popover = document.createElement('div');
         popover.className = 'sgc-ui-popover sgc-popover-calendar';
         popover.setAttribute('role', 'dialog');
         popover.setAttribute('aria-modal', 'true');
-        popover.setAttribute('aria-label', 'Selecionar data');
+        popover.setAttribute('aria-label', withTime ? 'Selecionar data e hora' : 'Selecionar data');
 
-        const minIso = input.min || '';
-        const maxIso = input.max || '';
+        const minIso = (input.min || '').slice(0, 10);
+        const maxIso = (input.max || '').slice(0, 10);
 
         const header = document.createElement('div');
         header.className = 'sgc-cal-head';
@@ -264,23 +312,92 @@
 
         body.append(weekRow, grid, monthPanel);
 
+        // Barra opcional de horário para datetime-local
+        let hourInput = null;
+        let minuteInput = null;
+        let timeBar = null;
+        if (withTime) {
+            timeBar = document.createElement('div');
+            timeBar.className = 'sgc-cal-time-bar';
+            const timeLabel = document.createElement('span');
+            timeLabel.className = 'sgc-cal-time-label';
+            timeLabel.innerHTML = '<i class="ph ph-clock" aria-hidden="true"></i> Horário';
+
+            const timeControls = document.createElement('div');
+            timeControls.className = 'sgc-cal-time-controls';
+
+            hourInput = document.createElement('input');
+            hourInput.type = 'number';
+            hourInput.min = '0';
+            hourInput.max = '23';
+            hourInput.value = pad(draftHour);
+            hourInput.className = 'sgc-cal-time-input';
+            hourInput.setAttribute('aria-label', 'Hora');
+
+            const sep = document.createElement('span');
+            sep.className = 'sgc-cal-time-sep';
+            sep.textContent = ':';
+
+            minuteInput = document.createElement('input');
+            minuteInput.type = 'number';
+            minuteInput.min = '0';
+            minuteInput.max = '59';
+            minuteInput.value = pad(draftMinute);
+            minuteInput.className = 'sgc-cal-time-input';
+            minuteInput.setAttribute('aria-label', 'Minutos');
+
+            const clampTime = () => {
+                draftHour = Math.max(0, Math.min(23, Number(hourInput.value) || 0));
+                draftMinute = Math.max(0, Math.min(59, Number(minuteInput.value) || 0));
+                hourInput.value = pad(draftHour);
+                minuteInput.value = pad(draftMinute);
+            };
+            hourInput.addEventListener('change', clampTime);
+            minuteInput.addEventListener('change', clampTime);
+
+            timeControls.append(hourInput, sep, minuteInput);
+            timeBar.append(timeLabel, timeControls);
+        }
+
         const footer = document.createElement('div');
         footer.className = 'sgc-cal-foot';
+        const footLeft = document.createElement('div');
+        footLeft.className = 'sgc-cal-foot-group';
+
         const todayBtn = document.createElement('button');
         todayBtn.type = 'button';
         todayBtn.className = 'sgc-cal-foot-btn is-today-btn';
-        todayBtn.textContent = 'Hoje';
+        todayBtn.textContent = withTime ? 'Agora' : 'Hoje';
+
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'sgc-cal-foot-btn';
         clearBtn.textContent = 'Limpar';
         clearBtn.hidden = input.required;
-        footer.append(todayBtn, clearBtn);
 
-        popover.append(header, body, footer);
+        footLeft.append(todayBtn, clearBtn);
+        footer.append(footLeft);
 
-        function applyDate(iso) {
-            input.value = iso;
+        if (withTime) {
+            const applyBtn = document.createElement('button');
+            applyBtn.type = 'button';
+            applyBtn.className = 'sgc-cal-foot-btn is-apply-btn';
+            applyBtn.textContent = 'Aplicar';
+            applyBtn.addEventListener('click', () => {
+                draftHour = Math.max(0, Math.min(23, Number(hourInput.value) || 0));
+                draftMinute = Math.max(0, Math.min(59, Number(minuteInput.value) || 0));
+                const datePart = draftDateIso || todayIso;
+                applyValue(`${datePart}T${pad(draftHour)}:${pad(draftMinute)}`);
+            });
+            footer.append(applyBtn);
+        }
+
+        popover.append(header, body);
+        if (timeBar) popover.append(timeBar);
+        popover.append(footer);
+
+        function applyValue(val) {
+            input.value = val;
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
             syncers.get(input)?.();
@@ -299,7 +416,7 @@
 
             const first = new Date(viewYear, viewMonth, 1);
             const start = new Date(viewYear, viewMonth, 1 - first.getDay());
-            const selectedIso = input.value;
+            const activeIso = withTime ? draftDateIso : input.value;
 
             const frag = document.createDocumentFragment();
             // Sempre exatamente 42 células (6 linhas x 7 colunas) para zero flicker
@@ -308,7 +425,7 @@
                 const cy = current.getFullYear();
                 const cm = current.getMonth();
                 const cd = current.getDate();
-                const iso = toIso(cy, cm, cd);
+                const iso = toIsoDate(cy, cm, cd);
                 const isOutside = cm !== viewMonth || cy !== viewYear;
                 const isSunday = current.getDay() === 0;
                 const disabled = (minIso && iso < minIso) || (maxIso && iso > maxIso);
@@ -319,12 +436,21 @@
                 if (isOutside) btn.classList.add('is-outside');
                 if (isSunday) btn.classList.add('is-sunday');
                 if (iso === todayIso) btn.classList.add('is-today');
-                if (iso === selectedIso) btn.classList.add('is-selected');
+                if (iso === activeIso) btn.classList.add('is-selected');
                 btn.textContent = String(cd);
                 btn.disabled = Boolean(disabled);
                 btn.setAttribute('aria-label', `${pad(cd)}/${pad(cm + 1)}/${cy}`);
-                if (iso === selectedIso) btn.setAttribute('aria-pressed', 'true');
-                btn.addEventListener('click', () => applyDate(iso));
+                if (iso === activeIso) btn.setAttribute('aria-pressed', 'true');
+                btn.addEventListener('click', () => {
+                    if (withTime) {
+                        draftDateIso = iso;
+                        viewYear = cy;
+                        viewMonth = cm;
+                        renderDays();
+                    } else {
+                        applyValue(iso);
+                    }
+                });
                 frag.append(btn);
             }
             grid.replaceChildren(frag);
@@ -386,8 +512,12 @@
 
         const todayDisabled = (minIso && todayIso < minIso) || (maxIso && todayIso > maxIso);
         todayBtn.disabled = Boolean(todayDisabled);
-        todayBtn.addEventListener('click', () => applyDate(todayIso));
-        clearBtn.addEventListener('click', () => applyDate(''));
+        todayBtn.addEventListener('click', () => {
+            const now = new Date();
+            const nowDate = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+            applyValue(withTime ? `${nowDate}T${pad(now.getHours())}:${pad(now.getMinutes())}` : nowDate);
+        });
+        clearBtn.addEventListener('click', () => applyValue(''));
 
         renderDays();
         if (openPopover(popover, trigger)) {
@@ -396,7 +526,95 @@
         }
     }
 
-    function enhanceDateInput(input) {
+    function openMonthPopover(input, trigger) {
+        if (input.disabled || input.readOnly) return;
+
+        const today = new Date();
+        const parsed = parseIsoMonth(input.value);
+        let viewYear = (parsed || today).y;
+
+        const popover = document.createElement('div');
+        popover.className = 'sgc-ui-popover sgc-popover-calendar';
+        popover.setAttribute('role', 'dialog');
+        popover.setAttribute('aria-modal', 'true');
+        popover.setAttribute('aria-label', 'Selecionar mês');
+
+        const header = document.createElement('div');
+        header.className = 'sgc-cal-head';
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'sgc-cal-nav';
+        prevBtn.setAttribute('aria-label', 'Ano anterior');
+        prevBtn.innerHTML = '<i class="ph ph-caret-left" aria-hidden="true"></i>';
+
+        const titleBtn = document.createElement('div');
+        titleBtn.className = 'sgc-cal-title is-static';
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'sgc-cal-nav';
+        nextBtn.setAttribute('aria-label', 'Próximo ano');
+        nextBtn.innerHTML = '<i class="ph ph-caret-right" aria-hidden="true"></i>';
+        header.append(prevBtn, titleBtn, nextBtn);
+
+        const body = document.createElement('div');
+        body.className = 'sgc-cal-body is-month-only';
+        const monthPanel = document.createElement('div');
+        monthPanel.className = 'sgc-cal-month-panel';
+        body.append(monthPanel);
+
+        const footer = document.createElement('div');
+        footer.className = 'sgc-cal-foot';
+        const thisMonthBtn = document.createElement('button');
+        thisMonthBtn.type = 'button';
+        thisMonthBtn.className = 'sgc-cal-foot-btn is-today-btn';
+        thisMonthBtn.textContent = 'Mês atual';
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'sgc-cal-foot-btn';
+        clearBtn.textContent = 'Limpar';
+        clearBtn.hidden = input.required;
+        footer.append(thisMonthBtn, clearBtn);
+
+        popover.append(header, body, footer);
+
+        const applyMonth = (val) => {
+            input.value = val;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            syncers.get(input)?.();
+            closeActivePopover();
+            trigger.focus();
+        };
+
+        const render = () => {
+            titleBtn.textContent = String(viewYear);
+            const active = input.value;
+            const frag = document.createDocumentFragment();
+            MONTH_SHORT.forEach((label, idx) => {
+                const iso = toIsoMonth(viewYear, idx);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'sgc-cal-month-btn';
+                if (iso === active) btn.classList.add('is-selected');
+                btn.textContent = label;
+                btn.addEventListener('click', () => applyMonth(iso));
+                frag.append(btn);
+            });
+            monthPanel.replaceChildren(frag);
+        };
+
+        prevBtn.addEventListener('click', () => { viewYear -= 1; render(); });
+        nextBtn.addEventListener('click', () => { viewYear += 1; render(); });
+        thisMonthBtn.addEventListener('click', () => applyMonth(toIsoMonth(today.getFullYear(), today.getMonth())));
+        clearBtn.addEventListener('click', () => applyMonth(''));
+
+        render();
+        openPopover(popover, trigger);
+        positionPopover(popover, trigger);
+    }
+
+    function enhanceTemporalInput(input, kind) {
         if (enhanced.has(input) || input.hasAttribute('data-native-date') || !isEligible(input)) return;
         enhanced.add(input);
 
@@ -411,25 +629,43 @@
 
         const valueSpan = document.createElement('span');
         valueSpan.className = 'sgc-date-value';
+
         const iconSpan = document.createElement('i');
-        iconSpan.className = 'ph ph-calendar-blank sgc-ui-trailing-icon';
+        iconSpan.className = `ph ${kind === 'datetime' ? 'ph-calendar-dots' : 'ph-calendar-blank'} sgc-ui-trailing-icon`;
         iconSpan.setAttribute('aria-hidden', 'true');
 
-        trigger.append(valueSpan, iconSpan);
+        const placeholderText = kind === 'datetime'
+            ? 'dd/mm/aaaa · --:--'
+            : kind === 'month'
+                ? 'Selecionar mês'
+                : 'dd/mm/aaaa';
 
-        input.before(wrap);
-        wrap.append(input, trigger);
-        input.classList.add('sgc-native-control-hidden');
-        input.tabIndex = -1;
-        input.setAttribute('aria-hidden', 'true');
+        const formatValue = () => {
+            if (kind === 'datetime') return formatBrDateTime(input.value);
+            if (kind === 'month') return formatBrMonth(input.value);
+            return formatBrDate(input.value);
+        };
 
+        let clearBtn = null;
         const sync = () => {
-            const text = formatBr(input.value);
-            valueSpan.textContent = text || 'dd/mm/aaaa';
+            const text = formatValue();
+            valueSpan.textContent = text || placeholderText;
             trigger.classList.toggle('is-placeholder', !text);
             trigger.disabled = input.disabled;
             wrap.classList.toggle('is-disabled', input.disabled);
+            const canClear = Boolean(text) && !input.required && !input.disabled && !input.readOnly;
+            if (clearBtn) clearBtn.hidden = !canClear;
+            wrap.classList.toggle('has-clear', canClear);
         };
+
+        clearBtn = createClearButton(input, () => { sync(); trigger.focus(); });
+
+        trigger.append(valueSpan, iconSpan);
+        input.before(wrap);
+        wrap.append(input, trigger, clearBtn);
+        input.classList.add('sgc-native-control-hidden');
+        input.tabIndex = -1;
+        input.setAttribute('aria-hidden', 'true');
 
         syncers.set(input, sync);
         patchPropertySetter(input, HTMLInputElement.prototype, 'value', sync);
@@ -443,14 +679,14 @@
         trigger.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
-            openDatePopover(input, trigger);
+            if (kind === 'month') openMonthPopover(input, trigger);
+            else openCalendarPopover(input, trigger, kind === 'datetime');
         });
 
-        // Se o formulário usar label clicando no texto, abrir o custom trigger
         const label = input.closest('label');
         if (label) {
             label.addEventListener('click', (event) => {
-                if (event.target === input || (event.target === label && !trigger.contains(event.target))) {
+                if (event.target === input || (event.target === label && !wrap.contains(event.target))) {
                     event.preventDefault();
                     trigger.focus();
                 }
@@ -517,45 +753,39 @@
             trigger.focus();
         }
 
+        function buildOptionButton(option) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sgc-select-option';
+            btn.setAttribute('role', 'option');
+            const isSelected = option.selected;
+            btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            if (isSelected) btn.classList.add('is-selected');
+            if (option.disabled) btn.disabled = true;
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'sgc-select-option-label';
+            labelSpan.textContent = option.textContent.trim() || '—';
+            btn.append(labelSpan);
+
+            if (isSelected) {
+                const check = document.createElement('i');
+                check.className = 'ph ph-check sgc-select-check';
+                check.setAttribute('aria-hidden', 'true');
+                btn.append(check);
+            }
+
+            btn.addEventListener('click', () => chooseOption(option));
+            return btn;
+        }
+
         function renderOptions(term = '') {
             const query = normalize(term).trim();
             const words = query ? query.split(/\s+/) : [];
             const frag = document.createDocumentFragment();
             visibleItems = [];
-
-            const appendOption = (option) => {
-                if (option.hidden) return false;
-                const text = option.textContent.trim();
-                if (words.length && !words.every((w) => normalize(text).includes(w))) return false;
-
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'sgc-select-option';
-                btn.setAttribute('role', 'option');
-                const isSelected = option.selected;
-                btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-                if (isSelected) btn.classList.add('is-selected');
-                if (option.disabled) btn.disabled = true;
-
-                const labelSpan = document.createElement('span');
-                labelSpan.className = 'sgc-select-option-label';
-                labelSpan.textContent = text || '—';
-                btn.append(labelSpan);
-
-                if (isSelected) {
-                    const check = document.createElement('i');
-                    check.className = 'ph ph-check sgc-select-check';
-                    check.setAttribute('aria-hidden', 'true');
-                    btn.append(check);
-                }
-
-                btn.addEventListener('click', () => chooseOption(option));
-                frag.append(btn);
-                if (!option.disabled) visibleItems.push(btn);
-                return true;
-            };
-
             let anyRendered = false;
+
             [...select.children].forEach((child) => {
                 if (child.tagName === 'OPTGROUP') {
                     const groupFrag = document.createDocumentFragment();
@@ -565,25 +795,7 @@
                         const text = opt.textContent.trim();
                         if (words.length && !words.every((w) => normalize(text).includes(w))) return;
                         groupHas = true;
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className = 'sgc-select-option';
-                        btn.setAttribute('role', 'option');
-                        const isSelected = opt.selected;
-                        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-                        if (isSelected) btn.classList.add('is-selected');
-                        if (opt.disabled) btn.disabled = true;
-                        const labelSpan = document.createElement('span');
-                        labelSpan.className = 'sgc-select-option-label';
-                        labelSpan.textContent = text || '—';
-                        btn.append(labelSpan);
-                        if (isSelected) {
-                            const check = document.createElement('i');
-                            check.className = 'ph ph-check sgc-select-check';
-                            check.setAttribute('aria-hidden', 'true');
-                            btn.append(check);
-                        }
-                        btn.addEventListener('click', () => chooseOption(opt));
+                        const btn = buildOptionButton(opt);
                         groupFrag.append(btn);
                         if (!opt.disabled) visibleItems.push(btn);
                     });
@@ -594,8 +806,13 @@
                         frag.append(groupLabel, groupFrag);
                         anyRendered = true;
                     }
-                } else if (child.tagName === 'OPTION') {
-                    if (appendOption(child)) anyRendered = true;
+                } else if (child.tagName === 'OPTION' && !child.hidden) {
+                    const text = child.textContent.trim();
+                    if (words.length && !words.every((w) => normalize(text).includes(w))) return;
+                    const btn = buildOptionButton(child);
+                    frag.append(btn);
+                    if (!child.disabled) visibleItems.push(btn);
+                    anyRendered = true;
                 }
             });
 
@@ -676,7 +893,6 @@
         select.tabIndex = -1;
         select.setAttribute('aria-hidden', 'true');
 
-        // Ocultar eventuais ícones decorativos antigos sobrepostos pelo template (ex.: .cm-filter-icon)
         const siblingIcon = wrap.parentElement?.querySelector?.('.cm-filter-icon');
         if (siblingIcon) siblingIcon.hidden = true;
 
@@ -715,7 +931,9 @@
 
     function enhanceAll(root = document) {
         if (!root || !root.querySelectorAll) return;
-        root.querySelectorAll('input[type="date"]').forEach(enhanceDateInput);
+        root.querySelectorAll('input[type="date"]').forEach((el) => enhanceTemporalInput(el, 'date'));
+        root.querySelectorAll('input[type="datetime-local"]').forEach((el) => enhanceTemporalInput(el, 'datetime'));
+        root.querySelectorAll('input[type="month"]').forEach((el) => enhanceTemporalInput(el, 'month'));
         root.querySelectorAll('select').forEach(enhanceSelect);
     }
 
