@@ -1,19 +1,21 @@
 {
-  "_pdf-viewer-D_X_Izuv.js": {
-    "file": "assets/pdf-viewer-D_X_Izuv.js",
-    "name": "pdf-viewer",
+  "_qr-scanner-core-CTBFOQOA.js": {
+    "file": "assets/qr-scanner-core-CTBFOQOA.js",
+    "name": "qr-scanner-core"
+  },
+  "_vendor-Ct-CIdm0.js": {
+    "file": "assets/vendor-Ct-CIdm0.js",
+    "name": "vendor",
     "isDynamicEntry": true,
     "assets": [
       "assets/pdf.worker-Dr1KORA9.js"
     ]
   },
-  "_qr-scanner-core-CTBFOQOA.js": {
-    "file": "assets/qr-scanner-core-CTBFOQOA.js",
-    "name": "qr-scanner-core"
-  },
-  "_vendor-D5gOtv1u.js": {
-    "file": "assets/vendor-D5gOtv1u.js",
-    "name": "vendor"
+  "node_modules/pdfjs-dist/legacy/build/pdf.mjs": {
+    "file": "assets/pdf-viewer-C2_sJa3b.js",
+    "name": "pdf-viewer",
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+    "isDynamicEntry": true
   },
   "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs": {
     "file": "assets/pdf.worker-Dr1KORA9.js",
@@ -77,16 +79,16 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/resources/js/app.js-BcCDECkw.js",
+    "file": "assets/resources/js/app.js-CrzRzJNf.js",
     "name": "resources/js/app.js",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_vendor-D5gOtv1u.js",
-      "_pdf-viewer-D_X_Izuv.js"
+      "_vendor-Ct-CIdm0.js"
     ],
     "dynamicImports": [
-      "_pdf-viewer-D_X_Izuv.js"
+      "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+      "_vendor-Ct-CIdm0.js"
     ],
     "css": [
       "assets/app-4C4d2qQ3.css"

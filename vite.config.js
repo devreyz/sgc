@@ -60,7 +60,7 @@ export default defineConfig({
                     ? "assets/pdf.worker-[hash].js"
                     : "assets/[name]-[hash][extname]",
                 manualChunks: (id) => {
-                    if (id.includes("node_modules/pdfjs-dist")) {
+                    if (id.includes("node_modules/pdfjs-dist") && !id.includes("?url")) {
                         return "pdf-viewer";
                     }
                     if (id.includes("node_modules") && !id.includes("node_modules/jsqr")) {

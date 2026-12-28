@@ -1394,16 +1394,20 @@
     });
 
     function start() {
-        enhanceAll(document);
-        const bodyObserver = new MutationObserver((mutations) => {
-            for (const m of mutations) {
-                if (m.addedNodes.length > 0) {
-                    scheduleScan();
-                    return;
+        try {
+            enhanceAll(document);
+            const bodyObserver = new MutationObserver((mutations) => {
+                for (const m of mutations) {
+                    if (m.addedNodes.length > 0) {
+                        scheduleScan();
+                        return;
+                    }
                 }
-            }
-        });
-        bodyObserver.observe(document.body, { childList: true, subtree: true });
+            });
+            bodyObserver.observe(document.body, { childList: true, subtree: true });
+        } catch (error) {
+            console.error('SGC CustomControls init failed', error);
+        }
     }
 
     if (document.readyState === 'loading') {

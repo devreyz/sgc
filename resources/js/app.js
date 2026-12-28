@@ -4,7 +4,6 @@ import "./mobile-filter-drawer";
 import "./campo-ui-controls";
 import "./sgc-keyboard";
 import { Passkeys } from '@laravel/passkeys';
-import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { documentText, documentFilename } from './document-text';
 import {
     browserSupportsWebAuthn,
@@ -122,8 +121,11 @@ let pdfJsPromise = null;
 
 function loadPdfJs() {
     if (!pdfJsPromise) {
-        pdfJsPromise = import('pdfjs-dist/legacy/build/pdf.mjs').then(module => {
-            module.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+        pdfJsPromise = Promise.all([
+            import('pdfjs-dist/legacy/build/pdf.mjs'),
+            import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
+        ]).then(([module, worker]) => {
+            module.GlobalWorkerOptions.workerSrc = worker.default;
             return module;
         }).catch(error => {
             pdfJsPromise = null;
@@ -634,8 +636,12 @@ window.SgcDocuments = {
     },
     async openFileManager() {
         const native = window.Capacitor?.Plugins?.NativeDocument;
-        if (isNativeAndroid() && native?.openFileManager) {
+        if (native?.openFileManager) {
             await native.openFileManager();
+            return true;
+        }
+        if (isSgcAndroidApp()) {
+            window.location.href = 'sgc://open-files';
             return true;
         }
         return false;
@@ -689,11 +695,17 @@ window.SgcDocuments = {
     },
 };
 
+window.dispatchEvent(new CustomEvent('sgc:documents-ready'));
+
 function isNativeAndroid() {
     return Boolean(
         window.Capacitor?.isNativePlatform?.()
         && window.Capacitor?.getPlatform?.() === 'android'
     );
+}
+
+function isSgcAndroidApp() {
+    return isNativeAndroid() || /\bSGCAndroid\//i.test(navigator.userAgent || '');
 }
 
 function isInstalledPwa() {
@@ -951,7 +963,7 @@ document.addEventListener('click', async (event) => {
 });
 
 function syncNativeFileManagerTriggers() {
-    const show = isNativeAndroid() && Boolean(window.Capacitor?.Plugins?.NativeDocument?.openFileManager);
+    const show = Boolean(window.Capacitor?.Plugins?.NativeDocument?.openFileManager) || isSgcAndroidApp();
     document.querySelectorAll('[data-sgc-native-files]').forEach((el) => {
         el.hidden = !show;
     });
@@ -976,5 +988,8 @@ if (document.readyState === 'loading') {
 } else {
     syncNativeFileManagerTriggers();
 }
+window.addEventListener('load', syncNativeFileManagerTriggers);
 window.addEventListener('pageshow', syncNativeFileManagerTriggers);
 document.addEventListener('livewire:navigated', syncNativeFileManagerTriggers);
+window.setTimeout(syncNativeFileManagerTriggers, 300);
+window.setTimeout(syncNativeFileManagerTriggers, 1200);

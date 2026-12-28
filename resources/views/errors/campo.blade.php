@@ -23,8 +23,11 @@
     [$defaultHeading, $defaultDescription] = $messages[$status] ?? ($status >= 500
         ? $messages[500]
         : ['Não foi possível abrir esta página', 'Volte ao início ou confira o endereço informado.']);
+    $exceptionMessage = (isset($exception) && in_array($status, [403, 409, 422, 423, 429], true))
+        ? trim((string) $exception->getMessage())
+        : '';
     $heading ??= $defaultHeading;
-    $description ??= $defaultDescription;
+    $description ??= ($exceptionMessage !== '' ? $exceptionMessage : $defaultDescription);
     $needsLogin = in_array($status, [401, 419], true);
 @endphp
 <!doctype html>

@@ -2968,6 +2968,43 @@
     }
 
 
+    async function openReceiptPdf(url, title, fallbackMessage = 'Não foi possível abrir o comprovante.') {
+        if (window.SgcDocuments?.fetchPdf && window.SgcDocuments?.openPdf) {
+            const documentPdf = await window.SgcDocuments.fetchPdf(url, title);
+            if (!documentPdf) throw new Error(fallbackMessage);
+            await window.SgcDocuments.openPdf(documentPdf.blob, documentPdf.fileName, documentPdf.title, {
+                relativePath: documentPdf.relativePath || root.dataset.documentPath,
+                origin: documentPdf.origin,
+                documentTitle: documentPdf.title,
+            });
+            return;
+        }
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Accept: 'application/pdf' },
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (!response.ok || !contentType.includes('pdf')) {
+            const payload = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
+            throw new Error(payload?.message || fallbackMessage);
+        }
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        window.SgcNavigation?.hide();
+        const opened = window.open(blobUrl, '_blank', 'noopener');
+        if (!opened) {
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = 'comprovante-sinorb.pdf';
+            link.dataset.sgcDirectDownload = 'true';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
+
     async function refreshDocument(url, button) {
         if (state.busy) return;
         const confirmed = await confirmAction('Aplicar as configurações de aparência atuais? O código de validação, os valores e os pagamentos serão preservados.');
@@ -2978,13 +3015,7 @@
             await savePrintPreferences(false);
             const data = await json(url, { method:'POST' });
             toast(data.message);
-            const documentPdf = await window.SgcDocuments.fetchPdf(data.reprint_url, `Comprovante · ${root.dataset.projectTitle}`);
-            if (!documentPdf) throw new Error('O comprovante foi atualizado, mas não foi possível abrir a nova via.');
-            await window.SgcDocuments.openPdf(documentPdf.blob, documentPdf.fileName, documentPdf.title, {
-                relativePath: documentPdf.relativePath || root.dataset.documentPath,
-                origin: documentPdf.origin,
-                documentTitle: documentPdf.title,
-            });
+            await openReceiptPdf(data.reprint_url, `Comprovante · ${root.dataset.projectTitle}`, 'O comprovante foi atualizado, mas não foi possível abrir a nova via.');
             await openModal(state.associateId, state.associateName);
         } catch (error) {
             toast(error.message, 'error');
@@ -3154,13 +3185,7 @@
             window.SgcNavigation?.show('Abrindo documento', 'Buscando o comprovante');
             savePrintPreferences(false)
                 .then(async () => {
-                    const documentPdf = await window.SgcDocuments.fetchPdf(preview.dataset.previewUrl, `Comprovante · ${root.dataset.projectTitle}`);
-                    if (!documentPdf) throw new Error('Não foi possível abrir o comprovante.');
-                    await window.SgcDocuments.openPdf(documentPdf.blob, documentPdf.fileName, documentPdf.title, {
-                        relativePath: documentPdf.relativePath || root.dataset.documentPath,
-                        origin: documentPdf.origin,
-                        documentTitle: documentPdf.title,
-                    });
+                    await openReceiptPdf(preview.dataset.previewUrl, `Comprovante · ${root.dataset.projectTitle}`);
                 })
                 .catch(error => { window.SgcNavigation?.hide(); toast(error.message, 'error'); })
                 .finally(() => { preview.disabled = false; });
@@ -3181,13 +3206,7 @@
             window.SgcNavigation?.show('Abrindo documento', 'Preparando a segunda via');
             savePrintPreferences(false)
                 .then(async () => {
-                    const documentPdf = await window.SgcDocuments.fetchPdf(reprint.dataset.reprintUrl, `Comprovante · ${root.dataset.projectTitle}`);
-                    if (!documentPdf) throw new Error('Não foi possível abrir o comprovante.');
-                    await window.SgcDocuments.openPdf(documentPdf.blob, documentPdf.fileName, documentPdf.title, {
-                        relativePath: documentPdf.relativePath || root.dataset.documentPath,
-                        origin: documentPdf.origin,
-                        documentTitle: documentPdf.title,
-                    });
+                    await openReceiptPdf(reprint.dataset.reprintUrl, `Comprovante · ${root.dataset.projectTitle}`);
                 })
                 .catch(error => { window.SgcNavigation?.hide(); toast(error.message, 'error'); })
                 .finally(() => { reprint.disabled = false; });

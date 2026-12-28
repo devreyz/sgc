@@ -67,10 +67,12 @@ final class MemberCardPdf
     public function booklet(Tenant $tenant, Associate $associate, int $year, bool $allMonths = false): string
     {
         abort_unless((int) $associate->tenant_id === (int) $tenant->id, 403);
-        $dates = $allMonths
-            ? collect(range(1, 12))->map(fn (int $month) => \Carbon\CarbonImmutable::create($year, $month, 1, timezone: 'America/Sao_Paulo'))
-            : $this->monthlyDates($tenant, $associate, $year);
-        abort_if($dates->isEmpty(), 422, 'Nenhuma mensalidade prevista para este ano. Se preferir, imprima os 12 meses em branco.');
+        $dates = $allMonths ? collect() : $this->monthlyDates($tenant, $associate, $year);
+        if ($dates->isEmpty()) {
+            $dates = collect(range(1, 12))->map(
+                fn (int $month) => \Carbon\CarbonImmutable::create($year, $month, 1, timezone: 'America/Sao_Paulo')
+            );
+        }
 
         return Pdf::loadView('wallet.booklet-pdf', [
             'tenant' => $tenant,

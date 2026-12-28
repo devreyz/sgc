@@ -128,7 +128,11 @@
     }
 
     function initAll() {
-        document.querySelectorAll('[data-mobile-filters]').forEach(initContainer);
+        try {
+            document.querySelectorAll('[data-mobile-filters]').forEach(initContainer);
+        } catch (error) {
+            console.error('SGC MobileFilterDrawer init failed', error);
+        }
     }
 
     if (document.readyState === 'loading') {

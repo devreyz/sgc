@@ -11,7 +11,11 @@ function boot() {
     const config = window.SgcKeyboardConfig;
     if (!config || config.enabled === false) return;
 
-    window.SgcKeyboard = new KeyboardManager(config);
+    try {
+        window.SgcKeyboard = new KeyboardManager(config);
+    } catch (error) {
+        console.error('SGC Keyboard boot failed', error);
+    }
 }
 
 if (document.readyState === 'loading') {
