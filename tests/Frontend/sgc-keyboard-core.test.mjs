@@ -338,30 +338,57 @@ function createAttrElement(tagName = 'INPUT', type = 'text', initialAttrs = {}, 
     };
 }
 
-test('InputAdapter armElement sets inputmode=none + virtualkeyboardpolicy=manual and restores originals', () => {
+test('InputAdapter armElement sets inputmode=none + virtualkeyboardpolicy=manual + managed readonly and restores originals', () => {
     const adapter = new InputAdapter();
     const decimalInput = createAttrElement('INPUT', 'text', { inputmode: 'decimal' });
     const plainInput = createAttrElement('INPUT', 'text', {});
+    const nativeReadonly = createAttrElement('INPUT', 'text', {});
+    nativeReadonly.readOnly = true;
 
     adapter.armElement(decimalInput);
     adapter.armElement(plainInput);
+    adapter.armElement(nativeReadonly);
 
     assert.equal(decimalInput.getAttribute('inputmode'), 'none');
     assert.equal(decimalInput.getAttribute('virtualkeyboardpolicy'), 'manual');
     assert.equal(decimalInput.getAttribute('data-sgc-orig-inputmode'), 'decimal');
+    assert.equal(decimalInput.getAttribute('data-sgc-kb-readonly'), '1');
+    assert.equal(decimalInput.readOnly, true);
     assert.equal(plainInput.getAttribute('inputmode'), 'none');
     assert.equal(plainInput.getAttribute('data-sgc-orig-inputmode'), '__none__');
+    assert.equal(plainInput.getAttribute('data-sgc-kb-readonly'), '1');
+    assert.equal(plainInput.readOnly, true);
+    // Campo nativamente readonly não deve receber marcador de readonly gerenciado
+    assert.equal(nativeReadonly.hasAttribute('data-sgc-kb-readonly'), false);
 
     // Re-armar não deve sobrescrever o atributo original salvo
     adapter.armElement(decimalInput);
     assert.equal(decimalInput.getAttribute('data-sgc-orig-inputmode'), 'decimal');
 
+    // ContextManager aceita campo armado pelo teclado, mas rejeita readonly nativo
+    const ctxMgr = new ContextManager({ pathname: '/org-alfa/delivery/register' });
+    assert.equal(ctxMgr.isSupported(decimalInput), true);
+    assert.equal(ctxMgr.isSupported(nativeReadonly), false);
+
+    // Destaque ativo limpo no campo
+    adapter.setActiveField(decimalInput);
+    assert.equal(decimalInput.getAttribute('data-sgc-kb-active'), '1');
+    adapter.setActiveField(plainInput);
+    assert.equal(decimalInput.hasAttribute('data-sgc-kb-active'), false);
+    assert.equal(plainInput.getAttribute('data-sgc-kb-active'), '1');
+
     adapter.disarmAll();
     assert.equal(decimalInput.getAttribute('inputmode'), 'decimal');
     assert.equal(decimalInput.hasAttribute('virtualkeyboardpolicy'), false);
     assert.equal(decimalInput.hasAttribute('data-sgc-orig-inputmode'), false);
+    assert.equal(decimalInput.hasAttribute('data-sgc-kb-readonly'), false);
+    assert.equal(decimalInput.readOnly, false);
     assert.equal(plainInput.hasAttribute('inputmode'), false);
     assert.equal(plainInput.hasAttribute('data-sgc-orig-vkp'), false);
+    assert.equal(plainInput.hasAttribute('data-sgc-kb-active'), false);
+    assert.equal(plainInput.readOnly, false);
+    // Readonly nativo permanece readonly após disarmAll
+    assert.equal(nativeReadonly.readOnly, true);
 });
 
 test('ContextManager preserves armed inputmode, blocks email suggestions and adapts to page module', () => {

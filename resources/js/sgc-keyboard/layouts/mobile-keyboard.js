@@ -12,7 +12,7 @@ import { formatBr } from '../calculator-engine.js';
 
 const QWERTY_ROWS = [
     ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ç'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
     ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
 ];
 
@@ -226,7 +226,7 @@ export class MobileKeyboard {
     }
 
     renderSuggestions(items = []) {
-        this.currentSuggestions = (items || []).slice(0, 3);
+        this.currentSuggestions = (items || []).slice(0, 6);
         if (this.mode === 'text' && this.visible) {
             this._renderTopStrip();
         }
@@ -264,12 +264,13 @@ export class MobileKeyboard {
             });
 
             this.topMain.replaceChildren(seg);
-            this.topMain.classList.remove('is-suggestions');
+            this.topMain.classList.remove('is-suggestions', 'has-chips');
             return;
         }
 
-        // Modo texto: mostra até 3 chips de sugestão ou rótulo discreto do campo
+        // Modo texto: barra horizontal rolável com até 6 chips de sugestão ou rótulo discreto do campo
         this.topMain.classList.add('is-suggestions');
+        this.topMain.classList.toggle('has-chips', this.currentSuggestions.length > 0);
         if (!this.currentSuggestions.length) {
             const label = document.createElement('span');
             label.className = 'sgc-kb-field-hint';
@@ -300,7 +301,7 @@ export class MobileKeyboard {
                 meta.textContent = badgeText;
                 mainBtn.append(' ', meta);
             }
-            mainBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+            mainBtn.addEventListener('mousedown', (e) => e.preventDefault());
             mainBtn.addEventListener('click', () => {
                 this._pulse('fn');
                 this.onApplySuggestion?.(item);
@@ -311,7 +312,7 @@ export class MobileKeyboard {
             closeBtn.className = 'sgc-kb-sug-dismiss';
             closeBtn.setAttribute('aria-label', `Descartar ${item.label || item.value}`);
             closeBtn.textContent = '×';
-            closeBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+            closeBtn.addEventListener('mousedown', (e) => e.preventDefault());
             closeBtn.addEventListener('click', () => {
                 this._pulse('key');
                 this.onDismissSuggestion?.(item);

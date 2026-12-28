@@ -138,7 +138,7 @@ export class ContextManager {
         if (typeof HTMLElement !== 'undefined' && !(el instanceof HTMLElement)) return false;
         const tag = el.tagName;
         if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
-        if (el.disabled || el.readOnly) return false;
+        if (el.disabled || (el.readOnly && !el.hasAttribute?.('data-sgc-kb-readonly'))) return false;
         if (el.classList?.contains('sgc-native-control-hidden')) return false;
         if (el.hasAttribute?.('data-sgc-keyboard-ignore')) return false;
         if (el.dataset?.sgcKeyboard === 'off') return false;

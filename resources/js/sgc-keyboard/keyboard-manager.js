@@ -166,6 +166,7 @@ export class KeyboardManager {
     _openMobile(ctx) {
         this._hideReturnPill();
         this.adapter.armElement(ctx.element);
+        this.adapter.setActiveField(ctx.element);
         this.adapter.hideVirtualKeyboardApi();
         this.desktop.hideSuggestions();
         this.desktop.hideCalcFab();
@@ -267,6 +268,14 @@ export class KeyboardManager {
             const target = e.target;
             if (this.contextManager.isSupported(target)) {
                 this.adapter.armElement(target);
+                return;
+            }
+            const submitter = target.closest?.('button[type="submit"], button:not([type]), input[type="submit"]');
+            if (submitter && !submitter.closest?.('.sgc-kb-root')) {
+                const form = submitter.form || submitter.closest?.('form');
+                if (form) {
+                    this.adapter.disarmTree(form);
+                }
             }
         };
         document.addEventListener('pointerdown', preArmTarget, true);
@@ -340,10 +349,18 @@ export class KeyboardManager {
                 this.openPreferences();
                 return;
             }
+            const submitter = e.target.closest?.('button[type="submit"], button:not([type]), input[type="submit"]');
+            if (submitter && !submitter.closest?.('.sgc-kb-root') && this.device.shouldUseVirtualKeyboard()) {
+                const form = submitter.form || submitter.closest?.('form');
+                if (form) {
+                    this.adapter.disarmTree(form);
+                    setTimeout(() => this._syncInputArming(), 250);
+                }
+            }
             if (!e.target.closest?.('.sgc-kb-root') && !e.target.matches?.('input, textarea')) {
                 this.desktop.hideSuggestions();
             }
-        });
+        }, true);
 
         // Limpa referências se o campo ativo for removido e mantém novos inputs armados no mobile
         this._domObserver = new MutationObserver((mutations) => {
@@ -557,6 +574,7 @@ export class KeyboardManager {
     _closeMobile(blurElement = false, { fromPopState = false } = {}) {
         const el = this.activeContext?.element;
         this.mobile.close();
+        this.adapter.clearActiveField();
         this.adapter.clearPadding();
         if (!this.device.shouldUseVirtualKeyboard()) {
             this.adapter.restoreNativeIme();

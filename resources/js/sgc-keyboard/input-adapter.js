@@ -23,6 +23,7 @@ function supportsSelection(el) {
 export class InputAdapter {
     constructor() {
         this.armedElements = new Set();
+        this.activeElement = null;
         this.paddedContainer = null;
         this.previousPadding = '';
         this.pendingDecimal = new WeakMap();
@@ -226,6 +227,13 @@ export class InputAdapter {
             const currentVkp = el.getAttribute('virtualkeyboardpolicy');
             el.setAttribute('data-sgc-orig-vkp', currentVkp === null ? '__none__' : currentVkp);
         }
+        if (!el.readOnly || el.hasAttribute('data-sgc-kb-readonly')) {
+            el.setAttribute('data-sgc-kb-readonly', '1');
+            el.setAttribute('readonly', '');
+            try {
+                el.readOnly = true;
+            } catch {}
+        }
         el.setAttribute('inputmode', 'none');
         el.setAttribute('virtualkeyboardpolicy', 'manual');
         this.armedElements.add(el);
@@ -233,6 +241,19 @@ export class InputAdapter {
 
     disarmElement(el) {
         if (!el || typeof el.removeAttribute !== 'function') return;
+        if (el.hasAttribute('data-sgc-kb-readonly')) {
+            el.removeAttribute('data-sgc-kb-readonly');
+            el.removeAttribute('readonly');
+            try {
+                el.readOnly = false;
+            } catch {}
+        }
+        if (el.hasAttribute('data-sgc-kb-active')) {
+            el.removeAttribute('data-sgc-kb-active');
+        }
+        if (this.activeElement === el) {
+            this.activeElement = null;
+        }
         if (el.hasAttribute('data-sgc-orig-inputmode')) {
             const orig = el.getAttribute('data-sgc-orig-inputmode');
             if (orig === '__none__') el.removeAttribute('inputmode');
@@ -248,25 +269,40 @@ export class InputAdapter {
         this.armedElements.delete(el);
     }
 
-    armTree(root, isSupportedFn) {
-        if (!root || typeof isSupportedFn !== 'function') return;
-        if (typeof root.matches === 'function' && root.matches('input, textarea') && isSupportedFn(root)) {
-            this.armElement(root);
+    disarmTree(root) {
+        if (!root || typeof root.querySelectorAll !== 'function') return;
+        if (typeof root.matches === 'function' && root.matches('[data-sgc-orig-inputmode], [data-sgc-orig-vkp], [data-sgc-kb-readonly]')) {
+            this.disarmElement(root);
         }
-        if (typeof root.querySelectorAll !== 'function') return;
-        root.querySelectorAll('input, textarea').forEach((el) => {
-            if (isSupportedFn(el)) {
-                this.armElement(el);
-            }
+        root.querySelectorAll('[data-sgc-orig-inputmode], [data-sgc-orig-vkp], [data-sgc-kb-readonly]').forEach((el) => {
+            this.disarmElement(el);
         });
     }
 
+    setActiveField(el) {
+        if (this.activeElement && this.activeElement !== el) {
+            this.clearActiveField();
+        }
+        if (!el || typeof el.setAttribute !== 'function') return;
+        el.setAttribute('data-sgc-kb-active', '1');
+        this.activeElement = el;
+    }
+
+    clearActiveField() {
+        if (!this.activeElement) return;
+        if (typeof this.activeElement.removeAttribute === 'function') {
+            this.activeElement.removeAttribute('data-sgc-kb-active');
+        }
+        this.activeElement = null;
+    }
+
     disarmAll() {
+        this.clearActiveField();
         for (const el of Array.from(this.armedElements)) {
             this.disarmElement(el);
         }
         if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
-            document.querySelectorAll('[data-sgc-orig-inputmode], [data-sgc-orig-vkp]').forEach((el) => {
+            document.querySelectorAll('[data-sgc-orig-inputmode], [data-sgc-orig-vkp], [data-sgc-kb-readonly]').forEach((el) => {
                 this.disarmElement(el);
             });
         }
