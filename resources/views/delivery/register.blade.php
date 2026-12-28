@@ -6,14 +6,16 @@
 
 @php
     $navProject = $project ?? $selectedProject ?? null;
-    $projectStatusValue = $navProject?->status instanceof \BackedEnum
-        ? $navProject->status->value
-        : (string) ($navProject?->status ?? '');
+    $navProjectId = data_get($navProject, 'id');
+    $rawNavStatus = data_get($navProject, 'status', 'active');
+    $projectStatusValue = $rawNavStatus instanceof \BackedEnum
+        ? $rawNavStatus->value
+        : (string) ($rawNavStatus ?? '');
     $bentoNavigation = \App\Support\PortalNavigation::make(
         'delivery',
         'register',
         $currentTenant->slug ?? request()->route('tenant'),
-        $navProject ? ['project_id' => $navProject->id, 'project_active' => $projectStatusValue === 'active'] : []
+        $navProjectId ? ['project_id' => $navProjectId, 'project_active' => $projectStatusValue === 'active'] : []
     );
 @endphp
 {{-- ─────────────── MODAL DISTRIBUIR (componente unificado) ──────── --}}

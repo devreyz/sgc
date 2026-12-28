@@ -18,20 +18,26 @@ const QTY_RE = /(?:qty|quant|quantidade|peso|weight|kg|ton|litro|volume|hora|hou
 const PRODUCT_RE = /(?:product|produto|item|alimento|mercadoria|insumo)/i;
 const ASSOCIATE_RE = /(?:associate|associad|produtor|producer|membro|member|beneficiar|prestador|provider)/i;
 const CUSTOMER_RE = /(?:customer|client|cliente|destin|escola|creche|organiz|org\b|buyer|comprador)/i;
+const PROJECT_RE = /(?:project|projeto|edital|contrato|pnae|paa|faturamento)/i;
 const SERVICE_RE = /(?:service|servi|servico|serviço|atividade|equipament)/i;
 const ADDRESS_RE = /(?:address|enderec|endereço|bairro|district|cidade|city|local|location|rota|route)/i;
 const DESC_RE = /(?:description|descri|titulo|title|assunto|subject|reason|motivo)/i;
 const OBS_RE = /(?:note|notes|obs|observa|comment|coment|memo|anota)/i;
 
+const VALID_ENTITY_CONTEXTS = new Set([
+    'product', 'associate', 'customer', 'service', 'project',
+    'address', 'description', 'observation', 'general', 'none',
+]);
+
 function getLabelText(el) {
     if (!el) return '';
-    if (el.id) {
+    if (el.id && typeof document !== 'undefined' && typeof document.querySelector === 'function') {
         try {
             const explicit = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
             if (explicit) return explicit.textContent.trim();
         } catch {}
     }
-    const parentLabel = el.closest('label');
+    const parentLabel = typeof el.closest === 'function' ? el.closest('label') : null;
     if (parentLabel) {
         const span = parentLabel.querySelector('span');
         return (span ? span.textContent : parentLabel.textContent).trim();
@@ -52,19 +58,91 @@ function parseFinite(val) {
 }
 
 export class ContextManager {
-    constructor({ routeName = '' } = {}) {
+    constructor({ routeName = '', pathname = null } = {}) {
         this.routeName = String(routeName || '');
+        this.pathnameOverride = pathname !== null ? String(pathname) : null;
+    }
+
+    _getPathname() {
+        if (this.pathnameOverride !== null) return this.pathnameOverride;
+        if (typeof window !== 'undefined' && window.location) {
+            return String(window.location.pathname || '');
+        }
+        return '';
+    }
+
+    resolveModule(el, pathname = this._getPathname()) {
+        const explicit = String(el?.dataset?.sgcContext || '').trim().toLowerCase();
+        if (explicit && explicit !== 'general') {
+            return explicit;
+        }
+
+        const route = this.routeName.toLowerCase();
+        const path = String(pathname || '').toLowerCase();
+        const combined = `${route} ${path}`;
+
+        if (/pre[-_]?distribui/.test(combined) || el?.closest?.('[data-pre-distributions]')) {
+            return 'pre-distributions';
+        }
+        if (/services?\/expenses|service[-_]?expense|despes/.test(combined)) {
+            return 'services-expenses';
+        }
+        if (/\/provider|prestador/.test(combined)) {
+            return 'provider';
+        }
+        if (/\/services?\b|gestao[-_]?servicos|service[-_]?order|\bos\b/.test(combined)
+            || el?.closest?.('.services-campo, .cm-page, .svc-dashboard')) {
+            return 'services';
+        }
+        if (/accounting|contabil|billing|faturament|invoice|fiscal|origem/.test(combined)
+            || el?.closest?.('[data-accounting-page]')) {
+            return 'accounting';
+        }
+        if (/delivery|entreg|producer-receipt|associate-limit|limites/.test(combined)
+            || el?.closest?.('.delivery-campo')) {
+            return 'delivery';
+        }
+        if (/\bpdv\b|cashier|caixa/.test(combined)) {
+            return 'pdv';
+        }
+        if (/\/associate\b|carteirinha|associado/.test(combined)) {
+            return 'associate';
+        }
+        if (/\/buyer\b|comprador/.test(combined)) {
+            return 'buyer';
+        }
+        if (/secretary|secretaria/.test(combined)) {
+            return 'secretary';
+        }
+
+        const prefix = route.split('.')[0];
+        if (['delivery', 'accounting', 'services', 'provider', 'pdv', 'associate', 'buyer', 'secretary'].includes(prefix)) {
+            return prefix;
+        }
+        return 'general';
+    }
+
+    resolvePageSection(pathname = this._getPathname()) {
+        const combined = `${this.routeName} ${pathname || ''}`.toLowerCase();
+        if (/limit|cota|quota/.test(combined)) return 'limits';
+        if (/receipt|comprovant/.test(combined)) return 'receipts';
+        if (/expense|despes/.test(combined)) return 'expenses';
+        if (/billing|faturament|invoice/.test(combined)) return 'billing';
+        if (/order|ordem/.test(combined)) return 'orders';
+        if (/delivery|entreg|register/.test(combined)) return 'deliveries';
+        return '';
     }
 
     isSupported(el) {
-        if (!el || !(el instanceof HTMLElement)) return false;
+        if (!el || !el.tagName) return false;
+        if (typeof HTMLElement !== 'undefined' && !(el instanceof HTMLElement)) return false;
         const tag = el.tagName;
         if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
         if (el.disabled || el.readOnly) return false;
-        if (el.classList.contains('sgc-native-control-hidden')) return false;
-        if (el.hasAttribute('data-sgc-keyboard-ignore')) return false;
-        if (el.dataset.sgcKeyboard === 'off') return false;
-        if (el.closest('.sgc-kb-root, .sgc-ui-popover, .fi-body, [data-sgc-keyboard-ignore]')) return false;
+        if (el.classList?.contains('sgc-native-control-hidden')) return false;
+        if (el.hasAttribute?.('data-sgc-keyboard-ignore')) return false;
+        if (el.dataset?.sgcKeyboard === 'off') return false;
+        if (el.closest?.('.sgc-kb-root, .sgc-ui-popover, .fi-body, [data-sgc-keyboard-ignore]')) return false;
 
         if (tag === 'INPUT') {
             const type = (el.type || 'text').toLowerCase();
@@ -111,8 +189,11 @@ export class ContextManager {
             label,
         ].filter(Boolean).join(' ');
 
-        const inputMode = (el.getAttribute('inputmode') || '').toLowerCase();
-        const explicitKind = (el.dataset.sgcKeyboard || '').toLowerCase();
+        const origInputModeAttr = el.getAttribute?.('data-sgc-orig-inputmode');
+        const inputMode = origInputModeAttr !== null && origInputModeAttr !== undefined
+            ? (origInputModeAttr === '__none__' ? '' : String(origInputModeAttr).toLowerCase())
+            : String(el.getAttribute?.('inputmode') || '').toLowerCase();
+        const explicitKind = (el.dataset?.sgcKeyboard || '').toLowerCase();
         const sensitive = this.isSensitive(el);
 
         // 1. Determinar tipo de teclado / entrada
@@ -173,41 +254,59 @@ export class ContextManager {
         const step = parseFinite(el.dataset.sgcStep ?? el.getAttribute('step'))
             || (decimals > 0 ? Number((10 ** -decimals).toFixed(decimals)) : 1);
 
-        // 3. Contexto semântico de sugestões
-        let entityContext = (el.dataset.sgcSuggestions || '').toLowerCase();
-        if (!['product', 'associate', 'customer', 'service', 'address', 'description', 'observation', 'general'].includes(entityContext)) {
-            if (explicitKind && ['product', 'associate', 'customer', 'service', 'address', 'description', 'observation'].includes(explicitKind)) {
-                entityContext = explicitKind;
-            } else if (PRODUCT_RE.test(hint)) {
-                entityContext = 'product';
-            } else if (ASSOCIATE_RE.test(hint)) {
+        // 3. Módulo e seção da página atual
+        const pathname = this._getPathname();
+        const moduleName = this.resolveModule(el, pathname);
+        const pageSection = this.resolvePageSection(pathname);
+
+        // 4. Contexto semântico de sugestões (input + página atual)
+        const explicitSuggestion = (el.dataset?.sgcSuggestions || '').toLowerCase();
+        let entityContext = '';
+
+        if (sensitive || inputKind === 'email' || type === 'url' || type === 'tel') {
+            entityContext = 'none';
+        } else if (VALID_ENTITY_CONTEXTS.has(explicitSuggestion)) {
+            entityContext = explicitSuggestion;
+        } else if (explicitKind && VALID_ENTITY_CONTEXTS.has(explicitKind)) {
+            entityContext = explicitKind;
+        } else if (PRODUCT_RE.test(hint)) {
+            entityContext = 'product';
+        } else if (ASSOCIATE_RE.test(hint)) {
+            entityContext = 'associate';
+        } else if (CUSTOMER_RE.test(hint)) {
+            entityContext = 'customer';
+        } else if (PROJECT_RE.test(hint)) {
+            entityContext = 'project';
+        } else if (SERVICE_RE.test(hint)) {
+            entityContext = 'service';
+        } else if (ADDRESS_RE.test(hint)) {
+            entityContext = 'address';
+        } else if (OBS_RE.test(hint) || tag === 'TEXTAREA') {
+            entityContext = 'observation';
+        } else if (DESC_RE.test(hint)) {
+            entityContext = 'description';
+        } else {
+            // Fallback inteligente baseado na página atual (ex.: campos de busca/filtro genéricos)
+            const pathLower = `${this.routeName} ${pathname}`.toLowerCase();
+            if (pageSection === 'limits' || pageSection === 'receipts' || /associat|produtor|membro/.test(pathLower)) {
                 entityContext = 'associate';
-            } else if (CUSTOMER_RE.test(hint)) {
-                entityContext = 'customer';
-            } else if (SERVICE_RE.test(hint)) {
-                entityContext = 'service';
-            } else if (ADDRESS_RE.test(hint)) {
-                entityContext = 'address';
-            } else if (OBS_RE.test(hint) || tag === 'TEXTAREA') {
-                entityContext = 'observation';
-            } else if (DESC_RE.test(hint)) {
+            } else if (moduleName === 'delivery' || moduleName === 'pre-distributions') {
+                entityContext = 'product';
+            } else if (moduleName === 'accounting') {
+                entityContext = CUSTOMER_RE.test(label) ? 'customer' : 'project';
+            } else if (moduleName === 'services-expenses') {
                 entityContext = 'description';
+            } else if (moduleName === 'services' || moduleName === 'provider') {
+                entityContext = 'service';
+            } else if (moduleName === 'pdv') {
+                entityContext = 'product';
             } else {
                 entityContext = 'general';
             }
         }
 
-        // 4. Módulo de origem
-        const moduleName = el.dataset.sgcContext
-            || (this.routeName.split('.')[0] || '')
-            || (el.closest('[data-accounting-page]') ? 'accounting'
-                : el.closest('[data-pre-distributions]') ? 'pre-distributions'
-                    : el.closest('.delivery-campo') ? 'delivery'
-                        : el.closest('.services-campo, .cm-page, .svc-dashboard') ? 'services'
-                            : 'general');
-
         // 5. Contexto operacional (ex.: Produto, Recebido, Distribuído, Saldo)
-        const opContainer = el.closest('[data-sgc-product], [data-sgc-balance], [data-sgc-received]');
+        const opContainer = el.closest?.('[data-sgc-product], [data-sgc-balance], [data-sgc-received]');
         const operationalMeta = opContainer ? {
             product: opContainer.dataset.sgcProduct || '',
             unit: opContainer.dataset.sgcUnit || unit,
@@ -238,6 +337,7 @@ export class ContextManager {
             step,
             entityContext,
             moduleName,
+            pageSection,
             sensitive,
             operationalMeta,
             defaultKeyboardMode: isNumeric ? 'numeric' : 'text',

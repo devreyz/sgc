@@ -17,6 +17,7 @@ class KeyboardSuggestionsSecurityTest extends TestCase
 
         foreach ([
             'activity_log',
+            'sales_projects',
             'services',
             'customers',
             'associates',
@@ -149,6 +150,16 @@ class KeyboardSuggestionsSecurityTest extends TestCase
             $table->softDeletes();
             $table->timestamps();
         });
+
+        Schema::create('sales_projects', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('title');
+            $table->string('code')->nullable();
+            $table->string('status')->nullable();
+            $table->softDeletes();
+            $table->timestamps();
+        });
     }
 
     private function seedData(): void
@@ -233,6 +244,12 @@ class KeyboardSuggestionsSecurityTest extends TestCase
             ['tenant_id' => 1, 'name' => 'Serviço Desativado', 'status' => false, 'deleted_at' => null],
             ['tenant_id' => 2, 'name' => 'Serviço Beta', 'status' => true, 'deleted_at' => null],
         ]);
+
+        DB::table('sales_projects')->insert([
+            ['tenant_id' => 1, 'title' => 'PAA Miravânia 2026', 'code' => 'PAA-2026-01', 'status' => 'active', 'deleted_at' => null],
+            ['tenant_id' => 1, 'title' => 'PNAE Excluído', 'code' => 'PNAE-DEL', 'status' => 'active', 'deleted_at' => now()],
+            ['tenant_id' => 2, 'title' => 'PAA Beta Secreto', 'code' => 'BETA-01', 'status' => 'active', 'deleted_at' => null],
+        ]);
     }
 
     public function test_suggestions_are_strictly_scoped_to_active_tenant_and_never_leak_pii(): void
@@ -311,5 +328,51 @@ class KeyboardSuggestionsSecurityTest extends TestCase
             ->withSession(['tenant_id' => 1])
             ->getJson('/org-alfa/sgc-keyboard/suggestions?context=product')
             ->assertNotFound();
+    }
+
+    public function test_project_context_and_module_ordering_respect_tenant_and_role_isolation(): void
+    {
+        $admin = User::query()->findOrFail(1);
+        $member = User::query()->findOrFail(3);
+
+        $projectRes = $this->actingAs($admin)
+            ->withSession(['tenant_id' => 1])
+            ->getJson('/org-alfa/sgc-keyboard/suggestions?context=project&q=PAA');
+
+        $projectRes->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.value', 'PAA Miravânia 2026')
+            ->assertJsonPath('items.0.meta', 'PAA-2026-01')
+            ->assertJsonPath('items.0.category', 'Projeto');
+
+        $this->assertStringNotContainsString('PAA Beta Secreto', $projectRes->getContent());
+        $this->assertStringNotContainsString('PNAE Excluído', $projectRes->getContent());
+
+        // Membro sem papel de diretório não pode enumerar projetos
+        $this->actingAs($member)
+            ->withSession(['tenant_id' => 1])
+            ->getJson('/org-alfa/sgc-keyboard/suggestions?context=project')
+            ->assertOk()
+            ->assertJsonCount(0, 'items');
+
+        // module=accounting prioriza projetos/clientes
+        $accountingGeneral = $this->actingAs($admin)
+            ->withSession(['tenant_id' => 1])
+            ->getJson('/org-alfa/sgc-keyboard/suggestions?context=general&module=accounting&limit=4');
+
+        $accountingGeneral->assertOk()
+            ->assertJsonPath('module', 'accounting')
+            ->assertJsonPath('items.0.category', 'Projeto')
+            ->assertJsonPath('items.0.value', 'PAA Miravânia 2026');
+
+        // module=services prioriza serviços/associados
+        $servicesGeneral = $this->actingAs($admin)
+            ->withSession(['tenant_id' => 1])
+            ->getJson('/org-alfa/sgc-keyboard/suggestions?context=general&module=services&limit=4');
+
+        $servicesGeneral->assertOk()
+            ->assertJsonPath('module', 'services')
+            ->assertJsonPath('items.0.category', 'Serviço')
+            ->assertJsonPath('items.0.value', 'Aração com Trator');
     }
 }

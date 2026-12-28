@@ -125,6 +125,11 @@ export class MobileKeyboard {
     }
 
     _build() {
+        // Indicador superior discreto para estética nativa
+        this.grip = document.createElement('div');
+        this.grip.className = 'sgc-kb-grip';
+        this.grip.setAttribute('aria-hidden', 'true');
+
         // Cabeçalho único limpo
         this.topStrip = document.createElement('div');
         this.topStrip.className = 'sgc-kb-top-strip';
@@ -156,7 +161,7 @@ export class MobileKeyboard {
         this.body = document.createElement('div');
         this.body.className = 'sgc-kb-body';
 
-        this.root.append(this.topStrip, this.body);
+        this.root.append(this.grip, this.topStrip, this.body);
         document.body.append(this.root, this.keyPopup, this.accentPopup);
     }
 
@@ -276,15 +281,23 @@ export class MobileKeyboard {
         const frag = document.createDocumentFragment();
         this.currentSuggestions.forEach((item) => {
             const chip = document.createElement('div');
-            chip.className = `sgc-kb-sug-chip ${item.category === 'Correção' ? 'is-correction' : ''}`;
+            const kindClass = item.category === 'Correção'
+                ? 'is-correction'
+                : item.category === 'Frase'
+                    ? 'is-phrase'
+                    : ['Produto', 'Associado', 'Cliente', 'Serviço', 'Projeto', 'Local'].includes(item.category)
+                        ? 'is-entity'
+                        : '';
+            chip.className = `sgc-kb-sug-chip ${kindClass}`.trim();
 
             const mainBtn = document.createElement('button');
             mainBtn.type = 'button';
             mainBtn.className = 'sgc-kb-sug-main';
             mainBtn.textContent = item.label || item.value;
-            if (item.meta) {
+            const badgeText = item.meta || (item.category === 'Frase' ? 'Frase' : '');
+            if (badgeText) {
                 const meta = document.createElement('small');
-                meta.textContent = item.meta;
+                meta.textContent = badgeText;
                 mainBtn.append(' ', meta);
             }
             mainBtn.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -629,7 +642,8 @@ export class MobileKeyboard {
         } else {
             const labelMap = { money: 'Monetário', quantity: 'Quantidade', percent: 'Percentual', integer: 'Inteiro', decimal: 'Decimal' };
             badge.textContent = ctx.unit || labelMap[ctx.inputKind] || 'Número';
-            desc.textContent = ctx.decimals > 0 ? `Até ${ctx.decimals} casas decimais` : 'Somente inteiros';
+            const fieldHint = ctx.label && ctx.label !== 'Campo' ? `${ctx.label} · ` : '';
+            desc.textContent = `${fieldHint}${ctx.decimals > 0 ? `Até ${ctx.decimals} casas` : 'Somente inteiros'}`;
         }
 
         const leftInfo = document.createElement('div');

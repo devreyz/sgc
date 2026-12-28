@@ -36,6 +36,11 @@ export class KeyboardManager {
         this.prefsDialog = null;
         this.returnPill = null;
         this.returnPillDismissed = false;
+        this._historyToken = null;
+        this._poppingHistory = false;
+        this._armRaf = null;
+        this._baselineViewportHeight = typeof window !== 'undefined' ? (window.visualViewport?.height || window.innerHeight || 0) : 0;
+        this._imeRecoveryAttempted = new WeakSet();
 
         const callbacks = {
             storage: this.storage,
@@ -116,7 +121,58 @@ export class KeyboardManager {
 
         this._buildReturnPill();
         this._bindGlobalEvents();
+        this._syncInputArming();
         this._syncMenuLabel();
+    }
+
+    _syncInputArming() {
+        if (this.device.shouldUseVirtualKeyboard()) {
+            this.adapter.armTree(document.body, (el) => this.contextManager.isSupported(el));
+        } else {
+            this.adapter.disarmAll();
+        }
+    }
+
+    _scheduleInputArming() {
+        if (this._armRaf || !this.device.shouldUseVirtualKeyboard()) return;
+        this._armRaf = requestAnimationFrame(() => {
+            this._armRaf = null;
+            this._syncInputArming();
+        });
+    }
+
+    _pushHistoryGuard() {
+        if (this._historyToken || typeof window === 'undefined' || !window.history?.pushState) return;
+        const token = `kb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        this._historyToken = token;
+        try {
+            window.history.pushState({ ...(window.history.state || {}), __sgcKeyboardOpen: token }, '');
+        } catch {
+            this._historyToken = null;
+        }
+    }
+
+    _popHistoryGuard() {
+        if (!this._historyToken) return;
+        const token = this._historyToken;
+        this._historyToken = null;
+        if (typeof window === 'undefined' || !window.history?.back) return;
+        if (window.history.state?.__sgcKeyboardOpen === token) {
+            this._poppingHistory = true;
+            window.history.back();
+        }
+    }
+
+    _openMobile(ctx) {
+        this._hideReturnPill();
+        this.adapter.armElement(ctx.element);
+        this.adapter.hideVirtualKeyboardApi();
+        this.desktop.hideSuggestions();
+        this.desktop.hideCalcFab();
+        this.mobile.open(ctx);
+        this._pushHistoryGuard();
+        this.adapter.ensureVisible(ctx.element, this.mobile.getHeight());
+        this._refreshSuggestions();
     }
 
     _buildReturnPill() {
@@ -186,17 +242,36 @@ export class KeyboardManager {
 
         if (ctx?.element?.isConnected) {
             this.activeContext = ctx;
-            this.adapter.suppressNativeIme(ctx.element);
-            this.desktop.hideSuggestions();
-            this.desktop.hideCalcFab();
+            this.adapter.armTree(document.body, (el) => this.contextManager.isSupported(el));
+            this.adapter.armElement(ctx.element);
+            this.adapter.hideVirtualKeyboardApi();
+            const wasFocused = document.activeElement === ctx.element;
+            if (wasFocused && typeof ctx.element.blur === 'function') {
+                ctx.element.blur();
+                setTimeout(() => {
+                    if (!ctx.element.isConnected) return;
+                    this.activeContext = ctx;
+                    ctx.element.focus?.({ preventScroll: true });
+                    this._openMobile(ctx);
+                }, 40);
+                return;
+            }
             ctx.element.focus?.({ preventScroll: true });
-            this.mobile.open(ctx);
-            this.adapter.ensureVisible(ctx.element, this.mobile.getHeight());
-            this._refreshSuggestions();
+            this._openMobile(ctx);
         }
     }
 
     _bindGlobalEvents() {
+        const preArmTarget = (e) => {
+            if (!this.device.shouldUseVirtualKeyboard()) return;
+            const target = e.target;
+            if (this.contextManager.isSupported(target)) {
+                this.adapter.armElement(target);
+            }
+        };
+        document.addEventListener('pointerdown', preArmTarget, true);
+        document.addEventListener('touchstart', preArmTarget, { capture: true, passive: true });
+
         document.addEventListener('focusin', (e) => this._onFocusIn(e), true);
         document.addEventListener('focusout', (e) => this._onFocusOut(e), true);
         document.addEventListener('input', (e) => this._onInput(e), true);
@@ -205,10 +280,59 @@ export class KeyboardManager {
         window.addEventListener('resize', () => {
             this.desktop.reposition();
             this._positionReturnPill();
+            if (!this.mobile.visible) {
+                this._baselineViewportHeight = window.visualViewport?.height || window.innerHeight || 0;
+            }
         }, { passive: true });
+        window.addEventListener('popstate', (event) => {
+            if (this._poppingHistory) {
+                this._poppingHistory = false;
+                return;
+            }
+            if (this._historyToken && event.state?.__sgcKeyboardOpen !== this._historyToken) {
+                this._historyToken = null;
+                if (this.mobile.visible) {
+                    if (this.mobile.closeTransientUi?.()) {
+                        this._pushHistoryGuard();
+                    } else {
+                        this._closeMobile(true, { fromPopState: true });
+                    }
+                }
+            }
+        });
         if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', () => this._positionReturnPill(), { passive: true });
-            window.visualViewport.addEventListener('scroll', () => this._positionReturnPill(), { passive: true });
+            const onViewportChange = () => {
+                this._positionReturnPill();
+                const vv = window.visualViewport;
+                if (!vv) return;
+                if (!this.mobile.visible) {
+                    this._baselineViewportHeight = Math.max(this._baselineViewportHeight, vv.height, window.innerHeight || 0);
+                    return;
+                }
+                const delta = this._baselineViewportHeight - vv.height;
+                if (delta > 150 && this.device.shouldUseVirtualKeyboard()) {
+                    this.adapter.hideVirtualKeyboardApi();
+                    const activeEl = this.activeContext?.element;
+                    if (activeEl?.isConnected) {
+                        this.adapter.armElement(activeEl);
+                        if (!this._imeRecoveryAttempted.has(activeEl)) {
+                            this._imeRecoveryAttempted.add(activeEl);
+                            setTimeout(() => {
+                                if (!this.mobile.visible || !activeEl.isConnected) return;
+                                activeEl.blur?.();
+                                setTimeout(() => {
+                                    if (!this.mobile.visible || !activeEl.isConnected) return;
+                                    this.adapter.armElement(activeEl);
+                                    this.adapter.hideVirtualKeyboardApi();
+                                    activeEl.focus?.({ preventScroll: true });
+                                }, 50);
+                            }, 0);
+                        }
+                    }
+                }
+            };
+            window.visualViewport.addEventListener('resize', onViewportChange, { passive: true });
+            window.visualViewport.addEventListener('scroll', onViewportChange, { passive: true });
         }
         document.addEventListener('click', (e) => {
             if (e.target.closest?.('[data-sgc-keyboard-prefs-toggle]')) {
@@ -221,13 +345,16 @@ export class KeyboardManager {
             }
         });
 
-        // Limpa referências se o campo ativo for removido (ex.: morph do Livewire ou modal fechado)
-        this._domObserver = new MutationObserver(() => {
+        // Limpa referências se o campo ativo for removido e mantém novos inputs armados no mobile
+        this._domObserver = new MutationObserver((mutations) => {
             if (this.activeContext && !this.activeContext.element.isConnected) {
                 this._closeMobile(false);
                 this.desktop.hideSuggestions();
                 this.desktop.hideCalcFab();
                 this.activeContext = null;
+            }
+            if (this.device.shouldUseVirtualKeyboard() && mutations.some((m) => m.addedNodes?.length)) {
+                this._scheduleInputArming();
             }
         });
         this._domObserver.observe(document.body, { childList: true, subtree: true });
@@ -236,13 +363,14 @@ export class KeyboardManager {
         document.addEventListener('livewire:navigated', () => {
             this._closeMobile(false);
             this.desktop.hideSuggestions();
+            this._syncInputArming();
         });
 
         this.device.onChange((mode) => {
             if (mode !== 'mobile' && this.mobile.visible) {
-                this.adapter.restoreNativeIme();
                 this._closeMobile(false);
             }
+            this._syncInputArming();
             this._syncMenuLabel();
         });
     }
@@ -259,13 +387,14 @@ export class KeyboardManager {
         if (mode === 'off') return;
 
         if (mode === 'mobile') {
-            this._hideReturnPill();
-            this.adapter.suppressNativeIme(el);
-            this.desktop.hideSuggestions();
-            this.desktop.hideCalcFab();
-            this.mobile.open(ctx);
-            this.adapter.ensureVisible(el, this.mobile.getHeight());
-            this._refreshSuggestions();
+            this._imeRecoveryAttempted.delete(el);
+            if (ctx.isNumeric && typeof el.setSelectionRange === 'function') {
+                try {
+                    const len = this.adapter.getValue(el).length;
+                    el.setSelectionRange(len, len);
+                } catch {}
+            }
+            this._openMobile(ctx);
             return;
         }
 
@@ -303,7 +432,9 @@ export class KeyboardManager {
             const nowFocused = document.activeElement;
             if (nowFocused && nowFocused.closest?.('.sgc-kb-root')) return;
             if (this.activeContext && nowFocused === this.activeContext.element) return;
-            this.adapter.restoreNativeIme(el);
+            if (!this.device.shouldUseVirtualKeyboard()) {
+                this.adapter.restoreNativeIme(el);
+            }
             this.suggestions.cancelPending();
             this.desktop.hideSuggestions();
             this._hideReturnPill();
@@ -324,6 +455,14 @@ export class KeyboardManager {
             this.device.recordPhysicalKey(event);
         }
 
+        if (event.key === 'Escape' && this.mobile.visible) {
+            if (this.handleBack()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            return;
+        }
+
         if (this.device.getEffectiveMode() === 'desktop' && this.desktop.suggestOpen) {
             this.desktop.handleSuggestionKey(event);
         }
@@ -331,7 +470,7 @@ export class KeyboardManager {
 
     _refreshSuggestions() {
         const ctx = this.activeContext;
-        if (!ctx || ctx.isNumeric || ctx.sensitive) {
+        if (!ctx || ctx.isNumeric || ctx.sensitive || ctx.entityContext === 'none') {
             this.mobile.renderSuggestions([]);
             this.desktop.hideSuggestions();
             return;
@@ -345,6 +484,8 @@ export class KeyboardManager {
                 query,
                 word,
                 context: ctx.entityContext,
+                moduleName: ctx.moduleName,
+                inputKind: ctx.inputKind,
                 sensitive: ctx.sensitive,
                 limit: 6,
             },
@@ -365,9 +506,9 @@ export class KeyboardManager {
 
         const curVal = this.adapter.getValue(ctx.element);
         const { start } = this.adapter.getCursor(ctx.element);
-        const isEntity = ['product', 'associate', 'customer', 'service', 'address'].includes(ctx.entityContext);
+        const isEntity = ['product', 'associate', 'customer', 'service', 'project', 'address'].includes(ctx.entityContext);
         const { text, cursor } = applySuggestion(curVal, start, item, {
-            appendSpace: !isEntity && ctx.tag === 'TEXTAREA',
+            appendSpace: !isEntity && item.replaceMode !== 'phrase' && ctx.tag === 'TEXTAREA',
         });
 
         this.adapter.setValue(ctx.element, text, { dispatchChange: true, cursorPos: cursor });
@@ -403,9 +544,9 @@ export class KeyboardManager {
         this._closeMobile(false);
         this.storage.updatePrefs({ mode: 'native' });
         this.returnPillDismissed = false;
+        this.adapter.disarmAll();
         this._syncMenuLabel();
         if (el) {
-            this.adapter.restoreNativeIme(el);
             el.focus();
             if (this._shouldOfferReturnPill()) {
                 this._showReturnPill();
@@ -413,14 +554,19 @@ export class KeyboardManager {
         }
     }
 
-    _closeMobile(blurElement = false) {
+    _closeMobile(blurElement = false, { fromPopState = false } = {}) {
         const el = this.activeContext?.element;
         this.mobile.close();
         this.adapter.clearPadding();
-        this.adapter.restoreNativeIme();
+        if (!this.device.shouldUseVirtualKeyboard()) {
+            this.adapter.restoreNativeIme();
+        }
         if (blurElement && el) {
             el.dispatchEvent(new Event('change', { bubbles: true }));
             el.blur();
+        }
+        if (!fromPopState) {
+            this._popHistoryGuard();
         }
     }
 
@@ -518,6 +664,7 @@ export class KeyboardManager {
             if (mode !== 'mobile' && mode !== 'virtual') this._closeMobile(false);
             if (mode !== 'native') this._hideReturnPill();
             if (!desktopSuggestions) this.desktop.hideSuggestions();
+            this._syncInputArming();
             this._syncMenuLabel();
             this.prefsDialog.close();
         });

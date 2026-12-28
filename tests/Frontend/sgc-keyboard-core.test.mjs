@@ -32,6 +32,8 @@ import {
 } from '../../resources/js/sgc-keyboard/autocomplete-engine.js';
 
 import { InputAdapter } from '../../resources/js/sgc-keyboard/input-adapter.js';
+import { ContextManager } from '../../resources/js/sgc-keyboard/context-manager.js';
+import { SuggestionEngine } from '../../resources/js/sgc-keyboard/suggestion-engine.js';
 import { ShortcutManager } from '../../resources/js/sgc-keyboard/shortcut-manager.js';
 import { FeedbackEngine } from '../../resources/js/sgc-keyboard/feedback-engine.js';
 import { allowedModesForContext } from '../../resources/js/sgc-keyboard/layouts/mobile-keyboard.js';
@@ -312,4 +314,115 @@ test('FeedbackEngine respects preferences and degrades safely without browser au
     assert.equal(patterns.length, 3);
     engine.destroy();
     mutedEngine.destroy();
+});
+
+/* ===================== ARMAMENTO PROATIVO DE IME & CONTEXTO POR PÁGINA ===================== */
+
+function createAttrElement(tagName = 'INPUT', type = 'text', initialAttrs = {}, dataset = {}) {
+    const attrs = new Map(Object.entries(initialAttrs));
+    return {
+        tagName,
+        type,
+        id: '',
+        name: dataset.name || '',
+        placeholder: dataset.placeholder || '',
+        disabled: false,
+        readOnly: false,
+        dataset: { ...dataset },
+        classList: { contains: () => false },
+        hasAttribute: (k) => attrs.has(k),
+        getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+        setAttribute: (k, v) => attrs.set(k, String(v)),
+        removeAttribute: (k) => attrs.delete(k),
+        closest: () => null,
+    };
+}
+
+test('InputAdapter armElement sets inputmode=none + virtualkeyboardpolicy=manual and restores originals', () => {
+    const adapter = new InputAdapter();
+    const decimalInput = createAttrElement('INPUT', 'text', { inputmode: 'decimal' });
+    const plainInput = createAttrElement('INPUT', 'text', {});
+
+    adapter.armElement(decimalInput);
+    adapter.armElement(plainInput);
+
+    assert.equal(decimalInput.getAttribute('inputmode'), 'none');
+    assert.equal(decimalInput.getAttribute('virtualkeyboardpolicy'), 'manual');
+    assert.equal(decimalInput.getAttribute('data-sgc-orig-inputmode'), 'decimal');
+    assert.equal(plainInput.getAttribute('inputmode'), 'none');
+    assert.equal(plainInput.getAttribute('data-sgc-orig-inputmode'), '__none__');
+
+    // Re-armar não deve sobrescrever o atributo original salvo
+    adapter.armElement(decimalInput);
+    assert.equal(decimalInput.getAttribute('data-sgc-orig-inputmode'), 'decimal');
+
+    adapter.disarmAll();
+    assert.equal(decimalInput.getAttribute('inputmode'), 'decimal');
+    assert.equal(decimalInput.hasAttribute('virtualkeyboardpolicy'), false);
+    assert.equal(decimalInput.hasAttribute('data-sgc-orig-inputmode'), false);
+    assert.equal(plainInput.hasAttribute('inputmode'), false);
+    assert.equal(plainInput.hasAttribute('data-sgc-orig-vkp'), false);
+});
+
+test('ContextManager preserves armed inputmode, blocks email suggestions and adapts to page module', () => {
+    const limitsCtx = new ContextManager({ pathname: '/org-alfa/delivery/associate-limits' });
+    const armedDecimal = createAttrElement('INPUT', 'text', {
+        inputmode: 'none',
+        'data-sgc-orig-inputmode': 'decimal',
+        virtualkeyboardpolicy: 'manual',
+    });
+    const numResult = limitsCtx.analyze(armedDecimal);
+    assert.equal(numResult.isNumeric, true);
+    assert.equal(numResult.inputKind, 'quantity');
+
+    const emailEl = createAttrElement('INPUT', 'email', {});
+    assert.equal(limitsCtx.analyze(emailEl).entityContext, 'none');
+
+    const limitsSearch = createAttrElement('INPUT', 'search', {}, { placeholder: 'Buscar...' });
+    assert.equal(limitsCtx.analyze(limitsSearch).entityContext, 'associate');
+
+    const accountingCtx = new ContextManager({ pathname: '/org-alfa/accounting/billing' });
+    assert.equal(accountingCtx.analyze(limitsSearch).entityContext, 'project');
+
+    const servicesCtx = new ContextManager({ pathname: '/org-alfa/services/orders' });
+    assert.equal(servicesCtx.analyze(limitsSearch).entityContext, 'service');
+
+    const deliveryCtx = new ContextManager({ pathname: '/org-alfa/delivery/register' });
+    assert.equal(deliveryCtx.analyze(limitsSearch).entityContext, 'product');
+});
+
+test('SuggestionEngine returns module-specific offline phrases and blocks none/email/sensitive', () => {
+    const storage = new StorageManager({ tenantSlug: 'org-test', userKey: '1', storage: memoryStorage() });
+    const engine = new SuggestionEngine({ storage });
+
+    const accPhrases = engine.getLocalSuggestions({
+        query: '',
+        word: '',
+        context: 'observation',
+        moduleName: 'accounting',
+        limit: 4,
+    });
+    assert.ok(accPhrases.some((i) => /fiscal|romaneio|faturamento/i.test(i.value)));
+
+    const expPhrases = engine.getLocalSuggestions({
+        query: 'óleo',
+        word: 'óleo',
+        context: 'description',
+        moduleName: 'services-expenses',
+        limit: 4,
+    });
+    assert.ok(expPhrases.some((i) => /óleo diesel/i.test(i.value)));
+
+    const delPhrases = engine.getLocalSuggestions({
+        query: '',
+        word: '',
+        context: 'observation',
+        moduleName: 'delivery',
+        limit: 4,
+    });
+    assert.ok(delPhrases.some((i) => /entrega|romaneio|cota/i.test(i.value)));
+
+    assert.deepEqual(engine.getLocalSuggestions({ query: 'a', word: 'a', context: 'none' }), []);
+    assert.deepEqual(engine.getLocalSuggestions({ query: 'joao', word: 'joao', context: 'general', inputKind: 'email' }), []);
+    assert.deepEqual(engine.getLocalSuggestions({ query: '123', word: '123', context: 'general', sensitive: true }), []);
 });

@@ -22,7 +22,7 @@ function supportsSelection(el) {
 
 export class InputAdapter {
     constructor() {
-        this.suppressedElement = null;
+        this.armedElements = new Set();
         this.paddedContainer = null;
         this.previousPadding = '';
         this.pendingDecimal = new WeakMap();
@@ -216,29 +216,81 @@ export class InputAdapter {
         } catch {}
     }
 
-    suppressNativeIme(el) {
-        if (this.suppressedElement && this.suppressedElement !== el) {
-            this.restoreNativeIme(this.suppressedElement);
+    armElement(el) {
+        if (!el || typeof el.setAttribute !== 'function') return;
+        if (!el.hasAttribute('data-sgc-orig-inputmode')) {
+            const currentIm = el.getAttribute('inputmode');
+            el.setAttribute('data-sgc-orig-inputmode', currentIm === null ? '__none__' : currentIm);
         }
-        if (!el || el.hasAttribute('data-sgc-orig-inputmode')) return;
-        const current = el.getAttribute('inputmode');
-        el.setAttribute('data-sgc-orig-inputmode', current === null ? '__none__' : current);
+        if (!el.hasAttribute('data-sgc-orig-vkp')) {
+            const currentVkp = el.getAttribute('virtualkeyboardpolicy');
+            el.setAttribute('data-sgc-orig-vkp', currentVkp === null ? '__none__' : currentVkp);
+        }
         el.setAttribute('inputmode', 'none');
-        this.suppressedElement = el;
+        el.setAttribute('virtualkeyboardpolicy', 'manual');
+        this.armedElements.add(el);
+    }
+
+    disarmElement(el) {
+        if (!el || typeof el.removeAttribute !== 'function') return;
+        if (el.hasAttribute('data-sgc-orig-inputmode')) {
+            const orig = el.getAttribute('data-sgc-orig-inputmode');
+            if (orig === '__none__') el.removeAttribute('inputmode');
+            else el.setAttribute('inputmode', orig);
+            el.removeAttribute('data-sgc-orig-inputmode');
+        }
+        if (el.hasAttribute('data-sgc-orig-vkp')) {
+            const origVkp = el.getAttribute('data-sgc-orig-vkp');
+            if (origVkp === '__none__') el.removeAttribute('virtualkeyboardpolicy');
+            else el.setAttribute('virtualkeyboardpolicy', origVkp);
+            el.removeAttribute('data-sgc-orig-vkp');
+        }
+        this.armedElements.delete(el);
+    }
+
+    armTree(root, isSupportedFn) {
+        if (!root || typeof isSupportedFn !== 'function') return;
+        if (typeof root.matches === 'function' && root.matches('input, textarea') && isSupportedFn(root)) {
+            this.armElement(root);
+        }
+        if (typeof root.querySelectorAll !== 'function') return;
+        root.querySelectorAll('input, textarea').forEach((el) => {
+            if (isSupportedFn(el)) {
+                this.armElement(el);
+            }
+        });
+    }
+
+    disarmAll() {
+        for (const el of Array.from(this.armedElements)) {
+            this.disarmElement(el);
+        }
+        if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+            document.querySelectorAll('[data-sgc-orig-inputmode], [data-sgc-orig-vkp]').forEach((el) => {
+                this.disarmElement(el);
+            });
+        }
+        this.armedElements.clear();
+    }
+
+    hideVirtualKeyboardApi() {
+        try {
+            if (typeof navigator !== 'undefined' && navigator.virtualKeyboard && typeof navigator.virtualKeyboard.hide === 'function') {
+                navigator.virtualKeyboard.hide();
+            }
+        } catch {}
+    }
+
+    suppressNativeIme(el) {
+        this.armElement(el);
     }
 
     restoreNativeIme(el = null) {
-        const target = el || this.suppressedElement;
-        if (!target) return;
-        if (target.hasAttribute('data-sgc-orig-inputmode')) {
-            const orig = target.getAttribute('data-sgc-orig-inputmode');
-            if (orig === '__none__') target.removeAttribute('inputmode');
-            else target.setAttribute('inputmode', orig);
-            target.removeAttribute('data-sgc-orig-inputmode');
+        if (el) {
+            this.disarmElement(el);
+            return;
         }
-        if (target === this.suppressedElement) {
-            this.suppressedElement = null;
-        }
+        this.disarmAll();
     }
 
     ensureVisible(el, keyboardHeight = 310) {

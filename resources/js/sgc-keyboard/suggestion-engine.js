@@ -5,10 +5,11 @@
  *  - Termos aprendidos e favoritos do usuário
  *  - Dicionário PT-BR + correção de acentuação e digitação
  */
-import { normalizeText, suggestDictionary } from './suggestions/dictionary-ptbr.js';
+import { normalizeText, suggestDictionary, suggestContextualPhrases } from './suggestions/dictionary-ptbr.js';
 import { isSensitiveValue } from './storage-manager.js';
 
-const ENTITY_CONTEXTS = new Set(['product', 'associate', 'customer', 'service', 'address']);
+const ENTITY_CONTEXTS = new Set(['product', 'associate', 'customer', 'service', 'project', 'address']);
+const BLOCKED_INPUT_KINDS = new Set(['email', 'tel', 'url']);
 
 export class SuggestionEngine {
     constructor({ storage, suggestionsUrl = null } = {}) {
@@ -30,8 +31,8 @@ export class SuggestionEngine {
     /**
      * Retorna sugestões locais instantâneas (<5ms) — funciona 100% offline.
      */
-    getLocalSuggestions({ query = '', word = '', context = 'general', sensitive = false, limit = 6 } = {}) {
-        if (sensitive) return [];
+    getLocalSuggestions({ query = '', word = '', context = 'general', moduleName = 'general', inputKind = 'text', sensitive = false, limit = 6 } = {}) {
+        if (sensitive || context === 'none' || BLOCKED_INPUT_KINDS.has(inputKind)) return [];
 
         const isEntity = ENTITY_CONTEXTS.has(context);
         const searchTerm = (isEntity ? query : word).trim();
@@ -106,7 +107,14 @@ export class SuggestionEngine {
             }
         }
 
-        // 3. Dicionário PT-BR + correções de acentuação/digitação
+        // 3. Frases operacionais offline para observação/descrição (por página/módulo)
+        if (context === 'observation' || context === 'description') {
+            for (const phraseItem of suggestContextualPhrases({ query, context, moduleName, limit: 3 })) {
+                push(phraseItem, phraseItem.score);
+            }
+        }
+
+        // 4. Dicionário PT-BR + correções de acentuação/digitação
         if (word && word.length >= 2 && !isEntity) {
             for (const dictItem of suggestDictionary(word, 4)) {
                 push(dictItem, dictItem.score);
@@ -125,25 +133,25 @@ export class SuggestionEngine {
      * Consulta unificada: entrega sugestões locais imediatamente e, quando online,
      * enriquece com dados reais do tenant (com debounce, cache e cancelamento).
      */
-    request({ query = '', word = '', context = 'general', sensitive = false, limit = 6 }, onUpdate) {
+    request({ query = '', word = '', context = 'general', moduleName = 'general', inputKind = 'text', sensitive = false, limit = 6 }, onUpdate) {
         this.cancelPending();
 
-        if (sensitive) {
+        if (sensitive || context === 'none' || BLOCKED_INPUT_KINDS.has(inputKind)) {
             onUpdate([]);
             return;
         }
 
-        const local = this.getLocalSuggestions({ query, word, context, sensitive, limit });
+        const local = this.getLocalSuggestions({ query, word, context, moduleName, inputKind, sensitive, limit });
         onUpdate(local);
 
-        const isRemoteWorthIt = ENTITY_CONTEXTS.has(context) || (query.trim().length >= 2 && ['description', 'general'].includes(context));
+        const isRemoteWorthIt = ENTITY_CONTEXTS.has(context) || (query.trim().length >= 2 && context === 'general');
         if (!this.suggestionsUrl || !isRemoteWorthIt) return;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
         const q = (ENTITY_CONTEXTS.has(context) ? query : word).trim().slice(0, 60);
         if (!q && !ENTITY_CONTEXTS.has(context)) return;
 
-        const cacheKey = `${context}:${normalizeText(q)}`;
+        const cacheKey = `${context}:${moduleName}:${normalizeText(q)}`;
         if (this.memoryCache.has(cacheKey)) {
             const merged = this._merge(this.memoryCache.get(cacheKey), local, context, limit);
             onUpdate(merged);
@@ -156,6 +164,7 @@ export class SuggestionEngine {
             try {
                 const url = new URL(this.suggestionsUrl, window.location.origin);
                 url.searchParams.set('context', context);
+                if (moduleName) url.searchParams.set('module', moduleName);
                 if (q) url.searchParams.set('q', q);
                 url.searchParams.set('limit', String(Math.min(12, limit + 2)));
 

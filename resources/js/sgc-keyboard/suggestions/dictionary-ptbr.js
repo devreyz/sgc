@@ -236,3 +236,94 @@ export function suggestDictionary(rawWord, limit = 4) {
     results.sort((a, b) => b.score - a.score);
     return results.slice(0, limit);
 }
+
+/**
+ * Frases operacionais curtas e livres de PII, segmentadas por módulo do SGC.
+ * Disponíveis 100% offline para campos de descrição e observação.
+ */
+export const MODULE_PHRASES = {
+    delivery: [
+        'Entrega conferida no local',
+        'Produtos em perfeitas condições',
+        'Pesagem confirmada conforme romaneio',
+        'Substituição autorizada conforme cota',
+        'Entrega parcial aguardando complemento',
+    ],
+    'pre-distributions': [
+        'Pré-distribuição conferida com entregas',
+        'Aguardando confirmação do destinatário',
+        'Ajuste de quantidade realizado',
+        'Pronto para envio ao faturamento',
+    ],
+    accounting: [
+        'Conferido conforme romaneio',
+        'Aguardando documento fiscal',
+        'Faturamento parcial aprovado',
+        'Pendência de conferência documental',
+        'Pronto para emissão de cobrança',
+    ],
+    services: [
+        'Serviço executado conforme agendamento',
+        'Horímetro conferido no local',
+        'Combustível fornecido pelo beneficiário',
+        'Aguardando validação da execução',
+    ],
+    'services-expenses': [
+        'Óleo diesel abastecido na máquina',
+        'Peça de reposição conforme nota fiscal',
+        'Manutenção preventiva do equipamento',
+        'Despesa paga diretamente pelo cliente',
+    ],
+    provider: [
+        'Horímetro inicial e final conferidos',
+        'Serviço finalizado sem intercorrências',
+        'Comprovante anexado à ordem',
+    ],
+    general: [
+        'Conferido e validado',
+        'Aguardando documentação complementar',
+        'Ajuste realizado conforme solicitação',
+    ],
+};
+
+export function suggestContextualPhrases({ query = '', context = 'general', moduleName = 'general', limit = 3 } = {}) {
+    if (!['observation', 'description'].includes(context)) return [];
+
+    const moduleList = MODULE_PHRASES[moduleName] || [];
+    const pool = [...moduleList, ...MODULE_PHRASES.general];
+    const normQuery = normalizeText(String(query || '').trim());
+    const results = [];
+    const seen = new Set();
+
+    for (const phrase of pool) {
+        const key = phrase.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const normPhrase = normalizeText(phrase);
+        if (!normQuery) {
+            results.push({
+                value: phrase,
+                label: phrase,
+                meta: 'Atalho',
+                category: 'Frase',
+                score: moduleList.includes(phrase) ? 80 : 62,
+                replaceMode: 'phrase',
+            });
+        } else if (normPhrase !== normQuery && (normPhrase.startsWith(normQuery) || normPhrase.includes(normQuery))) {
+            results.push({
+                value: phrase,
+                label: phrase,
+                meta: 'Atalho',
+                category: 'Frase',
+                score: normPhrase.startsWith(normQuery)
+                    ? (moduleList.includes(phrase) ? 102 : 88)
+                    : (moduleList.includes(phrase) ? 86 : 72),
+                replaceMode: 'phrase',
+            });
+        }
+    }
+
+    results.sort((a, b) => b.score - a.score);
+    return results.slice(0, limit);
+}

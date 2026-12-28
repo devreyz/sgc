@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Associate;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\SalesProject;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\TenantUser;
@@ -32,12 +33,14 @@ final class KeyboardSuggestionController extends Controller
         abort_unless((int) session('tenant_id') === (int) $tenant->id, 403);
 
         $validated = $request->validate([
-            'context' => ['nullable', 'string', 'in:general,product,associate,customer,service,description,address,observation'],
+            'context' => ['nullable', 'string', 'in:general,product,associate,customer,service,project,description,address,observation'],
+            'module' => ['nullable', 'string', 'in:general,delivery,pre-distributions,accounting,services,services-expenses,provider,pdv,associate,buyer,secretary'],
             'q' => ['nullable', 'string', 'max:80'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:12'],
         ]);
 
         $context = $validated['context'] ?? 'general';
+        $module = $validated['module'] ?? 'general';
         $rawQuery = trim((string) ($validated['q'] ?? ''));
         $maxLimit = max(1, min(12, (int) config('sgc_keyboard.max_suggestions', 8)));
         $limit = min($maxLimit, (int) ($validated['limit'] ?? $maxLimit));
@@ -62,9 +65,10 @@ final class KeyboardSuggestionController extends Controller
             'product' => $this->products($tenant->id, $pattern, $limit),
             'associate' => $canViewDirectory ? $this->associates($tenant->id, $pattern, $limit) : [],
             'customer' => $canViewDirectory ? $this->customers($tenant->id, $pattern, $limit) : [],
+            'project' => $canViewDirectory ? $this->projects($tenant->id, $pattern, $limit) : [],
             'service' => $this->services($tenant->id, $pattern, $limit),
             'address' => $canViewDirectory ? $this->addresses($tenant->id, $pattern, $limit) : [],
-            default => $this->general($tenant->id, $pattern, $limit, $canViewDirectory),
+            default => $this->general($tenant->id, $pattern, $limit, $canViewDirectory, $module),
         };
 
         return response()
@@ -72,6 +76,7 @@ final class KeyboardSuggestionController extends Controller
                 'items' => array_slice($items, 0, $limit),
                 'tenant' => $tenant->slug,
                 'context' => $context,
+                'module' => $module,
             ])
             ->header('Cache-Control', 'private, no-store, max-age=0');
     }
@@ -279,23 +284,89 @@ final class KeyboardSuggestionController extends Controller
     }
 
     /**
+     * Retorna apenas título e código dos projetos de venda do tenant ativo.
+     *
      * @return array<int, array<string, string|null>>
      */
-    private function general(int $tenantId, ?string $pattern, int $limit, bool $canViewDirectory): array
+    private function projects(int $tenantId, ?string $pattern, int $limit): array
     {
-        $items = $this->products($tenantId, $pattern, max(2, (int) ceil($limit / 2)));
+        $query = SalesProject::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)
+            ->whereNull('deleted_at')
+            ->select(['title', 'code']);
 
-        if (count($items) < $limit) {
-            $items = array_merge($items, $this->services($tenantId, $pattern, $limit - count($items)));
+        if ($pattern !== null) {
+            $query->where(function ($sub) use ($pattern) {
+                $sub->where('title', 'like', $pattern)
+                    ->orWhere('code', 'like', $pattern);
+            });
         }
 
-        if ($canViewDirectory && count($items) < $limit) {
-            $items = array_merge($items, $this->customers($tenantId, $pattern, $limit - count($items)));
-        }
+        return $query
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (SalesProject $project): array => [
+                'value' => (string) $project->title,
+                'label' => (string) $project->title,
+                'meta' => $project->code ? (string) $project->code : '',
+                'category' => 'Projeto',
+                'unit' => null,
+            ])
+            ->all();
+    }
 
-        if ($canViewDirectory && count($items) < $limit) {
-            $items = array_merge($items, $this->associates($tenantId, $pattern, $limit - count($items)));
-        }
+    /**
+     * @return array<int, array<string, string|null>>
+     */
+    private function general(int $tenantId, ?string $pattern, int $limit, bool $canViewDirectory, string $module = 'general'): array
+    {
+        $items = [];
+        $append = function (array $batch) use (&$items, $limit): void {
+            if (count($items) >= $limit || empty($batch)) {
+                return;
+            }
+            $items = array_merge($items, array_slice($batch, 0, $limit - count($items)));
+        };
+
+        $half = max(2, (int) ceil($limit / 2));
+
+        match ($module) {
+            'accounting' => (function () use ($append, $tenantId, $pattern, $limit, $half, $canViewDirectory) {
+                if ($canViewDirectory) {
+                    $append($this->projects($tenantId, $pattern, $half));
+                    $append($this->customers($tenantId, $pattern, $limit));
+                }
+                $append($this->products($tenantId, $pattern, $limit));
+            })(),
+            'services', 'services-expenses', 'provider' => (function () use ($append, $tenantId, $pattern, $limit, $half, $canViewDirectory) {
+                $append($this->services($tenantId, $pattern, $half));
+                if ($canViewDirectory) {
+                    $append($this->associates($tenantId, $pattern, $limit));
+                }
+            })(),
+            'delivery', 'pre-distributions' => (function () use ($append, $tenantId, $pattern, $limit, $half, $canViewDirectory) {
+                $append($this->products($tenantId, $pattern, $half));
+                if ($canViewDirectory) {
+                    $append($this->associates($tenantId, $pattern, $limit));
+                    $append($this->customers($tenantId, $pattern, $limit));
+                }
+            })(),
+            'pdv' => (function () use ($append, $tenantId, $pattern, $limit, $half, $canViewDirectory) {
+                $append($this->products($tenantId, $pattern, $half));
+                if ($canViewDirectory) {
+                    $append($this->customers($tenantId, $pattern, $limit));
+                }
+            })(),
+            default => (function () use ($append, $tenantId, $pattern, $limit, $half, $canViewDirectory) {
+                $append($this->products($tenantId, $pattern, $half));
+                $append($this->services($tenantId, $pattern, $limit));
+                if ($canViewDirectory) {
+                    $append($this->customers($tenantId, $pattern, $limit));
+                    $append($this->associates($tenantId, $pattern, $limit));
+                }
+            })(),
+        };
 
         return array_slice($items, 0, $limit);
     }

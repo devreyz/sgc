@@ -586,6 +586,7 @@ class DeliveryRegistrationController extends Controller
         $selectedProject = [
             'id' => $project->id,
             'title' => $project->title,
+            'status' => $project->status instanceof \BackedEnum ? $project->status->value : (string) $project->status,
             'customer_name' => $singleCustomer?->name,
             'default_customer_id' => $project->customer_id ? (int) $project->customer_id : null,
             'allow_any_product' => (bool) $project->allow_any_product,
