@@ -1,7 +1,7 @@
 (() => {
     if (window.sgcOverlayBack) return;
 
-    const selector = 'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
+    const selector = 'dialog[open], [role="dialog"][aria-modal="true"]:not([data-sgc-ui-popover]), [role="alertdialog"][aria-modal="true"]:not([data-sgc-ui-popover])';
     const closeSelector = '[data-back-close], button[aria-label^="Fechar" i], button[aria-label^="Cancelar" i]';
     const historyKey = 'sgcOverlayBack';
     const legacyKeys = [
@@ -84,6 +84,7 @@
 
     window.sgcOverlayBack = () => {
         if (window.SgcKeyboard?.handleBack?.()) return true;
+        if (window.SgcCustomControls?.handleBack?.()) return true;
         if (traversing || closingLegacy) return true;
         sync();
         const top = [...layers.keys()].at(-1);

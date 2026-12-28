@@ -121,37 +121,212 @@
     }
 
     /* =====================================================================
-     * POPOVER / SHEET COMPARTILHADO
+     * POPOVER / SHEET COMPARTILHADO + BACK ACTIONS (APK + WEB/PWA + ESC)
      * ===================================================================== */
+
+    const HISTORY_KEY = 'sgcUiPopover';
+    const isNativeCapacitor = () => Boolean(window.Capacitor?.isNativePlatform?.());
 
     let activePopover = null;
     let activeTrigger = null;
+    let historyGuardToken = null;
+    let ignoringGuardPop = false;
+    let pageUnloading = false;
+    let viewportSyncBound = false;
 
-    function getBackdrop() {
+    window.addEventListener('beforeunload', () => { pageUnloading = true; });
+    window.addEventListener('pagehide', () => { pageUnloading = true; });
+
+    function generateToken() {
+        return window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    function syncViewportHeight() {
+        if (!activePopover || !activePopover.classList.contains('is-sheet')) return;
+        const vv = window.visualViewport;
+        if (!vv) {
+            activePopover.style.removeProperty('--sgc-sheet-max-h');
+            return;
+        }
+        const avail = Math.max(220, Math.floor(vv.height - 18));
+        activePopover.style.setProperty('--sgc-sheet-max-h', `${avail}px`);
+    }
+
+    function bindViewportSync() {
+        if (viewportSyncBound || !window.visualViewport) return;
+        viewportSyncBound = true;
+        window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
+        window.visualViewport.addEventListener('scroll', syncViewportHeight, { passive: true });
+    }
+
+    function unbindViewportSync() {
+        if (!viewportSyncBound || !window.visualViewport) return;
+        viewportSyncBound = false;
+        window.visualViewport.removeEventListener('resize', syncViewportHeight);
+        window.visualViewport.removeEventListener('scroll', syncViewportHeight);
+    }
+
+    function getBackdrop(mountTarget = document.body) {
         let backdrop = document.getElementById('sgc-ui-backdrop');
         if (!backdrop) {
             backdrop = document.createElement('div');
             backdrop.id = 'sgc-ui-backdrop';
             backdrop.className = 'sgc-ui-backdrop';
             backdrop.hidden = true;
-            backdrop.addEventListener('click', closeActivePopover);
-            document.body.append(backdrop);
+            backdrop.addEventListener('click', () => closeActivePopover({ restoreFocus: true }));
+        }
+        if (mountTarget && backdrop.parentElement !== mountTarget) {
+            mountTarget.append(backdrop);
         }
         return backdrop;
+    }
+
+    function resolveFieldTitle(el, fallback) {
+        const direct = el.dataset?.campoLabel?.trim()
+            || el.getAttribute?.('aria-label')?.trim();
+        if (direct) return direct;
+
+        let labelEl = null;
+        if (el.id) {
+            const safeId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(el.id) : el.id;
+            labelEl = document.querySelector(`label[for="${safeId}"]`);
+        }
+        if (!labelEl) labelEl = el.closest?.('label');
+        if (labelEl) {
+            const clone = labelEl.cloneNode(true);
+            clone.querySelectorAll?.('select, input, textarea, button, .sgc-ui-control, .sgc-select-wrap, .sgc-date-wrap, .sgc-native-control-hidden, i, svg').forEach((n) => n.remove());
+            const text = clone.textContent.replace(/\s+/g, ' ').trim();
+            if (text) return text;
+        }
+
+        const searchPlaceholder = el.dataset?.campoSearch?.trim();
+        if (searchPlaceholder) return searchPlaceholder;
+        return fallback;
+    }
+
+    function createSheetHeader(title, onClose) {
+        const head = document.createElement('div');
+        head.className = 'sgc-sheet-head';
+
+        const handleWrap = document.createElement('div');
+        handleWrap.className = 'sgc-sheet-handle-wrap';
+        const handle = document.createElement('span');
+        handle.className = 'sgc-sheet-handle';
+        handle.setAttribute('aria-hidden', 'true');
+        handleWrap.append(handle);
+
+        const row = document.createElement('div');
+        row.className = 'sgc-sheet-head-row';
+
+        const titleEl = document.createElement('span');
+        titleEl.className = 'sgc-sheet-title';
+        titleEl.textContent = title;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'sgc-sheet-close';
+        closeBtn.setAttribute('data-back-close', '');
+        closeBtn.setAttribute('aria-label', 'Fechar');
+        closeBtn.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+        closeBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onClose();
+        });
+
+        row.append(titleEl, closeBtn);
+        head.append(handleWrap, row);
+
+        // Gesto swipe-down no cabeçalho do sheet mobile
+        let startY = null;
+        let currentDy = 0;
+        let dragTarget = null;
+        let pointerId = null;
+
+        const resetDrag = () => {
+            if (dragTarget) {
+                dragTarget.style.transition = 'transform .18s ease';
+                dragTarget.style.transform = '';
+                const el = dragTarget;
+                setTimeout(() => {
+                    if (el.isConnected && el.style.transform === '') {
+                        el.style.transition = '';
+                    }
+                }, 200);
+            }
+            startY = null;
+            currentDy = 0;
+            dragTarget = null;
+            pointerId = null;
+        };
+
+        head.addEventListener('pointerdown', (event) => {
+            if (!mobileQuery.matches) return;
+            if (event.target.closest('button')) return;
+            const popover = head.closest('.sgc-ui-popover.is-sheet');
+            if (!popover) return;
+            startY = event.clientY;
+            currentDy = 0;
+            dragTarget = popover;
+            pointerId = event.pointerId;
+            popover.style.transition = 'none';
+            try { head.setPointerCapture(event.pointerId); } catch (_) {}
+        });
+
+        head.addEventListener('pointermove', (event) => {
+            if (startY === null || event.pointerId !== pointerId || !dragTarget) return;
+            const dy = Math.max(0, event.clientY - startY);
+            currentDy = dy;
+            dragTarget.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
+        });
+
+        const finishDrag = (event) => {
+            if (startY === null || (event && event.pointerId !== pointerId)) return;
+            const shouldClose = currentDy >= 56;
+            const el = dragTarget;
+            if (pointerId !== null) {
+                try { head.releasePointerCapture(pointerId); } catch (_) {}
+            }
+            if (shouldClose) {
+                startY = null;
+                currentDy = 0;
+                dragTarget = null;
+                pointerId = null;
+                if (el) {
+                    el.style.transition = '';
+                    el.style.transform = '';
+                }
+                onClose();
+            } else {
+                resetDrag();
+            }
+        };
+
+        head.addEventListener('pointerup', finishDrag);
+        head.addEventListener('pointercancel', resetDrag);
+
+        return head;
     }
 
     function positionPopover(popover, trigger) {
         if (mobileQuery.matches) {
             popover.classList.add('is-sheet');
+            document.documentElement.classList.add('sgc-ui-popover-open');
             popover.style.top = '';
             popover.style.left = '';
             popover.style.width = '';
             popover.style.maxHeight = '';
-            getBackdrop().hidden = false;
+            const backdrop = getBackdrop(popover.parentElement || document.body);
+            backdrop.hidden = false;
+            syncViewportHeight();
+            bindViewportSync();
             return;
         }
         popover.classList.remove('is-sheet');
-        getBackdrop().hidden = true;
+        popover.style.removeProperty('--sgc-sheet-max-h');
+        document.documentElement.classList.remove('sgc-ui-popover-open');
+        unbindViewportSync();
+        getBackdrop(document.body).hidden = true;
 
         const rect = trigger.getBoundingClientRect();
         const isCalendar = popover.classList.contains('sgc-popover-calendar');
@@ -184,27 +359,73 @@
         popover.style.maxHeight = isCalendar ? '' : `${Math.round(maxHeight)}px`;
     }
 
-    function closeActivePopover() {
-        if (!activePopover) return;
+    function releaseHistoryGuard(tokenToRelease) {
+        if (!tokenToRelease) return;
+        if (pageUnloading) return;
+        if (history.state?.[HISTORY_KEY] !== tokenToRelease) return;
+        ignoringGuardPop = true;
+        try {
+            history.back();
+        } catch (_) {
+            ignoringGuardPop = false;
+        }
+    }
+
+    function closeActivePopover(options = {}) {
+        const { fromPopstate = false, restoreFocus = false, skipHistoryBack = false } = options;
+        if (!activePopover) {
+            if (!fromPopstate && !skipHistoryBack && historyGuardToken) {
+                const tokenToRelease = historyGuardToken;
+                historyGuardToken = null;
+                releaseHistoryGuard(tokenToRelease);
+            }
+            return;
+        }
         const trigger = activeTrigger;
-        activePopover.remove();
+        const popover = activePopover;
         activePopover = null;
         activeTrigger = null;
-        getBackdrop().hidden = true;
+
+        popover.style.removeProperty('--sgc-sheet-max-h');
+        popover.style.transform = '';
+        popover.style.transition = '';
+        popover.remove();
+
+        const backdrop = getBackdrop(document.body);
+        backdrop.hidden = true;
+        document.documentElement.classList.remove('sgc-ui-popover-open');
+        unbindViewportSync();
+
         if (trigger) {
             trigger.setAttribute('aria-expanded', 'false');
             trigger.classList.remove('is-open');
+        }
+
+        if (!fromPopstate && !skipHistoryBack && historyGuardToken) {
+            const tokenToRelease = historyGuardToken;
+            historyGuardToken = null;
+            releaseHistoryGuard(tokenToRelease);
+        }
+
+        if (restoreFocus && trigger && trigger.isConnected) {
+            trigger.focus?.({ preventScroll: true });
         }
     }
 
     function openPopover(popover, trigger) {
         const wasSame = activeTrigger === trigger;
-        closeActivePopover();
-        if (wasSame) return false;
+        if (wasSame) {
+            closeActivePopover({ restoreFocus: false });
+            return false;
+        }
+        if (activePopover) {
+            closeActivePopover({ skipHistoryBack: true, restoreFocus: false });
+        }
 
         popover.setAttribute('data-sgc-ui-popover', '1');
         const parentDialog = trigger.closest('dialog[open]');
         const mountTarget = parentDialog || document.body;
+        getBackdrop(mountTarget);
         mountTarget.append(popover);
 
         activePopover = popover;
@@ -212,23 +433,111 @@
         trigger.setAttribute('aria-expanded', 'true');
         trigger.classList.add('is-open');
 
+        if (!isNativeCapacitor() && !historyGuardToken) {
+            const token = generateToken();
+            try {
+                history.pushState({ ...(history.state || {}), [HISTORY_KEY]: token }, '');
+                historyGuardToken = token;
+            } catch (_) {
+                historyGuardToken = null;
+            }
+        }
+
         positionPopover(popover, trigger);
         return true;
     }
 
+    function commitControlValue(el, value, trigger) {
+        const tokenToRelease = historyGuardToken;
+        const hrefBefore = window.location.href;
+        let navigatedOrSubmitted = false;
+
+        const form = el.form || null;
+        const onSubmit = () => { navigatedOrSubmitted = true; };
+        let originalSubmitDescriptor = null;
+        let hadOwnSubmit = false;
+
+        if (form) {
+            form.addEventListener('submit', onSubmit, { once: true });
+            hadOwnSubmit = Object.prototype.hasOwnProperty.call(form, 'submit');
+            originalSubmitDescriptor = hadOwnSubmit
+                ? Object.getOwnPropertyDescriptor(form, 'submit')
+                : null;
+            const protoSubmit = typeof form.submit === 'function' ? form.submit : null;
+            try {
+                Object.defineProperty(form, 'submit', {
+                    configurable: true,
+                    writable: true,
+                    value() {
+                        navigatedOrSubmitted = true;
+                        if (protoSubmit) return protoSubmit.apply(this, arguments);
+                    },
+                });
+            } catch (_) {
+                // fallback seguro caso o ambiente impeça redefinir form.submit
+            }
+        }
+
+        closeActivePopover({ skipHistoryBack: true, restoreFocus: false });
+
+        try {
+            el.value = value;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            syncers.get(el)?.();
+        } finally {
+            if (form) {
+                form.removeEventListener('submit', onSubmit);
+                try {
+                    if (hadOwnSubmit && originalSubmitDescriptor) {
+                        Object.defineProperty(form, 'submit', originalSubmitDescriptor);
+                    } else {
+                        delete form.submit;
+                    }
+                } catch (_) {}
+            }
+        }
+
+        if (window.location.href !== hrefBefore || pageUnloading) {
+            navigatedOrSubmitted = true;
+        }
+
+        if (tokenToRelease) {
+            historyGuardToken = null;
+            if (!navigatedOrSubmitted) {
+                releaseHistoryGuard(tokenToRelease);
+            }
+        }
+
+        if (!navigatedOrSubmitted && trigger && trigger.isConnected) {
+            trigger.focus?.({ preventScroll: true });
+        }
+    }
+
+    window.addEventListener('popstate', (event) => {
+        if (ignoringGuardPop) {
+            ignoringGuardPop = false;
+            return;
+        }
+        if (historyGuardToken && event.state?.[HISTORY_KEY] !== historyGuardToken) {
+            historyGuardToken = null;
+            if (activePopover) {
+                closeActivePopover({ fromPopstate: true, restoreFocus: true });
+            }
+        }
+    });
+
     document.addEventListener('pointerdown', (event) => {
         if (!activePopover) return;
         if (activePopover.contains(event.target) || activeTrigger?.contains(event.target)) return;
-        closeActivePopover();
+        closeActivePopover({ restoreFocus: false });
     });
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && activePopover) {
             event.preventDefault();
             event.stopPropagation();
-            const t = activeTrigger;
-            closeActivePopover();
-            t?.focus();
+            closeActivePopover({ restoreFocus: true });
         }
     }, true);
 
@@ -256,16 +565,20 @@
 
         let viewYear = (selectedDate || today).getFullYear();
         let viewMonth = (selectedDate || today).getMonth();
+        let yearRangeStart = viewYear - (viewYear % 12);
         let draftDateIso = selectedDate ? toIsoDate(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()) : '';
         let draftHour = selectedTime ? selectedTime.h : today.getHours();
         let draftMinute = selectedTime ? selectedTime.m : today.getMinutes();
         let pickerMode = 'days';
 
+        const fieldTitle = resolveFieldTitle(input, withTime ? 'Selecionar data e hora' : 'Selecionar data');
         const popover = document.createElement('div');
         popover.className = 'sgc-ui-popover sgc-popover-calendar';
         popover.setAttribute('role', 'dialog');
         popover.setAttribute('aria-modal', 'true');
-        popover.setAttribute('aria-label', withTime ? 'Selecionar data e hora' : 'Selecionar data');
+        popover.setAttribute('aria-label', fieldTitle);
+
+        const sheetHead = createSheetHeader(fieldTitle, () => closeActivePopover({ restoreFocus: true }));
 
         const minIso = (input.min || '').slice(0, 10);
         const maxIso = (input.max || '').slice(0, 10);
@@ -310,7 +623,11 @@
         monthPanel.className = 'sgc-cal-month-panel';
         monthPanel.hidden = true;
 
-        body.append(weekRow, grid, monthPanel);
+        const yearPanel = document.createElement('div');
+        yearPanel.className = 'sgc-cal-year-panel';
+        yearPanel.hidden = true;
+
+        body.append(weekRow, grid, monthPanel, yearPanel);
 
         // Barra opcional de horário para datetime-local
         let hourInput = null;
@@ -392,17 +709,12 @@
             footer.append(applyBtn);
         }
 
-        popover.append(header, body);
+        popover.append(sheetHead, header, body);
         if (timeBar) popover.append(timeBar);
         popover.append(footer);
 
         function applyValue(val) {
-            input.value = val;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            syncers.get(input)?.();
-            closeActivePopover();
-            trigger.focus();
+            commitControlValue(input, val, trigger);
         }
 
         function renderDays() {
@@ -410,7 +722,9 @@
             weekRow.hidden = false;
             grid.hidden = false;
             monthPanel.hidden = true;
+            yearPanel.hidden = true;
             titleBtn.innerHTML = `<span>${MONTH_NAMES[viewMonth]} de ${viewYear}</span><i class="ph ph-caret-down" aria-hidden="true"></i>`;
+            titleBtn.setAttribute('aria-label', 'Escolher mês e ano');
             prevBtn.setAttribute('aria-label', 'Mês anterior');
             nextBtn.setAttribute('aria-label', 'Próximo mês');
 
@@ -433,6 +747,7 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'sgc-cal-day';
+                btn.dataset.iso = iso;
                 if (isOutside) btn.classList.add('is-outside');
                 if (isSunday) btn.classList.add('is-sunday');
                 if (iso === todayIso) btn.classList.add('is-today');
@@ -461,7 +776,9 @@
             weekRow.hidden = true;
             grid.hidden = true;
             monthPanel.hidden = false;
-            titleBtn.innerHTML = `<span>${viewYear}</span><i class="ph ph-caret-up" aria-hidden="true"></i>`;
+            yearPanel.hidden = true;
+            titleBtn.innerHTML = `<span>${viewYear}</span><i class="ph ph-caret-down" aria-hidden="true"></i>`;
+            titleBtn.setAttribute('aria-label', 'Escolher ano');
             prevBtn.setAttribute('aria-label', 'Ano anterior');
             nextBtn.setAttribute('aria-label', 'Próximo ano');
 
@@ -481,8 +798,79 @@
             monthPanel.replaceChildren(frag);
         }
 
+        function renderYears() {
+            pickerMode = 'years';
+            weekRow.hidden = true;
+            grid.hidden = true;
+            monthPanel.hidden = true;
+            yearPanel.hidden = false;
+            titleBtn.innerHTML = `<span>${yearRangeStart} – ${yearRangeStart + 11}</span><i class="ph ph-caret-up" aria-hidden="true"></i>`;
+            titleBtn.setAttribute('aria-label', 'Voltar para dias');
+            prevBtn.setAttribute('aria-label', '12 anos anteriores');
+            nextBtn.setAttribute('aria-label', 'Próximos 12 anos');
+
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < 12; i++) {
+                const yr = yearRangeStart + i;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'sgc-cal-month-btn sgc-cal-year-btn';
+                if (yr === viewYear) btn.classList.add('is-selected');
+                btn.textContent = String(yr);
+                btn.addEventListener('click', () => {
+                    viewYear = yr;
+                    renderMonths();
+                });
+                frag.append(btn);
+            }
+            yearPanel.replaceChildren(frag);
+        }
+
+        function moveFocusByDays(offset) {
+            const focusedEl = document.activeElement;
+            const currentIso = focusedEl?.classList?.contains('sgc-cal-day')
+                ? focusedEl.dataset.iso
+                : (withTime ? draftDateIso : input.value) || todayIso;
+            const parsed = parseIsoDate(currentIso) || new Date(viewYear, viewMonth, 1);
+            const target = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate() + offset);
+            const targetIso = toIsoDate(target.getFullYear(), target.getMonth(), target.getDate());
+            if (target.getFullYear() !== viewYear || target.getMonth() !== viewMonth) {
+                viewYear = target.getFullYear();
+                viewMonth = target.getMonth();
+                renderDays();
+            }
+            const nextEl = grid.querySelector(`.sgc-cal-day[data-iso="${targetIso}"]`);
+            nextEl?.focus?.({ preventScroll: true });
+        }
+
+        grid.addEventListener('keydown', (event) => {
+            if (pickerMode !== 'days') return;
+            const deltas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+            if (event.key in deltas) {
+                event.preventDefault();
+                moveFocusByDays(deltas[event.key]);
+            } else if (event.key === 'PageUp') {
+                event.preventDefault();
+                const next = new Date(viewYear, viewMonth - 1, 1);
+                viewYear = next.getFullYear();
+                viewMonth = next.getMonth();
+                renderDays();
+                grid.querySelector('.sgc-cal-day:not(.is-outside):not(:disabled)')?.focus?.({ preventScroll: true });
+            } else if (event.key === 'PageDown') {
+                event.preventDefault();
+                const next = new Date(viewYear, viewMonth + 1, 1);
+                viewYear = next.getFullYear();
+                viewMonth = next.getMonth();
+                renderDays();
+                grid.querySelector('.sgc-cal-day:not(.is-outside):not(:disabled)')?.focus?.({ preventScroll: true });
+            }
+        });
+
         prevBtn.addEventListener('click', () => {
-            if (pickerMode === 'months') {
+            if (pickerMode === 'years') {
+                yearRangeStart -= 12;
+                renderYears();
+            } else if (pickerMode === 'months') {
                 viewYear -= 1;
                 renderMonths();
             } else {
@@ -494,7 +882,10 @@
         });
 
         nextBtn.addEventListener('click', () => {
-            if (pickerMode === 'months') {
+            if (pickerMode === 'years') {
+                yearRangeStart += 12;
+                renderYears();
+            } else if (pickerMode === 'months') {
                 viewYear += 1;
                 renderMonths();
             } else {
@@ -506,8 +897,14 @@
         });
 
         titleBtn.addEventListener('click', () => {
-            if (pickerMode === 'days') renderMonths();
-            else renderDays();
+            if (pickerMode === 'days') {
+                renderMonths();
+            } else if (pickerMode === 'months') {
+                yearRangeStart = viewYear - (viewYear % 12);
+                renderYears();
+            } else {
+                renderDays();
+            }
         });
 
         const todayDisabled = (minIso && todayIso < minIso) || (maxIso && todayIso > maxIso);
@@ -533,11 +930,16 @@
         const parsed = parseIsoMonth(input.value);
         let viewYear = (parsed || today).y;
 
+        const fieldTitle = resolveFieldTitle(input, 'Selecionar mês');
         const popover = document.createElement('div');
         popover.className = 'sgc-ui-popover sgc-popover-calendar';
         popover.setAttribute('role', 'dialog');
         popover.setAttribute('aria-modal', 'true');
-        popover.setAttribute('aria-label', 'Selecionar mês');
+        popover.setAttribute('aria-label', fieldTitle);
+
+        const sheetHead = createSheetHeader(fieldTitle, () => closeActivePopover({ restoreFocus: true }));
+        const minMonth = (input.min || '').slice(0, 7);
+        const maxMonth = (input.max || '').slice(0, 7);
 
         const header = document.createElement('div');
         header.className = 'sgc-cal-head';
@@ -569,6 +971,8 @@
         thisMonthBtn.type = 'button';
         thisMonthBtn.className = 'sgc-cal-foot-btn is-today-btn';
         thisMonthBtn.textContent = 'Mês atual';
+        const currentMonthIso = toIsoMonth(today.getFullYear(), today.getMonth());
+        thisMonthBtn.disabled = Boolean((minMonth && currentMonthIso < minMonth) || (maxMonth && currentMonthIso > maxMonth));
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'sgc-cal-foot-btn';
@@ -576,15 +980,10 @@
         clearBtn.hidden = input.required;
         footer.append(thisMonthBtn, clearBtn);
 
-        popover.append(header, body, footer);
+        popover.append(sheetHead, header, body, footer);
 
         const applyMonth = (val) => {
-            input.value = val;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            syncers.get(input)?.();
-            closeActivePopover();
-            trigger.focus();
+            commitControlValue(input, val, trigger);
         };
 
         const render = () => {
@@ -597,6 +996,7 @@
                 btn.type = 'button';
                 btn.className = 'sgc-cal-month-btn';
                 if (iso === active) btn.classList.add('is-selected');
+                btn.disabled = Boolean((minMonth && iso < minMonth) || (maxMonth && iso > maxMonth));
                 btn.textContent = label;
                 btn.addEventListener('click', () => applyMonth(iso));
                 frag.append(btn);
@@ -606,12 +1006,14 @@
 
         prevBtn.addEventListener('click', () => { viewYear -= 1; render(); });
         nextBtn.addEventListener('click', () => { viewYear += 1; render(); });
-        thisMonthBtn.addEventListener('click', () => applyMonth(toIsoMonth(today.getFullYear(), today.getMonth())));
+        thisMonthBtn.addEventListener('click', () => applyMonth(currentMonthIso));
         clearBtn.addEventListener('click', () => applyMonth(''));
 
         render();
-        openPopover(popover, trigger);
-        positionPopover(popover, trigger);
+        if (openPopover(popover, trigger)) {
+            positionPopover(popover, trigger);
+            (popover.querySelector('.sgc-cal-month-btn.is-selected') || popover.querySelector('.sgc-cal-month-btn:not(:disabled)') || prevBtn)?.focus?.({ preventScroll: true });
+        }
     }
 
     function enhanceTemporalInput(input, kind) {
@@ -703,16 +1105,21 @@
     function openSelectPopover(select, trigger) {
         if (select.disabled) return;
 
+        const fieldTitle = resolveFieldTitle(select, 'Opções');
         const popover = document.createElement('div');
         popover.className = 'sgc-ui-popover sgc-popover-select';
-        popover.setAttribute('role', 'listbox');
-        const labelText = select.dataset.campoSearch || select.closest('label')?.querySelector('span')?.textContent?.trim() || 'Opções';
-        popover.setAttribute('aria-label', labelText);
+        popover.setAttribute('role', 'dialog');
+        popover.setAttribute('aria-modal', 'true');
+        popover.setAttribute('aria-label', fieldTitle);
+
+        const sheetHead = createSheetHeader(fieldTitle, () => closeActivePopover({ restoreFocus: true }));
+        popover.append(sheetHead);
 
         const allOptions = [...select.options];
         const showSearch = select.hasAttribute('data-campo-search') || allOptions.length >= 7;
 
         let searchInput = null;
+        let searchClearBtn = null;
         if (showSearch) {
             const searchWrap = document.createElement('div');
             searchWrap.className = 'sgc-select-search-wrap';
@@ -724,12 +1131,20 @@
             searchInput.className = 'sgc-select-search';
             searchInput.placeholder = select.dataset.campoSearch || 'Pesquisar opção...';
             searchInput.setAttribute('aria-label', searchInput.placeholder);
-            searchWrap.append(searchIcon, searchInput);
+            searchClearBtn = document.createElement('button');
+            searchClearBtn.type = 'button';
+            searchClearBtn.className = 'sgc-select-search-clear';
+            searchClearBtn.setAttribute('aria-label', 'Limpar busca');
+            searchClearBtn.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+            searchClearBtn.hidden = true;
+            searchWrap.append(searchIcon, searchInput, searchClearBtn);
             popover.append(searchWrap);
         }
 
         const list = document.createElement('div');
         list.className = 'sgc-select-list';
+        list.setAttribute('role', 'listbox');
+        list.setAttribute('aria-label', fieldTitle);
         popover.append(list);
 
         let focusedIdx = -1;
@@ -745,12 +1160,7 @@
 
         function chooseOption(option) {
             if (!option || option.disabled) return;
-            select.value = option.value;
-            select.dispatchEvent(new Event('input', { bubbles: true }));
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-            syncers.get(select)?.();
-            closeActivePopover();
-            trigger.focus();
+            commitControlValue(select, option.value, trigger);
         }
 
         function buildOptionButton(option) {
@@ -829,7 +1239,22 @@
         }
 
         if (searchInput) {
-            searchInput.addEventListener('input', () => renderOptions(searchInput.value));
+            const syncSearchClear = () => {
+                const hasText = searchInput.value.length > 0;
+                if (searchClearBtn) searchClearBtn.hidden = !hasText;
+                searchInput.classList.toggle('has-clear', hasText);
+            };
+            searchInput.addEventListener('input', () => {
+                syncSearchClear();
+                renderOptions(searchInput.value);
+            });
+            searchClearBtn?.addEventListener('click', (event) => {
+                event.preventDefault();
+                searchInput.value = '';
+                syncSearchClear();
+                renderOptions('');
+                searchInput.focus({ preventScroll: true });
+            });
         }
 
         popover.addEventListener('keydown', (event) => {
@@ -925,6 +1350,12 @@
             event.stopPropagation();
             openSelectPopover(select, trigger);
         });
+        trigger.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                openSelectPopover(select, trigger);
+            }
+        });
 
         sync();
     }
@@ -948,7 +1379,17 @@
 
     window.SgcCustomControls = Object.freeze({
         enhance: enhanceAll,
-        close: closeActivePopover,
+        close: (opts) => closeActivePopover(opts),
+        handleBack: () => {
+            if (!activePopover || !activePopover.isConnected) {
+                activePopover = null;
+                activeTrigger = null;
+                return false;
+            }
+            closeActivePopover({ restoreFocus: true });
+            return true;
+        },
+        isOpen: () => Boolean(activePopover && activePopover.isConnected),
         sync: (el) => syncers.get(el)?.(),
     });
 

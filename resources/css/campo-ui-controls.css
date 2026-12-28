@@ -137,14 +137,19 @@
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+html.sgc-ui-popover-open {
+    overscroll-behavior: none;
+}
+
 .sgc-ui-popover.is-sheet {
     inset: auto 0 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    max-height: 82dvh !important;
+    max-height: var(--sgc-sheet-max-h, 82dvh) !important;
     border-radius: 22px 22px 0 0;
     border-bottom: 0;
     padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+    will-change: transform;
     animation: sgcSheetIn .2s ease-out;
 }
 @keyframes sgcSheetIn {
@@ -152,10 +157,82 @@
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* Cabeçalho de sheet (exibido apenas no mobile) */
+.sgc-sheet-head {
+    display: none;
+    flex-direction: column;
+    gap: .35rem;
+    padding: .45rem .85rem .55rem;
+    border-bottom: 1px solid var(--ui-color-border);
+    background: var(--ui-color-surface);
+    touch-action: none;
+    user-select: none;
+}
+.sgc-ui-popover.is-sheet .sgc-sheet-head {
+    display: flex;
+}
+.sgc-sheet-handle-wrap {
+    display: flex;
+    justify-content: center;
+    padding-top: .1rem;
+}
+.sgc-sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ui-color-text-muted) 45%, transparent);
+}
+.sgc-sheet-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 34px;
+}
+.sgc-sheet-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .92rem;
+    font-weight: 800;
+    color: var(--ui-color-text);
+}
+.sgc-sheet-close {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 999px;
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-text-secondary);
+    font-size: .95rem;
+    cursor: pointer;
+    transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.sgc-sheet-close:hover,
+.sgc-sheet-close:focus-visible {
+    outline: none;
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+    color: var(--ui-color-primary);
+}
+
 /* Custom Calendar — SEMPRE 6 linhas fixas (42 células) sem flicker */
 .sgc-popover-calendar {
     padding: .85rem;
     gap: .6rem;
+}
+.sgc-popover-calendar.is-sheet {
+    padding-top: 0;
+}
+.sgc-popover-calendar.is-sheet .sgc-sheet-head {
+    margin: 0 -.85rem .15rem;
 }
 
 .sgc-cal-head {
@@ -285,14 +362,26 @@
     text-decoration: line-through;
 }
 
-.sgc-cal-month-panel {
+.sgc-cal-nav:focus-visible,
+.sgc-cal-title:focus-visible,
+.sgc-cal-day:focus-visible,
+.sgc-cal-month-btn:focus-visible,
+.sgc-cal-foot-btn:focus-visible {
+    outline: none;
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-color-primary) 26%, transparent);
+}
+
+.sgc-cal-month-panel,
+.sgc-cal-year-panel {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(4, 54px);
     gap: .5rem;
     padding-top: .45rem;
 }
-.sgc-cal-month-panel[hidden] {
+.sgc-cal-month-panel[hidden],
+.sgc-cal-year-panel[hidden] {
     display: none !important;
 }
 .sgc-cal-month-btn {
@@ -303,7 +392,9 @@
     font: inherit;
     font-size: .86rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
+    transition: background-color .13s ease, border-color .13s ease, color .13s ease;
 }
 .sgc-cal-month-btn:hover {
     border-color: var(--ui-color-primary);
@@ -375,10 +466,38 @@
     font: inherit;
     font-size: .84rem;
 }
+.sgc-select-search.has-clear {
+    padding-right: 2.3rem;
+}
 .sgc-select-search:focus {
     outline: none;
     border-color: var(--ui-color-primary);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-color-primary) 18%, transparent);
+}
+.sgc-select-search-clear {
+    position: absolute;
+    right: 1.05rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-text-secondary);
+    font-size: .78rem;
+    cursor: pointer;
+    transition: background-color .14s ease, color .14s ease;
+}
+.sgc-select-search-clear:hover {
+    background: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger-strong, var(--ui-color-danger));
+}
+.sgc-select-search-clear[hidden] {
+    display: none !important;
 }
 
 .sgc-select-list {
@@ -421,6 +540,10 @@
 .sgc-select-option.is-focused:not(:disabled) {
     background: var(--ui-color-surface-soft);
     color: var(--ui-color-primary);
+}
+.sgc-select-option:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-color-primary) 42%, transparent);
 }
 .sgc-select-option.is-selected {
     background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
@@ -617,6 +740,19 @@
 :is(.campo-shell, main, .acc-shell, .pd-workspace, .service-grid, .cm-page) input[type="file"]::file-selector-button:hover {
     background: var(--ui-color-primary);
     color: var(--theme-on-emerald, var(--ui-color-surface));
+}
+
+/* Áreas de toque ampliadas no modo sheet mobile */
+.sgc-ui-popover.is-sheet .sgc-select-option {
+    min-height: 46px;
+    padding: .6rem .85rem;
+}
+.sgc-ui-popover.is-sheet .sgc-cal-grid {
+    grid-template-rows: repeat(6, 42px);
+}
+.sgc-ui-popover.is-sheet .sgc-cal-day {
+    height: 42px;
+    font-size: .9rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
