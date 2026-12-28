@@ -185,7 +185,7 @@
             display: block;
             overflow: hidden;
             color: var(--security-text-muted);
-            font-size: .68rem;
+            font-size: .8rem;
             font-weight: 600;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -232,7 +232,7 @@
             display: block;
             margin-bottom: .34rem;
             color: var(--security-text-secondary);
-            font-size: .65rem;
+            font-size: .8rem;
             font-weight: 760;
         }
 
@@ -436,7 +436,7 @@
             border-radius: 10px;
             background: var(--security-surface-soft);
             color: var(--security-text-secondary);
-            font-size: .65rem;
+            font-size: .8rem;
             font-weight: 620;
             line-height: 1.5;
         }
@@ -473,7 +473,7 @@
             border-radius: 10px;
             background: var(--security-surface-soft);
             color: var(--security-text-secondary);
-            font-size: .61rem;
+            font-size: .8rem;
             line-height: 1.5;
         }
 
@@ -491,7 +491,7 @@
             display: block;
             margin-top: .28rem;
             color: var(--security-danger);
-            font-size: .59rem;
+            font-size: .78rem;
             font-weight: 680;
             line-height: 1.4;
         }
@@ -502,7 +502,7 @@
             gap: .6rem;
             margin: .86rem 0;
             color: var(--security-text-muted);
-            font-size: .58rem;
+            font-size: .76rem;
             font-weight: 720;
             text-transform: uppercase;
         }
@@ -522,7 +522,7 @@
             gap: .36rem;
             padding: 0 .7rem;
             color: var(--security-text-secondary);
-            font-size: .57rem;
+            font-size: .76rem;
             font-weight: 650;
             text-align: center;
         }
@@ -570,7 +570,7 @@
             }
 
             .security-heading p {
-                font-size: .67rem;
+                font-size: .8rem;
             }
 
             .security-brand-description {

@@ -147,6 +147,8 @@ Route::get('/hub/deliveries/{tenant}', [HubController::class, 'deliveryMonth'])-
     ->middleware(['auth', 'throttle:60,1,hub-delivery-month'])->name('hub.deliveries.month');
 Route::get('/hub/deliveries/{tenant}/analytics', [HubController::class, 'deliveryAnalytics'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-delivery-analytics'])->name('hub.deliveries.analytics');
+Route::get('/hub/deliveries/{tenant}/day', [HubController::class, 'deliveryDay'])->whereNumber('tenant')
+    ->middleware(['auth', 'throttle:60,1,hub-delivery-day'])->name('hub.deliveries.day');
 Route::get('/hub/agenda/{tenant}', [HubController::class, 'agenda'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-agenda'])->name('hub.agenda');
 Route::get('/hub/finances/{tenant}', [HubController::class, 'finances'])->whereNumber('tenant')
@@ -329,8 +331,10 @@ Route::middleware('auth')->group(function () {
             ->middleware('throttle:passkey-options')->name('security.passkeys.options');
         Route::post('/security/passkeys', [PasskeyManagementController::class, 'store'])
             ->middleware('throttle:passkey-verify')->name('security.passkeys.store');
-        Route::delete('/security/passkeys/{passkey}', [PasskeyManagementController::class, 'revoke'])
+        Route::delete('/security/passkeys/{passkeyId}', [PasskeyManagementController::class, 'revoke'])
             ->name('security.passkeys.revoke');
+        Route::delete('/security/passkeys/{passkeyId}/destroy', [PasskeyManagementController::class, 'destroy'])
+            ->name('security.passkeys.destroy');
     });
 });
 

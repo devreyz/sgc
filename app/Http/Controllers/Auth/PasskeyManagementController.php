@@ -129,24 +129,21 @@ class PasskeyManagementController extends Controller
         }
     }
 
-    public function revoke(Request $request, string $passkey, SecurityAuditService $audit): JsonResponse
+    public function revoke(Request $request, Passkey|string $passkeyId, SecurityAuditService $audit): JsonResponse
     {
-        $record = Passkey::withoutGlobalScope('usable')
-            ->where('user_id', $request->user()->id)
-            ->whereKey($passkey)
-            ->firstOrFail();
+        $record = $this->resolveOwnedPasskey($request, $passkeyId);
+        if (! $record) {
+            return response()->json(['message' => 'Passkey não encontrada ou já removida.'], 404);
+        }
         $this->authorize('revoke', $record);
 
         if ($record->revoked_at) {
-            return response()->json(['message' => 'Esta passkey ja foi revogada.'], 422);
+            return response()->json(['message' => 'Esta passkey já foi revogada.'], 422);
         }
 
-        $activePasskeys = Passkey::query()->where('user_id', $request->user()->id)->count();
-        $hasOAuth = $request->user()->oauthAccounts()->exists();
-
-        if ($activePasskeys <= 1 && ! $hasOAuth) {
+        if ($this->isLastLoginMethod($request, $record)) {
             return response()->json([
-                'message' => 'Adicione outro metodo de acesso antes de revogar esta passkey.',
+                'message' => 'Adicione outro método de acesso (outra passkey ou conta Google/Yahoo) antes de revogar esta passkey.',
             ], 422);
         }
 
@@ -164,6 +161,69 @@ class PasskeyManagementController extends Controller
             'context' => ['passkey_id' => $record->id],
         ], $request);
 
-        return response()->json(['message' => 'Passkey revogada.']);
+        return response()->json([
+            'message' => 'Passkey revogada com sucesso.',
+            'csrf_token' => $request->session()->token(),
+        ]);
+    }
+
+    public function destroy(Request $request, Passkey|string $passkeyId, SecurityAuditService $audit): JsonResponse
+    {
+        $record = $this->resolveOwnedPasskey($request, $passkeyId);
+        if (! $record) {
+            return response()->json(['message' => 'Passkey não encontrada ou já excluída.'], 404);
+        }
+        $this->authorize('delete', $record);
+
+        if ($this->isLastLoginMethod($request, $record)) {
+            return response()->json([
+                'message' => 'Adicione outro método de acesso antes de excluir sua única passkey ativa.',
+            ], 422);
+        }
+
+        $deletedId = (string) $record->id;
+        $wasRevoked = filled($record->revoked_at);
+        $record->delete();
+
+        $request->session()->regenerate();
+        $request->session()->regenerateToken();
+        $audit->record('passkey_deleted', 'success', [
+            'actor_user_id' => $request->user()->id,
+            'target_user_id' => $request->user()->id,
+            'context' => ['passkey_id' => $deletedId, 'was_revoked' => $wasRevoked],
+        ], $request);
+
+        return response()->json([
+            'message' => 'Passkey excluída permanentemente.',
+            'csrf_token' => $request->session()->token(),
+        ]);
+    }
+
+    private function resolveOwnedPasskey(Request $request, Passkey|string $passkeyId): ?Passkey
+    {
+        $id = $passkeyId instanceof Passkey ? (string) $passkeyId->getKey() : trim($passkeyId);
+        if ($id === '') {
+            return null;
+        }
+
+        return Passkey::withoutGlobalScope('usable')
+            ->where('user_id', $request->user()->id)
+            ->whereKey($id)
+            ->first();
+    }
+
+    private function isLastLoginMethod(Request $request, Passkey $record): bool
+    {
+        $isActive = ! $record->revoked_at
+            && (! $record->expires_at || $record->expires_at->isFuture());
+
+        if (! $isActive) {
+            return false;
+        }
+
+        $activePasskeys = Passkey::query()->where('user_id', $request->user()->id)->count();
+        $hasOAuth = $request->user()->oauthAccounts()->exists();
+
+        return $activePasskeys <= 1 && ! $hasOAuth;
     }
 }

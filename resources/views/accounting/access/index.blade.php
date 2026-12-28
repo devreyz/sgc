@@ -2,7 +2,7 @@
 @section('title','Acessos da contabilidade')
 @section('page-title','Portal Contábil')
 @section('page-subtitle',$tenant->name)
-@php($bentoNavigation=\App\Support\PortalNavigation::make('accounting','access',$tenant->slug))
+@php $bentoNavigation=\App\Support\PortalNavigation::make('accounting','access',$tenant->slug); @endphp
 @push('styles')@vite('resources/css/accounting-portal.css')@endpush
 @section('content')
 <main class="acc-shell">

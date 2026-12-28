@@ -5,8 +5,31 @@
 @section('user-role', 'Associado')
 
 @section('content')
-<div class="col-span-full"><div class="ui-page mx-auto grid w-full max-w-5xl gap-4">
-    <x-member-card.header title="Minha carteirinha" :subtitle="$tenant->name" />
+<div class="ca-page" data-wallet-page>
+    <header class="ca-hero">
+        <div class="ca-hero-main">
+            <span class="ca-hero-icon" aria-hidden="true">
+                <i class="ph-duotone ph-identification-card"></i>
+            </span>
+            <div class="ca-hero-copy">
+                <span class="ca-hero-eyebrow">Identificação</span>
+                <h1>Minha carteirinha</h1>
+                <p>{{ $tenant->name }}</p>
+            </div>
+        </div>
+        <div class="ca-hero-actions">
+            @if($associate)
+                <span class="ca-hero-pill is-ok">
+                    <i class="ph-fill ph-seal-check" aria-hidden="true"></i>
+                    Sócio ativo
+                </span>
+            @endif
+            <a class="ca-hero-btn" href="{{ route('profile.show', ['tenant' => $tenant->slug]) }}">
+                <i class="ph ph-user-circle" aria-hidden="true"></i>
+                Meu perfil
+            </a>
+        </div>
+    </header>
 
     @if($associate)
         @php
@@ -17,73 +40,132 @@
             }
             $document = \App\Support\DocumentMask::forCardOwner($associate->cpf_cnpj);
             $documentLabel = strlen(preg_replace('/\D/', '', $document)) === 14 ? 'CNPJ' : 'CPF';
+            $fieldItems = array_filter([
+                ['label' => 'Matrícula', 'value' => $membershipCard['member_number'], 'icon' => 'ph-hash'],
+                ['label' => $documentLabel, 'value' => $document, 'icon' => 'ph-identification-badge'],
+                ['label' => 'Admissão', 'value' => $membershipCard['member_since'] ? \Illuminate\Support\Carbon::parse($membershipCard['member_since'])->format('d/m/Y') : null, 'icon' => 'ph-calendar-check'],
+                ['label' => 'Nascimento', 'value' => $associate->birth_date?->format('d/m/Y'), 'icon' => 'ph-cake'],
+                ['label' => 'RG', 'value' => $associate->rg, 'icon' => 'ph-cardholder'],
+                ['label' => 'Município', 'value' => implode(' / ', array_filter([$associate->city, $associate->state])), 'icon' => 'ph-map-pin'],
+                ['label' => 'CAF / DAP', 'value' => $associate->dap_caf, 'icon' => 'ph-plant'],
+                ['label' => 'Propriedade', 'value' => $associate->property_name, 'icon' => 'ph-barn'],
+            ], fn (array $item) => filled($item['value']));
         @endphp
-        <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
-            <section class="ui-section" aria-labelledby="member-card-preview">
-                <header class="ui-section__header">
-                    <div class="ui-section__heading">
-                        <span class="ui-icon-box" data-tone="success"><i class="ph-duotone ph-identification-card" aria-hidden="true"></i></span>
-                        <div class="ui-section__copy"><h2 id="member-card-preview">Prévia da carteirinha</h2><p>Cópia para identificação</p></div>
+
+        <div class="ca-wallet-grid">
+            <section class="ca-card" aria-labelledby="member-card-preview">
+                <header class="ca-card-head">
+                    <div class="ca-card-heading">
+                        <span class="ca-card-icon" data-tone="success" aria-hidden="true">
+                            <i class="ph-duotone ph-identification-card"></i>
+                        </span>
+                        <div>
+                            <h2 id="member-card-preview">Prévia da carteirinha</h2>
+                            <p>Cópia digital para identificação do associado</p>
+                        </div>
                     </div>
                 </header>
-                <div class="ui-section__body bg-[var(--ui-color-surface-soft)]">
-                    <article class="relative isolate mx-auto grid min-w-0 max-w-md overflow-hidden rounded-2xl border border-[var(--ui-color-border)] bg-[#fffefa] text-[#20382c] shadow-sm">
-                        <div class="bg-[#173c2e] px-4 py-3 text-sm leading-tight font-bold text-white">{{ $tenant->name }}</div>
-                        <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 p-4">
+
+                <div class="ca-wallet-stage">
+                    <article class="ca-id-card">
+                        <div class="ca-id-card-top">
+                            <span class="ca-id-card-org">{{ $tenant->name }}</span>
+                            <span class="ca-id-card-tag">Sócio</span>
+                        </div>
+
+                        <div class="ca-id-card-body">
                             @if($photo)
-                                <img src="{{ $photo }}" alt="" class="aspect-[3/4] w-14 rounded-md object-cover sm:w-20">
+                                <img src="{{ $photo }}" alt="Foto de {{ $memberDisplayName }}" class="ca-id-photo">
                             @else
-                                <span class="grid aspect-[3/4] w-14 place-items-center rounded-md bg-[#eaf0e7] text-xl text-[#315844] sm:w-20"><i class="ph-duotone ph-user" aria-hidden="true"></i></span>
+                                <span class="ca-id-photo-fallback" aria-hidden="true">
+                                    <i class="ph-duotone ph-user"></i>
+                                </span>
                             @endif
+
                             <div class="min-w-0">
-                                <p class="m-0 text-xs text-[#526958]">Nome do associado</p>
-                                <h3 class="m-0 break-words text-base leading-tight font-bold">{{ $memberDisplayName }}</h3>
-                                <div class="mt-3 grid grid-cols-[minmax(0,1fr)_clamp(3rem,16vw,5rem)] items-end gap-2">
-                                    <dl class="m-0 min-w-0"><dt class="text-xs text-[#526958]">Matrícula</dt><dd class="m-0 break-words text-sm font-semibold">{{ $membershipCard['member_number'] }}</dd></dl>
-                                    <img src="{{ \App\Support\CampoDot::image(\App\Support\CampoDot::DISPLAY_CODE) }}" alt="" class="w-full">
+                                <span class="ca-id-label">Nome do associado</span>
+                                <h3 class="ca-id-name">{{ $memberDisplayName }}</h3>
+
+                                <div class="ca-id-bottom">
+                                    <div>
+                                        <span class="ca-id-label">Matrícula</span>
+                                        <span class="ca-id-number">{{ $membershipCard['member_number'] }}</span>
+                                    </div>
+                                    <span class="ca-id-dot">
+                                        <img src="{{ \App\Support\CampoDot::image(\App\Support\CampoDot::DISPLAY_CODE) }}" alt="">
+                                    </span>
                                 </div>
                             </div>
                         </div>
+
+                        <div class="ca-id-card-foot">
+                            <span>Sinorb · Identificação do associado</span>
+                            @if($membershipCard['member_since'])
+                                <span>Desde {{ \Illuminate\Support\Carbon::parse($membershipCard['member_since'])->format('m/Y') }}</span>
+                            @endif
+                        </div>
                     </article>
                 </div>
-                <footer class="ui-section__footer flex flex-wrap items-center gap-2">
-                    <a class="ui-btn ui-btn--primary" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', $params) }}">
-                        <i class="ph ph-printer" aria-hidden="true"></i> Abrir PDF para impressão
+
+                <footer class="ca-card-foot">
+                    <a class="ca-btn" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', $params) }}">
+                        <i class="ph ph-printer" aria-hidden="true"></i>
+                        Abrir PDF para impressão
                     </a>
-                    <a class="ui-btn ui-btn--ghost" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', $params + ['cut_marks' => 0]) }}">Sem marcas de recorte</a>
+                    <a class="ca-btn ca-btn--secondary" data-sgc-pdf data-sgc-pdf-browser target="_blank" rel="noopener" href="{{ route('wallet.print-card', $params + ['cut_marks' => 0]) }}">
+                        <i class="ph ph-file-pdf" aria-hidden="true"></i>
+                        Sem marcas de recorte
+                    </a>
                 </footer>
             </section>
 
-            <section class="ui-section" aria-labelledby="member-card-details">
-                <header class="ui-section__header">
-                    <div class="ui-section__heading">
-                        <span class="ui-icon-box" data-tone="info"><i class="ph-duotone ph-user-circle" aria-hidden="true"></i></span>
-                        <div class="ui-section__copy"><h2 id="member-card-details">Dados de identificação</h2></div>
+            <section class="ca-card" aria-labelledby="member-card-details">
+                <header class="ca-card-head">
+                    <div class="ca-card-heading">
+                        <span class="ca-card-icon" data-tone="info" aria-hidden="true">
+                            <i class="ph-duotone ph-user-circle"></i>
+                        </span>
+                        <div>
+                            <h2 id="member-card-details">Dados de identificação</h2>
+                            <p>Informações exibidas na sua via digital</p>
+                        </div>
                     </div>
                 </header>
-                <div class="ui-section__body">
-                    <dl class="m-0 grid grid-cols-2 gap-x-3 gap-y-4 text-sm">
-                        @foreach(array_filter([
-                            'Matrícula' => $membershipCard['member_number'],
-                            $documentLabel => $document,
-                            'Admissão' => $membershipCard['member_since'] ? \Illuminate\Support\Carbon::parse($membershipCard['member_since'])->format('d/m/Y') : null,
-                            'Nascimento' => $associate->birth_date?->format('d/m/Y'),
-                            'RG' => $associate->rg,
-                            'Município' => implode(' / ', array_filter([$associate->city, $associate->state])),
-                            'CAF / DAP' => $associate->dap_caf,
-                            'Propriedade' => $associate->property_name,
-                        ]) as $label => $value)
-                            <div class="min-w-0"><dt class="text-xs text-[var(--ui-color-text-secondary)]">{{ $label }}</dt><dd class="m-0 break-words font-semibold">{{ $value }}</dd></div>
+
+                <div class="ca-card-body">
+                    <div class="ca-wallet-fields">
+                        @foreach($fieldItems as $item)
+                            <article class="ca-detail">
+                                <span class="ca-detail-icon" aria-hidden="true">
+                                    <i class="ph-duotone {{ $item['icon'] }}"></i>
+                                </span>
+                                <div class="ca-detail-copy">
+                                    <span>{{ $item['label'] }}</span>
+                                    <strong>{{ $item['value'] }}</strong>
+                                </div>
+                            </article>
                         @endforeach
-                    </dl>
-                    <p class="mt-4 mb-0 flex gap-2 rounded-xl bg-[var(--ui-color-surface-soft)] p-3 text-sm text-[var(--ui-color-text-secondary)]">
-                        <i class="ph ph-info mt-0.5" aria-hidden="true"></i> Esta via serve para identificação. Para entrar pela carteirinha, use a via emitida pela organização.
-                    </p>
+                    </div>
+
+                    <div class="ca-note" style="margin-top: .85rem;">
+                        <i class="ph ph-info" aria-hidden="true"></i>
+                        <span>Esta via serve para identificação. Para entrar pela carteirinha, use a via emitida pela organização.</span>
+                    </div>
                 </div>
             </section>
         </div>
     @else
-        <section class="ui-section ui-section__body">Nenhuma carteirinha vinculada a esta conta nesta organização.</section>
+        <section class="ca-card">
+            <div class="ca-card-body">
+                <div class="ca-empty">
+                    <span class="ca-empty-icon" aria-hidden="true">
+                        <i class="ph-duotone ph-identification-card"></i>
+                    </span>
+                    <strong>Carteirinha indisponível</strong>
+                    <p>Nenhuma carteirinha vinculada a esta conta nesta organização.</p>
+                </div>
+            </div>
+        </section>
     @endif
-</div></div>
+</div>
 @endsection

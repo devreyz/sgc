@@ -123,6 +123,22 @@ class HubController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
+    public function deliveryDay(Request $request, int $tenant, HubActivity $activity): JsonResponse
+    {
+        $user = $request->user();
+        $currentTenant = $this->activityTenant($request, $tenant);
+        $personal = $user->hasRoleInTenant('associado', $tenant);
+        abort_unless($personal || $user->hasRoleInTenant('registrador_entregas', $tenant), 403);
+
+        $input = $request->validate([
+            'date' => ['required', 'string', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9998-12-31'],
+        ]);
+
+        return response()
+            ->json($activity->deliveryDay($user, $currentTenant, $personal, $input['date']))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function agenda(Request $request, int $tenant, HubActivity $activity): Response
     {
         $currentTenant = $this->activityTenant($request, $tenant);

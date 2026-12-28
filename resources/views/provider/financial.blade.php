@@ -10,7 +10,7 @@
     $tenantSlug = $currentTenant?->slug ?? session('tenant_slug') ?? $routeSlug ?? null;
 @endphp
 
-@php($bentoNavigation = \App\Support\PortalNavigation::make('provider', 'financial', $tenantSlug))
+@php $bentoNavigation = \App\Support\PortalNavigation::make('provider', 'financial', $tenantSlug); @endphp
 
 @section('content')
 <div class="bento-grid">

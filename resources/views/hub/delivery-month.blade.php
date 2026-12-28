@@ -49,9 +49,11 @@
                     'heat-3' => $heat === 3,
                 ])
                 style="--bar-level: {{ $level }}%"
+                data-delivery-date="{{ $cell['date'] }}"
+                data-in-month="{{ $cell['in_month'] ? '1' : '0' }}"
                 data-delivery-count="{{ $cell['count'] }}"
                 data-chart-bar="{{ $detail }}"
-                aria-label="{{ $detail }}"
+                aria-label="{{ $detail }}{{ $cell['in_month'] && $cell['count'] > 0 ? ' — toque para abrir os detalhes' : '' }}"
                 aria-pressed="false"
                 @if($cell['today']) data-delivery-today aria-current="date" @endif
                 @if(!$cell['in_month']) tabindex="-1" @endif

@@ -241,7 +241,7 @@ class AssociatePortalDataController extends Controller
         $section = (string) $request->route('section');
 
         return match ($section) {
-            'summary' => $this->ledgerSummary($tenantId, $associate),
+            'summary' => $this->ledgerSummary($request, $tenantId, $associate),
             'receipts' => $this->ledgerReceipts($request, $tenantId, $associate),
             'payments' => $this->ledgerPayments($request, $tenantId, $associate),
             'transactions' => $this->ledgerTransactions($request, $tenantId, $associate),
@@ -249,10 +249,183 @@ class AssociatePortalDataController extends Controller
         };
     }
 
-    private function ledgerSummary(int $tenantId, Associate $associate): JsonResponse
+    private function ledgerSummary(Request $request, int $tenantId, Associate $associate): JsonResponse
     {
-        return response()->json($this->financial->summary($tenantId, $associate->id))
-            ->header('Cache-Control', 'no-store, private');
+        $validated = $request->validate([
+            'period' => 'nullable|in:3m,6m,12m,all',
+        ]);
+        $period = $validated['period'] ?? '6m';
+        $summary = $this->financial->summary($tenantId, $associate->id);
+
+        $monthsBack = match ($period) {
+            '3m' => 3,
+            '12m' => 12,
+            'all' => null,
+            default => 6,
+        };
+        $cutoff = $monthsBack ? now()->startOfMonth()->subMonths($monthsBack - 1) : null;
+        $monthShort = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+        $receipts = AssociateReceipt::query()
+            ->where('tenant_id', $tenantId)
+            ->where('associate_id', $associate->id)
+            ->whereNotIn('status', [ReceiptStatus::DRAFT->value, ReceiptStatus::OBSOLETE->value])
+            ->with([
+                'project:id,title',
+                'payments:id,associate_receipt_id,amount',
+                'distributions' => fn ($query) => $query
+                    ->whereNotNull('parent_delivery_id')
+                    ->where('status', DeliveryStatus::APPROVED->value)
+                    ->select(['id', 'associate_receipt_id', 'parent_delivery_id', 'quantity', 'unit_price', 'gross_value', 'admin_fee_amount', 'net_value']),
+            ])
+            ->get(['id', 'sales_project_id', 'status', 'total_net', 'amount_paid', 'issued_at']);
+
+        $payments = AssociateReceiptPayment::query()
+            ->where('tenant_id', $tenantId)
+            ->whereHas('receipt', fn (Builder $query) => $query
+                ->where('associate_id', $associate->id)
+                ->whereNotIn('status', [ReceiptStatus::DRAFT->value, ReceiptStatus::OBSOLETE->value]))
+            ->when($cutoff, fn (Builder $query) => $query->whereDate('payment_date', '>=', $cutoff->toDateString()))
+            ->get(['id', 'amount', 'payment_date']);
+
+        $ledgerEntries = AssociateLedger::query()
+            ->where('tenant_id', $tenantId)
+            ->where('associate_id', $associate->id)
+            ->when($cutoff, fn (Builder $query) => $query->whereDate('transaction_date', '>=', $cutoff->toDateString()))
+            ->orderBy('transaction_date')
+            ->orderBy('id')
+            ->get(['id', 'type', 'amount', 'balance_after', 'transaction_date']);
+
+        $buckets = [];
+        if ($monthsBack) {
+            for ($i = $monthsBack - 1; $i >= 0; $i--) {
+                $dt = now()->startOfMonth()->subMonths($i);
+                $key = $dt->format('Y-m');
+                $buckets[$key] = [
+                    'key' => $key,
+                    'label' => $monthShort[$dt->month - 1].'/'.substr($dt->format('Y'), 2),
+                    'issued' => 0.0,
+                    'paid' => 0.0,
+                    'credits' => 0.0,
+                    'debits' => 0.0,
+                ];
+            }
+        }
+
+        $ensureBucket = static function (array &$map, $date) use ($monthShort): ?string {
+            if (! $date) {
+                return null;
+            }
+            $key = $date->format('Y-m');
+            if (! isset($map[$key])) {
+                $map[$key] = [
+                    'key' => $key,
+                    'label' => $monthShort[$date->month - 1].'/'.substr($date->format('Y'), 2),
+                    'issued' => 0.0,
+                    'paid' => 0.0,
+                    'credits' => 0.0,
+                    'debits' => 0.0,
+                ];
+            }
+
+            return $key;
+        };
+
+        $byProject = [];
+        foreach ($receipts as $receipt) {
+            $totals = $this->financial->receiptTotals($receipt);
+            $net = (float) ($totals['net'] ?? 0);
+            $paid = (float) ($totals['paid'] ?? 0);
+            $remaining = (float) ($totals['remaining'] ?? 0);
+
+            if ($receipt->issued_at && (! $cutoff || $receipt->issued_at->greaterThanOrEqualTo($cutoff))) {
+                $key = $ensureBucket($buckets, $receipt->issued_at);
+                if ($key !== null) {
+                    $buckets[$key]['issued'] = round($buckets[$key]['issued'] + $net, 2);
+                }
+            }
+
+            $projKey = (string) ($receipt->sales_project_id ?? 0);
+            if (! isset($byProject[$projKey])) {
+                $byProject[$projKey] = [
+                    'title' => $receipt->project?->title ?: 'Projeto',
+                    'net' => 0.0,
+                    'paid' => 0.0,
+                    'receivable' => 0.0,
+                ];
+            }
+            $byProject[$projKey]['net'] = round($byProject[$projKey]['net'] + $net, 2);
+            $byProject[$projKey]['paid'] = round($byProject[$projKey]['paid'] + $paid, 2);
+            $byProject[$projKey]['receivable'] = round($byProject[$projKey]['receivable'] + $remaining, 2);
+        }
+
+        foreach ($payments as $payment) {
+            $key = $ensureBucket($buckets, $payment->payment_date);
+            if ($key !== null) {
+                $buckets[$key]['paid'] = round($buckets[$key]['paid'] + (float) $payment->amount, 2);
+            }
+        }
+
+        $totalCredits = 0.0;
+        $totalDebits = 0.0;
+        $latestBalance = 0.0;
+        foreach ($ledgerEntries as $entry) {
+            $amount = (float) $entry->amount;
+            $isCredit = $entry->type?->value === 'credit';
+            if ($isCredit) {
+                $totalCredits += $amount;
+            } else {
+                $totalDebits += $amount;
+            }
+            $latestBalance = (float) $entry->balance_after;
+            $key = $ensureBucket($buckets, $entry->transaction_date);
+            if ($key !== null) {
+                $field = $isCredit ? 'credits' : 'debits';
+                $buckets[$key][$field] = round($buckets[$key][$field] + $amount, 2);
+            }
+        }
+
+        ksort($buckets);
+
+        $paidTotal = max(0.0, (float) ($summary['paid'] ?? 0));
+        $receivableTotal = max(0.0, (float) ($summary['receivable'] ?? 0));
+        $unbilledTotal = max(0.0, (float) ($summary['unbilled'] ?? 0));
+        $feesTotal = max(0.0, (float) ($summary['total_fees'] ?? 0));
+        $compSum = max(0.01, $paidTotal + $receivableTotal + $unbilledTotal + $feesTotal);
+
+        $composition = [
+            ['label' => 'Recebido', 'value' => round($paidTotal, 2), 'percent' => round(($paidTotal / $compSum) * 100, 1), 'tone' => 'success'],
+            ['label' => 'A receber', 'value' => round($receivableTotal, 2), 'percent' => round(($receivableTotal / $compSum) * 100, 1), 'tone' => 'info'],
+            ['label' => 'A faturar', 'value' => round($unbilledTotal, 2), 'percent' => round(($unbilledTotal / $compSum) * 100, 1), 'tone' => 'warning'],
+            ['label' => 'Taxas', 'value' => round($feesTotal, 2), 'percent' => round(($feesTotal / $compSum) * 100, 1), 'tone' => 'violet'],
+        ];
+
+        $projectList = collect($byProject)
+            ->sortByDesc('net')
+            ->take(6)
+            ->values()
+            ->map(function (array $row): array {
+                $base = max(0.01, $row['net']);
+                $row['percent_paid'] = round(min(100.0, ($row['paid'] / $base) * 100), 1);
+
+                return $row;
+            })
+            ->all();
+
+        $summary['charts'] = [
+            'period' => $period,
+            'monthly_flow' => array_values($buckets),
+            'composition' => $composition,
+            'by_project' => $projectList,
+            'ledger_totals' => [
+                'credits' => round($totalCredits, 2),
+                'debits' => round($totalDebits, 2),
+                'net' => round($totalCredits - $totalDebits, 2),
+                'latest_balance' => round($latestBalance, 2),
+            ],
+        ];
+
+        return response()->json($summary)->header('Cache-Control', 'no-store, private');
     }
 
     private function ledgerReceipts(Request $request, int $tenantId, Associate $associate): JsonResponse
@@ -325,6 +498,7 @@ class AssociatePortalDataController extends Controller
         $validated = $request->validate([
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
+            'type' => 'nullable|in:credit,debit',
             'page' => 'nullable|integer|min:1',
         ]);
         $page = AssociateLedger::query()
@@ -332,6 +506,7 @@ class AssociatePortalDataController extends Controller
             ->where('associate_id', $associate->id)
             ->when($validated['start_date'] ?? null, fn (Builder $query, string $date) => $query->whereDate('transaction_date', '>=', $date))
             ->when($validated['end_date'] ?? null, fn (Builder $query, string $date) => $query->whereDate('transaction_date', '<=', $date))
+            ->when($validated['type'] ?? null, fn (Builder $query, string $type) => $query->where('type', $type))
             ->latest('transaction_date')
             ->latest('id')
             ->paginate(12);

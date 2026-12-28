@@ -4,7 +4,7 @@
 @section('page-title', 'Histórico de Vendas')
 @section('user-role', 'PDV')
 
-@php($bentoNavigation = \App\Support\PortalNavigation::make('cashier', 'history', request()->route('tenant')))
+@php $bentoNavigation = \App\Support\PortalNavigation::make('cashier', 'history', request()->route('tenant')); @endphp
 
 @section('content')
 <style>

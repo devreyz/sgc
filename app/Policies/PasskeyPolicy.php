@@ -18,6 +18,11 @@ class PasskeyPolicy
         return $this->canManageOwn($user) && (int) $passkey->user_id === (int) $user->id;
     }
 
+    public function delete(User $user, Passkey $passkey): bool
+    {
+        return $this->canManageOwn($user) && (int) $passkey->user_id === (int) $user->id;
+    }
+
     private function canManageOwn(User $user): bool
     {
         if (! $user->status) {

@@ -52,7 +52,7 @@
                 </label>
             @endforeach
             @if($config['period_column'] ?? null)
-                @php($dateLabel = ['movement_date'=>'Movimento','due_date'=>'Vencimento','issued_at'=>'Emissão','payment_date'=>'Pagamento'][$config['period_column']])
+                @php $dateLabel = ['movement_date'=>'Movimento','due_date'=>'Vencimento','issued_at'=>'Emissão','payment_date'=>'Pagamento'][$config['period_column']]; @endphp
                 <label>{{ $dateLabel }} de<input type="date" class="fin-input" name="from"></label>
                 <label>Até<input type="date" class="fin-input" name="until"></label>
                 <x-quick-period start="[name=from]" end="[name=until]" />

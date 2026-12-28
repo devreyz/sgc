@@ -10,1405 +10,322 @@
 @endpush
 
 @php
-        $activePasskeysCount = $activePasskeys->count();
-
-        $googleAccounts = $oauthAccounts->where(
-            'provider',
-            'google'
-        );
-
-        $hasGoogleAccount = $googleAccounts->isNotEmpty();
-        $hasYahooAccount = $oauthAccounts->contains('provider', 'yahoo');
-        $yahooAvailable = \App\Http\Controllers\Auth\YahooAuthController::configured();
-    @endphp
-
-@push('styles')
-<style>
-        .campo-security {
-            --security-primary: var(--color-primary, var(--ui-color-primary));
-            --security-primary-dark: var(--color-primary-dark, var(--ui-color-primary-strong));
-            --security-primary-deep: var(--color-primary-deep, var(--ui-color-primary-deep));
-
-            --security-surface: var(--color-surface, var(--ui-color-surface));
-            --security-soft: var(--color-surface-soft, var(--ui-color-surface-soft));
-            --security-muted: var(--color-surface-muted, var(--ui-color-surface-muted));
-
-            --security-border: var(--color-border, var(--ui-color-border));
-            --security-border-strong: var(--color-border-strong, var(--ui-color-border-strong));
-
-            --security-text: var(--color-text, var(--ui-color-text));
-            --security-secondary: var(--color-text-secondary, var(--ui-color-text-secondary));
-            --security-faded: var(--color-text-muted, var(--ui-color-text-muted));
-
-            --security-danger: var(--color-danger, var(--ui-color-danger));
-            --security-danger-dark: var(--ui-color-danger-strong);
-            --security-danger-soft: var(--ui-color-danger-soft);
-
-            --security-warning: var(--color-warning, var(--ui-color-warning));
-            --security-warning-soft: var(--ui-color-warning-soft);
-
-            --security-info: var(--color-info, var(--ui-color-info));
-            --security-info-soft: var(--ui-color-info-soft);
-
-            --security-shadow-sm:
-                var(--ui-shadow-sm);
-
-            --security-shadow:
-                var(--ui-shadow-sm);
-
-            --security-shadow-lg:
-                0 28px 82px rgba(8, 24, 15, .28);
-        }
-
-        .campo-security * {
-            box-sizing: border-box;
-        }
-
-        .campo-security button,
-        .campo-security input,
-        .campo-security select,
-        .campo-security textarea {
-            font: inherit;
-        }
-
-        .campo-security button,
-        .campo-security a,
-        .campo-security input {
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .campo-security [hidden] {
-            display: none !important;
-        }
-
-        .campo-security .security-page {
-            position: relative;
-            isolation: isolate;
-            width: min(100% - 28px, 980px);
-            margin: 0 auto;
-            padding:
-                max(22px, env(safe-area-inset-top))
-                0
-                max(28px, env(safe-area-inset-bottom));
-        }
-
-        .campo-security .security-content {
-            display: grid;
-            gap: .75rem;
-            margin-top: .75rem;
-        }
-
-        .campo-security .status {
-            display: none;
-            align-items: flex-start;
-            gap: .48rem;
-            padding: .65rem .7rem;
-            border: 1px solid var(--security-border);
-            border-radius: 11px;
-            background: var(--security-soft);
-            color: var(--security-secondary);
-            font-size: .65rem;
-            font-weight: 640;
-            line-height: 1.5;
-            box-shadow: var(--security-shadow-sm);
-        }
-
-        .campo-security .status.show {
-            display: flex;
-        }
-
-        .campo-security .status i {
-            flex: 0 0 auto;
-            margin-top: .04rem;
-            font-size: 1rem;
-        }
-
-        .campo-security .status.error {
-            border-color: var(--ui-color-danger-border);
-            background: var(--security-danger-soft);
-            color: var(--ui-color-danger-strong);
-        }
-
-        .campo-security .status.success {
-            border-color: var(--ui-color-success-border);
-            background: var(--ui-color-primary-soft);
-            color: var(--ui-color-success-strong);
-        }
-
-        .campo-security .status.warning {
-            border-color: var(--ui-color-warning-border);
-            background: var(--security-warning-soft);
-            color: var(--ui-color-warning-strong);
-        }
-
-        .campo-security .reauth {
-            position: relative;
-            display: grid;
-            min-width: 0;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            gap: .75rem;
-            align-items: center;
-            padding: .9rem 1rem;
-            overflow: hidden;
-            border: 1px solid var(--ui-color-warning-border);
-            border-left: 4px solid var(--security-warning);
-            border-radius: var(--ui-radius-card, 18px);
-            background: var(--ui-color-warning-soft);
-            box-shadow: var(--ui-shadow-sm);
-        }
-
-        .campo-security .reauth-icon {
-            display: grid;
-            width: 40px;
-            height: 40px;
-            place-items: center;
-            border-radius: 11px;
-            background: var(--ui-color-warning-soft);
-            color: var(--security-warning);
-        }
-
-        .campo-security .reauth-icon i {
-            font-size: 1.18rem;
-        }
-
-        .campo-security .reauth-copy {
-            min-width: 0;
-        }
-
-        .campo-security .reauth h2 {
-            margin: 0;
-            color: var(--security-text);
-            font-size: .77rem;
-            font-weight: 830;
-        }
-
-        .campo-security .reauth p {
-            margin: .16rem 0 0;
-            color: var(--ui-color-warning-strong);
-            font-size: .62rem;
-            line-height: 1.45;
-        }
-
-        .campo-security .reauth-actions {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-            gap: .38rem;
-        }
-
-        .campo-security .security-summary {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: .65rem;
-        }
-
-        .campo-security .summary-card {
-            display: grid;
-            min-width: 0;
-            grid-template-columns: auto minmax(0, 1fr);
-            gap: .6rem;
-            align-items: center;
-            padding: .68rem;
-            border: 1px solid var(--security-border);
-            border-radius: 13px;
-            background: var(--security-surface);
-            box-shadow: var(--security-shadow-sm);
-        }
-
-        .campo-security .summary-icon {
-            display: grid;
-            width: 38px;
-            height: 38px;
-            place-items: center;
-            border-radius: 11px;
-            background: var(--security-muted);
-            color: var(--security-primary-dark);
-        }
-
-        .campo-security .summary-icon i {
-            font-size: 1.12rem;
-        }
-
-        .campo-security .summary-card.is-google .summary-icon {
-            background: var(--security-info-soft);
-            color: var(--security-info);
-        }
-
-        .campo-security .summary-card.is-session .summary-icon {
-            background: var(--security-warning-soft);
-            color: var(--security-warning);
-        }
-
-        .campo-security .summary-copy {
-            min-width: 0;
-        }
-
-        .campo-security .summary-copy span,
-        .campo-security .summary-copy strong {
-            display: block;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .campo-security .summary-copy span {
-            color: var(--security-faded);
-            font-size: .57rem;
-            font-weight: 680;
-        }
-
-        .campo-security .summary-copy strong {
-            margin-top: .1rem;
-            color: var(--security-text);
-            font-size: .72rem;
-            font-weight: 830;
-        }
-
-        .campo-security .security-section {
-            overflow: hidden;
-            border: 1px solid var(--security-border);
-            border-radius: 15px;
-            background: var(--security-surface);
-            box-shadow: var(--security-shadow);
-        }
-
-        .campo-security .section-head {
-            display: flex;
-            min-height: 64px;
-            align-items: center;
-            justify-content: space-between;
-            gap: .72rem;
-            padding: .68rem .75rem;
-            border-bottom: 1px solid var(--security-border);
-            background:
-                linear-gradient(
-                    180deg,
-                    var(--security-soft),
-                    var(--security-surface)
-                );
-        }
-
-        .campo-security .section-heading {
-            display: flex;
-            min-width: 0;
-            align-items: center;
-            gap: .58rem;
-        }
-
-        .campo-security .section-icon {
-            display: grid;
-            width: 38px;
-            height: 38px;
-            flex: 0 0 auto;
-            place-items: center;
-            border-radius: 11px;
-            background: var(--ui-color-primary-soft);
-            color: var(--security-primary-dark);
-        }
-
-        .campo-security .section-icon.is-google {
-            background: var(--security-info-soft);
-            color: var(--security-info);
-        }
-
-        .campo-security .section-icon i {
-            font-size: 1.13rem;
-        }
-
-        .campo-security .section-head h2 {
-            margin: 0;
-            color: var(--security-text);
-            font-size: .86rem;
-            font-weight: 840;
-            letter-spacing: -.02em;
-        }
-
-        .campo-security .section-head p {
-            max-width: 590px;
-            margin: .14rem 0 0;
-            color: var(--security-faded);
-            font-size: .59rem;
-            line-height: 1.42;
-        }
-
-        .campo-security .section-body {
-            padding: .58rem;
-        }
-
-        .campo-security .security-list {
-            display: grid;
-            gap: .42rem;
-        }
-
-        .campo-security .security-row {
-            display: grid;
-            min-width: 0;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            gap: .62rem;
-            align-items: center;
-            padding: .64rem;
-            border: 1px solid transparent;
-            border-radius: 11px;
-            background: var(--security-surface);
-            transition:
-                border-color 150ms ease,
-                background 150ms ease,
-                box-shadow 150ms ease;
-        }
-
-        .campo-security .security-row:hover {
-            border-color: var(--security-border);
-            background: var(--security-soft);
-            box-shadow: 0 5px 15px rgba(15, 35, 24, .04);
-        }
-
-        .campo-security .row-icon {
-            display: grid;
-            width: 36px;
-            height: 36px;
-            place-items: center;
-            border-radius: 10px;
-            background: var(--security-muted);
-            color: var(--security-primary-dark);
-        }
-
-        .campo-security .row-icon.is-google {
-            background: var(--security-info-soft);
-            color: var(--security-info);
-        }
-
-        .campo-security .row-icon i {
-            font-size: 1rem;
-        }
-
-        .campo-security .row-copy {
-            min-width: 0;
-        }
-
-        .campo-security .row-title-line {
-            display: flex;
-            min-width: 0;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: .34rem;
-        }
-
-        .campo-security .row-title-line strong {
-            overflow: hidden;
-            color: var(--security-text);
-            font-size: .72rem;
-            font-weight: 810;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .campo-security .row-copy > span {
-            display: block;
-            margin-top: .15rem;
-            overflow: hidden;
-            color: var(--security-faded);
-            font-size: .59rem;
-            line-height: 1.45;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .campo-security .row-badge {
-            display: inline-flex;
-            min-height: 21px;
-            align-items: center;
-            gap: .22rem;
-            padding: .16rem .32rem;
-            border-radius: 999px;
-            background: var(--ui-color-primary-soft);
-            color: var(--security-primary-deep);
-            font-size: .49rem;
-            font-weight: 830;
-            white-space: nowrap;
-        }
-
-        .campo-security .row-badge.is-revoked,
-        .campo-security .row-badge.is-expired {
-            background: var(--ui-color-danger-soft);
-            color: var(--security-danger);
-        }
-
-        .campo-security .row-badge i {
-            font-size: .66rem;
-        }
-
-        .campo-security .empty {
-            display: grid;
-            min-height: 130px;
-            place-items: center;
-            padding: 1rem;
-            border: 1px dashed var(--security-border-strong);
-            border-radius: 11px;
-            background: var(--security-soft);
-            color: var(--security-secondary);
-            text-align: center;
-        }
-
-        .campo-security .empty-icon {
-            display: grid;
-            width: 46px;
-            height: 46px;
-            place-items: center;
-            margin: 0 auto .48rem;
-            border-radius: 13px;
-            background: var(--security-muted);
-            color: var(--security-faded);
-        }
-
-        .campo-security .empty-icon i {
-            font-size: 1.3rem;
-        }
-
-        .campo-security .empty strong {
-            display: block;
-            color: var(--security-text);
-            font-size: .72rem;
-            font-weight: 820;
-        }
-
-        .campo-security .empty p {
-            max-width: 350px;
-            margin: .16rem auto 0;
-            color: var(--security-faded);
-            font-size: .59rem;
-            line-height: 1.45;
-        }
-
-        .campo-security .btn {
-            display: inline-flex;
-            min-height: 38px;
-            align-items: center;
-            justify-content: center;
-            gap: .34rem;
-            padding: .42rem .6rem;
-            border: 1px solid var(--security-primary-dark);
-            border-radius: 9px;
-            background:
-                linear-gradient(
-                    135deg,
-                    var(--security-primary),
-                    var(--security-primary-dark)
-                );
-            color: var(--sgc-on-primary);
-            cursor: pointer;
-            font-size: .61rem;
-            font-weight: 810;
-            text-decoration: none;
-            white-space: nowrap;
-            box-shadow:
-                0 7px 16px color-mix(in srgb, var(--ui-color-primary-strong) 14%, transparent);
-            transition:
-                border-color 150ms ease,
-                background 150ms ease,
-                color 150ms ease,
-                box-shadow 150ms ease,
-                transform 150ms ease,
-                opacity 150ms ease;
-        }
-
-        .campo-security .btn:hover:not(:disabled),
-        .campo-security .btn:focus-visible:not(:disabled) {
-            color: var(--sgc-on-primary);
-            outline: none;
-            box-shadow:
-                0 10px 21px color-mix(in srgb, var(--ui-color-primary-strong) 19%, transparent);
-            transform: translateY(-1px);
-        }
-
-        .campo-security .btn i {
-            font-size: .9rem;
-        }
-
-        .campo-security .btn.secondary {
-            border-color: var(--security-border-strong);
-            background: var(--security-surface);
-            color: var(--security-text);
-            box-shadow: none;
-        }
-
-        .campo-security .btn.secondary:hover:not(:disabled),
-        .campo-security .btn.secondary:focus-visible:not(:disabled) {
-            border-color: color-mix(in srgb, var(--ui-color-primary) 36%, transparent);
-            background: var(--security-soft);
-            color: var(--security-primary-dark);
-            box-shadow: none;
-        }
-
-        .campo-security .btn.danger {
-            border-color: var(--ui-color-danger-border);
-            background: var(--security-surface);
-            color: var(--security-danger);
-            box-shadow: none;
-        }
-
-        .campo-security .btn.danger:hover:not(:disabled),
-        .campo-security .btn.danger:focus-visible:not(:disabled) {
-            border-color: var(--security-danger);
-            background: var(--security-danger);
-            color: var(--sgc-on-primary);
-            box-shadow:
-                0 8px 18px color-mix(in srgb, var(--ui-color-danger) 15%, transparent);
-        }
-
-        .campo-security .btn:disabled {
-            cursor: not-allowed;
-            opacity: .46;
-            transform: none;
-            box-shadow: none;
-        }
-
-        .campo-security .btn:focus-visible {
-            outline: 3px solid color-mix(in srgb, var(--ui-color-primary) 16%, transparent);
-            outline-offset: 2px;
-        }
-
-        .campo-security .security-dialog {
-            position: fixed;
-            z-index: 2000;
-            inset: 0;
-            width: 100%;
-            max-width: none;
-            height: 100%;
-            max-height: none;
-            margin: 0;
-            padding:
-                max(16px, env(safe-area-inset-top))
-                max(14px, env(safe-area-inset-right))
-                max(16px, env(safe-area-inset-bottom))
-                max(14px, env(safe-area-inset-left));
-            overflow: auto;
-            border: 0;
-            background: transparent;
-        }
-
-        .campo-security .security-dialog:not([open]) {
-            display: none;
-        }
-
-        .campo-security .security-dialog[open] {
-            display: grid;
-            place-items: center;
-        }
-
-        .campo-security .security-dialog::backdrop {
-            background: rgba(8, 24, 15, .64);
-            backdrop-filter: blur(4px);
-        }
-
-        .campo-security .dialog-panel {
-            position: relative;
-            width: min(100%, 430px);
-            max-height: min(86dvh, 620px);
-            overflow: auto;
-            border: 1px solid color-mix(in srgb, var(--ui-color-border) 96%, transparent);
-            border-radius: 16px;
-            background: var(--security-surface);
-            box-shadow: var(--security-shadow-lg);
-            animation:
-                dialog-enter
-                190ms
-                cubic-bezier(.2, .8, .2, 1)
-                both;
-        }
-
-        .campo-security .dialog-panel::before {
-            position: absolute;
-            top: 0;
-            right: 0;
-            left: 0;
-            height: 4px;
-            background:
-                linear-gradient(
-                    90deg,
-                    var(--security-primary),
-                    var(--security-primary-dark)
-                );
-            content: "";
-        }
-
-        .campo-security .dialog-panel.is-danger::before {
-            background:
-                linear-gradient(
-                    90deg,
-                    var(--ui-color-danger),
-                    var(--security-danger-dark)
-                );
-        }
-
-        .campo-security .dialog-header {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            gap: .62rem;
-            align-items: center;
-            padding: .82rem;
-            border-bottom: 1px solid var(--security-border);
-            background:
-                linear-gradient(
-                    180deg,
-                    var(--security-soft),
-                    var(--security-surface)
-                );
-        }
-
-        .campo-security .dialog-icon {
-            display: grid;
-            width: 38px;
-            height: 38px;
-            place-items: center;
-            border-radius: 11px;
-            background: var(--ui-color-primary-soft);
-            color: var(--security-primary-dark);
-        }
-
-        .campo-security .dialog-panel.is-danger .dialog-icon {
-            background: var(--ui-color-danger-soft);
-            color: var(--security-danger);
-        }
-
-        .campo-security .dialog-icon i {
-            font-size: 1.15rem;
-        }
-
-        .campo-security .dialog-heading {
-            min-width: 0;
-        }
-
-        .campo-security .dialog-heading h2 {
-            margin: 0;
-            color: var(--security-text);
-            font-size: .84rem;
-            font-weight: 840;
-            letter-spacing: -.02em;
-        }
-
-        .campo-security .dialog-heading p {
-            margin: .14rem 0 0;
-            color: var(--security-faded);
-            font-size: .59rem;
-            line-height: 1.42;
-        }
-
-        .campo-security .dialog-close {
-            display: grid;
-            width: 34px;
-            height: 34px;
-            place-items: center;
-            border: 1px solid var(--security-border);
-            border-radius: 9px;
-            background: var(--security-surface);
-            color: var(--security-secondary);
-            cursor: pointer;
-        }
-
-        .campo-security .dialog-close:hover,
-        .campo-security .dialog-close:focus-visible {
-            border-color: color-mix(in srgb, var(--ui-color-primary) 38%, transparent);
-            color: var(--security-primary-dark);
-            outline: none;
-        }
-
-        .campo-security .dialog-panel.is-danger .dialog-close:hover,
-        .campo-security .dialog-panel.is-danger .dialog-close:focus-visible {
-            border-color: var(--ui-color-danger-border);
-            color: var(--security-danger);
-        }
-
-        .campo-security .dialog-close i {
-            font-size: 1rem;
-        }
-
-        .campo-security .dialog-body {
-            padding: .82rem;
-        }
-
-        .campo-security .dialog-body label {
-            display: block;
-            margin-bottom: .34rem;
-            color: var(--security-secondary);
-            font-size: .63rem;
-            font-weight: 760;
-        }
-
-        .campo-security .dialog-field {
-            width: 100%;
-            min-height: 46px;
-            padding: .56rem .68rem;
-            border: 1px solid var(--security-border-strong);
-            border-radius: 10px;
-            outline: none;
-            background: var(--security-surface);
-            color: var(--security-text);
-            font-size: .78rem;
-            transition:
-                border-color 150ms ease,
-                box-shadow 150ms ease;
-        }
-
-        .campo-security .dialog-field:focus {
-            border-color: var(--security-primary);
-            box-shadow:
-                0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 12%, transparent);
-        }
-
-        .campo-security .dialog-hint {
-            display: flex;
-            align-items: flex-start;
-            gap: .35rem;
-            margin-top: .4rem;
-            color: var(--security-faded);
-            font-size: .57rem;
-            line-height: 1.45;
-        }
-
-        .campo-security .dialog-hint i {
-            flex: 0 0 auto;
-            margin-top: .02rem;
-            font-size: .75rem;
-            color: var(--security-primary-dark);
-        }
-
-        .campo-security .dialog-warning {
-            display: flex;
-            align-items: flex-start;
-            gap: .42rem;
-            padding: .62rem;
-            border: 1px solid var(--ui-color-danger-border);
-            border-radius: 10px;
-            background: var(--security-danger-soft);
-            color: var(--ui-color-danger-strong);
-            font-size: .62rem;
-            line-height: 1.5;
-        }
-
-        .campo-security .dialog-warning i {
-            flex: 0 0 auto;
-            margin-top: .03rem;
-            font-size: .92rem;
-        }
-
-        .campo-security .dialog-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: .42rem;
-            padding: .68rem .82rem .82rem;
-            border-top: 1px solid var(--security-border);
-            background: var(--security-soft);
-        }
-
-        .campo-security .loading {
-            position: fixed;
-            z-index: 3000;
-            inset: 0;
-            display: none;
-            place-items: center;
-            padding: 1rem;
-            background: color-mix(in srgb, var(--ui-color-canvas) 82%, transparent);
-            backdrop-filter: blur(5px);
-        }
-
-        .campo-security .loading.show {
-            display: grid;
-        }
-
-        .campo-security .loading-card {
-            display: grid;
-            min-width: 150px;
-            place-items: center;
-            gap: .48rem;
-            padding: .82rem 1rem;
-            border: 1px solid var(--security-border);
-            border-radius: 13px;
-            background: var(--security-surface);
-            color: var(--security-secondary);
-            font-size: .65rem;
-            font-weight: 760;
-            box-shadow: var(--security-shadow);
-            text-align: center;
-        }
-
-        .campo-security .loading-card i {
-            color: var(--security-primary-dark);
-            font-size: 1.5rem;
-            animation: loading-spin .75s linear infinite;
-        }
-
-        @keyframes loading-spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes dialog-enter {
-            from {
-                opacity: 0;
-                transform: translateY(8px) scale(.985);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        @media (max-width: 760px) {
-            .campo-security .security-summary {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .campo-security .summary-card.is-session {
-                grid-column: 1 / -1;
-            }
-
-            .campo-security .reauth {
-                grid-template-columns: auto minmax(0, 1fr);
-            }
-
-            .campo-security .reauth-actions {
-                grid-column: 1 / -1;
-                justify-content: stretch;
-            }
-
-            .campo-security .reauth-actions .btn {
-                flex: 1 1 180px;
-            }
-        }
-
-        @media (max-width: 620px) {
-            .campo-security .security-page {
-                width: min(100% - 20px, 980px);
-                padding-top:
-                    max(10px, env(safe-area-inset-top));
-            }
-
-            .campo-security .security-summary {
-                grid-template-columns: 1fr;
-            }
-
-            .campo-security .summary-card.is-session {
-                grid-column: auto;
-            }
-
-            .campo-security .section-head {
-                min-height: 0;
-                align-items: stretch;
-                flex-direction: column;
-                padding: .62rem;
-            }
-
-            .campo-security .section-head > .btn {
-                width: 100%;
-            }
-
-            .campo-security .section-body {
-                padding: .5rem;
-            }
-
-            .campo-security .security-row {
-                grid-template-columns: auto minmax(0, 1fr);
-                align-items: start;
-                padding: .58rem;
-            }
-
-            .campo-security .security-row > .btn {
-                grid-column: 1 / -1;
-                width: 100%;
-            }
-
-            .campo-security .row-copy > span {
-                overflow: visible;
-                text-overflow: clip;
-                white-space: normal;
-            }
-
-            .campo-security .dialog-actions {
-                align-items: stretch;
-                flex-direction: column-reverse;
-            }
-
-            .campo-security .dialog-actions .btn {
-                width: 100%;
-            }
-        }
-
-        @media (max-width: 390px) {
-            .campo-security .security-page {
-                width: min(100% - 16px, 980px);
-            }
-
-            .campo-security .reauth {
-                padding: .62rem;
-            }
-
-            .campo-security .dialog-header,
-            .campo-security .dialog-body {
-                padding: .7rem;
-            }
-
-            .campo-security .dialog-actions {
-                padding: .62rem .7rem .7rem;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .campo-security *,
-            .campo-security *::before,
-            .campo-security *::after {
-                scroll-behavior: auto !important;
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: .01ms !important;
-            }
-        }
-
-        .campo-security {
-            grid-column: 1 / -1;
-            min-width: 0;
-}
-
-        .campo-security .security-page {
-            width: min(100%, 1020px);
-            padding-top: 0;
-}
-</style>
-@endpush
-
-@include('components.campo-account-style')
+    $activePasskeysCount = $activePasskeys->count();
+    $googleAccounts = $oauthAccounts->where('provider', 'google');
+    $hasGoogleAccount = $googleAccounts->isNotEmpty();
+    $hasYahooAccount = $oauthAccounts->contains('provider', 'yahoo');
+    $yahooAvailable = \App\Http\Controllers\Auth\YahooAuthController::configured();
+@endphp
 
 @section('content')
-<div class="campo-security campo-account">
-    <div
-        class="loading"
-        id="loading"
-        role="status"
-        aria-live="polite"
-        aria-hidden="true"
-    >
-        <div class="loading-card">
+<div class="ca-page" data-security-page>
+    <div class="ca-loading" id="loading" role="status" aria-live="polite" aria-hidden="true">
+        <div class="ca-loading-card">
             <i class="ph ph-spinner-gap" aria-hidden="true"></i>
             <span id="loading-label">Processando...</span>
         </div>
     </div>
 
-    <div class="security-page">
-        <header class="campo-account-heading">
-            <span class="campo-account-mark" aria-hidden="true"><i class="ph-duotone ph-shield-check"></i></span>
-            <div>
+    <header class="ca-hero">
+        <div class="ca-hero-main">
+            <span class="ca-hero-icon" aria-hidden="true">
+                <i class="ph-duotone ph-shield-check"></i>
+            </span>
+            <div class="ca-hero-copy">
+                <span class="ca-hero-eyebrow">Minha conta</span>
                 <h1>Segurança e acesso</h1>
-                <p>Passkeys e contas vinculadas ao seu acesso.</p>
+                <p>Gerencie suas passkeys e contas vinculadas para entrar com segurança no Sinorb.</p>
+            </div>
+        </div>
+        <div class="ca-hero-actions">
+            <span @class(['ca-hero-pill', 'is-ok' => $recentlyAuthenticated])>
+                <i class="ph-fill {{ $recentlyAuthenticated ? 'ph-seal-check' : 'ph-clock-countdown' }}" aria-hidden="true"></i>
+                {{ $recentlyAuthenticated ? 'Identidade confirmada' : 'Confirmação pendente' }}
+            </span>
+            @if(session('tenant_slug'))
+                <a class="ca-hero-btn" href="{{ route('profile.show', ['tenant' => session('tenant_slug')]) }}">
+                    <i class="ph ph-user-circle" aria-hidden="true"></i>
+                    Meu perfil
+                </a>
+            @endif
+        </div>
+    </header>
+
+    @if(session('error'))
+        <div class="ca-alert is-error" role="alert">
+            <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
+    @if(session('success'))
+        <div class="ca-alert is-success" role="status">
+            <i class="ph-fill ph-check-circle" aria-hidden="true"></i>
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
+
+    <div class="ca-alert" id="security-status" role="status" aria-live="polite" hidden>
+        <i class="ph-fill ph-info" id="security-status-icon" aria-hidden="true"></i>
+        <span id="security-status-message"></span>
+    </div>
+
+    @if(!$recentlyAuthenticated)
+        <section class="ca-reauth" aria-label="Confirmação de identidade">
+            <span class="ca-reauth-icon" aria-hidden="true">
+                <i class="ph-duotone ph-identification-badge"></i>
+            </span>
+            <div>
+                <h2>Confirme sua identidade</h2>
+                <p>Por segurança, confirme sua identidade antes de adicionar, revogar ou excluir métodos de acesso.</p>
+            </div>
+            <div class="ca-reauth-actions">
+                @if($activePasskeys->isNotEmpty())
+                    <button type="button" class="ca-btn" id="reauth-passkey">
+                        <i class="ph ph-fingerprint" aria-hidden="true"></i>
+                        Confirmar com passkey
+                    </button>
+                @endif
+
+                @if($hasGoogleAccount)
+                    <a
+                        class="ca-btn ca-btn--secondary"
+                        id="identity-google"
+                        data-options="{{ route('identity.google.native.challenge') }}"
+                        data-submit="{{ route('identity.google.native.verify') }}"
+                        href="{{ route('auth.google', ['intent' => 'reauth']) }}"
+                    >
+                        <i class="ph ph-google-logo" aria-hidden="true"></i>
+                        Confirmar com Google
+                    </a>
+                    <p role="status" id="identity-status" hidden></p>
+                @endif
+            </div>
+        </section>
+    @endif
+
+    <section class="ca-kpi-grid" aria-label="Resumo de segurança">
+        <article class="ca-kpi-card" data-tone="primary">
+            <span class="ca-kpi-icon" aria-hidden="true">
+                <i class="ph-duotone ph-fingerprint"></i>
+            </span>
+            <div class="ca-kpi-copy">
+                <span>Passkeys ativas</span>
+                <strong>{{ $activePasskeysCount }}</strong>
+            </div>
+        </article>
+
+        <article class="ca-kpi-card" data-tone="info">
+            <span class="ca-kpi-icon" aria-hidden="true">
+                <i class="ph-duotone ph-link-simple"></i>
+            </span>
+            <div class="ca-kpi-copy">
+                <span>Contas externas</span>
+                <strong>{{ $oauthAccounts->count() }} {{ $oauthAccounts->count() === 1 ? 'vinculada' : 'vinculadas' }}</strong>
+            </div>
+        </article>
+
+        <article class="ca-kpi-card" data-tone="{{ $recentlyAuthenticated ? 'success' : 'warning' }}">
+            <span class="ca-kpi-icon" aria-hidden="true">
+                <i class="ph-duotone ph-shield-check"></i>
+            </span>
+            <div class="ca-kpi-copy">
+                <span>Confirmação recente</span>
+                <strong>{{ $recentlyAuthenticated ? 'Confirmada' : 'Necessária' }}</strong>
+            </div>
+        </article>
+    </section>
+
+    <section class="ca-card">
+        <header class="ca-card-head">
+            <div class="ca-card-heading">
+                <span class="ca-card-icon" aria-hidden="true">
+                    <i class="ph-duotone ph-fingerprint"></i>
+                </span>
+                <div>
+                    <h2>Passkeys</h2>
+                    <p>Use biometria, PIN ou uma chave física para acessar sua conta sem depender de senha.</p>
+                </div>
+            </div>
+            <button
+                type="button"
+                class="ca-btn"
+                id="add-passkey"
+                @disabled(!$recentlyAuthenticated)
+                @if(!$recentlyAuthenticated) title="Confirme sua identidade para adicionar uma passkey" @endif
+            >
+                <i class="ph ph-plus" aria-hidden="true"></i>
+                Adicionar passkey
+            </button>
+        </header>
+
+        <div class="ca-card-body">
+            <div class="ca-list">
+                @forelse($passkeys as $passkey)
+                    @php
+                        $isRevoked = filled($passkey->revoked_at);
+                        $isExpired = !$isRevoked && $passkey->expires_at?->isPast();
+                        $isActive = !$isRevoked && !$isExpired;
+                        $passkeyStatus = $isRevoked ? 'Revogada' : ($isExpired ? 'Expirada' : 'Ativa');
+                        $passkeyBadgeClass = $isRevoked ? 'is-danger' : ($isExpired ? 'is-warning' : '');
+                        $passkeyName = $passkey->name ?: 'Passkey';
+                        $authenticator = $passkey->authenticator;
+                    @endphp
+
+                    <article @class(['ca-row', 'is-inactive' => !$isActive])>
+                        <span class="ca-row-icon" @if($isRevoked) data-tone="danger" @elseif($isExpired) data-tone="warning" @endif aria-hidden="true">
+                            <i class="ph-duotone {{ $isActive ? 'ph-key' : 'ph-lock-key-open' }}"></i>
+                        </span>
+
+                        <div class="ca-row-copy">
+                            <div class="ca-row-title">
+                                <strong>{{ $passkeyName }}</strong>
+                                <span class="ca-badge {{ $passkeyBadgeClass }}">
+                                    <i class="ph-fill {{ $isActive ? 'ph-check-circle' : 'ph-warning-circle' }}" aria-hidden="true"></i>
+                                    {{ $passkeyStatus }}
+                                </span>
+                                @if($authenticator)
+                                    <span class="ca-badge is-neutral">
+                                        <i class="ph ph-device-mobile" aria-hidden="true"></i>
+                                        {{ $authenticator }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            <div class="ca-row-meta">
+                                <span><i class="ph ph-calendar-blank" aria-hidden="true"></i> Criada em {{ $passkey->created_at?->format('d/m/Y H:i') ?? '—' }}</span>
+                                <span><i class="ph ph-hourglass" aria-hidden="true"></i> Válida até {{ $passkey->expires_at?->format('d/m/Y H:i') ?? 'sem expiração' }}</span>
+                                <span><i class="ph ph-clock" aria-hidden="true"></i> Último uso: {{ $passkey->last_used_at?->format('d/m/Y H:i') ?? 'nunca' }}</span>
+                            </div>
+                        </div>
+
+                        <div class="ca-row-actions">
+                            @if($isActive)
+                                <button
+                                    type="button"
+                                    class="ca-btn ca-btn--sm ca-btn--warning revoke-passkey"
+                                    data-id="{{ $passkey->id }}"
+                                    data-name="{{ $passkeyName }}"
+                                    @disabled(!$recentlyAuthenticated)
+                                >
+                                    <i class="ph ph-prohibit" aria-hidden="true"></i>
+                                    Revogar
+                                </button>
+                            @endif
+
+                            <button
+                                type="button"
+                                class="ca-btn ca-btn--sm ca-btn--danger delete-passkey"
+                                data-id="{{ $passkey->id }}"
+                                data-name="{{ $passkeyName }}"
+                                data-active="{{ $isActive ? '1' : '0' }}"
+                                @disabled(!$recentlyAuthenticated)
+                            >
+                                <i class="ph ph-trash" aria-hidden="true"></i>
+                                Excluir
+                            </button>
+                        </div>
+                    </article>
+                @empty
+                    <div class="ca-empty">
+                        <span class="ca-empty-icon" aria-hidden="true">
+                            <i class="ph-duotone ph-key"></i>
+                        </span>
+                        <strong>Nenhuma passkey cadastrada</strong>
+                        <p>Após confirmar sua identidade, cadastre uma passkey para entrar com biometria, PIN ou chave física.</p>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
+    <section class="ca-card">
+        <header class="ca-card-head">
+            <div class="ca-card-heading">
+                <span class="ca-card-icon" data-tone="info" aria-hidden="true">
+                    <i class="ph-duotone ph-link-simple"></i>
+                </span>
+                <div>
+                    <h2>Contas vinculadas</h2>
+                    <p>Use Google ou Yahoo como método complementar para acessar sua conta.</p>
+                </div>
+            </div>
+            <div class="ca-hero-actions">
+                @if(!$hasGoogleAccount)
+                    <a class="ca-btn ca-btn--sm" href="{{ route('auth.google', ['intent' => 'link']) }}">
+                        <i class="ph ph-google-logo" aria-hidden="true"></i>
+                        Vincular Google
+                    </a>
+                @endif
+                @if(!$hasYahooAccount && $yahooAvailable)
+                    <form method="POST" action="{{ route('security.yahoo.link') }}">
+                        @csrf
+                        <button class="ca-btn ca-btn--sm ca-btn--secondary" type="submit">
+                            <i class="ph ph-at" aria-hidden="true"></i>
+                            Vincular Yahoo
+                        </button>
+                    </form>
+                @endif
             </div>
         </header>
 
-        <div class="security-content">
-            @if(session('error'))
-                <div class="status show error" role="alert">
-                    <i class="ph ph-warning-circle" aria-hidden="true"></i>
-                    <span>{{ session('error') }}</span>
-                </div>
-            @endif
-
-            @if(session('success'))
-                <div class="status show success" role="status">
-                    <i class="ph ph-check-circle" aria-hidden="true"></i>
-                    <span>{{ session('success') }}</span>
-                </div>
-            @endif
-
-            <div
-                class="status"
-                id="security-status"
-                role="status"
-                aria-live="polite"
-            >
-                <i
-                    class="ph ph-info"
-                    id="security-status-icon"
-                    aria-hidden="true"
-                ></i>
-
-                <span id="security-status-message"></span>
+        <div class="ca-card-body">
+            <div class="ca-list">
+                @forelse($oauthAccounts as $account)
+                    <article class="ca-row">
+                        <span class="ca-row-icon" @if($account->provider === 'google') data-tone="info" @endif aria-hidden="true">
+                            <i class="ph {{ $account->provider === 'google' ? 'ph-google-logo' : 'ph-at' }}"></i>
+                        </span>
+                        <div class="ca-row-copy">
+                            <div class="ca-row-title">
+                                <strong>{{ ucfirst($account->provider) }}</strong>
+                                <span class="ca-badge">
+                                    <i class="ph-fill ph-check-circle" aria-hidden="true"></i>
+                                    Vinculada
+                                </span>
+                            </div>
+                            <div class="ca-row-meta">
+                                <span><i class="ph ph-envelope-simple" aria-hidden="true"></i> {{ $account->provider_email }}</span>
+                                <span><i class="ph ph-calendar-blank" aria-hidden="true"></i> Vinculada em {{ $account->linked_at?->format('d/m/Y') ?? 'data não informada' }}</span>
+                            </div>
+                        </div>
+                    </article>
+                @empty
+                    <div class="ca-empty">
+                        <span class="ca-empty-icon" aria-hidden="true">
+                            <i class="ph-duotone ph-google-logo"></i>
+                        </span>
+                        <strong>Nenhuma conta externa vinculada</strong>
+                        <p>Vincule uma conta Google ou Yahoo para ter uma alternativa segura de acesso.</p>
+                    </div>
+                @endforelse
             </div>
-
-            @if(!$recentlyAuthenticated)
-                <section class="reauth">
-                    <span class="reauth-icon" aria-hidden="true">
-                        <i class="ph-duotone ph-identification-badge"></i>
-                    </span>
-
-                    <div class="reauth-copy">
-                        <h2>Confirme sua identidade</h2>
-
-                        <p>
-                            Uma nova confirmação é necessária antes de alterar
-                            seus métodos de acesso.
-                        </p>
-                    </div>
-
-                    <div class="reauth-actions">
-                        @if($activePasskeys->isNotEmpty())
-                            <button
-                                type="button"
-                                class="btn"
-                                id="reauth-passkey"
-                            >
-                                <i class="ph ph-fingerprint" aria-hidden="true"></i>
-                                Confirmar com passkey
-                            </button>
-                        @endif
-
-                        @if($hasGoogleAccount)
-                            <a
-                                class="btn secondary"
-                                id="identity-google"
-                                data-options="{{ route('identity.google.native.challenge') }}"
-                                data-submit="{{ route('identity.google.native.verify') }}"
-                                href="{{ route('auth.google', [
-                                    'intent' => 'reauth',
-                                ]) }}"
-                            >
-                                <i class="ph ph-google-logo" aria-hidden="true"></i>
-                                Confirmar com Google
-                            </a>
-                            <p role="status" id="identity-status" hidden></p>
-                        @endif
-                    </div>
-                </section>
-            @endif
-
-            <section
-                class="security-summary"
-                aria-label="Resumo de segurança"
-            >
-                <article class="summary-card">
-                    <span class="summary-icon" aria-hidden="true">
-                        <i class="ph-duotone ph-fingerprint"></i>
-                    </span>
-
-                    <div class="summary-copy">
-                        <span>Passkeys ativas</span>
-                        <strong>{{ $activePasskeysCount }}</strong>
-                    </div>
-                </article>
-
-                <article class="summary-card is-google">
-                    <span class="summary-icon" aria-hidden="true">
-                        <i class="ph ph-google-logo"></i>
-                    </span>
-
-                    <div class="summary-copy">
-                        <span>Contas externas</span>
-                        <strong>
-                            {{ $oauthAccounts->count() }} {{ $oauthAccounts->count() === 1 ? 'vinculada' : 'vinculadas' }}
-                        </strong>
-                    </div>
-                </article>
-
-                <article class="summary-card is-session">
-                    <span class="summary-icon" aria-hidden="true">
-                        <i class="ph-duotone ph-shield-check"></i>
-                    </span>
-
-                    <div class="summary-copy">
-                        <span>Confirmação recente</span>
-                        <strong>
-                            {{ $recentlyAuthenticated ? 'Confirmada' : 'Necessária' }}
-                        </strong>
-                    </div>
-                </article>
-            </section>
-
-            <section class="security-section">
-                <header class="section-head">
-                    <div class="section-heading">
-                        <span class="section-icon" aria-hidden="true">
-                            <i class="ph-duotone ph-fingerprint"></i>
-                        </span>
-
-                        <div>
-                            <h2>Passkeys</h2>
-
-                            <p>
-                                Use biometria, PIN ou uma chave física para
-                                acessar sua conta sem depender de senha.
-                            </p>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="btn"
-                        id="add-passkey"
-                        @disabled(!$recentlyAuthenticated)
-                        @if(!$recentlyAuthenticated)
-                            title="Confirme sua identidade para adicionar uma passkey"
-                        @endif
-                    >
-                        <i class="ph ph-plus" aria-hidden="true"></i>
-                        Adicionar passkey
-                    </button>
-                </header>
-
-                <div class="section-body">
-                    <div class="security-list">
-                        @forelse($passkeys as $passkey)
-                            @php
-                                $isRevoked = filled($passkey->revoked_at);
-                                $isExpired = !$isRevoked
-                                    && $passkey->expires_at?->isPast();
-
-                                $isActive = !$isRevoked && !$isExpired;
-
-                                $passkeyStatus = $isRevoked
-                                    ? 'Revogada'
-                                    : ($isExpired ? 'Expirada' : 'Ativa');
-
-                                $passkeyStatusClass = $isRevoked
-                                    ? 'is-revoked'
-                                    : ($isExpired ? 'is-expired' : '');
-
-                                $passkeyName = $passkey->name ?: 'Passkey';
-                            @endphp
-
-                            <article class="security-row">
-                                <span class="row-icon" aria-hidden="true">
-                                    <i class="ph ph-key"></i>
-                                </span>
-
-                                <div class="row-copy">
-                                    <div class="row-title-line">
-                                        <strong>{{ $passkeyName }}</strong>
-
-                                        <span
-                                            class="row-badge {{ $passkeyStatusClass }}"
-                                        >
-                                            <i
-                                                class="ph {{ $isActive
-                                                    ? 'ph-check-circle'
-                                                    : 'ph-warning-circle' }}"
-                                                aria-hidden="true"
-                                            ></i>
-
-                                            {{ $passkeyStatus }}
-                                        </span>
-                                    </div>
-
-                                    <span>
-                                        Criada em
-                                        {{ $passkey->created_at?->format('d/m/Y H:i') ?? 'data não informada' }}
-
-                                        · Válida até
-                                        {{ $passkey->expires_at?->format('d/m/Y H:i') ?? 'sem expiração informada' }}
-
-                                        · Último uso
-                                        {{ $passkey->last_used_at?->format('d/m/Y H:i') ?? 'nunca' }}
-                                    </span>
-                                </div>
-
-                                @if($isActive)
-                                    <button
-                                        type="button"
-                                        class="btn secondary danger revoke-passkey"
-                                        data-id="{{ $passkey->id }}"
-                                        data-name="{{ $passkeyName }}"
-                                    >
-                                        <i class="ph ph-trash" aria-hidden="true"></i>
-                                        Revogar
-                                    </button>
-                                @endif
-                            </article>
-                        @empty
-                            <div class="empty">
-                                <div>
-                                    <span class="empty-icon" aria-hidden="true">
-                                        <i class="ph-duotone ph-key"></i>
-                                    </span>
-
-                                    <strong>Nenhuma passkey cadastrada</strong>
-
-                                    <p>
-                                        Após confirmar sua identidade, cadastre
-                                        uma passkey para entrar com biometria ou PIN.
-                                    </p>
-                                </div>
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
-            </section>
-
-            <section class="security-section">
-                <header class="section-head">
-                    <div class="section-heading">
-                        <span
-                            class="section-icon is-google"
-                            aria-hidden="true"
-                        >
-                            <i class="ph ph-google-logo"></i>
-                        </span>
-
-                        <div>
-                            <h2>Contas vinculadas</h2>
-
-                            <p>
-                                Use Google ou Yahoo para entrar no Sinorb.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                    @if(!$hasGoogleAccount)
-                        <a
-                            class="btn"
-                            href="{{ route('auth.google', [
-                                'intent' => 'link',
-                            ]) }}"
-                        >
-                            <i class="ph ph-link-simple" aria-hidden="true"></i>
-                            Vincular Google
-                        </a>
-                    @endif
-                    @if(! $hasYahooAccount && $yahooAvailable)
-                        <form method="POST" action="{{ route('security.yahoo.link') }}">
-                            @csrf
-                            <button class="btn secondary" type="submit">
-                                <i class="ph ph-link-simple" aria-hidden="true"></i> Vincular Yahoo
-                            </button>
-                        </form>
-                    @endif
-                    </div>
-                </header>
-
-                <div class="section-body">
-                    <div class="security-list">
-                        @forelse($oauthAccounts as $account)
-                            <article class="security-row">
-                                <span
-                                    @class(['row-icon', 'is-google' => $account->provider === 'google'])
-                                    aria-hidden="true"
-                                >
-                                    <i class="ph {{ $account->provider === 'google' ? 'ph-google-logo' : 'ph-at' }}"></i>
-                                </span>
-
-                                <div class="row-copy">
-                                    <div class="row-title-line">
-                                        <strong>
-                                            {{ ucfirst($account->provider) }}
-                                        </strong>
-
-                                        <span class="row-badge">
-                                            <i
-                                                class="ph ph-check-circle"
-                                                aria-hidden="true"
-                                            ></i>
-
-                                            Vinculada
-                                        </span>
-                                    </div>
-
-                                    <span>
-                                        {{ $account->provider_email }}
-
-                                        · Vinculada em
-                                        {{ $account->linked_at?->format('d/m/Y') ?? 'data não informada' }}
-                                    </span>
-                                </div>
-                            </article>
-                        @empty
-                            <div class="empty">
-                                <div>
-                                    <span class="empty-icon" aria-hidden="true">
-                                        <i class="ph ph-google-logo"></i>
-                                    </span>
-
-                                    <strong>Nenhuma conta externa vinculada</strong>
-
-                                    <p>
-                                        Vincule uma conta para facilitar o acesso em outros dispositivos.
-                                    </p>
-                                </div>
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
-            </section>
         </div>
-    </div>
+    </section>
 
-    <dialog
-        class="security-dialog"
-        id="passkey-dialog"
-        aria-labelledby="passkey-dialog-title"
-    >
-        <form
-            method="dialog"
-            class="dialog-panel"
-            id="passkey-dialog-form"
-        >
-            <header class="dialog-header">
-                <span class="dialog-icon" aria-hidden="true">
-                    <i class="ph-duotone ph-fingerprint"></i>
-                </span>
-
-                <div class="dialog-heading">
+    <dialog class="ca-dialog" id="passkey-dialog" aria-labelledby="passkey-dialog-title">
+        <form method="dialog" class="ca-dialog-panel" id="passkey-dialog-form">
+            <header class="ca-dialog-head">
+                <span class="ca-dialog-icon" aria-hidden="true"><i class="ph-duotone ph-fingerprint"></i></span>
+                <div>
                     <h2 id="passkey-dialog-title">Nova passkey</h2>
-
-                    <p>
-                        Dê um nome simples para reconhecer este dispositivo.
-                    </p>
+                    <p>Dê um nome simples para reconhecer este dispositivo.</p>
                 </div>
-
-                <button
-                    type="submit"
-                    class="dialog-close"
-                    value="cancel"
-                    aria-label="Fechar"
-                >
+                <button type="submit" class="ca-dialog-close" value="cancel" data-back-close aria-label="Fechar">
                     <i class="ph ph-x" aria-hidden="true"></i>
                 </button>
             </header>
-
-            <div class="dialog-body">
-                <label for="new-passkey-name">
-                    Nome da passkey
-                </label>
-
-                <input
-                    class="dialog-field"
-                    id="new-passkey-name"
-                    maxlength="60"
-                    autocomplete="off"
-                    value="{{ $suggestedPasskeyName }}"
-                    placeholder="Ex.: Celular pessoal"
-                >
-
-                <div class="dialog-hint">
+            <div class="ca-dialog-body">
+                <label class="ca-dialog-label" for="new-passkey-name">Nome da passkey</label>
+                <input class="ca-dialog-input" id="new-passkey-name" maxlength="60" autocomplete="off" value="{{ $suggestedPasskeyName }}" placeholder="Ex.: Celular pessoal">
+                <div class="ca-note">
                     <i class="ph ph-info" aria-hidden="true"></i>
-
-                    <span>
-                        Use no máximo três palavras. Este nome serve apenas
-                        para identificar a credencial nesta página.
-                    </span>
+                    <span>Use até três palavras. Este nome serve apenas para identificar o dispositivo nesta página.</span>
                 </div>
             </div>
-
-            <footer class="dialog-actions">
-                <button
-                    type="submit"
-                    class="btn secondary"
-                    value="cancel"
-                >
-                    Cancelar
-                </button>
-
-                <button
-                    type="button"
-                    class="btn"
-                    id="confirm-passkey"
-                >
+            <footer class="ca-dialog-actions">
+                <button type="submit" class="ca-btn ca-btn--secondary" value="cancel">Cancelar</button>
+                <button type="button" class="ca-btn" id="confirm-passkey">
                     <i class="ph ph-fingerprint" aria-hidden="true"></i>
                     Criar passkey
                 </button>
@@ -1416,67 +333,57 @@
         </form>
     </dialog>
 
-    <dialog
-        class="security-dialog"
-        id="revoke-dialog"
-        aria-labelledby="revoke-dialog-title"
-    >
-        <form
-            method="dialog"
-            class="dialog-panel is-danger"
-            id="revoke-dialog-form"
-        >
-            <header class="dialog-header">
-                <span class="dialog-icon" aria-hidden="true">
-                    <i class="ph-duotone ph-warning"></i>
-                </span>
-
-                <div class="dialog-heading">
+    <dialog class="ca-dialog" id="revoke-dialog" aria-labelledby="revoke-dialog-title">
+        <form method="dialog" class="ca-dialog-panel is-warning" id="revoke-dialog-form">
+            <header class="ca-dialog-head">
+                <span class="ca-dialog-icon" aria-hidden="true"><i class="ph-duotone ph-prohibit"></i></span>
+                <div>
                     <h2 id="revoke-dialog-title">Revogar passkey</h2>
-
-                    <p id="revoke-dialog-subtitle">
-                        Confirme a remoção desta credencial.
-                    </p>
+                    <p id="revoke-dialog-subtitle">Confirme a desativação desta credencial.</p>
                 </div>
-
-                <button
-                    type="submit"
-                    class="dialog-close"
-                    value="cancel"
-                    aria-label="Fechar"
-                >
+                <button type="submit" class="ca-dialog-close" value="cancel" data-back-close aria-label="Fechar">
                     <i class="ph ph-x" aria-hidden="true"></i>
                 </button>
             </header>
-
-            <div class="dialog-body">
-                <div class="dialog-warning">
-                    <i class="ph ph-warning-circle" aria-hidden="true"></i>
-
-                    <span>
-                        Esta passkey deixará de funcionar imediatamente.
-                        A ação não pode ser desfeita, mas uma nova passkey
-                        poderá ser cadastrada depois.
-                    </span>
+            <div class="ca-dialog-body">
+                <div class="ca-alert is-warning">
+                    <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
+                    <span>A passkey será desativada imediatamente e ficará registrada como revogada no histórico. Se preferir removê-la da lista, use a opção <strong>Excluir</strong>.</span>
                 </div>
             </div>
-
-            <footer class="dialog-actions">
-                <button
-                    type="submit"
-                    class="btn secondary"
-                    value="cancel"
-                >
-                    Manter passkey
+            <footer class="ca-dialog-actions">
+                <button type="submit" class="ca-btn ca-btn--secondary" value="cancel">Cancelar</button>
+                <button type="button" class="ca-btn ca-btn--warning" id="confirm-revoke">
+                    <i class="ph ph-prohibit" aria-hidden="true"></i>
+                    Revogar agora
                 </button>
+            </footer>
+        </form>
+    </dialog>
 
-                <button
-                    type="button"
-                    class="btn danger"
-                    id="confirm-revoke"
-                >
+    <dialog class="ca-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title">
+        <form method="dialog" class="ca-dialog-panel is-danger" id="delete-dialog-form">
+            <header class="ca-dialog-head">
+                <span class="ca-dialog-icon" aria-hidden="true"><i class="ph-duotone ph-trash"></i></span>
+                <div>
+                    <h2 id="delete-dialog-title">Excluir passkey</h2>
+                    <p id="delete-dialog-subtitle">Esta remoção é permanente.</p>
+                </div>
+                <button type="submit" class="ca-dialog-close" value="cancel" data-back-close aria-label="Fechar">
+                    <i class="ph ph-x" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="ca-dialog-body">
+                <div class="ca-alert is-error">
+                    <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
+                    <span id="delete-dialog-warning">Esta passkey será excluída permanentemente da sua conta e não poderá mais ser recuperada.</span>
+                </div>
+            </div>
+            <footer class="ca-dialog-actions">
+                <button type="submit" class="ca-btn ca-btn--secondary" value="cancel">Manter passkey</button>
+                <button type="button" class="ca-btn ca-btn--danger-solid" id="confirm-delete">
                     <i class="ph ph-trash" aria-hidden="true"></i>
-                    Revogar passkey
+                    Excluir permanentemente
                 </button>
             </footer>
         </form>
@@ -1485,336 +392,254 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('assets/identity-passkey.js') }}?v=2" defer></script>
+<script src="{{ asset('assets/identity-passkey.js') }}?v=2" defer></script>
 <script>
-        (() => {
-            const csrf =
-                document
-                    .querySelector('meta[name="csrf-token"]')
-                    ?.content || '';
+(() => {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    let csrf = csrfMeta?.content || '';
 
-            const statusBox =
-                document.getElementById('security-status');
+    const statusBox = document.getElementById('security-status');
+    const statusIcon = document.getElementById('security-status-icon');
+    const statusMessage = document.getElementById('security-status-message');
+    const loading = document.getElementById('loading');
+    const loadingLabel = document.getElementById('loading-label');
 
-            const statusIcon =
-                document.getElementById('security-status-icon');
+    const passkeyDialog = document.getElementById('passkey-dialog');
+    const revokeDialog = document.getElementById('revoke-dialog');
+    const deleteDialog = document.getElementById('delete-dialog');
 
-            const statusMessage =
-                document.getElementById('security-status-message');
+    const passkeyName = document.getElementById('new-passkey-name');
+    const revokeSubtitle = document.getElementById('revoke-dialog-subtitle');
+    const deleteSubtitle = document.getElementById('delete-dialog-subtitle');
+    const deleteWarning = document.getElementById('delete-dialog-warning');
 
-            const passkeyDialog =
-                document.getElementById('passkey-dialog');
+    const revokeUrlTemplate = @json(route('security.passkeys.revoke', ['passkeyId' => '__ID__']));
+    const destroyUrlTemplate = @json(route('security.passkeys.destroy', ['passkeyId' => '__ID__']));
 
-            const revokeDialog =
-                document.getElementById('revoke-dialog');
+    let selectedPasskeyId = null;
 
-            const loading =
-                document.getElementById('loading');
+    function updateCsrf(token) {
+        if (token) {
+            csrf = token;
+            if (csrfMeta) csrfMeta.content = token;
+        }
+    }
 
-            const loadingLabel =
-                document.getElementById('loading-label');
+    function setStatus(message, type = 'error') {
+        const map = {
+            error: ['is-error', 'ph-warning-circle'],
+            success: ['is-success', 'ph-check-circle'],
+            warning: ['is-warning', 'ph-warning'],
+            info: ['', 'ph-info'],
+        };
+        const [cls, icon] = map[type] || map.info;
+        statusBox.hidden = false;
+        statusBox.className = `ca-alert ${cls}`.trim();
+        statusIcon.className = `ph-fill ${icon}`;
+        statusMessage.textContent = message || 'Não foi possível concluir a operação.';
+        statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 
-            const passkeyName =
-                document.getElementById('new-passkey-name');
+    function busy(value, message = 'Processando...') {
+        loading.classList.toggle('show', value);
+        loading.setAttribute('aria-hidden', value ? 'false' : 'true');
+        loadingLabel.textContent = message;
+    }
 
-            const addPasskeyButton =
-                document.getElementById('add-passkey');
+    function closeDialog(dialog) {
+        if (dialog?.open) dialog.close();
+    }
 
-            const confirmPasskeyButton =
-                document.getElementById('confirm-passkey');
+    function passkeysApi() {
+        if (!window.SgcPasskeys) {
+            throw new Error('O recurso de passkeys não está disponível neste navegador.');
+        }
+        return window.SgcPasskeys;
+    }
 
-            const confirmRevokeButton =
-                document.getElementById('confirm-revoke');
+    async function readJson(response) {
+        const raw = await response.text();
+        if (!raw) return {};
+        try { return JSON.parse(raw); } catch { return {}; }
+    }
 
-            const revokeSubtitle =
-                document.getElementById('revoke-dialog-subtitle');
+    async function confirmIdentity(routes) {
+        const capacitor = window.Capacitor;
+        const isAndroid = capacitor?.isNativePlatform?.() && capacitor?.getPlatform?.() === 'android';
+        if (!isAndroid) {
+            return passkeysApi().verify({ routes });
+        }
 
-            let selectedPasskeyId = null;
+        const nativeAuth = capacitor.Plugins?.NativeAuth;
+        if (!nativeAuth?.passkeySignIn) {
+            throw new Error('Atualize o aplicativo para confirmar com passkey.');
+        }
 
-            function setStatus(message, type = 'error') {
-                const iconClass = {
-                    error: 'ph-warning-circle',
-                    success: 'ph-check-circle',
-                    warning: 'ph-warning',
-                    info: 'ph-info',
-                }[type] || 'ph-info';
+        const headers = { Accept: 'application/json', 'X-SGC-Platform': 'android' };
+        const optionsResponse = await fetch(routes.options, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            globalLoader: false,
+            headers,
+        });
+        const { options, message } = await readJson(optionsResponse);
+        if (!optionsResponse.ok || !options?.challenge) {
+            throw new Error(message || 'Não foi possível iniciar a confirmação por passkey.');
+        }
 
-                statusBox.className = `status show ${type}`;
-                statusIcon.className = `ph ${iconClass}`;
-                statusMessage.textContent =
-                    message
-                    || 'Não foi possível concluir a operação.';
+        const assertion = await nativeAuth.passkeySignIn({ requestJson: JSON.stringify(options) });
+        const credential = JSON.parse(assertion.credentialJson);
+        const verifyResponse = await fetch(routes.submit, {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            globalLoader: false,
+            headers: { ...headers, 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify({ credential }),
+        });
+        const result = await readJson(verifyResponse);
+        if (!verifyResponse.ok) {
+            throw new Error(result.message || 'Não foi possível confirmar sua identidade.');
+        }
+        updateCsrf(result.csrf_token);
+        return result;
+    }
 
-                statusBox.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'nearest',
-                });
-            }
+    function normalizePasskeyName() {
+        const words = passkeyName.value.trimStart().split(/\s+/).filter(Boolean);
+        if (words.length > 3) passkeyName.value = words.slice(0, 3).join(' ');
+    }
 
-            function busy(value, message = 'Processando...') {
-                loading.classList.toggle('show', value);
-                loading.setAttribute(
-                    'aria-hidden',
-                    value ? 'false' : 'true'
-                );
+    passkeyName?.addEventListener('input', normalizePasskeyName);
 
-                loadingLabel.textContent = message;
-            }
-
-            function closeDialog(dialog) {
-                if (dialog?.open) {
-                    dialog.close();
-                }
-            }
-
-            function passkeysApi() {
-                if (!window.SgcPasskeys) {
-                    throw new Error(
-                        'O recurso de passkeys não está disponível neste navegador.'
-                    );
-                }
-
-                return window.SgcPasskeys;
-            }
-
-            async function readJson(response) {
-                const raw = await response.text();
-
-                if (!raw) {
-                    return {};
-                }
-
-                try {
-                    return JSON.parse(raw);
-                } catch {
-                    return {};
-                }
-            }
-
-            async function confirmIdentity(routes) {
-                const capacitor = window.Capacitor;
-                const isAndroid = capacitor?.isNativePlatform?.() && capacitor?.getPlatform?.() === 'android';
-                if (!isAndroid) {
-                    return passkeysApi().verify({ routes });
-                }
-
-                const nativeAuth = capacitor.Plugins?.NativeAuth;
-                if (!nativeAuth?.passkeySignIn) {
-                    throw new Error('Atualize o aplicativo para confirmar com passkey.');
-                }
-
-                const headers = { Accept: 'application/json', 'X-SGC-Platform': 'android' };
-                const optionsResponse = await fetch(routes.options, {
-                    credentials: 'same-origin',
-                    cache: 'no-store',
-                    globalLoader: false,
-                    headers,
-                });
-                const { options, message } = await readJson(optionsResponse);
-                if (!optionsResponse.ok || !options?.challenge) {
-                    throw new Error(message || 'Não foi possível iniciar a confirmação por passkey.');
-                }
-
-                const assertion = await nativeAuth.passkeySignIn({ requestJson: JSON.stringify(options) });
-                const credential = JSON.parse(assertion.credentialJson);
-                const verifyResponse = await fetch(routes.submit, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    cache: 'no-store',
-                    globalLoader: false,
-                    headers: { ...headers, 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
-                    body: JSON.stringify({ credential }),
-                });
-                const result = await readJson(verifyResponse);
-                if (!verifyResponse.ok) {
-                    throw new Error(result.message || 'Não foi possível confirmar sua identidade.');
-                }
-
-                return result;
-            }
-
-            function normalizePasskeyName() {
-                const words = passkeyName.value
-                    .trimStart()
-                    .split(/\s+/)
-                    .filter(Boolean);
-
-                if (words.length > 3) {
-                    passkeyName.value =
-                        words.slice(0, 3).join(' ');
-                }
-            }
-
-            passkeyName?.addEventListener(
-                'input',
-                normalizePasskeyName
-            );
-
-            document
-                .getElementById('reauth-passkey')
-                ?.addEventListener(
-                    'click',
-                    async () => {
-                        busy(
-                            true,
-                            'Confirmando sua identidade...'
-                        );
-
-                        try {
-                            await confirmIdentity({
-                                options: @json(route('security.reauth.passkey.options')),
-                                submit: @json(route('security.reauth.passkey.store')),
-                            });
-
-                            window.location.reload();
-                        } catch (error) {
-                            busy(false);
-                            setStatus(error.message, 'error');
-                        }
-                    }
-                );
-
-            addPasskeyButton?.addEventListener(
-                'click',
-                () => {
-                    passkeyDialog.showModal();
-
-                    window.requestAnimationFrame(() => {
-                        passkeyName.focus();
-                        passkeyName.select();
-                    });
-                }
-            );
-
-            confirmPasskeyButton?.addEventListener(
-                'click',
-                async () => {
-                    const name = passkeyName.value.trim();
-
-                    if (!name) {
-                        setStatus(
-                            'Informe um nome para identificar a passkey.',
-                            'warning'
-                        );
-
-                        passkeyName.focus();
-                        return;
-                    }
-
-                    busy(true, 'Criando sua passkey...');
-
-                    try {
-                        await passkeysApi().register({
-                            name,
-                            routes: {
-                                options:
-                                    @json(route('security.passkeys.options')),
-
-                                submit:
-                                    @json(route('security.passkeys.store')),
-                            },
-                        });
-
-                        window.location.reload();
-                    } catch (error) {
-                        busy(false);
-                        closeDialog(passkeyDialog);
-                        setStatus(error.message, 'error');
-                    }
-                }
-            );
-
-            document
-                .querySelectorAll('.revoke-passkey')
-                .forEach(button => {
-                    button.addEventListener(
-                        'click',
-                        () => {
-                            selectedPasskeyId =
-                                button.dataset.id || null;
-
-                            const displayName =
-                                button.dataset.name || 'esta passkey';
-
-                            revokeSubtitle.textContent =
-                                `Você está prestes a revogar “${displayName}”.`;
-
-                            revokeDialog.showModal();
-                        }
-                    );
-                });
-
-            confirmRevokeButton?.addEventListener(
-                'click',
-                async () => {
-                    if (!selectedPasskeyId) {
-                        closeDialog(revokeDialog);
-
-                        setStatus(
-                            'Não foi possível identificar a passkey.',
-                            'error'
-                        );
-
-                        return;
-                    }
-
-                    busy(true, 'Revogando a passkey...');
-
-                    try {
-                        const baseUrl =
-                            @json(url('/security/passkeys'))
-                                .replace(/\/$/, '');
-
-                        const response = await fetch(
-                            `${baseUrl}/${encodeURIComponent(selectedPasskeyId)}`,
-                            {
-                                method: 'DELETE',
-                                credentials: 'same-origin',
-                                headers: {
-                                    Accept: 'application/json',
-                                    'X-CSRF-TOKEN': csrf,
-                                    'X-Requested-With': 'XMLHttpRequest',
-                                },
-                            }
-                        );
-
-                        const data = await readJson(response);
-
-                        if (!response.ok) {
-                            throw new Error(
-                                data.message
-                                || 'Não foi possível revogar a passkey.'
-                            );
-                        }
-
-                        window.location.reload();
-                    } catch (error) {
-                        busy(false);
-                        closeDialog(revokeDialog);
-                        setStatus(error.message, 'error');
-                    }
-                }
-            );
-
-            [passkeyDialog, revokeDialog].forEach(dialog => {
-                dialog?.addEventListener(
-                    'click',
-                    event => {
-                        if (event.target === dialog) {
-                            dialog.close();
-                        }
-                    }
-                );
-
-                dialog?.addEventListener(
-                    'close',
-                    () => {
-                        if (dialog === revokeDialog) {
-                            selectedPasskeyId = null;
-                        }
-                    }
-                );
+    document.getElementById('reauth-passkey')?.addEventListener('click', async () => {
+        busy(true, 'Confirmando sua identidade...');
+        try {
+            await confirmIdentity({
+                options: @json(route('security.reauth.passkey.options')),
+                submit: @json(route('security.reauth.passkey.store')),
             });
-        })();
-    </script>
+            window.location.reload();
+        } catch (error) {
+            busy(false);
+            setStatus(error.message, 'error');
+        }
+    });
+
+    document.getElementById('add-passkey')?.addEventListener('click', () => {
+        passkeyDialog.showModal();
+        window.requestAnimationFrame(() => {
+            passkeyName.focus();
+            passkeyName.select();
+        });
+    });
+
+    document.getElementById('confirm-passkey')?.addEventListener('click', async () => {
+        const name = passkeyName.value.trim();
+        if (!name) {
+            setStatus('Informe um nome para identificar a passkey.', 'warning');
+            passkeyName.focus();
+            return;
+        }
+        busy(true, 'Criando sua passkey...');
+        try {
+            await passkeysApi().register({
+                name,
+                routes: {
+                    options: @json(route('security.passkeys.options')),
+                    submit: @json(route('security.passkeys.store')),
+                },
+            });
+            window.location.reload();
+        } catch (error) {
+            busy(false);
+            closeDialog(passkeyDialog);
+            setStatus(error.message, 'error');
+        }
+    });
+
+    document.querySelectorAll('.revoke-passkey').forEach((button) => {
+        button.addEventListener('click', () => {
+            selectedPasskeyId = button.dataset.id || null;
+            const displayName = button.dataset.name || 'esta passkey';
+            revokeSubtitle.textContent = `Você está prestes a revogar “${displayName}”.`;
+            revokeDialog.showModal();
+        });
+    });
+
+    document.querySelectorAll('.delete-passkey').forEach((button) => {
+        button.addEventListener('click', () => {
+            selectedPasskeyId = button.dataset.id || null;
+            const displayName = button.dataset.name || 'esta passkey';
+            const isActive = button.dataset.active === '1';
+            deleteSubtitle.textContent = `Você está prestes a excluir “${displayName}”.`;
+            deleteWarning.textContent = isActive
+                ? 'Esta passkey ativa deixará de funcionar e será removida permanentemente da sua conta.'
+                : 'Este registro será removido permanentemente da lista e do histórico de passkeys.';
+            deleteDialog.showModal();
+        });
+    });
+
+    async function sendPasskeyAction(template, loadingText, fallbackError, dialog) {
+        if (!selectedPasskeyId) {
+            closeDialog(dialog);
+            setStatus('Não foi possível identificar a passkey.', 'error');
+            return;
+        }
+
+        busy(true, loadingText);
+        try {
+            const url = template.replace('__ID__', encodeURIComponent(selectedPasskeyId));
+            const response = await fetch(url, {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const data = await readJson(response);
+            updateCsrf(data.csrf_token);
+            if (!response.ok) {
+                throw new Error(data.message || fallbackError);
+            }
+            window.location.reload();
+        } catch (error) {
+            busy(false);
+            closeDialog(dialog);
+            setStatus(error.message, 'error');
+        }
+    }
+
+    document.getElementById('confirm-revoke')?.addEventListener('click', () => {
+        sendPasskeyAction(
+            revokeUrlTemplate,
+            'Revogando a passkey...',
+            'Não foi possível revogar a passkey.',
+            revokeDialog
+        );
+    });
+
+    document.getElementById('confirm-delete')?.addEventListener('click', () => {
+        sendPasskeyAction(
+            destroyUrlTemplate,
+            'Excluindo a passkey...',
+            'Não foi possível excluir a passkey.',
+            deleteDialog
+        );
+    });
+
+    [passkeyDialog, revokeDialog, deleteDialog].forEach((dialog) => {
+        dialog?.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+        dialog?.addEventListener('close', () => {
+            if (dialog === revokeDialog || dialog === deleteDialog) {
+                selectedPasskeyId = null;
+            }
+        });
+    });
+})();
+</script>
 @endpush

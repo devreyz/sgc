@@ -70,7 +70,7 @@
 </section>
 <section id="atendimento"><h2>Atendimento e consumo por distribuição</h2><p class="muted">Informe pessoas efetivamente atendidas. Pessoas únicas não são inferidas. Datas explícitas prevalecem sobre padrões. Validade real do estoque prevalece sobre validade manual. A edição registra o responsável na auditoria.</p>
 @forelse($distributions as $distribution)
-@php($profile = $distribution->consumptionProfile)
+@php $profile = $distribution->consumptionProfile; @endphp
 <details id="distribution-{{ $distribution->id }}"><summary>#{{ $distribution->id }} · {{ $distribution->delivery_date->format('d/m/Y') }} · {{ $distribution->product?->name }} · {{ $distribution->customer?->name }} · {{ $distribution->quantity }} {{ $distribution->product?->unit }} @if(!$profile) — atendimento pendente @endif</summary>
 <form method="post" action="{{ $store('consumption') }}">@csrf<input type="hidden" name="distribution_id" value="{{ $distribution->id }}"><div class="fields">
 <label>Grupo<select name="beneficiary_group_id"><option value="">Sem grupo</option>@foreach($groups as $group)<option value="{{ $group->id }}" @selected($profile?->beneficiary_group_id == $group->id)>{{ $group->name }}</option>@endforeach</select></label>

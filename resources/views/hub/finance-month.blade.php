@@ -26,7 +26,7 @@
             </div>
             <ol class="home-finance-days home-period-scroll" data-period-scroll tabindex="0" aria-label="{{ $name }} - {{ $label }}">
                 @foreach($data['days'] as $day)
-                    @php($amount = 'R$ '.number_format($day['amount'], 2, ',', '.'))
+                    @php $amount = 'R$ '.number_format($day['amount'], 2, ',', '.'); @endphp
                     <li @class(['is-reversal' => $day['amount'] < 0])>
                         <button class="home-chart-bar" type="button" data-chart-bar="{{ $day['date']->format('d/m/Y') }} · {{ $amount }}" @if($day['amount'] != 0) data-finance-movement @endif aria-label="{{ $day['date']->format('d/m/Y') }} · {{ $amount }}" aria-pressed="false">
                         <span class="home-finance-day-value">@if($day['amount'] != 0){{ $amount }}@endif</span>

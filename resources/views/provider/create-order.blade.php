@@ -10,7 +10,7 @@
     $tenantSlug = $currentTenant?->slug ?? session('tenant_slug') ?? $routeSlug ?? null;
 @endphp
 
-@php($bentoNavigation = \App\Support\PortalNavigation::make('provider', 'orders', $tenantSlug))
+@php $bentoNavigation = \App\Support\PortalNavigation::make('provider', 'orders', $tenantSlug); @endphp
 
 {{-- tenantSlug já definido acima com fallback robusto --}}
 

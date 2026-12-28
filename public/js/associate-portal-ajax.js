@@ -629,6 +629,9 @@
 
     const ledgerState = {
         active: "receipts",
+        period: "6m",
+        chart: "flow",
+        chartData: null,
 
         pages: {
             receipts: 1,
@@ -638,17 +641,221 @@
 
         start_date: "",
         end_date: "",
+        type: "",
     };
+
+    const compactMoney = (value) => {
+        const n = Number(value || 0);
+        if (Math.abs(n) >= 1000) {
+            return `R$ ${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k`;
+        }
+        return `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+    };
+
+    const toneColor = (tone) => ({
+        success: "var(--ui-color-success, #219653)",
+        info: "var(--ui-color-info, #3478d4)",
+        warning: "var(--ui-color-warning, #c38418)",
+        violet: "var(--ui-color-violet, #8a4bd2)",
+        danger: "var(--ui-color-danger, #cf5050)",
+        primary: "var(--theme-emerald-a, #165b42)",
+    }[tone] || "var(--theme-emerald-a, #165b42)");
+
+    function renderLedgerChart() {
+        const stage = root.querySelector("#ledger-chart-stage");
+        const detailBox = root.querySelector("#ledger-chart-detail");
+        if (!stage) return;
+        if (detailBox) detailBox.hidden = true;
+
+        const charts = ledgerState.chartData;
+        const hasSales = root.dataset.hasSales === "1";
+        if (!charts) {
+            stage.innerHTML = `<div class="portal-skeleton" style="min-height:210px"></div>`;
+            return;
+        }
+
+        const showDetail = (html) => {
+            if (!detailBox) return;
+            detailBox.innerHTML = html;
+            detailBox.hidden = false;
+        };
+
+        if (ledgerState.chart === "composition" && hasSales) {
+            const items = (charts.composition || []).filter((item) => item.value > 0);
+            const total = items.reduce((sum, item) => sum + item.value, 0);
+            if (!items.length || total <= 0) {
+                stage.innerHTML = `<div class="ledger-chart-empty"><i class="ph-duotone ph-chart-donut"></i><strong>Sem dados financeiros para compor</strong><span>Assim que houver entregas e comprovantes aprovados, a distribuição aparecerá aqui.</span></div>`;
+                return;
+            }
+
+            const paidItem = (charts.composition || []).find((i) => i.tone === "success");
+            const paidPct = Math.round(paidItem?.percent || 0);
+            const radius = 64;
+            const circumference = 2 * Math.PI * radius;
+            let offset = 0;
+
+            const arcs = items.map((item, idx) => {
+                const seg = (item.value / total) * circumference;
+                const arc = `<circle class="ledger-donut-seg" cx="90" cy="90" r="${radius}" fill="none" stroke="${toneColor(item.tone)}" stroke-width="22" stroke-dasharray="${seg} ${circumference - seg}" stroke-dashoffset="${-offset}" data-comp-idx="${idx}" tabindex="0" role="button" aria-label="${esc(item.label)}: ${esc(money(item.value))} (${item.percent}%)"></circle>`;
+                offset += seg;
+                return arc;
+            }).join("");
+
+            const legend = items.map((item, idx) => `
+                <button type="button" class="ledger-legend-item" data-comp-idx="${idx}">
+                    <span class="ledger-legend-dot" style="background:${toneColor(item.tone)}"></span>
+                    <span class="ledger-legend-name">${esc(item.label)}</span>
+                    <strong>${esc(money(item.value))}</strong>
+                    <small>${item.percent}%</small>
+                </button>`).join("");
+
+            stage.innerHTML = `
+                <div class="ledger-donut-layout">
+                    <div class="ledger-donut-wrap">
+                        <svg viewBox="0 0 180 180" class="ledger-donut-svg" role="img" aria-label="Composição financeira">
+                            <circle cx="90" cy="90" r="${radius}" fill="none" stroke="var(--ui-color-surface-muted)" stroke-width="22"></circle>
+                            <g transform="rotate(-90 90 90)">${arcs}</g>
+                            <text x="90" y="84" text-anchor="middle" class="ledger-donut-pct">${paidPct}%</text>
+                            <text x="90" y="103" text-anchor="middle" class="ledger-donut-sub">recebido</text>
+                        </svg>
+                    </div>
+                    <div class="ledger-legend-list">${legend}</div>
+                </div>`;
+
+            stage.querySelectorAll("[data-comp-idx]").forEach((el) => {
+                const handler = () => {
+                    const item = items[Number(el.dataset.compIdx)];
+                    if (!item) return;
+                    showDetail(`<strong>${esc(item.label)}</strong> · ${esc(money(item.value))} (${item.percent}% do total composto)`);
+                };
+                el.addEventListener("click", handler);
+                el.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(); }
+                });
+            });
+            return;
+        }
+
+        if (ledgerState.chart === "projects" && hasSales) {
+            const projects = charts.by_project || [];
+            if (!projects.length) {
+                stage.innerHTML = `<div class="ledger-chart-empty"><i class="ph-duotone ph-folders"></i><strong>Nenhum projeto com comprovantes</strong><span>Quando seus comprovantes forem emitidos, os valores por projeto aparecerão aqui.</span></div>`;
+                return;
+            }
+            const maxNet = Math.max(...projects.map((p) => p.net), 1);
+            stage.innerHTML = `
+                <div class="ledger-project-bars">
+                    ${projects.map((p, idx) => `
+                        <button type="button" class="ledger-proj-row" data-proj-idx="${idx}">
+                            <div class="ledger-proj-meta">
+                                <strong>${esc(p.title)}</strong>
+                                <span>${esc(money(p.net))} · ${p.percent_paid}% recebido</span>
+                            </div>
+                            <div class="ledger-proj-track">
+                                <span class="ledger-proj-bar-total" style="width:${Math.max(4, (p.net / maxNet) * 100)}%">
+                                    <span class="ledger-proj-bar-paid" style="width:${Math.min(100, p.percent_paid)}%"></span>
+                                </span>
+                            </div>
+                        </button>`).join("")}
+                </div>`;
+
+            stage.querySelectorAll("[data-proj-idx]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const p = projects[Number(btn.dataset.projIdx)];
+                    if (!p) return;
+                    showDetail(`<strong>${esc(p.title)}</strong> · Líquido: ${esc(money(p.net))} · Recebido: ${esc(money(p.paid))} · Restante: ${esc(money(p.receivable))}`);
+                });
+            });
+            return;
+        }
+
+        // Flow (monthly grouped bars)
+        const rows = charts.monthly_flow || [];
+        const fieldA = hasSales ? "issued" : "credits";
+        const fieldB = hasSales ? "paid" : "debits";
+        const labelA = hasSales ? "Emitido" : "Entradas";
+        const labelB = hasSales ? "Recebido" : "Saídas";
+        const colorA = hasSales ? "var(--ui-color-info, #3478d4)" : "var(--ui-color-success, #219653)";
+        const colorB = hasSales ? "var(--ui-color-success, #219653)" : "var(--ui-color-warning, #c38418)";
+
+        const maxVal = Math.max(...rows.flatMap((r) => [Number(r[fieldA] || 0), Number(r[fieldB] || 0)]), 0);
+        if (!rows.length || maxVal <= 0) {
+            stage.innerHTML = `<div class="ledger-chart-empty"><i class="ph-duotone ph-chart-bar"></i><strong>Sem movimentação neste período</strong><span>Selecione outro período acima para visualizar registros anteriores.</span></div>`;
+            return;
+        }
+
+        const svgW = Math.max(420, rows.length * 64 + 68);
+        const svgH = 220;
+        const padL = 56;
+        const padR = 16;
+        const padT = 18;
+        const padB = 38;
+        const plotW = svgW - padL - padR;
+        const plotH = svgH - padT - padB;
+        const step = plotW / rows.length;
+        const barW = Math.max(10, Math.min(22, step * 0.32));
+
+        const gridLines = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+            const y = padT + plotH - ratio * plotH;
+            const val = maxVal * ratio;
+            return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="var(--ui-color-border)" stroke-dasharray="${ratio === 0 ? "0" : "4 4"}"></line>
+                    <text x="${padL - 8}" y="${y + 4}" text-anchor="end" class="ledger-axis-text">${esc(compactMoney(val))}</text>`;
+        }).join("");
+
+        const bars = rows.map((row, idx) => {
+            const cx = padL + idx * step + step / 2;
+            const vA = Number(row[fieldA] || 0);
+            const vB = Number(row[fieldB] || 0);
+            const hA = vA > 0 ? Math.max(4, (vA / maxVal) * plotH) : 0;
+            const hB = vB > 0 ? Math.max(4, (vB / maxVal) * plotH) : 0;
+            const baseY = padT + plotH;
+            return `<g class="ledger-bar-group" data-flow-idx="${idx}" tabindex="0" role="button" aria-label="${esc(row.label)}: ${labelA} ${esc(money(vA))}, ${labelB} ${esc(money(vB))}">
+                <rect x="${cx - step / 2}" y="${padT}" width="${step}" height="${plotH + 22}" fill="transparent"></rect>
+                ${hA > 0 ? `<rect x="${cx - barW - 2}" y="${baseY - hA}" width="${barW}" height="${hA}" rx="5" fill="${colorA}"></rect>` : ""}
+                ${hB > 0 ? `<rect x="${cx + 2}" y="${baseY - hB}" width="${barW}" height="${hB}" rx="5" fill="${colorB}"></rect>` : ""}
+                <text x="${cx}" y="${svgH - 12}" text-anchor="middle" class="ledger-axis-label">${esc(row.label)}</text>
+            </g>`;
+        }).join("");
+
+        stage.innerHTML = `
+            <div class="ledger-inline-legend">
+                <span><i style="background:${colorA}"></i> ${labelA}</span>
+                <span><i style="background:${colorB}"></i> ${labelB}</span>
+            </div>
+            <div class="ledger-svg-scroll">
+                <svg viewBox="0 0 ${svgW} ${svgH}" class="ledger-bar-svg" style="min-width:${Math.min(svgW, 560)}px" role="img" aria-label="Fluxo financeiro mensal">
+                    ${gridLines}
+                    ${bars}
+                </svg>
+            </div>`;
+
+        stage.querySelectorAll("[data-flow-idx]").forEach((group) => {
+            const handler = () => {
+                const row = rows[Number(group.dataset.flowIdx)];
+                if (!row) return;
+                showDetail(`<strong>${esc(row.label)}</strong> · ${labelA}: ${esc(money(row[fieldA]))} · ${labelB}: ${esc(money(row[fieldB]))}`);
+            };
+            group.addEventListener("click", handler);
+            group.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(); }
+            });
+        });
+    }
 
     async function ledger() {
         const summary = root.querySelector(".ledger-panel");
         const nodes = summary?.querySelectorAll(".ledger-summary-copy strong") ?? [];
         const tabButtons = [...root.querySelectorAll("[data-ledger-tab]")];
-        const requestedSection = new URLSearchParams(location.search).get("section");
-        if (tabButtons.some((tab) => tab.dataset.ledgerTab === requestedSection)) {
-            ledgerState.active = requestedSection;
-        } else {
-            ledgerState.active = tabButtons[0].dataset.ledgerTab;
+        const periodButtons = [...root.querySelectorAll("[data-ledger-period]")];
+        const chartButtons = [...root.querySelectorAll("[data-ledger-chart]")];
+
+        if (tabButtons.length) {
+            const requestedSection = new URLSearchParams(location.search).get("section");
+            if (tabButtons.some((tab) => tab.dataset.ledgerTab === requestedSection)) {
+                ledgerState.active = requestedSection;
+            } else {
+                ledgerState.active = tabButtons[0].dataset.ledgerTab;
+            }
         }
 
         function selectLedgerTab(section) {
@@ -667,26 +874,72 @@
         tabButtons.forEach((tab) =>
             tab.addEventListener("click", () => selectLedgerTab(tab.dataset.ledgerTab))
         );
-        selectLedgerTab(ledgerState.active);
+        if (tabButtons.length) selectLedgerTab(ledgerState.active);
+
+        periodButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                ledgerState.period = btn.dataset.ledgerPeriod || "6m";
+                periodButtons.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle("is-active", active);
+                    b.setAttribute("aria-pressed", String(active));
+                });
+                loadSummary();
+            });
+        });
+
+        chartButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                ledgerState.chart = btn.dataset.ledgerChart || "flow";
+                chartButtons.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle("is-active", active);
+                    b.setAttribute("aria-selected", String(active));
+                });
+                renderLedgerChart();
+            });
+        });
 
         async function loadSummary() {
-            summary.querySelector(".portal-async-error")?.remove();
+            summary?.querySelector(".portal-async-error")?.remove();
             nodes.forEach((node) => node.classList.add("portal-loading-value"));
+            const stage = root.querySelector("#ledger-chart-stage");
+            if (stage) stage.innerHTML = `<div class="portal-skeleton" style="min-height:210px"></div>`;
             try {
                 const data = await request(
                     "ledger-summary",
-                    config.urls.ledger.replace("__SECTION__", "summary")
+                    config.urls.ledger.replace("__SECTION__", "summary"),
+                    { period: ledgerState.period }
                 );
-                const values = [data.total_net, data.receivable, data.paid, data.total_fees];
-                nodes.forEach((node, index) => node.textContent = money(values[index]));
+                if (nodes.length) {
+                    const values = [data.total_net, data.receivable, data.paid, data.total_fees];
+                    nodes.forEach((node, index) => node.textContent = money(values[index]));
+                }
+                const progressWrap = root.querySelector("#ledger-progress-wrap");
+                const netTotal = Number(data.total_net || 0);
+                if (progressWrap && netTotal > 0) {
+                    const pct = Math.min(100, Math.max(0, Math.round((Number(data.paid || 0) / netTotal) * 100)));
+                    progressWrap.hidden = false;
+                    root.querySelector("#ledger-progress-label").textContent = `${pct}%`;
+                    root.querySelector("#ledger-progress-fill").style.width = `${pct}%`;
+                    root.querySelector("#ledger-progress-track").setAttribute("aria-valuenow", String(pct));
+                }
+                ledgerState.chartData = data.charts || null;
+                renderLedgerChart();
             } catch (error) {
-                summary.insertAdjacentHTML("beforeend", errorHtml(error.message));
-                summary.querySelector(".portal-retry").addEventListener("click", loadSummary);
+                if (error.name === "AbortError") return;
+                if (summary) {
+                    summary.insertAdjacentHTML("beforeend", errorHtml(error.message));
+                    summary.querySelector(".portal-retry")?.addEventListener("click", loadSummary);
+                } else if (stage) {
+                    stage.innerHTML = errorHtml(error.message);
+                    stage.querySelector(".portal-retry")?.addEventListener("click", loadSummary);
+                }
             } finally {
                 nodes.forEach((node) => node.classList.remove("portal-loading-value"));
             }
         }
-        if (summary) loadSummary();
+        if (summary || root.querySelector("#ledger-charts-panel")) loadSummary();
     }
 
     async function loadLedgerTab(page = null) {
@@ -697,6 +950,7 @@
         }
 
         const host = root.querySelector("#ledger-tab-content");
+        if (!host) return;
 
         host.innerHTML = skeleton(5);
 
@@ -707,8 +961,8 @@
         if (section === "transactions") {
             Object.assign(params, {
                 start_date: ledgerState.start_date,
-
                 end_date: ledgerState.end_date,
+                type: ledgerState.type,
             });
         }
 
@@ -721,11 +975,24 @@
 
             const toolbar =
                 section === "transactions"
-                    ? `<form class="portal-tab-toolbar" id="ledger-transaction-filter"><label>Data inicial<input type="date" name="start_date" value="${esc(
-                          ledgerState.start_date
-                      )}"></label><label>Data final<input type="date" name="end_date" value="${esc(
-                          ledgerState.end_date
-                      )}"></label><button type="submit"><i class="ph ph-funnel"></i>Aplicar filtro</button></form>`
+                    ? `<div class="ledger-tx-filters">
+                        <div class="ledger-period-chips" role="group" aria-label="Atalhos de período">
+                            <button type="button" class="ledger-chip-btn" data-tx-preset="month">Este mês</button>
+                            <button type="button" class="ledger-chip-btn" data-tx-preset="30d">30 dias</button>
+                            <button type="button" class="ledger-chip-btn" data-tx-preset="90d">90 dias</button>
+                            <button type="button" class="ledger-chip-btn" data-tx-preset="clear">Limpar</button>
+                        </div>
+                        <form class="portal-tab-toolbar" id="ledger-transaction-filter">
+                            <label>Data inicial<input type="date" name="start_date" value="${esc(ledgerState.start_date)}"></label>
+                            <label>Data final<input type="date" name="end_date" value="${esc(ledgerState.end_date)}"></label>
+                            <label>Tipo<select name="type">
+                                <option value="" ${ledgerState.type === "" ? "selected" : ""}>Todas</option>
+                                <option value="credit" ${ledgerState.type === "credit" ? "selected" : ""}>Entradas</option>
+                                <option value="debit" ${ledgerState.type === "debit" ? "selected" : ""}>Saídas</option>
+                            </select></label>
+                            <button type="submit"><i class="ph ph-funnel"></i> Aplicar filtro</button>
+                        </form>
+                    </div>`
                     : "";
 
             const rows = (data.data || [])
@@ -738,21 +1005,46 @@
                     : '<div class="ledger-empty"><div><i class="ph-duotone ph-receipt-x"></i><strong>Nenhum registro encontrado</strong></div></div>'
             }${pages(data)}`;
 
+            window.SgcCustomControls?.enhance?.(host);
             bindPages(host, loadLedgerTab);
+
+            const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            host.querySelectorAll("[data-tx-preset]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const preset = btn.dataset.txPreset;
+                    const today = new Date();
+                    if (preset === "clear") {
+                        ledgerState.start_date = "";
+                        ledgerState.end_date = "";
+                        ledgerState.type = "";
+                    } else if (preset === "month") {
+                        ledgerState.start_date = toIso(new Date(today.getFullYear(), today.getMonth(), 1));
+                        ledgerState.end_date = toIso(today);
+                    } else if (preset === "30d") {
+                        const start = new Date(today);
+                        start.setDate(start.getDate() - 30);
+                        ledgerState.start_date = toIso(start);
+                        ledgerState.end_date = toIso(today);
+                    } else if (preset === "90d") {
+                        const start = new Date(today);
+                        start.setDate(start.getDate() - 90);
+                        ledgerState.start_date = toIso(start);
+                        ledgerState.end_date = toIso(today);
+                    }
+                    ledgerState.pages.transactions = 1;
+                    loadLedgerTab();
+                });
+            });
 
             host.querySelector("#ledger-transaction-filter")?.addEventListener(
                 "submit",
                 (event) => {
                     event.preventDefault();
-
                     const form = event.currentTarget;
-
                     ledgerState.start_date = form.start_date.value;
-
                     ledgerState.end_date = form.end_date.value;
-
+                    ledgerState.type = form.type?.value || "";
                     ledgerState.pages.transactions = 1;
-
                     loadLedgerTab();
                 }
             );
@@ -760,9 +1052,7 @@
             if (error.name === "AbortError") {
                 return;
             }
-
             host.innerHTML = errorHtml(error.message);
-
             host.querySelector(".portal-retry")?.addEventListener("click", () =>
                 loadLedgerTab()
             );

@@ -358,4 +358,102 @@ final class HubActivity
             'by_status' => $byStatus,
         ];
     }
+
+    public function deliveryDay(User $user, Tenant $tenant, bool $personal, string $date): array
+    {
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'America/Sao_Paulo');
+        $query = ProductionDelivery::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('parent_delivery_id')
+            ->whereDate('delivery_date', $date);
+
+        if ($personal) {
+            $query->whereIn('associate_id', Associate::query()->select('id')
+                ->where('tenant_id', $tenant->id)->where('user_id', $user->id));
+        }
+
+        $deliveries = $query
+            ->with([
+                'product:id,name,unit,icon_key,global_product_id',
+                'product.globalProduct:id,icon_key',
+                'salesProject:id,title',
+                'associate:id,tenant_id,user_id,nickname',
+                'associate.user:id,name',
+                'distributions:id,parent_delivery_id,quantity',
+            ])
+            ->orderBy('id')
+            ->get();
+
+        $statusLabels = [
+            'approved' => 'Aprovada',
+            'pending' => 'Pendente',
+            'rejected' => 'Recusada',
+            'cancelled' => 'Cancelada',
+            'draft' => 'Rascunho',
+        ];
+
+        $items = $deliveries->map(function (ProductionDelivery $delivery) use ($tenant, $personal, $statusLabels): array {
+            $status = $delivery->status instanceof \BackedEnum ? $delivery->status->value : (string) $delivery->status;
+            $unit = (string) ($delivery->product?->unit ?: 'un');
+            $distributed = round((float) $delivery->distributions->sum('quantity'), 3);
+            $producer = null;
+            if (! $personal && $delivery->associate) {
+                $name = trim((string) $delivery->associate->display_name);
+                $nick = trim((string) ($delivery->associate->nickname ?? ''));
+                if ($name && $nick && mb_strtolower($nick) !== mb_strtolower($name)) {
+                    $producer = "{$name} ({$nick})";
+                } else {
+                    $producer = $name ?: ($nick ?: 'Produtor');
+                }
+            }
+
+            $projectUrl = null;
+            if ($delivery->sales_project_id) {
+                $routeName = $personal ? 'associate.projects.show' : 'delivery.project-deliveries';
+                if (\Illuminate\Support\Facades\Route::has($routeName)) {
+                    $projectUrl = route($routeName, [
+                        'tenant' => $tenant->slug,
+                        'project' => $delivery->sales_project_id,
+                    ]);
+                }
+            }
+
+            return [
+                'product' => (string) ($delivery->product?->name ?: 'Produto'),
+                'unit' => $unit,
+                'product_icon_url' => $delivery->product?->icon_url ?: null,
+                'quantity' => round((float) $delivery->quantity, 3),
+                'distributed_quantity' => $distributed,
+                'project' => (string) ($delivery->salesProject?->title ?: ''),
+                'producer' => $producer,
+                'status' => $status,
+                'status_label' => $statusLabels[$status] ?? ucfirst($status),
+                'notes' => $delivery->notes ? \Illuminate\Support\Str::limit(trim((string) $delivery->notes), 160) : null,
+                'project_url' => $projectUrl,
+            ];
+        })->values();
+
+        $byStatus = $items
+            ->groupBy('status')
+            ->map(fn ($group, string $status): array => [
+                'status' => $status,
+                'label' => $statusLabels[$status] ?? ucfirst($status),
+                'count' => $group->count(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'date' => $date,
+            'short_date' => $day->format('d/m/Y'),
+            'label' => ucfirst($day->locale('pt_BR')->translatedFormat('l, d \d\e F \d\e Y')),
+            'personal' => $personal,
+            'total_deliveries' => $items->count(),
+            'total_quantity' => round((float) $items->sum('quantity'), 3),
+            'distinct_products' => $items->pluck('product')->unique()->count(),
+            'portal_url' => route($personal ? 'associate.deliveries' : 'delivery.projects-list', ['tenant' => $tenant->slug]),
+            'by_status' => $byStatus,
+            'items' => $items->all(),
+        ];
+    }
 }

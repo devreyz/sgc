@@ -7,13 +7,23 @@
     const status = chart.querySelector('[data-delivery-status]');
     const previousButton = chart.querySelector('[data-delivery-back]');
     const nextButton = chart.querySelector('[data-delivery-forward]');
+    const todayJumpButton = chart.querySelector('[data-delivery-today-jump]');
     const monthNav = chart.querySelector('[data-delivery-month-nav]');
     const calendarPane = chart.querySelector('[data-delivery-calendar-pane]');
     const chartsPane = chart.querySelector('[data-delivery-charts-pane]');
     const analyticsBody = chart.querySelector('[data-delivery-analytics-body]');
+    const viewToggle = chart.querySelector('.home-view-toggle');
     const viewButtons = [...chart.querySelectorAll('[data-delivery-view]')];
     const periodButtons = [...chart.querySelectorAll('[data-analytics-period]')];
     const analyticsUrl = chart.dataset.deliveryAnalyticsUrl;
+    const dayUrl = chart.dataset.deliveryDayUrl;
+    const currentMonthKey = chart.dataset.currentMonth || '';
+
+    const dayDialog = document.getElementById('home-delivery-day-dialog');
+    const dayTitle = document.getElementById('home-day-dialog-title');
+    const daySubtitle = document.getElementById('home-day-dialog-subtitle');
+    const dayBody = document.getElementById('home-day-dialog-body');
+    const dayLink = document.getElementById('home-day-dialog-link');
 
     const PALETTE = ['#167956', '#9cc924', '#2563eb', '#d97706', '#7c3aed', '#e11d48'];
     const STATUS_COLORS = {
@@ -26,11 +36,132 @@
     const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;',
     }[c]));
-    const fmtQty = (v) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(Number(v || 0));
+    const fmtQty = (v) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(Number(v || 0));
 
     let loadingMonth = false;
     let activePeriod = '90d';
     let analyticsLoaded = false;
+    let dayAbort = null;
+
+    function syncTodayButton() {
+        if (!todayJumpButton || !host) return;
+        const shown = host.firstElementChild?.dataset.deliveryMonth || '';
+        todayJumpButton.hidden = !currentMonthKey || shown === currentMonthKey;
+    }
+
+    function animateElement(el, cls) {
+        if (!el) return;
+        el.classList.remove('is-slide-next', 'is-slide-prev', 'is-fade-in', 'home-pane-enter');
+        void el.offsetWidth;
+        el.classList.add(cls);
+    }
+
+    function renderDayError(message) {
+        if (!dayBody) return;
+        dayBody.innerHTML = `<div class="home-day-item" style="grid-template-columns:auto minmax(0,1fr)">
+            <span class="home-day-thumb" aria-hidden="true"><i class="ph-duotone ph-warning-circle"></i></span>
+            <div class="home-day-copy"><strong>Não foi possível carregar</strong><span>${esc(message)}</span></div>
+        </div>`;
+    }
+
+    function renderDayData(data) {
+        if (!dayBody) return;
+        if (dayTitle) dayTitle.textContent = `Entregas · ${data.short_date || data.date}`;
+        if (daySubtitle) daySubtitle.textContent = data.label || '';
+        if (dayLink && data.portal_url) dayLink.href = data.portal_url;
+
+        const items = data.items || [];
+        if (!items.length) {
+            dayBody.innerHTML = `<div class="home-day-item" style="grid-template-columns:auto minmax(0,1fr)">
+                <span class="home-day-thumb" aria-hidden="true"><i class="ph-duotone ph-calendar-x"></i></span>
+                <div class="home-day-copy"><strong>Nenhuma entrega neste dia</strong><span>Escolha outro dia destacado no calendário.</span></div>
+            </div>`;
+            return;
+        }
+
+        const kpis = `<div class="home-day-kpis">
+            <div class="home-day-kpi"><span>Entregas</span><strong>${Number(data.total_deliveries || 0)}</strong></div>
+            <div class="home-day-kpi"><span>Volume</span><strong>${fmtQty(data.total_quantity)}</strong></div>
+            <div class="home-day-kpi"><span>Produtos</span><strong>${Number(data.distinct_products || 0)}</strong></div>
+        </div>`;
+
+        const list = items.map((item) => {
+            const thumb = item.product_icon_url
+                ? `<span class="home-day-thumb"><img src="${esc(item.product_icon_url)}" alt="" loading="lazy"></span>`
+                : `<span class="home-day-thumb" aria-hidden="true"><i class="ph-duotone ph-package"></i></span>`;
+            const statusCls = ['approved', 'pending', 'rejected', 'cancelled'].includes(item.status) ? `is-${item.status}` : '';
+            const distText = item.distributed_quantity > 0
+                ? `<span>Distribuído: ${fmtQty(item.distributed_quantity)} ${esc(item.unit)}</span>`
+                : '';
+            const producerText = item.producer ? `<span>Produtor: ${esc(item.producer)}</span>` : '';
+            const projectText = item.project ? `<span>Projeto: ${esc(item.project)}</span>` : '';
+            const notesText = item.notes ? `<small>${esc(item.notes)}</small>` : '';
+            const linkHtml = item.project_url
+                ? `<a class="home-day-item-link" href="${esc(item.project_url)}">Ver no projeto <i class="ph ph-arrow-right" aria-hidden="true"></i></a>`
+                : '';
+
+            return `<article class="home-day-item">
+                ${thumb}
+                <div class="home-day-copy">
+                    <strong>${esc(item.product)}</strong>
+                    ${producerText}
+                    ${projectText}
+                    ${distText}
+                    ${notesText}
+                </div>
+                <div class="home-day-side">
+                    <span class="home-day-qty">${fmtQty(item.quantity)} ${esc(item.unit)}</span>
+                    <span class="home-day-badge ${statusCls}">${esc(item.status_label)}</span>
+                </div>
+                ${linkHtml}
+            </article>`;
+        }).join('');
+
+        dayBody.innerHTML = `${kpis}<div class="home-day-list">${list}</div>`;
+    }
+
+    async function openDayModal(date, fallbackLabel) {
+        if (!dayDialog || !dayUrl || !date) return;
+        dayAbort?.abort();
+        dayAbort = new AbortController();
+
+        const [y, m, d] = date.split('-');
+        if (dayTitle) dayTitle.textContent = `Entregas · ${d}/${m}/${y}`;
+        if (daySubtitle) daySubtitle.textContent = fallbackLabel || 'Carregando detalhes do dia...';
+        if (dayBody) {
+            dayBody.innerHTML = '<div class="home-day-skeleton"></div><div class="home-day-skeleton"></div><div class="home-day-skeleton"></div>';
+        }
+        if (!dayDialog.open) dayDialog.showModal();
+
+        try {
+            const url = new URL(dayUrl, window.location.href);
+            url.searchParams.set('date', date);
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: dayAbort.signal,
+            });
+            if (!response.ok) throw new Error('Falha ao consultar as entregas deste dia.');
+            renderDayData(await response.json());
+        } catch (err) {
+            if (err?.name === 'AbortError') return;
+            renderDayError(err?.message || 'Tente novamente em instantes.');
+        }
+    }
+
+    if (dayDialog) {
+        dayDialog.querySelectorAll('[data-back-close]').forEach((btn) => {
+            btn.addEventListener('click', () => dayDialog.close());
+        });
+        dayDialog.addEventListener('click', (event) => {
+            if (event.target === dayDialog) dayDialog.close();
+        });
+        dayDialog.addEventListener('close', () => {
+            dayAbort?.abort();
+            dayAbort = null;
+        });
+    }
 
     function bindDayButtons() {
         host?.querySelectorAll('[data-chart-bar]').forEach((btn) => {
@@ -38,20 +169,25 @@
                 host.querySelectorAll('[data-chart-bar]').forEach((other) => other.setAttribute('aria-pressed', 'false'));
                 btn.setAttribute('aria-pressed', 'true');
                 if (caption) caption.textContent = btn.dataset.chartBar || '';
+
+                const count = Number(btn.dataset.deliveryCount || 0);
+                const inMonth = btn.dataset.inMonth !== '0';
+                const date = btn.dataset.deliveryDate;
+                if (inMonth && count > 0 && date) {
+                    openDayModal(date, btn.dataset.chartBar || '');
+                }
             });
         });
     }
 
-    async function loadMonth(direction) {
-        if (loadingMonth || !host) return;
-        const current = host.firstElementChild;
-        const targetMonth = direction < 0 ? current?.dataset.previous : current?.dataset.next;
-        if (!targetMonth) return;
+    async function loadMonth(targetMonth, animClass = 'is-fade-in') {
+        if (loadingMonth || !host || !targetMonth) return;
 
         loadingMonth = true;
         host.setAttribute('aria-busy', 'true');
         if (previousButton) previousButton.disabled = true;
         if (nextButton) nextButton.disabled = true;
+        if (todayJumpButton) todayJumpButton.disabled = true;
         if (status) status.textContent = '';
 
         try {
@@ -65,8 +201,10 @@
             const loaded = tpl.content.firstElementChild;
             if (loaded?.dataset.deliveryMonth !== targetMonth) throw new Error('Unexpected month');
             host.replaceChildren(loaded);
+            animateElement(loaded, animClass);
             bindDayButtons();
-            if (caption) caption.textContent = 'Toque em um dia para ver o resumo.';
+            syncTodayButton();
+            if (caption) caption.textContent = 'Toque em um dia com entregas para ver os detalhes.';
         } catch {
             if (status) status.textContent = 'Não foi possível carregar o mês. Tente novamente.';
         } finally {
@@ -74,7 +212,15 @@
             host.setAttribute('aria-busy', 'false');
             if (previousButton) previousButton.disabled = false;
             if (nextButton) nextButton.disabled = false;
+            if (todayJumpButton) todayJumpButton.disabled = false;
         }
+    }
+
+    function stepMonth(direction) {
+        const current = host?.firstElementChild;
+        const target = direction < 0 ? current?.dataset.previous : current?.dataset.next;
+        if (!target) return;
+        loadMonth(target, direction < 0 ? 'is-slide-prev' : 'is-slide-next');
     }
 
     function renderTimelineSvg(items) {
@@ -146,6 +292,7 @@
                 ${statusHtml}
             </div>
         `;
+        animateElement(analyticsBody, 'home-pane-enter');
     }
 
     async function loadAnalytics(period = activePeriod) {
@@ -167,21 +314,36 @@
         }
     }
 
-    viewButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const mode = btn.dataset.deliveryView;
-            viewButtons.forEach((other) => {
-                const active = other === btn;
-                other.classList.toggle('is-active', active);
-                other.setAttribute('aria-selected', String(active));
-            });
-            const showCharts = mode === 'charts';
-            if (calendarPane) calendarPane.hidden = showCharts;
-            if (monthNav) monthNav.hidden = showCharts;
-            if (chartsPane) chartsPane.hidden = !showCharts;
-            if (showCharts && !analyticsLoaded) {
-                loadAnalytics(activePeriod);
-            }
+    function switchMode(mode) {
+        const showCharts = mode === 'charts';
+        if (viewToggle) viewToggle.dataset.activeMode = showCharts ? 'charts' : 'calendar';
+        viewButtons.forEach((btn) => {
+            const active = btn.dataset.deliveryView === (showCharts ? 'charts' : 'calendar');
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+        });
+        if (calendarPane) {
+            calendarPane.hidden = showCharts;
+            if (!showCharts) animateElement(calendarPane, 'home-pane-enter');
+        }
+        if (monthNav) monthNav.hidden = showCharts;
+        if (chartsPane) {
+            chartsPane.hidden = !showCharts;
+            if (showCharts) animateElement(chartsPane, 'home-pane-enter');
+        }
+        if (showCharts && !analyticsLoaded) {
+            loadAnalytics(activePeriod);
+        }
+    }
+
+    viewButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', () => switchMode(btn.dataset.deliveryView));
+        btn.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            const nextIdx = (idx + 1) % viewButtons.length;
+            viewButtons[nextIdx].focus();
+            switchMode(viewButtons[nextIdx].dataset.deliveryView);
         });
     });
 
@@ -189,7 +351,31 @@
         btn.addEventListener('click', () => loadAnalytics(btn.dataset.analyticsPeriod));
     });
 
-    previousButton?.addEventListener('click', () => loadMonth(-1));
-    nextButton?.addEventListener('click', () => loadMonth(1));
+    previousButton?.addEventListener('click', () => stepMonth(-1));
+    nextButton?.addEventListener('click', () => stepMonth(1));
+    todayJumpButton?.addEventListener('click', () => {
+        if (currentMonthKey) loadMonth(currentMonthKey, 'is-fade-in');
+    });
+
+    // Swipe horizontal para navegar entre meses no mobile
+    let swipeStart = null;
+    host?.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1) return;
+        const t = event.touches[0];
+        swipeStart = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+    host?.addEventListener('touchend', (event) => {
+        if (!swipeStart) return;
+        const t = event.changedTouches[0];
+        const dx = t.clientX - swipeStart.x;
+        const dy = t.clientY - swipeStart.y;
+        swipeStart = null;
+        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            stepMonth(dx < 0 ? 1 : -1);
+        }
+    }, { passive: true });
+    host?.addEventListener('touchcancel', () => { swipeStart = null; }, { passive: true });
+
     bindDayButtons();
+    syncTodayButton();
 })();

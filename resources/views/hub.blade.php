@@ -224,48 +224,119 @@
 
 @section('content')
 <style>
-.home-delivery-head{flex-wrap:wrap;gap:.6rem}
+.home-delivery-head{flex-wrap:wrap;gap:.65rem}
 .home-delivery-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
-.home-view-toggle{display:inline-flex;padding:3px;border-radius:10px;background:var(--ui-color-surface-soft,#eef4f0);border:1px solid var(--ui-color-border,#d5e0d8);gap:2px}
-.home-view-toggle button{display:inline-flex;align-items:center;gap:.3rem;min-height:32px;padding:0 .65rem;border:0;border-radius:8px;background:transparent;color:var(--ui-color-text-secondary,#4f6459);font-size:.76rem;font-weight:700;cursor:pointer}
-.home-view-toggle button.is-active{background:var(--ui-color-primary,#173d32);color:#fff}
-.home-delivery-cal-host{width:100%;overflow:hidden}
-.home-cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 4px;text-align:center;font-size:.7rem;font-weight:700;color:var(--ui-color-text-muted,#5a7064);text-transform:uppercase}
+.home-view-toggle{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:11px;background:var(--ui-color-surface-soft,#eef4f0);border:1px solid var(--ui-color-border,#d5e0d8);isolation:isolate}
+.home-view-slider{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:var(--theme-gradient-brand,var(--ui-color-primary,#173d32));box-shadow:var(--ui-shadow-xs,0 2px 6px rgb(0 0 0/.12));transition:transform .26s cubic-bezier(.22,.85,.32,1);pointer-events:none}
+.home-view-toggle[data-active-mode="charts"] .home-view-slider{transform:translateX(100%)}
+.home-view-toggle button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:34px;padding:0 .75rem;border:0;border-radius:8px;background:transparent;color:var(--ui-color-text-secondary,#4f6459);font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:color .2s ease}
+.home-view-toggle button.is-active{color:var(--theme-on-emerald,#fff)}
+.home-delivery-controls{display:inline-flex;align-items:center;gap:.35rem}
+.home-delivery-today{min-height:32px;padding:0 .65rem;border-radius:9px;border:1px solid var(--theme-emerald-border,var(--ui-color-border,#d5e0d8));background:var(--theme-emerald-soft,var(--ui-color-surface-soft,#eef4f0));color:var(--theme-emerald-a,var(--ui-color-primary,#173d32));font-size:.74rem;font-weight:750;cursor:pointer;transition:background-color .15s ease,transform .15s ease}
+.home-delivery-today:hover{transform:translateY(-1px)}
+:is(html.dark,[data-theme="dark"]) .home-delivery-today{color:var(--theme-accent,#cfe866)}
+.home-delivery-cal-host{width:100%;overflow:hidden;touch-action:pan-y}
+.home-delivery-month.is-slide-next{animation:homeCalSlideNext .26s cubic-bezier(.22,.8,.32,1)}
+.home-delivery-month.is-slide-prev{animation:homeCalSlidePrev .26s cubic-bezier(.22,.8,.32,1)}
+.home-delivery-month.is-fade-in{animation:homeCalFadeIn .22s ease-out}
+.home-pane-enter{animation:homePaneEnter .24s cubic-bezier(.22,.8,.32,1)}
+@keyframes homeCalSlideNext{from{opacity:.2;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}
+@keyframes homeCalSlidePrev{from{opacity:.2;transform:translateX(-26px)}to{opacity:1;transform:translateX(0)}}
+@keyframes homeCalFadeIn{from{opacity:.15;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+@keyframes homePaneEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.home-cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 4px;text-align:center;font-size:.72rem;font-weight:700;color:var(--ui-color-text-muted,#5a7064);text-transform:uppercase}
 .home-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,44px);gap:4px}
-.home-cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--ui-color-border,#dce6df);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);font-size:.82rem;font-weight:650;cursor:pointer;padding:0;transition:transform .12s ease,border-color .12s ease}
+.home-cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--ui-color-border,#dce6df);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);font-size:.82rem;font-weight:650;cursor:pointer;padding:0;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+.home-cal-cell.has-delivery:not(.is-outside):hover{transform:translateY(-1px);box-shadow:0 6px 14px rgb(15 41 31/.1)}
+.home-cal-cell.has-delivery:not(.is-outside):active{transform:scale(.95)}
 .home-cal-cell.is-outside{opacity:.36;background:var(--ui-color-surface-soft,#f2f6f3)}
 .home-cal-cell.is-today{border:2px solid var(--ui-color-primary,#173d32);font-weight:800}
-.home-cal-cell.heat-1{background:color-mix(in srgb,#22b57e 18%,var(--ui-color-surface,#fff));border-color:color-mix(in srgb,#22b57e 38%,var(--ui-color-border,#d5e0d8))}
-.home-cal-cell.heat-2{background:color-mix(in srgb,#167956 30%,var(--ui-color-surface,#fff));border-color:#167956;color:#0e2f22}
-.home-cal-cell.heat-3{background:linear-gradient(135deg,#173d32,#22b57e);border-color:#173d32;color:#fff}
+.home-cal-cell.heat-1{background:color-mix(in srgb,var(--ui-color-success,#219653) 18%,var(--ui-color-surface,#fff));border-color:color-mix(in srgb,var(--ui-color-success,#219653) 38%,var(--ui-color-border,#d5e0d8))}
+.home-cal-cell.heat-2{background:color-mix(in srgb,var(--theme-emerald-a,#165b42) 30%,var(--ui-color-surface,#fff));border-color:var(--theme-emerald-a,#165b42);color:#0e2f22}
+.home-cal-cell.heat-3{background:var(--theme-gradient-brand,linear-gradient(135deg,#173d32,#22b57e));border-color:var(--theme-emerald-b,#0f3f2e);color:var(--theme-on-emerald,#fff)}
 :is(html.dark,[data-theme="dark"]) .home-cal-cell.heat-2{color:#eef7f2}
-.home-cal-cell[aria-pressed="true"]{outline:2px solid var(--sgc-accent,#d9f172);outline-offset:1px;transform:scale(.97)}
-.home-cal-badge{font-size:.6rem;font-weight:800;line-height:1;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,.88);color:#173d32}
-.home-cal-cell.heat-3 .home-cal-badge{background:var(--sgc-accent,#d9f172);color:#173d32}
-.home-cal-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:.72rem;color:var(--ui-color-text-muted,#5a7064)}
+.home-cal-cell[aria-pressed="true"]{outline:2px solid var(--theme-accent,#cfe866);outline-offset:1px;transform:scale(.97)}
+.home-cal-badge{font-size:.66rem;font-weight:800;line-height:1;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,.9);color:#173d32}
+.home-cal-cell.heat-3 .home-cal-badge{background:var(--theme-accent,#cfe866);color:#173c2e}
+.home-cal-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:.74rem;color:var(--ui-color-text-muted,#5a7064)}
 .home-cal-legend span{display:inline-flex;align-items:center;gap:4px}
 .home-cal-legend .swatch{width:11px;height:11px;border-radius:3px;border:1px solid var(--ui-color-border,#d5e0d8);display:inline-block}
-.home-cal-legend .swatch.heat-1{background:color-mix(in srgb,#22b57e 22%,transparent)}
-.home-cal-legend .swatch.heat-2{background:color-mix(in srgb,#167956 45%,transparent)}
-.home-cal-legend .swatch.heat-3{background:#173d32}
+.home-cal-legend .swatch.heat-1{background:color-mix(in srgb,var(--ui-color-success,#219653) 22%,transparent)}
+.home-cal-legend .swatch.heat-2{background:color-mix(in srgb,var(--theme-emerald-a,#165b42) 45%,transparent)}
+.home-cal-legend .swatch.heat-3{background:var(--theme-emerald-a,#165b42)}
 .home-period-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
-.home-period-chips button{min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f2f6f3);color:var(--ui-color-text-secondary,#4f6459);font-size:.74rem;font-weight:700;cursor:pointer}
-.home-period-chips button.is-active{background:var(--ui-color-primary,#173d32);border-color:var(--ui-color-primary,#173d32);color:#fff}
+.home-period-chips button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f2f6f3);color:var(--ui-color-text-secondary,#4f6459);font-size:.76rem;font-weight:700;cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.home-period-chips button.is-active{background:var(--theme-gradient-brand,var(--ui-color-primary,#173d32));border-color:transparent;color:var(--theme-on-emerald,#fff)}
 .home-analytics-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .home-analytics-kpi{padding:10px;border-radius:12px;background:var(--ui-color-surface-soft,#f2f6f3);border:1px solid var(--ui-color-border,#d5e0d8)}
-.home-analytics-kpi small{display:block;font-size:.68rem;color:var(--ui-color-text-muted,#5a7064)}
+.home-analytics-kpi small{display:block;font-size:.72rem;color:var(--ui-color-text-muted,#5a7064)}
 .home-analytics-kpi strong{display:block;font-size:1.05rem;font-weight:800;color:var(--ui-color-text,#13251d);font-variant-numeric:tabular-nums}
 .home-chart-card{padding:12px;border-radius:12px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface,#fff);margin-bottom:10px}
-.home-chart-card h3{margin:0 0 8px;font-size:.82rem;font-weight:750;color:var(--ui-color-text,#13251d)}
+.home-chart-card h3{margin:0 0 8px;font-size:.86rem;font-weight:750;color:var(--ui-color-text,#13251d)}
 .home-chart-bars-svg{width:100%;height:150px;display:block}
 .home-prod-list{display:grid;gap:7px}
-.home-prod-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-size:.76rem}
+.home-prod-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-size:.8rem}
 .home-prod-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-prod-track{grid-column:1/-1;height:8px;border-radius:999px;background:var(--ui-color-surface-soft,#edf3ef);overflow:hidden}
 .home-prod-track i{display:block;height:100%;border-radius:999px}
 .home-status-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.home-status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--ui-color-surface-soft,#f2f6f3)}
+.home-status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;background:var(--ui-color-surface-soft,#f2f6f3)}
 .home-status-pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* Modal / Sheet de entregas do dia */
+.home-day-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:16px;border:0;background:transparent;overflow:auto}
+.home-day-dialog:not([open]){display:none}
+.home-day-dialog[open]{display:grid;place-items:center}
+.home-day-dialog::backdrop{background:var(--ui-color-backdrop,rgb(14 32 25/.54));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.home-day-panel{position:relative;display:flex;flex-direction:column;width:min(100%,560px);max-height:min(86dvh,680px);overflow:hidden;border:1px solid var(--ui-color-border);border-radius:22px;background:var(--ui-color-surface);color:var(--ui-color-text);box-shadow:var(--ui-shadow-lg);animation:homeDayModalIn .2s cubic-bezier(.22,.85,.32,1)}
+.home-day-panel::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--theme-gradient-accent-bar,var(--ui-color-primary))}
+@keyframes homeDayModalIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes homeDaySheetIn{from{opacity:.5;transform:translateY(42px)}to{opacity:1;transform:translateY(0)}}
+.home-day-sheet-handle{display:none;width:40px;height:4px;margin:8px auto 0;border-radius:999px;background:color-mix(in srgb,var(--ui-color-text-muted) 45%,transparent)}
+.home-day-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem;padding:1rem 1.15rem;border-bottom:1px solid var(--ui-color-border)}
+.home-day-head-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--theme-emerald-soft,var(--ui-color-primary-soft));color:var(--theme-emerald-a,var(--ui-color-primary));font-size:1.25rem}
+:is(html.dark,[data-theme="dark"]) .home-day-head-icon{color:var(--theme-accent,#cfe866)}
+.home-day-head h2{margin:0;font-size:1.02rem;font-weight:800;line-height:1.2}
+.home-day-head p{margin:.15rem 0 0;font-size:.8rem;color:var(--ui-color-text-secondary)}
+.home-day-close{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--ui-color-border);border-radius:999px;background:var(--ui-color-surface-soft);color:var(--ui-color-text-secondary);cursor:pointer;font-size:1rem}
+.home-day-close:hover{border-color:var(--ui-color-primary);color:var(--ui-color-text)}
+.home-day-body{flex:1 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:1rem 1.15rem;display:grid;gap:.75rem;align-content:start}
+.home-day-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.home-day-kpi{padding:.65rem .75rem;border-radius:12px;border:1px solid var(--ui-color-border);background:var(--ui-color-surface-soft)}
+.home-day-kpi span{display:block;font-size:.74rem;color:var(--ui-color-text-secondary)}
+.home-day-kpi strong{display:block;margin-top:.1rem;font-size:1.02rem;font-weight:800;font-variant-numeric:tabular-nums}
+.home-day-list{display:grid;gap:.6rem}
+.home-day-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.75rem;padding:.78rem .85rem;border:1px solid var(--ui-color-border);border-radius:14px;background:var(--ui-color-surface)}
+.home-day-thumb{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--ui-color-border);background:var(--ui-color-surface-soft);overflow:hidden;padding:3px;color:var(--ui-color-primary);font-size:1.25rem}
+.home-day-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.home-day-copy{min-width:0;display:grid;gap:.18rem}
+.home-day-copy strong{font-size:.9rem;font-weight:760;color:var(--ui-color-text);overflow-wrap:anywhere}
+.home-day-copy span{font-size:.78rem;color:var(--ui-color-text-secondary);line-height:1.35}
+.home-day-copy small{font-size:.74rem;color:var(--ui-color-text-muted);line-height:1.35}
+.home-day-side{display:grid;justify-items:end;gap:.3rem;text-align:right}
+.home-day-qty{font-size:.9rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.home-day-badge{display:inline-flex;align-items:center;gap:.25rem;padding:.15rem .52rem;border-radius:999px;font-size:.7rem;font-weight:760;background:var(--ui-color-surface-soft);color:var(--ui-color-text-secondary);white-space:nowrap}
+.home-day-badge.is-approved{background:var(--ui-color-success-soft);color:var(--ui-color-success-strong,var(--ui-color-success))}
+.home-day-badge.is-pending{background:var(--ui-color-warning-soft);color:var(--ui-color-warning-strong,var(--ui-color-warning))}
+.home-day-badge.is-rejected,.home-day-badge.is-cancelled{background:var(--ui-color-danger-soft);color:var(--ui-color-danger-strong,var(--ui-color-danger))}
+.home-day-item-link{grid-column:2/-1;justify-self:start;display:inline-flex;align-items:center;gap:.3rem;font-size:.78rem;font-weight:700;color:var(--theme-emerald-a,var(--ui-color-primary));text-decoration:none}
+:is(html.dark,[data-theme="dark"]) .home-day-item-link{color:var(--theme-accent,#cfe866)}
+.home-day-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;padding:.85rem 1.15rem;border-top:1px solid var(--ui-color-border);background:var(--ui-color-surface-soft)}
+.home-day-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:42px;padding:.5rem .95rem;border:1px solid var(--ui-color-border-strong,var(--ui-color-border));border-radius:12px;background:var(--ui-color-surface);color:var(--ui-color-text);font-size:.82rem;font-weight:740;text-decoration:none;cursor:pointer}
+.home-day-btn.is-primary{border-color:transparent;background:var(--theme-gradient-brand,var(--ui-color-primary));color:var(--theme-on-emerald,#fff);box-shadow:var(--ui-shadow-primary,none)}
+.home-day-skeleton{height:64px;border-radius:14px;background:var(--ui-color-surface-soft);animation:homeDayPulse 1.1s ease-in-out infinite alternate}
+@keyframes homeDayPulse{to{opacity:.48}}
+@media (max-width: 640px){
+    .home-day-dialog{padding:0;place-items:end center}
+    .home-day-dialog[open]{place-items:end center}
+    .home-day-panel{width:100%;max-height:86dvh;border-radius:22px 22px 0 0;border-bottom:0;animation:homeDaySheetIn .24s cubic-bezier(.22,.85,.32,1)}
+    .home-day-sheet-handle{display:block}
+    .home-day-foot{padding-bottom:max(.95rem,env(safe-area-inset-bottom))}
+    .home-day-foot .home-day-btn{flex:1 1 140px}
+}
+@media (prefers-reduced-motion: reduce){
+    .home-view-slider,.home-delivery-month,.home-pane-enter,.home-day-panel,.home-day-skeleton,.home-cal-cell{animation:none !important;transition:none !important}
+}
 </style>
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
     @if(!empty($activity))
@@ -409,15 +480,17 @@
                     </div>
                 @endif
                 @if(! empty($deliveries))
-                    <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" data-delivery-analytics-url="{{ route('hub.deliveries.analytics', $currentTenant->id) }}" aria-labelledby="home-delivery-title">
+                    <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" data-delivery-analytics-url="{{ route('hub.deliveries.analytics', $currentTenant->id) }}" data-delivery-day-url="{{ route('hub.deliveries.day', $currentTenant->id) }}" data-current-month="{{ now('America/Sao_Paulo')->format('Y-m') }}" aria-labelledby="home-delivery-title">
                         <header class="home-block-head home-delivery-head">
                             <h2 id="home-delivery-title">{{ $deliveries['title'] }}</h2>
                             <div class="home-delivery-actions">
-                                <div class="home-view-toggle" role="tablist" aria-label="Visualização das entregas">
+                                <div class="home-view-toggle" data-active-mode="calendar" role="tablist" aria-label="Visualização das entregas">
+                                    <span class="home-view-slider" aria-hidden="true"></span>
                                     <button type="button" class="is-active" data-delivery-view="calendar" role="tab" aria-selected="true"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Calendário</button>
                                     <button type="button" data-delivery-view="charts" role="tab" aria-selected="false"><i class="ph ph-chart-bar" aria-hidden="true"></i> Gráficos</button>
                                 </div>
                                 <div class="home-delivery-controls" data-delivery-month-nav>
+                                    <button type="button" class="home-delivery-today" data-delivery-today-jump hidden>Hoje</button>
                                     <button type="button" data-delivery-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
                                     <button type="button" data-delivery-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
                                 </div>
@@ -433,7 +506,7 @@
                                 <span><i class="swatch heat-2"></i> Moderado</span>
                                 <span><i class="swatch heat-3"></i> Alto</span>
                             </div>
-                            <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite">Toque em um dia para ver o resumo.</p>
+                            <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite">Toque em um dia com entregas para ver os detalhes.</p>
                         </div>
                         <div class="home-delivery-charts" data-delivery-charts-pane hidden>
                             <div class="home-period-chips" role="group" aria-label="Período do gráfico">
@@ -449,6 +522,29 @@
                         @unless($navigationUrls->contains($deliveries['url']) || $quickLinks->contains('url', $deliveries['url']))
                             <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
                         @endunless
+                        <dialog class="home-day-dialog" id="home-delivery-day-dialog" aria-labelledby="home-day-dialog-title">
+                            <div class="home-day-panel">
+                                <span class="home-day-sheet-handle" aria-hidden="true"></span>
+                                <header class="home-day-head">
+                                    <span class="home-day-head-icon" aria-hidden="true"><i class="ph-duotone ph-package"></i></span>
+                                    <div>
+                                        <h2 id="home-day-dialog-title">Entregas do dia</h2>
+                                        <p id="home-day-dialog-subtitle">Carregando...</p>
+                                    </div>
+                                    <button type="button" class="home-day-close" data-back-close aria-label="Fechar">
+                                        <i class="ph ph-x" aria-hidden="true"></i>
+                                    </button>
+                                </header>
+                                <div class="home-day-body" id="home-day-dialog-body" aria-live="polite"></div>
+                                <footer class="home-day-foot">
+                                    <button type="button" class="home-day-btn" data-back-close>Fechar</button>
+                                    <a class="home-day-btn is-primary" id="home-day-dialog-link" href="{{ $deliveries['url'] }}">
+                                        <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
+                                        Abrir entregas
+                                    </a>
+                                </footer>
+                            </div>
+                        </dialog>
                     </section>
                 @endif
                 @if(! empty($activity))
@@ -531,7 +627,7 @@
 
 @push('scripts')
 @if(! empty($deliveries))
-<script src="{{ asset('assets/hub-deliveries.js') }}?v=4" defer></script>
+<script src="{{ asset('assets/hub-deliveries.js') }}?v=5" defer></script>
 @endif
 <script>
 (() => {

@@ -9,7 +9,7 @@
     $tenantSlug = is_object($routeTenant) ? $routeTenant->slug : $routeTenant;
 @endphp
 
-@php($bentoNavigation = \App\Support\PortalNavigation::make('buyer', 'dashboard', $tenantSlug))
+@php $bentoNavigation = \App\Support\PortalNavigation::make('buyer', 'dashboard', $tenantSlug); @endphp
 
 @section('content')
 <style>

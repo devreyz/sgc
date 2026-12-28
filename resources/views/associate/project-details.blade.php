@@ -85,20 +85,20 @@
 @section('content')
 <style>
     .project-details-page {
-        --pd-green: #168a4d;
-        --pd-green-soft: #eaf8ef;
-        --pd-blue: #2563eb;
-        --pd-blue-soft: #eef4ff;
-        --pd-sky: #0284c7;
-        --pd-sky-soft: #edf8fe;
-        --pd-violet: #7c3aed;
-        --pd-violet-soft: #f4f0ff;
-        --pd-amber: #c87408;
-        --pd-amber-soft: #fff7e8;
-        --pd-red: #cf3f3f;
-        --pd-red-soft: #fff0f0;
-        --pd-slate: #64748b;
-        --pd-slate-soft: #f1f5f9;
+        --pd-green: var(--ui-color-success-strong, var(--ui-color-success));
+        --pd-green-soft: var(--ui-color-success-soft);
+        --pd-blue: var(--ui-color-info-strong, var(--ui-color-info));
+        --pd-blue-soft: var(--ui-color-info-soft);
+        --pd-sky: var(--ui-color-cyan-strong, var(--ui-color-info));
+        --pd-sky-soft: var(--ui-color-cyan-soft, var(--ui-color-info-soft));
+        --pd-violet: var(--ui-color-violet-strong, var(--ui-color-primary));
+        --pd-violet-soft: var(--ui-color-violet-soft, var(--ui-color-primary-soft));
+        --pd-amber: var(--ui-color-warning-strong, var(--ui-color-warning));
+        --pd-amber-soft: var(--ui-color-warning-soft);
+        --pd-red: var(--ui-color-danger-strong, var(--ui-color-danger));
+        --pd-red-soft: var(--ui-color-danger-soft);
+        --pd-slate: var(--ui-color-text-secondary);
+        --pd-slate-soft: var(--ui-color-surface-soft);
 
         display: grid;
         width: min(100%, 1280px);
@@ -138,13 +138,13 @@
         background:
             radial-gradient(
                 circle at 100% 0,
-                rgba(34, 197, 94, .08),
+                color-mix(in srgb, var(--theme-emerald-a, var(--ui-color-primary)) 8%, transparent),
                 transparent 17rem
             ),
             linear-gradient(
                 120deg,
                 var(--color-surface-soft),
-                #fff 58%
+                var(--ui-color-surface) 58%
             );
     }
 
@@ -476,7 +476,7 @@
         border-radius: 999px;
         background: var(--color-surface-muted);
         color: var(--color-text-secondary);
-        font-size: .67rem;
+        font-size: .75rem;
         font-weight: 780;
         white-space: nowrap;
     }
@@ -556,7 +556,7 @@
     .pd-limit-primary small {
         margin-top: .18rem;
         color: var(--color-text-muted);
-        font-size: .68rem;
+        font-size: .75rem;
     }
 
     .pd-progress {
@@ -614,7 +614,7 @@
 
     .pd-limit-fact span {
         color: var(--color-text-muted);
-        font-size: .67rem;
+        font-size: .75rem;
         font-weight: 680;
     }
 
@@ -833,7 +833,7 @@
         border-radius: 999px;
         background: var(--color-surface-muted);
         color: var(--color-text-secondary);
-        font-size: .63rem;
+        font-size: .75rem;
         font-weight: 760;
         white-space: nowrap;
     }
@@ -842,7 +842,7 @@
         display: block;
         margin-top: .08rem;
         color: var(--color-text-muted);
-        font-size: .68rem;
+        font-size: .75rem;
     }
 
     .pd-product-ratio {
@@ -874,7 +874,7 @@
 
     .pd-product-stat span {
         color: var(--color-text-muted);
-        font-size: .66rem;
+        font-size: .75rem;
         font-weight: 680;
     }
 
@@ -1106,7 +1106,7 @@
         display: block;
         margin-bottom: .28rem;
         color: var(--color-text-secondary);
-        font-size: .69rem;
+        font-size: .75rem;
         font-weight: 740;
     }
 
@@ -1232,7 +1232,7 @@
         border-radius: 999px;
         background: var(--color-surface-muted);
         color: var(--color-text-secondary);
-        font-size: .61rem;
+        font-size: .75rem;
         font-weight: 800;
         white-space: nowrap;
     }
@@ -1263,7 +1263,7 @@
         gap: .45rem;
         margin-top: .12rem;
         color: var(--color-text-muted);
-        font-size: .68rem;
+        font-size: .75rem;
     }
 
     .pd-history-meta span {
@@ -1309,7 +1309,7 @@
 
     .pd-history-data span {
         color: var(--color-text-muted);
-        font-size: .64rem;
+        font-size: .75rem;
         font-weight: 680;
     }
 
@@ -1469,7 +1469,7 @@
 
         .pd-limit-fact span,
         .pd-product-stat span {
-            font-size: .62rem;
+            font-size: .75rem;
         }
 
         .pd-limit-fact strong,
@@ -1558,11 +1558,11 @@
         }
 
         .pd-history-data span {
-            font-size: .61rem;
+            font-size: .75rem;
         }
 
         .pd-history-data strong {
-            font-size: .69rem;
+            font-size: .75rem;
         }
     }
 

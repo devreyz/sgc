@@ -58,7 +58,7 @@
             <label class="member-receipt-checkall"><input type="checkbox" data-select-all checked> Selecionar todas as disponíveis</label>
         @endif
         @forelse($groups as $key => $group)
-            @php($first = $group->first())
+            @php $first = $group->first(); @endphp
             <section class="member-receipt-group">
                 <header><div><h2>{{ $names[$first->associate?->user_id] ?? $first->associate?->nickname ?? 'Membro não identificado' }}</h2><small>{{ $first->salesProject?->title }} · {{ $group->count() }} distribuição(ões)</small></div>
                     <label class="member-receipt-checkall"><input type="checkbox" data-select-group checked> Selecionar disponíveis</label>
@@ -68,8 +68,8 @@
                     <small data-selection-quantities></small>
                 </div>
                 @if($targets->has($key) && $group->contains(fn ($row) => $reasons[$row->id] === null))
-                    @php($recommended = $targets[$key]->count() === 1 ? $targets[$key]->first()->id : '')
-                    @php($destination = old('target_receipts.'.$key, $recommended))
+                    @php $recommended = $targets[$key]->count() === 1 ? $targets[$key]->first()->id : ''; @endphp
+                    @php $destination = old('target_receipts.'.$key, $recommended); @endphp
                     <label class="acc-field"><span>Destino das distribuições selecionadas</span>
                         <select class="acc-select" name="target_receipts[{{ $key }}]" data-receipt-target>
                             @if($recommended === '')
@@ -83,7 +83,7 @@
                     </label>
                 @endif
                 @foreach($group as $row)
-                    @php($reason = $reasons[$row->id])
+                    @php $reason = $reasons[$row->id]; @endphp
                     <label class="member-receipt-row {{ $reason ? 'is-unavailable' : '' }}">
                         <input type="checkbox" name="distribution_ids[]" value="{{ $row->id }}" data-gross="{{ (float) $row->gross_value > 0 ? $row->gross_value : bcmul((string) $row->quantity, (string) $row->unit_price, 8) }}" data-quantity="{{ $row->quantity }}" data-unit="{{ $row->product?->unit ?: 'un' }}" @disabled($reason !== null) @checked($reason === null && (!session()->hasOldInput('distribution_ids') || in_array($row->id, $previousSelection)))>
                         <span><strong><x-campo-product-icon :name="$row->product?->name" :size="26" /> {{ $row->product?->name ?? 'Produto não identificado' }}</strong>

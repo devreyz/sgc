@@ -92,7 +92,7 @@
                     @endforeach
                     <a class="text-sm font-semibold underline" href="{{ route('secretary.index', ['tenant' => $tenant->slug, 'section' => 'layouts']) }}" target="_blank" rel="noopener">Gerenciar cabeçalhos e rodapés</a>
                     @foreach(['header' => 'Cabeçalho', 'footer' => 'Rodapé'] as $kind => $label)
-                        @php($field = $kind.'_layout_id')
+                        @php $field = $kind.'_layout_id'; @endphp
                         <label class="grid gap-1 text-sm">{{ $label }}<select class="{{ $control }}" name="{{ $field }}">
                             <option value="">Padrão do documento</option>
                             @foreach($layouts->whereIn('layout_type', [$kind, 'both']) as $layout)

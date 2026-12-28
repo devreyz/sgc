@@ -35,7 +35,7 @@
             <h2 class="font-bold">{{ $label }}</h2>
             <div class="secretary-panel divide-y divide-[var(--color-border)]">
                 @foreach($entries as $key => $definition)
-                    @php($variants = $configured[$key] ?? collect())
+                    @php $variants = $configured[$key] ?? collect(); @endphp
                     <article class="grid gap-2 p-4">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="min-w-0 flex-1">

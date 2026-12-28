@@ -45,7 +45,7 @@
                 var(--ui-shadow-sm);
 
             --access-shadow-lg:
-                0 28px 82px rgba(8, 24, 15, .28);
+                0 28px 82px var(--ui-color-overlay);
         }
 
         .campo-invitations * {
@@ -144,7 +144,7 @@
 
         .campo-invitations .summary-copy span {
             color: var(--access-faded);
-            font-size: .57rem;
+            font-size: .76rem;
             font-weight: 680;
         }
 
@@ -164,7 +164,7 @@
             border-radius: 11px;
             background: var(--access-soft);
             color: var(--access-secondary);
-            font-size: .65rem;
+            font-size: .82rem;
             font-weight: 640;
             line-height: 1.5;
             box-shadow: var(--access-shadow-sm);
@@ -255,7 +255,7 @@
         .campo-invitations .access-section-head p {
             margin: .14rem 0 0;
             color: var(--access-faded);
-            font-size: .59rem;
+            font-size: .78rem;
             line-height: 1.42;
         }
 
@@ -274,7 +274,7 @@
             display: block;
             margin-bottom: .27rem;
             color: var(--access-secondary);
-            font-size: .57rem;
+            font-size: .76rem;
             font-weight: 760;
         }
 
@@ -287,7 +287,7 @@
             outline: none;
             background-color: var(--access-surface);
             color: var(--access-text);
-            font-size: .64rem;
+            font-size: .82rem;
             font-weight: 690;
             cursor: pointer;
             transition:
@@ -389,7 +389,7 @@
             margin-top: .15rem;
             overflow: hidden;
             color: var(--access-faded);
-            font-size: .59rem;
+            font-size: .78rem;
             line-height: 1.45;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -404,14 +404,14 @@
             border-radius: 999px;
             background: var(--row-soft);
             color: var(--row-tone);
-            font-size: .49rem;
+            font-size: .72rem;
             font-weight: 830;
             white-space: nowrap;
             text-transform: uppercase;
         }
 
         .campo-invitations .status-badge i {
-            font-size: .66rem;
+            font-size: .8rem;
         }
 
         .campo-invitations .btn {
@@ -431,7 +431,7 @@
                 );
             color: var(--sgc-on-primary);
             cursor: pointer;
-            font-size: .61rem;
+            font-size: .8rem;
             font-weight: 810;
             text-decoration: none;
             white-space: nowrap;
@@ -540,7 +540,7 @@
             max-width: 360px;
             margin: .16rem auto 0;
             color: var(--access-faded);
-            font-size: .59rem;
+            font-size: .78rem;
             line-height: 1.45;
         }
 
@@ -666,7 +666,7 @@
         .campo-invitations .dialog-heading p {
             margin: .14rem 0 0;
             color: var(--access-faded);
-            font-size: .59rem;
+            font-size: .78rem;
             line-height: 1.42;
         }
 
@@ -714,7 +714,7 @@
             border-radius: 10px;
             background: var(--access-warning-soft);
             color: var(--ui-color-warning-strong);
-            font-size: .62rem;
+            font-size: .8rem;
             line-height: 1.5;
         }
 
@@ -733,7 +733,7 @@
             border-radius: 10px;
             background: var(--access-danger-soft);
             color: var(--ui-color-danger-strong);
-            font-size: .62rem;
+            font-size: .8rem;
             line-height: 1.5;
         }
 
@@ -764,7 +764,7 @@
             align-items: center;
             gap: .3rem;
             color: var(--access-text);
-            font-size: .62rem;
+            font-size: .8rem;
             font-weight: 810;
         }
 
@@ -789,7 +789,7 @@
                 Monaco,
                 Consolas,
                 monospace;
-            font-size: .65rem;
+            font-size: .82rem;
             line-height: 1.5;
             overflow-wrap: anywhere;
             user-select: all;
@@ -807,7 +807,7 @@
             background: var(--access-surface);
             color: var(--access-secondary);
             cursor: pointer;
-            font-size: .54rem;
+            font-size: .72rem;
             font-weight: 760;
         }
 
@@ -858,7 +858,7 @@
             border-radius: 13px;
             background: var(--access-surface);
             color: var(--access-secondary);
-            font-size: .65rem;
+            font-size: .82rem;
             font-weight: 760;
             box-shadow: var(--access-shadow);
             text-align: center;

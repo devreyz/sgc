@@ -4,7 +4,7 @@
 @section('page-title', 'Registrar Pagamento')
 @section('user-role', 'Prestador de Serviço')
 
-@php($bentoNavigation = \App\Support\PortalNavigation::make('provider', 'orders', $currentTenant->slug ?? request()->route('tenant')))
+@php $bentoNavigation = \App\Support\PortalNavigation::make('provider', 'orders', $currentTenant->slug ?? request()->route('tenant')); @endphp
 
 @section('content')
 <style>
