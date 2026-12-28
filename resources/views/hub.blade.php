@@ -400,7 +400,7 @@
                     <div class="home-searchrow">
                         <div class="home-search">
                             <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-                            <input id="home-tool-search" type="search" placeholder="Buscar ferramenta, módulo ou área..." autocomplete="off" aria-label="Buscar ferramenta" data-home-search>
+                            <input id="home-tool-search" type="search" placeholder="Buscar ferramenta, módulo ou área..." autocomplete="off" aria-label="Buscar ferramenta" data-home-search data-sgc-suggestions="none">
                             <button class="home-search-clear" type="button" data-home-search-clear hidden title="Limpar busca" aria-label="Limpar busca">
                                 <i class="ph ph-x" aria-hidden="true"></i>
                             </button>

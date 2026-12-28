@@ -198,7 +198,7 @@
 
                 <div class="ds-head-copy">
                     <small>
-                        OS {{ $order->number }}
+                        {{ str_starts_with((string) $order->number, 'OS') ? $order->number : 'OS ' . $order->number }}
                     </small>
 
                     <h1>{{ $serviceName }}</h1>

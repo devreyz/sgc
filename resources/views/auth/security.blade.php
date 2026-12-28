@@ -317,7 +317,7 @@
             </header>
             <div class="ca-dialog-body">
                 <label class="ca-dialog-label" for="new-passkey-name">Nome da passkey</label>
-                <input class="ca-dialog-input" id="new-passkey-name" maxlength="60" autocomplete="off" value="{{ $suggestedPasskeyName }}" placeholder="Ex.: Celular pessoal">
+                <input class="ca-dialog-input" id="new-passkey-name" maxlength="60" autocomplete="off" data-sgc-suggestions="none" value="{{ $suggestedPasskeyName }}" placeholder="Ex.: Celular pessoal">
                 <div class="ca-note">
                     <i class="ph ph-info" aria-hidden="true"></i>
                     <span>Use até três palavras. Este nome serve apenas para identificar o dispositivo nesta página.</span>

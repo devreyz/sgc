@@ -52,8 +52,8 @@ export class SuggestionEngine {
             ranked.push({ ...item, score });
         };
 
-        // 1. Registros em cache do tenant
-        const cached = this.storage?.getCachedRecords(context) || [];
+        // 1. Registros em cache do tenant (apenas para campos de entidade reais)
+        const cached = isEntity ? (this.storage?.getCachedRecords(context) || []) : [];
         for (const rec of cached) {
             const labelNorm = normalizeText(rec.label || rec.value);
             const metaNorm = normalizeText(rec.meta || '');
@@ -144,7 +144,7 @@ export class SuggestionEngine {
         const local = this.getLocalSuggestions({ query, word, context, moduleName, inputKind, sensitive, limit });
         onUpdate(local);
 
-        const isRemoteWorthIt = ENTITY_CONTEXTS.has(context) || (query.trim().length >= 2 && context === 'general');
+        const isRemoteWorthIt = ENTITY_CONTEXTS.has(context);
         if (!this.suggestionsUrl || !isRemoteWorthIt) return;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 

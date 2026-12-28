@@ -15,14 +15,15 @@ const MONEY_RE = /(?:valor|value|price|preco|preço|amount|cost|custo|fee|taxa|d
 const PERCENT_RE = /(?:percent|porcent|aliquota|alíquota|desconto_pct|pct\b|%)/i;
 const QTY_RE = /(?:qty|quant|quantidade|peso|weight|kg|ton|litro|volume|hora|hour|horim|meter|medida|area|área)/i;
 
-const PRODUCT_RE = /(?:product|produto|item|alimento|mercadoria|insumo)/i;
+const PRODUCT_RE = /(?:product|produto|alimento|mercadoria|insumo)/i;
 const ASSOCIATE_RE = /(?:associate|associad|assoc\b|produtor|producer|membro|member|beneficiar|prestador|provider)/i;
-const CUSTOMER_RE = /(?:customer|client|cliente|destin|escola|creche|organiz|org\b|buyer|comprador)/i;
+const CUSTOMER_RE = /(?:customer|client|cliente|destin|escola|creche|buyer|comprador)/i;
 const PROJECT_RE = /(?:project|projeto|edital|contrato|pnae|paa|faturamento)/i;
 const SERVICE_RE = /(?:service|servi|servico|serviço|atividade|equipament)/i;
-const ADDRESS_RE = /(?:address|enderec|endereço|bairro|district|cidade|city|local|location|rota|route)/i;
+const ADDRESS_RE = /(?:address|enderec|endereço|bairro|district|cidade|city|\blocal\b|location|\brota\b|\broute\b)/i;
 const DESC_RE = /(?:description|descri|titulo|title|assunto|subject|reason|motivo)/i;
 const OBS_RE = /(?:note|notes|obs|observa|comment|coment|memo|anota)/i;
+const NON_ENTITY_HINT_RE = /(?:ferramenta|\btool\b|m[oó]dulo|\bmodule\b|[aá]rea|\bmenu\b|atalho|shortcut|\bportal\b|organiza[çc][aã]o|\btenant\b|passkey|biometr|dispositivo|device|chave|op[çc][aã]o|configura[çc]|\btema\b|\btheme\b)/i;
 
 const VALID_ENTITY_CONTEXTS = new Set([
     'product', 'associate', 'customer', 'service', 'project',
@@ -279,6 +280,12 @@ export class ContextManager {
             entityContext = explicitSuggestion;
         } else if (explicitKind && VALID_ENTITY_CONTEXTS.has(explicitKind)) {
             entityContext = explicitKind;
+        } else if (
+            NON_ENTITY_HINT_RE.test(hint)
+            || el.hasAttribute?.('data-home-search')
+            || el.closest?.('.campo-home, .ca-page')
+        ) {
+            entityContext = 'none';
         } else if (PRODUCT_RE.test(hint)) {
             entityContext = 'product';
         } else if (ASSOCIATE_RE.test(hint)) {
@@ -310,6 +317,8 @@ export class ContextManager {
                 entityContext = 'service';
             } else if (moduleName === 'pdv') {
                 entityContext = 'product';
+            } else if (type === 'search') {
+                entityContext = 'none';
             } else {
                 entityContext = 'general';
             }

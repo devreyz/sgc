@@ -316,7 +316,7 @@
                                                     ]
                                                 ) }}"
                                             >
-                                                OS {{ $financialOrder->number }}
+                                                {{ str_starts_with((string) $financialOrder->number, 'OS') ? $financialOrder->number : 'OS ' . $financialOrder->number }}
                                             </a>
 
                                             @if($verificationIdentity)
@@ -512,7 +512,7 @@
                                             ) }}"
                                         >
                                             <i class="ph ph-clipboard-text" aria-hidden="true"></i>
-                                            OS {{ $financialOrder->number }}
+                                            {{ str_starts_with((string) $financialOrder->number, 'OS') ? $financialOrder->number : 'OS ' . $financialOrder->number }}
                                         </a>
 
                                         @if($verificationIdentity)

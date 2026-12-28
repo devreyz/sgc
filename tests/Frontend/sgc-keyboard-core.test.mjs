@@ -504,3 +504,82 @@ test('InputAdapter attachOverlayContext and clearOverlayContext manage data-sgc-
     assert.equal(overlayAttrs.has('data-sgc-kb-overlay'), false);
     assert.equal(sheetAttrs.has('data-sgc-kb-sheet'), false);
 });
+
+test('ContextManager blocks entity suggestions for tool, organization and passkey searches', () => {
+    const hubCtx = new ContextManager({ pathname: '/org-alfa/hub' });
+
+    const toolSearch = createAttrElement('INPUT', 'search', { 'data-home-search': '' }, { placeholder: 'Buscar ferramenta, módulo ou área...' });
+    toolSearch.id = 'home-tool-search';
+    toolSearch.hasAttribute = (k) => k === 'data-home-search';
+    assert.equal(hubCtx.analyze(toolSearch).entityContext, 'none');
+
+    const orgSearch = createAttrElement('INPUT', 'search', {}, { placeholder: 'Buscar organização...' });
+    assert.equal(hubCtx.analyze(orgSearch).entityContext, 'none');
+
+    const passkeyInput = createAttrElement('INPUT', 'text', {}, { placeholder: 'Ex.: Celular pessoal' });
+    passkeyInput.id = 'new-passkey-name';
+    assert.equal(hubCtx.analyze(passkeyInput).entityContext, 'none');
+
+    const genericSearch = createAttrElement('INPUT', 'search', {}, { placeholder: 'Buscar...' });
+    assert.equal(hubCtx.analyze(genericSearch).entityContext, 'none');
+});
+
+test('SuggestionEngine does not leak cached records or fetch remotely for general context', () => {
+    const storage = new StorageManager({ tenantSlug: 'org-test', userKey: '1', storage: memoryStorage() });
+    storage.cacheRecords('general', [{ value: 'Banana Prata', label: 'Banana Prata', category: 'Produto' }]);
+
+    let fetchCalled = false;
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = async () => {
+        fetchCalled = true;
+        return { ok: true, json: async () => ({ items: [] }) };
+    };
+
+    try {
+        const engine = new SuggestionEngine({ storage, suggestionsUrl: 'https://sgc.test/org/sgc-keyboard/suggestions' });
+        let emitted = [];
+        engine.request({ query: 'ban', word: 'ban', context: 'general', moduleName: 'general' }, (items) => {
+            emitted = items;
+        });
+        assert.equal(emitted.some((item) => item.value === 'Banana Prata'), false);
+        assert.equal(fetchCalled, false);
+        engine.cancelPending();
+    } finally {
+        globalThis.fetch = prevFetch;
+    }
+});
+
+test('Keyboard outside tap logic ignores scroll/drag gestures and closes only on clean tap', async () => {
+    const { KeyboardManager } = await import('../../resources/js/sgc-keyboard/keyboard-manager.js');
+    let closedCount = 0;
+    const fakeManager = {
+        _outsideTap: null,
+        mobile: { visible: true },
+        contextManager: { isSupported: () => false },
+        _isInteractiveOutsideTarget: () => false,
+        _closeMobile: () => { closedCount += 1; },
+        _extractEventPoint: KeyboardManager.prototype._extractEventPoint,
+        _startOutsideTap: KeyboardManager.prototype._startOutsideTap,
+        _trackOutsideMove: KeyboardManager.prototype._trackOutsideMove,
+        _finishOutsideTap: KeyboardManager.prototype._finishOutsideTap,
+    };
+
+    const nonInteractive = { tagName: 'DIV', closest: () => null };
+
+    // Caso 1: usuário toca e desliza (scroll) -> NÃO fecha
+    fakeManager._startOutsideTap({ clientX: 100, clientY: 200, pointerId: 1 });
+    fakeManager._trackOutsideMove({ clientX: 100, clientY: 245, pointerId: 1 });
+    assert.equal(fakeManager._finishOutsideTap({ clientX: 100, clientY: 245, pointerId: 1, target: nonInteractive }), false);
+    assert.equal(closedCount, 0);
+
+    // Caso 2: toque limpo sem deslize -> FECHA
+    fakeManager._startOutsideTap({ clientX: 100, clientY: 200, pointerId: 2 });
+    assert.equal(fakeManager._finishOutsideTap({ clientX: 102, clientY: 201, pointerId: 2, target: nonInteractive }), true);
+    assert.equal(closedCount, 1);
+
+    // Caso 3: evento de scroll ocorreu antes de soltar -> NÃO fecha
+    fakeManager._startOutsideTap({ clientX: 100, clientY: 200, pointerId: 3 });
+    fakeManager._outsideTap.moved = true;
+    assert.equal(fakeManager._finishOutsideTap({ clientX: 100, clientY: 200, pointerId: 3, target: nonInteractive }), false);
+    assert.equal(closedCount, 1);
+});

@@ -358,14 +358,7 @@ final class KeyboardSuggestionController extends Controller
                     $append($this->customers($tenantId, $pattern, $limit));
                 }
             })(),
-            default => (function () use ($append, $tenantId, $pattern, $limit, $half, $canViewDirectory) {
-                $append($this->products($tenantId, $pattern, $half));
-                $append($this->services($tenantId, $pattern, $limit));
-                if ($canViewDirectory) {
-                    $append($this->customers($tenantId, $pattern, $limit));
-                    $append($this->associates($tenantId, $pattern, $limit));
-                }
-            })(),
+            default => null,
         };
 
         return array_slice($items, 0, $limit);

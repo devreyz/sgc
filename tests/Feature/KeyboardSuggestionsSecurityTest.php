@@ -374,5 +374,13 @@ class KeyboardSuggestionsSecurityTest extends TestCase
             ->assertJsonPath('module', 'services')
             ->assertJsonPath('items.0.category', 'Serviço')
             ->assertJsonPath('items.0.value', 'Aração com Trator');
+
+        // module=general não retorna produtos/associados/clientes em buscas genéricas
+        $genericGeneral = $this->actingAs($admin)
+            ->withSession(['tenant_id' => 1])
+            ->getJson('/org-alfa/sgc-keyboard/suggestions?context=general&module=general&q=a');
+
+        $genericGeneral->assertOk()
+            ->assertJsonCount(0, 'items');
     }
 }

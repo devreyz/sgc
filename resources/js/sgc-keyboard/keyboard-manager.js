@@ -37,6 +37,7 @@ export class KeyboardManager {
         this.returnPill = null;
         this.returnPillDismissed = false;
         this._interactiveTapUntil = 0;
+        this._outsideTap = null;
         this._armRaf = null;
         this._baselineViewportHeight = typeof window !== 'undefined' ? (window.visualViewport?.height || window.innerHeight || 0) : 0;
         this._imeRecoveryAttempted = new WeakSet();
@@ -165,6 +166,55 @@ export class KeyboardManager {
         ));
     }
 
+    _extractEventPoint(event) {
+        const touch = event?.touches?.[0] || event?.changedTouches?.[0];
+        if (touch) {
+            return { x: Number(touch.clientX || 0), y: Number(touch.clientY || 0) };
+        }
+        return { x: Number(event?.clientX || 0), y: Number(event?.clientY || 0) };
+    }
+
+    _startOutsideTap(event) {
+        const { x, y } = this._extractEventPoint(event);
+        this._outsideTap = {
+            x,
+            y,
+            time: Date.now(),
+            pointerId: event?.pointerId ?? null,
+            moved: false,
+        };
+    }
+
+    _trackOutsideMove(event) {
+        const tap = this._outsideTap;
+        if (!tap || tap.moved) return;
+        if (tap.pointerId !== null && event?.pointerId !== undefined && event.pointerId !== tap.pointerId) return;
+        const { x, y } = this._extractEventPoint(event);
+        if (Math.hypot(x - tap.x, y - tap.y) > 10) {
+            tap.moved = true;
+        }
+    }
+
+    _finishOutsideTap(event) {
+        const tap = this._outsideTap;
+        if (!tap) return false;
+        if (tap.pointerId !== null && event?.pointerId !== undefined && event.pointerId !== tap.pointerId) return false;
+        this._outsideTap = null;
+        if (tap.moved || !this.mobile.visible) return false;
+
+        const { x, y } = this._extractEventPoint(event);
+        if (Math.hypot(x - tap.x, y - tap.y) > 10) return false;
+        if (Date.now() - tap.time > 550) return false;
+
+        const target = event?.target;
+        if (target?.closest?.('.sgc-kb-root')) return false;
+        if (this.contextManager.isSupported(target)) return false;
+        if (this._isInteractiveOutsideTarget(target)) return false;
+
+        this._closeMobile(true);
+        return true;
+    }
+
     _openMobile(ctx) {
         this._hideReturnPill();
         this.adapter.armElement(ctx.element);
@@ -286,19 +336,30 @@ export class KeyboardManager {
                 if (this._isInteractiveOutsideTarget(target)) {
                     // Preserva layout durante o toque para que o click/link/botão navegue no 1º toque
                     this._interactiveTapUntil = Date.now() + 380;
+                    this._outsideTap = null;
                 } else {
-                    this._closeMobile(true);
+                    // Não fecha imediatamente: aguarda soltar sem deslize/scroll
+                    this._startOutsideTap(e);
                 }
             }
         };
         document.addEventListener('pointerdown', preArmTarget, true);
         document.addEventListener('touchstart', preArmTarget, { capture: true, passive: true });
+        document.addEventListener('pointermove', (e) => this._trackOutsideMove(e), { capture: true, passive: true });
+        document.addEventListener('touchmove', (e) => this._trackOutsideMove(e), { capture: true, passive: true });
+        document.addEventListener('pointerup', (e) => this._finishOutsideTap(e), true);
+        document.addEventListener('touchend', (e) => this._finishOutsideTap(e), true);
+        document.addEventListener('pointercancel', () => { this._outsideTap = null; }, true);
+        document.addEventListener('touchcancel', () => { this._outsideTap = null; }, true);
 
         document.addEventListener('focusin', (e) => this._onFocusIn(e), true);
         document.addEventListener('focusout', (e) => this._onFocusOut(e), true);
         document.addEventListener('input', (e) => this._onInput(e), true);
         document.addEventListener('keydown', (e) => this._onKeyDown(e), true);
-        document.addEventListener('scroll', () => this.desktop.reposition(), { passive: true, capture: true });
+        document.addEventListener('scroll', () => {
+            if (this._outsideTap) this._outsideTap.moved = true;
+            this.desktop.reposition();
+        }, { passive: true, capture: true });
         window.addEventListener('resize', () => {
             this.desktop.reposition();
             this._positionReturnPill();

@@ -168,7 +168,7 @@
                                         <span class="ow-avatar" aria-hidden="true">{{ $initial ?: '?' }}</span>
                                         <span class="ow-person-text">
                                             <strong class="ow-person-name">{{ $beneficiaryName }}</strong>
-                                            <span class="ow-order-no">OS {{ $order->number }}</span>
+                                            <span class="ow-order-no">{{ str_starts_with((string) $order->number, 'OS') ? $order->number : 'OS ' . $order->number }}</span>
                                         </span>
                                     </div>
                                 </th>
@@ -201,7 +201,7 @@
                     @endphp
                     <a class="ow-card {{ $state['class'] }}" data-ow-item data-ow-day="{{ $order->scheduled_at?->format('Y-m-d') }}" data-ow-status="{{ $state['class'] }}" data-ow-search="{{ $searchText }}" href="{{ route('provider.orders.show', [$tenantSlug, $order]) }}" aria-label="Abrir ordem {{ $order->number }} de {{ $beneficiaryName }}">
                         <div class="ow-card-top">
-                            <span class="ow-order-no">OS {{ $order->number }}</span>
+                            <span class="ow-order-no">{{ str_starts_with((string) $order->number, 'OS') ? $order->number : 'OS ' . $order->number }}</span>
                             <span class="ow-status {{ $state['class'] }}">{{ $state['label'] }}</span>
                         </div>
                         <div class="ow-card-person">

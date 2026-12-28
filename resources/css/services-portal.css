@@ -46,7 +46,7 @@
     gap: 22px;
     color: var(--svc-ink);
     font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-    font-size: 14px;
+    font-size: 1rem;
     line-height: 1.45;
 }
 .svc-dashboard *, .svc-dashboard *::before, .svc-dashboard *::after,
@@ -75,7 +75,7 @@
 .svc-dashboard-head-copy { min-width: 0; }
 .svc-dashboard-head-copy small {
     display: flex; align-items: center; gap: 9px;
-    color: var(--svc-secondary); font-size: 10px;
+    color: var(--svc-secondary); font-size: 0.88rem;
     font-weight: 850; letter-spacing: .14em; text-transform: uppercase;
 }
 .svc-dashboard-head-copy small::before {
@@ -85,7 +85,7 @@
     margin: 9px 0 7px; font-size: clamp(29px, 3.4vw, 49px);
     font-weight: 870; letter-spacing: -.065em; line-height: 1.09;
 }
-.svc-dashboard-head-copy p { max-width: 620px; margin: 0; color: var(--svc-secondary); font-size: 13px; }
+.svc-dashboard-head-copy p { max-width: 620px; margin: 0; color: var(--svc-secondary); font-size: 0.94rem; }
 .svc-head-actions {
     display: flex;
     flex-wrap: wrap;
@@ -98,7 +98,7 @@
     flex-shrink: 0; min-height: 44px; padding: 11px 17px;
     color: var(--theme-on-emerald, #fff); background: var(--theme-gradient-brand, var(--svc-brand));
     border: 1px solid transparent; border-radius: 12px;
-    font-size: 13px; font-weight: 780; box-shadow: var(--ui-shadow-primary, none);
+    font-size: 0.94rem; font-weight: 780; box-shadow: var(--ui-shadow-primary, none);
     transition: background .15s ease, border-color .15s ease, filter .15s ease, transform .15s ease;
 }
 .svc-head-action .ph-fill { font-size: 17px; }
@@ -147,7 +147,7 @@
     border-radius: 9px; font-size: 19px;
 }
 .svc-work-copy { min-width: 0; display: grid; gap: 4px; }
-.svc-work-copy small { color: color-mix(in srgb, var(--svc-brand-ink) 74%, transparent); font-size: 11px; font-weight: 650; }
+.svc-work-copy small { color: color-mix(in srgb, var(--svc-brand-ink) 74%, transparent); font-size: 1rem; font-weight: 650; }
 .svc-work-copy strong { color: var(--svc-brand-ink); font-size: clamp(25px, 3vw, 38px); line-height: 1; letter-spacing: -.07em; font-weight: 850; font-variant-numeric: tabular-nums; }
 .svc-work-item.pending .svc-work-copy strong { color: var(--svc-gold); }
 
@@ -165,7 +165,7 @@
 .svc-financial-item:first-child { border-left: 0; }
 .svc-financial-label {
     display: inline-flex; align-items: center; gap: 8px;
-    color: var(--svc-secondary); font-size: 11px; font-weight: 720;
+    color: var(--svc-secondary); font-size: 1rem; font-weight: 720;
 }
 .svc-financial-label .ph-fill { color: var(--svc-info); font-size: 15px; }
 .svc-financial-item.paid .svc-financial-label .ph-fill { color: var(--svc-positive); }
@@ -180,7 +180,7 @@
 /* Ações secundárias: discretas, não competem com nova ordem. */
 .svc-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .svc-toolbar::before {
-    content: 'ACESSO RÁPIDO'; margin-right: 12px; font-size: 10px;
+    content: 'ACESSO RÁPIDO'; margin-right: 12px; font-size: 0.88rem;
     font-weight: 850; color: var(--svc-muted); letter-spacing: .11em;
 }
 .svc-tool {
@@ -188,7 +188,7 @@
     min-height: 41px; padding: 9px 13px;
     border: 1px solid var(--svc-line); border-radius: 9px;
     color: var(--svc-ink); background: var(--svc-paper);
-    font-size: 12px; font-weight: 740;
+    font-size: 1rem; font-weight: 740;
     transition: background .15s ease, border-color .15s ease;
 }
 .svc-tool .ph-fill { color: var(--svc-secondary); font-size: 17px; }
@@ -204,22 +204,22 @@
 .svc-section.upcoming .svc-section-icon { color: var(--svc-info); background: var(--svc-info-soft); }
 .svc-section-copy { min-width: 0; }
 .svc-section-copy h2 { color: var(--svc-ink); font-size: 16px; font-weight: 830; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.025em; }
-.svc-section-copy p { margin: 0; font-size: 11px; color: var(--svc-secondary); }
-.svc-section-count { display: grid; place-items: center; flex-shrink: 0; min-width: 34px; height: 29px; padding: 0 9px; color: var(--svc-secondary); background: var(--svc-paper-2); border: 1px solid var(--svc-line); border-radius: 7px; font-size: 12px; font-weight: 820; font-variant-numeric: tabular-nums; }
+.svc-section-copy p { margin: 0; font-size: 1rem; color: var(--svc-secondary); }
+.svc-section-count { display: grid; place-items: center; flex-shrink: 0; min-width: 34px; height: 29px; padding: 0 9px; color: var(--svc-secondary); background: var(--svc-paper-2); border: 1px solid var(--svc-line); border-radius: 7px; font-size: 1rem; font-weight: 820; font-variant-numeric: tabular-nums; }
 .svc-table-wrap { width: 100%; overflow-x: auto; }
 .svc-table { width: 100%; border-collapse: collapse; table-layout: auto; text-align: left; }
-.svc-table th { padding: 12px 19px; color: var(--svc-secondary); background: var(--svc-paper-2); font-size: 10px; letter-spacing: .075em; font-weight: 850; text-transform: uppercase; white-space: nowrap; }
+.svc-table th { padding: 12px 19px; color: var(--svc-secondary); background: var(--svc-paper-2); font-size: 0.88rem; letter-spacing: .075em; font-weight: 850; text-transform: uppercase; white-space: nowrap; }
 .svc-table th:last-child { text-align: right; }
-.svc-table td { padding: 15px 19px; vertical-align: middle; color: var(--svc-ink); font-size: 12px; border-top: 1px solid var(--svc-line); }
+.svc-table td { padding: 15px 19px; vertical-align: middle; color: var(--svc-ink); font-size: 1rem; border-top: 1px solid var(--svc-line); }
 .svc-table th:first-child { width: 158px; }
 .svc-table th:last-child { width: 110px; }
 .svc-table tbody tr:first-child td { border-top: 0; }
 .svc-table tbody tr:hover td { background: var(--svc-paper-2); }
-.svc-order-time { display: inline-flex; align-items: center; gap: 9px; color: var(--svc-ink); font-weight: 760; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.svc-order-time { display: inline-flex; align-items: center; gap: 9px; color: var(--svc-ink); font-weight: 760; font-size: 1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .svc-order-time-icon { display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; background: var(--svc-paper-2); color: var(--svc-secondary); border-radius: 7px; font-size: 15px; }
-.svc-service-name { display: block; color: var(--svc-ink); font-size: 13px; font-weight: 790; line-height: 1.35; overflow-wrap: anywhere; }
-.svc-beneficiary, .svc-location { display: flex; align-items: flex-start; gap: 7px; color: var(--svc-ink); font-size: 12px; line-height: 1.4; }
-.svc-beneficiary .ph-fill, .svc-location .ph-fill { color: var(--svc-muted); font-size: 14px; margin-top: 2px; flex: none; }
+.svc-service-name { display: block; color: var(--svc-ink); font-size: 0.94rem; font-weight: 790; line-height: 1.35; overflow-wrap: anywhere; }
+.svc-beneficiary, .svc-location { display: flex; align-items: flex-start; gap: 7px; color: var(--svc-ink); font-size: 1rem; line-height: 1.4; }
+.svc-beneficiary .ph-fill, .svc-location .ph-fill { color: var(--svc-muted); font-size: 1rem; margin-top: 2px; flex: none; }
 .svc-location { margin-top: 5px; color: var(--svc-secondary); }
 .svc-beneficiary span, .svc-location span { min-width: 0; overflow-wrap: anywhere; }
 .svc-table-action { text-align: right; }
@@ -227,19 +227,19 @@
     display: inline-flex; justify-content: center; align-items: center; gap: 7px;
     min-height: 36px; padding: 7px 12px; border-radius: 8px;
     background: var(--svc-brand); color: #fff; border: 1px solid var(--svc-brand);
-    font-size: 11px; font-weight: 820; white-space: nowrap;
+    font-size: 1rem; font-weight: 820; white-space: nowrap;
 }
 .svc-order-action:hover { background: var(--svc-brand-hover); }
 .svc-order-action.open { color: var(--svc-ink); border-color: var(--svc-line); background: var(--svc-paper); }
 .svc-order-action.open:hover { background: var(--svc-paper-2); }
-.svc-order-action .ph-fill { font-size: 13px; }
+.svc-order-action .ph-fill { font-size: 0.94rem; }
 
 /* Sem ordens. */
 .svc-empty { padding: 45px 20px; border-radius: 12px; border: 1px dashed var(--svc-line-strong); background: var(--svc-paper); text-align: center; }
 .svc-empty-inner { max-width: 400px; margin-inline: auto; display: grid; justify-items: center; gap: 9px; }
 .svc-empty-icon { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 3px; border-radius: 12px; color: var(--svc-positive); background: var(--svc-positive-soft); font-size: 23px; }
 .svc-empty strong { font-size: 16px; font-weight: 820; }
-.svc-empty p { max-width: 350px; color: var(--svc-secondary); margin: 0; font-size: 12px; }
+.svc-empty p { max-width: 350px; color: var(--svc-secondary); margin: 0; font-size: 1rem; }
 
 /* A navegação local só entra em cena caso o layout global não tenha dock. */
 .svc-mobile-list, .svc-bottom { display: none; }
@@ -259,11 +259,11 @@ body:has(.nav-tabs) .svc-bottom { display: none !important; }
     .svc-mobile-order:last-child { border-bottom: 0; }
     .svc-mobile-main { min-width: 0; flex: 1; }
     .svc-mobile-topline { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 7px 10px; }
-    .svc-mobile-service { order: -1; display: block; flex: 1 1 100%; min-width: 0; color: var(--svc-ink); font-size: 13px; font-weight: 820; line-height: 1.35; overflow-wrap: anywhere; }
-    .svc-mobile-time { display: inline-flex; align-items: center; gap: 6px; color: var(--svc-info); font-size: 11px; font-weight: 770; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .svc-mobile-service { order: -1; display: block; flex: 1 1 100%; min-width: 0; color: var(--svc-ink); font-size: 0.94rem; font-weight: 820; line-height: 1.35; overflow-wrap: anywhere; }
+    .svc-mobile-time { display: inline-flex; align-items: center; gap: 6px; color: var(--svc-info); font-size: 1rem; font-weight: 770; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .svc-mobile-meta { display: flex; flex-wrap: wrap; min-width: 0; gap: 4px 15px; margin-top: 8px; color: var(--svc-secondary); }
-    .svc-mobile-meta > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 11px; }
-    .svc-mobile-meta .ph-fill { color: var(--svc-muted); font-size: 13px; flex: none; }
+    .svc-mobile-meta > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 1rem; }
+    .svc-mobile-meta .ph-fill { color: var(--svc-muted); font-size: 0.94rem; flex: none; }
     .svc-mobile-meta > span > span { min-width: 0; overflow-wrap: anywhere; }
     .svc-mobile-action { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--svc-brand); border-radius: 9px; color: #fff; background: var(--svc-brand); font-size: 15px; }
     .svc-mobile-action.open { color: var(--svc-ink); background: var(--svc-paper-2); border-color: var(--svc-line); }
@@ -272,35 +272,35 @@ body:has(.nav-tabs) .svc-bottom { display: none !important; }
     .svc-dashboard-head { align-items: stretch; flex-direction: column; gap: 18px; }
     .svc-dashboard-head-icon { flex-basis: 39px; width: 39px; height: 39px; margin-top: 15px; font-size: 18px; }
     .svc-dashboard-head h1 { font-size: clamp(29px, 7vw, 37px); }
-    .svc-dashboard-head-copy p { font-size: 12px; }
+    .svc-dashboard-head-copy p { font-size: 1rem; }
     .svc-head-actions { display: grid; grid-template-columns: 1fr auto; width: 100%; }
     .svc-head-action { width: 100%; }
     .svc-work-strip { padding: 22px 12px; }
     .svc-work-item { flex-direction: column; text-align: center; gap: 9px; padding: 0 5px; }
     .svc-work-item:first-child { padding-left: 5px; }
     .svc-work-icon { width: 30px; height: 30px; font-size: 15px; border: 0; }
-    .svc-work-copy small { font-size: 10px; }
+    .svc-work-copy small { font-size: 0.88rem; }
     .svc-work-copy strong { font-size: 29px; }
     .svc-financial-strip { grid-template-columns: 1fr; }
     .svc-financial-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-left: 0; border-top: 1px solid var(--svc-line); padding: 15px 17px; }
     .svc-financial-item:first-child { border-top: 0; }
     .svc-financial-item strong { text-align: right; font-size: clamp(17px,4.5vw,21px); }
-    .svc-financial-label { min-width: 0; font-size: 11px; }
+    .svc-financial-label { min-width: 0; font-size: 1rem; }
     .svc-toolbar::before { width: 100%; }
     .svc-toolbar { gap: 8px; }
     .svc-tool { flex: 1 1 auto; }
     .svc-section-head { padding: 15px 16px; }
-    .svc-section-copy p { font-size: 11px; }
+    .svc-section-copy p { font-size: 1rem; }
     .svc-mobile-order { padding: 14px 16px; }
 }
 @media (max-width: 380px) {
     .svc-dashboard-head-icon { display: none; }
     .svc-work-strip { padding-inline: 8px; }
     .svc-work-copy strong { font-size: 25px; }
-    .svc-work-copy small { font-size: 9px; }
+    .svc-work-copy small { font-size: 0.88rem; }
     .svc-toolbar { display: grid; grid-template-columns: 1fr 1fr; }
     .svc-toolbar::before { grid-column: 1 / -1; }
-    .svc-tool { padding-inline: 9px; font-size: 11px; }
+    .svc-tool { padding-inline: 9px; font-size: 1rem; }
     .svc-tool.expense { grid-column: 1 / -1; }
 }
 
@@ -320,7 +320,7 @@ body:has(.nav-tabs) .svc-bottom { display: none !important; }
     }
     body:not(.has-app-nav):not(.has-active-app-nav) .svc-bottom a {
         display: grid; place-items: center; align-content: center; gap: 2px;
-        min-width: 0; min-height: 48px; border-radius: 9px; color: var(--svc-secondary); font-size: 10px; font-weight: 720;
+        min-width: 0; min-height: 48px; border-radius: 9px; color: var(--svc-secondary); font-size: 0.88rem; font-weight: 720;
     }
     body:not(.has-app-nav):not(.has-active-app-nav) .svc-bottom a .ph-fill { font-size: 19px; }
     body:not(.has-app-nav):not(.has-active-app-nav) .svc-bottom a.active { color: var(--svc-accent); background: var(--ui-color-primary-soft); }
@@ -364,7 +364,7 @@ html[data-theme='dark'] .svc-work-icon,
 .svc-agenda-day h3 {
     display: flex; align-items: center; gap: .65rem;
     margin: 0; padding: .6rem 1rem; background: var(--svc-paper-2);
-    color: var(--svc-ink); font-size: .875rem; font-weight: 700;
+    color: var(--svc-ink); font-size: 1rem; font-weight: 700;
 }
 .svc-agenda-day h3 time {
     border-radius: 6px; padding: .2rem .45rem;
@@ -383,10 +383,10 @@ html[data-theme='dark'] .svc-work-icon,
 .svc-agenda-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; min-width: 0; }
 .svc-agenda-order > i { grid-column: 2; grid-row: 1 / span 2; color: var(--svc-secondary); }
 .svc-agenda-order small, .svc-agenda-order time { color: var(--svc-secondary); font-variant-numeric: tabular-nums; }
-.svc-agenda-order small, .svc-agenda-order time { font-size: .8rem; }
-.svc-agenda-status { max-width: 100%; color: var(--svc-secondary); font-size: .75rem; overflow-wrap: anywhere; }
+.svc-agenda-order small, .svc-agenda-order time { font-size: 0.95rem; }
+.svc-agenda-status { max-width: 100%; color: var(--svc-secondary); font-size: 0.88rem; overflow-wrap: anywhere; }
 .svc-agenda-empty { margin: 0; padding: 1rem; color: var(--svc-secondary); }
-.svc-agenda-link { color: var(--ui-color-primary); font-size: .82rem; font-weight: 700; }
+.svc-agenda-link { color: var(--ui-color-primary); font-size: 0.95rem; font-weight: 700; }
 .svc-agenda [hidden] { display: none; }
 .svc-agenda { scroll-margin-top: calc(var(--app-header-rendered-height, 64px) + 12px); }
 .svc-agenda-today,.svc-agenda-feedback button {
@@ -395,7 +395,7 @@ html[data-theme='dark'] .svc-work-icon,
     border-radius: 10px;
     background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
     color: var(--ui-color-primary);
-    font-size: .82rem; font-weight: 760; cursor: pointer;
+    font-size: 0.95rem; font-weight: 760; cursor: pointer;
     transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
 .svc-agenda-today:hover,.svc-agenda-feedback button:hover {
@@ -403,7 +403,7 @@ html[data-theme='dark'] .svc-work-icon,
     color: var(--svc-brand-ink);
     border-color: transparent;
 }
-.svc-agenda-legend,.svc-agenda-feedback { display:flex; flex-wrap:wrap; gap:.5rem 1rem; padding:.6rem 1rem; color:var(--svc-secondary); font-size:.8rem; margin:0; }
+.svc-agenda-legend,.svc-agenda-feedback { display:flex; flex-wrap:wrap; gap:.5rem 1rem; padding:.6rem 1rem; color:var(--svc-secondary); font-size:0.95rem; margin:0; }
 .svc-agenda-feedback:has([data-agenda-message]:empty) { padding:0; }
 .svc-agenda-legend span { display:inline-flex; align-items:center; gap:.35rem; }
 .svc-agenda-legend i,.svc-day-marker { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; background:var(--svc-secondary); flex:none; }
@@ -420,7 +420,7 @@ html[data-theme='dark'] .svc-work-icon,
     display:grid; place-content:center; justify-items:center; gap:2px; min-width:0;
     height:clamp(36px, 11vw, 54px); padding:2px; border:1px solid var(--svc-line);
     border-radius:8px; background:var(--svc-paper-2); color:var(--svc-ink);
-    font-size:.85rem; line-height:1.1; cursor:pointer;
+    font-size:0.95rem; line-height:1.1; cursor:pointer;
     transition:opacity .15s ease, background-color .15s ease, border-color .15s ease;
 }
 .svc-calendar-cell.is-outside {
@@ -442,7 +442,7 @@ html[data-theme='dark'] .svc-work-icon,
 }
 .svc-calendar-cell:focus-visible { outline-offset:-3px; }
 .svc-calendar-cell .svc-day-marker { width:.4rem; height:.4rem; }
-.svc-calendar-cell .svc-day-count { font-size:.65rem; }
+.svc-calendar-cell .svc-day-count { font-size:0.80rem; }
 .svc-agenda [data-red-day], .svc-holiday-name { color:var(--ui-color-danger-strong, var(--svc-danger)); }
 .svc-calendar-cell:is([aria-pressed="true"], [data-loading-selected])[data-red-day],
 .svc-month-day summary[aria-current="date"] [data-red-day] { color:#fecaca; }
@@ -461,7 +461,7 @@ html[data-theme='dark'] .svc-work-icon,
 .svc-agenda-switch button {
     min-height: 38px; padding: .42rem 1rem; border: 0; border-radius: 9px;
     background: transparent; color: var(--svc-secondary);
-    font: inherit; font-size: .82rem; font-weight: 760; cursor: pointer;
+    font: inherit; font-size: 0.95rem; font-weight: 760; cursor: pointer;
     transition: background-color .16s ease, color .16s ease, box-shadow .16s ease;
 }
 .svc-agenda-switch button:hover { color: var(--svc-ink); }
@@ -470,12 +470,12 @@ html[data-theme='dark'] .svc-work-icon,
     color: var(--theme-on-emerald, var(--svc-brand-ink));
     box-shadow: var(--ui-shadow-xs, 0 1px 4px rgb(0 0 0 / .08));
 }
-.svc-weekday { text-align:center; color:var(--svc-secondary); font-size:.75rem; }
+.svc-weekday { text-align:center; color:var(--svc-secondary); font-size:0.88rem; }
 .svc-month-day { min-width:0; border:1px solid var(--svc-line); border-radius:8px; background:var(--svc-paper-2); }
 .svc-month-day summary { display:flex; align-items:center; justify-content:space-between; gap:.3rem; min-height:44px; padding:.35rem .5rem; cursor:pointer; list-style:none; }
 .svc-month-day summary::-webkit-details-marker { display:none; }
 .svc-month-day summary[aria-current="date"] { border-radius:7px; background:var(--svc-brand); color:var(--svc-brand-ink); }
-.svc-day-count { display:inline-flex; align-items:center; gap:.25rem; font-size:.75rem; }
+.svc-day-count { display:inline-flex; align-items:center; gap:.25rem; font-size:0.88rem; }
 .svc-day-accessible,.svc-day-description { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
 .svc-month-day[open] { grid-column:1/-1; }
 .svc-month-day[open] .svc-day-description { position:static; width:auto; height:auto; clip-path:none; white-space:normal; }
@@ -641,11 +641,11 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 /* Ações e título: um pouco de verde-lima, sem uma página de marketing. */
 .orders-page .ow-header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; min-width: 0; padding: .12rem 0 .25rem; }
 .ow-heading { min-width: 0; }
-.ow-eyebrow { display: inline-flex; align-items: center; gap: .48rem; color: var(--ow-primary); font-size: .77rem; font-weight: 780; }
+.ow-eyebrow { display: inline-flex; align-items: center; gap: .48rem; color: var(--ow-primary); font-size: 0.88rem; font-weight: 780; }
 .ow-eyebrow::before { display: block; width: 19px; height: 5px; border-radius: 6px; background: var(--ow-accent); content: ''; }
 .ow-title { margin: .26rem 0 .18rem; color: var(--ow-text); font-size: clamp(1.5rem, 2.1vw, 1.93rem); font-weight: 810; letter-spacing: -.035em; line-height: 1.16; }
-.ow-subtitle { margin: 0; color: var(--ow-secondary); font-size: .83rem; line-height: 1.42; }
-.ow-new { display: inline-flex; gap: .56rem; align-items: center; justify-content: center; min-height: 44px; flex: none; padding: .4rem .82rem .4rem .42rem; border-radius: 10px; border: 1px solid transparent; background: var(--theme-gradient-brand, var(--ow-rail)); color: var(--theme-on-emerald, var(--ow-rail-text)); font-size: .84rem; font-weight: 790; white-space: nowrap; transition: filter .15s ease; box-shadow: var(--ui-shadow-primary, none); }
+.ow-subtitle { margin: 0; color: var(--ow-secondary); font-size: 0.95rem; line-height: 1.42; }
+.ow-new { display: inline-flex; gap: .56rem; align-items: center; justify-content: center; min-height: 44px; flex: none; padding: .4rem .82rem .4rem .42rem; border-radius: 10px; border: 1px solid transparent; background: var(--theme-gradient-brand, var(--ow-rail)); color: var(--theme-on-emerald, var(--ow-rail-text)); font-size: 0.95rem; font-weight: 790; white-space: nowrap; transition: filter .15s ease; box-shadow: var(--ui-shadow-primary, none); }
 .ow-new:hover { filter: brightness(1.08); }
 .ow-new-symbol { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--theme-on-emerald, #fff) 16%, transparent); color: var(--theme-on-emerald, var(--ow-rail-text)); }
 :is(html[data-theme="dark"], [data-theme="dark"]) .orders-page .ow-new { background: var(--theme-gradient-brand, var(--ow-rail)); border-color: transparent; color: var(--theme-on-emerald, var(--ow-rail-text)); }
@@ -672,7 +672,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     background: var(--ow-raised) !important;
     color: var(--ow-text) !important;
     box-shadow: none !important;
-    font-size: .91rem;
+    font-size: 1rem;
     font-weight: 530;
     -webkit-appearance: none;
     appearance: none;
@@ -687,16 +687,16 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 }
 .ow-search-clear { position: absolute; right: .48rem; z-index: 1; display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 8px; background: var(--ow-soft); color: var(--ow-secondary); cursor: pointer; }
 .ow-search-clear:hover { background: var(--ow-primary-soft); color: var(--ow-primary); }
-.ow-clear { display: inline-flex; flex: none; gap: .4rem; align-items: center; justify-content: center; min-height: 42px; padding: .5rem .65rem; border: 1px solid var(--ow-border); border-radius: 9px; background: var(--ow-soft); color: var(--ow-secondary); font-size: .75rem; font-weight: 730; cursor: pointer; }
+.ow-clear { display: inline-flex; flex: none; gap: .4rem; align-items: center; justify-content: center; min-height: 42px; padding: .5rem .65rem; border: 1px solid var(--ow-border); border-radius: 9px; background: var(--ow-soft); color: var(--ow-secondary); font-size: 0.88rem; font-weight: 730; cursor: pointer; }
 .ow-clear:hover { border-color: var(--ow-primary); color: var(--ow-primary); }
 .ow-status-filter { min-width: 0; }
 .ow-filter-header { display: flex; min-width: 0; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .48rem; }
-.ow-filter-header strong { color: var(--ow-secondary); font-size: .76rem; font-weight: 790; }
-.ow-filter-context { color: var(--ow-muted); font-size: .69rem; white-space: nowrap; }
+.ow-filter-header strong { color: var(--ow-secondary); font-size: 0.88rem; font-weight: 790; }
+.ow-filter-context { color: var(--ow-muted); font-size: 0.80rem; white-space: nowrap; }
 .ow-state-scroller { display: flex; width: 100%; gap: .43rem; align-items: center; min-width: 0; overflow-x: auto; padding: .08rem .05rem .3rem; scrollbar-width: thin; scrollbar-color: var(--ow-border-strong) transparent; overscroll-behavior-x: contain; }
-.ow-state-chip { --chip-tone: var(--ow-secondary); --chip-bg: var(--ow-soft); --chip-border: var(--ow-border); display: inline-flex; flex: none; align-items: center; justify-content: center; gap: .42rem; min-height: 38px; max-width: 100%; padding: .38rem .73rem; border: 1px solid var(--ow-border); border-radius: 999px; background: var(--ow-raised); color: var(--ow-secondary); font-size: .75rem; font-weight: 680; line-height: 1.1; cursor: pointer; white-space: nowrap; transition: border-color .14s, background .14s; }
+.ow-state-chip { --chip-tone: var(--ow-secondary); --chip-bg: var(--ow-soft); --chip-border: var(--ow-border); display: inline-flex; flex: none; align-items: center; justify-content: center; gap: .42rem; min-height: 38px; max-width: 100%; padding: .38rem .73rem; border: 1px solid var(--ow-border); border-radius: 999px; background: var(--ow-raised); color: var(--ow-secondary); font-size: 0.88rem; font-weight: 680; line-height: 1.1; cursor: pointer; white-space: nowrap; transition: border-color .14s, background .14s; }
 .ow-state-chip::before { content: ''; display: block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--chip-tone); }
-.ow-state-chip small { display: grid; min-width: 21px; height: 21px; place-items: center; padding-inline: .25rem; border-radius: 999px; background: var(--ow-soft); color: var(--ow-secondary); font-size: .68rem; font-weight: 790; font-variant-numeric: tabular-nums; }
+.ow-state-chip small { display: grid; min-width: 21px; height: 21px; place-items: center; padding-inline: .25rem; border-radius: 999px; background: var(--ow-soft); color: var(--ow-secondary); font-size: 0.80rem; font-weight: 790; font-variant-numeric: tabular-nums; }
 .ow-state-chip:hover { border-color: var(--ow-border-strong); background: var(--ow-soft); }
 .ow-state-chip.is-active { border-color: var(--chip-border); background: var(--chip-bg); color: var(--chip-tone); font-weight: 790; }
 .ow-state-chip.is-active small { background: color-mix(in srgb, var(--chip-tone) 13%, transparent); color: var(--chip-tone); }
@@ -711,7 +711,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .ow-state-chip.is-review { --chip-tone: var(--ow-violet); --chip-bg: var(--ow-violet-bg); --chip-border: var(--ow-violet-border); }
 .ow-state-chip.is-completed, .ow-state-chip.is-approved { --chip-tone: var(--ow-green); --chip-bg: var(--ow-green-bg); --chip-border: var(--ow-green-border); }
 .ow-state-chip.is-rejected { --chip-tone: var(--ow-red); --chip-bg: var(--ow-red-bg); --chip-border: var(--ow-red-border); }
-.ow-feedback { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin: -.1rem 0 .05rem; color: var(--ow-secondary); font-size: .73rem; line-height: 1.35; }
+.ow-feedback { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin: -.1rem 0 .05rem; color: var(--ow-secondary); font-size: 0.88rem; line-height: 1.35; }
 .ow-feedback > #ow-result { color: var(--ow-primary); font-weight: 790; }
 .ow-feedback-context { color: var(--ow-muted); }
 
@@ -721,19 +721,19 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .ow-history-title { display: flex; gap: .62rem; align-items: center; min-width: 0; }
 .ow-history-mark { display: grid; place-items: center; flex: none; width: 37px; height: 37px; border-radius: 10px; background: var(--ow-primary-soft); color: var(--ow-primary); }
 .ow-history-title h2 { margin: 0; color: var(--ow-text); font-size: .99rem; font-weight: 800; line-height: 1.23; }
-.ow-history-title p { margin: .12rem 0 0; color: var(--ow-secondary); font-size: .75rem; }
-.ow-range { flex: none; padding: .38rem .55rem; border: 1px solid var(--ow-border); border-radius: 8px; background: var(--ow-soft); color: var(--ow-secondary); font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ow-history-title p { margin: .12rem 0 0; color: var(--ow-secondary); font-size: 0.88rem; }
+.ow-range { flex: none; padding: .38rem .55rem; border: 1px solid var(--ow-border); border-radius: 8px; background: var(--ow-soft); color: var(--ow-secondary); font-size: 0.88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ow-range strong { color: var(--ow-text); }
 .ow-table-scroll { min-width: 0; overflow-x: auto; padding: .05rem .72rem .78rem; background: var(--ow-bg); }
 .ow-table { width: 100%; min-width: 1000px; border-collapse: separate; border-spacing: 0 8px; table-layout: fixed; }
-.ow-table th { padding: .68rem .74rem .26rem; color: var(--ow-secondary); font-size: .73rem; font-weight: 750; text-align: left; background: transparent; }
+.ow-table th { padding: .68rem .74rem .26rem; color: var(--ow-secondary); font-size: 0.88rem; font-weight: 750; text-align: left; background: transparent; }
 .ow-table th:nth-child(1) { width: 31%; }
 .ow-table th:nth-child(2) { width: 20%; }
 .ow-table th:nth-child(3) { width: 14%; }
 .ow-table th:nth-child(4) { width: 13%; }
 .ow-table th:nth-child(5) { width: 16%; }
 .ow-table th:nth-child(6) { width: 6%; }
-.ow-table tbody :is(td,th) { padding: .86rem .74rem; border-top: 1px solid var(--ow-border); border-bottom: 1px solid var(--ow-border); background: var(--ow-surface); color: var(--ow-secondary); font-size: .81rem; vertical-align: middle; transition: background .14s ease; }
+.ow-table tbody :is(td,th) { padding: .86rem .74rem; border-top: 1px solid var(--ow-border); border-bottom: 1px solid var(--ow-border); background: var(--ow-surface); color: var(--ow-secondary); font-size: 0.95rem; vertical-align: middle; transition: background .14s ease; }
 .ow-table tbody th[scope="row"] { border-left: 3px solid var(--row-color, var(--ow-border-strong)); border-radius: 10px 0 0 10px; padding-left: .85rem; text-align: left; }
 .ow-table td:last-child { border-right: 1px solid var(--ow-border); border-radius: 0 10px 10px 0; }
 .ow-table tbody tr:hover :is(td,th) { background: color-mix(in srgb, var(--ow-primary-soft) 55%, var(--ow-surface)); }
@@ -748,19 +748,19 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .ow-avatar { display: grid; width: 43px; height: 43px; flex: none; place-items: center; border-radius: 10px; background: var(--ow-primary-soft); color: var(--ow-primary); font-size: 1.02rem; font-weight: 850; line-height: 1; text-transform: uppercase; }
 .ow-person-text { display: grid; min-width: 0; gap: .15rem; }
 .ow-person-name { color: var(--ow-text); font-size: .98rem; font-weight: 820; line-height: 1.33; overflow-wrap: anywhere; letter-spacing: -.01em; }
-.ow-order-no { display: inline-flex; align-items: center; gap: .32rem; color: var(--ow-secondary); font-size: .71rem; font-weight: 680; line-height: 1.25; }
+.ow-order-no { display: inline-flex; align-items: center; gap: .32rem; color: var(--ow-secondary); font-size: 0.80rem; font-weight: 680; line-height: 1.25; }
 .ow-order-no::before { content: ''; width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--ow-accent); box-shadow: 0 0 0 1px var(--ow-border-strong); }
-.ow-service { color: var(--ow-text); font-size: .83rem; font-weight: 640; line-height: 1.4; overflow-wrap: anywhere; }
-.ow-provider { color: var(--ow-secondary); font-size: .81rem; font-weight: 620; line-height: 1.44; overflow-wrap: anywhere; }
+.ow-service { color: var(--ow-text); font-size: 0.95rem; font-weight: 640; line-height: 1.4; overflow-wrap: anywhere; }
+.ow-provider { color: var(--ow-secondary); font-size: 0.95rem; font-weight: 620; line-height: 1.44; overflow-wrap: anywhere; }
 .ow-datetime { display: grid; gap: .11rem; font-variant-numeric: tabular-nums; }
-.ow-datetime strong { color: var(--ow-text); font-size: .82rem; font-weight: 730; }
-.ow-datetime small { color: var(--ow-secondary); font-size: .74rem; }
-.ow-not-scheduled { color: var(--ow-muted); font-size: .78rem; }
+.ow-datetime strong { color: var(--ow-text); font-size: 0.95rem; font-weight: 730; }
+.ow-datetime small { color: var(--ow-secondary); font-size: 0.88rem; }
+.ow-not-scheduled { color: var(--ow-muted); font-size: 0.88rem; }
 .ow-open { display: grid; place-items: center; width: 40px; height: 40px; margin-left: auto; border: 1px solid var(--ow-border); border-radius: 9px; background: var(--ow-raised); color: var(--ow-primary); }
 .ow-open:hover { border-color: var(--ow-accent); background: var(--ow-primary-soft); color: var(--ow-primary); }
 
 /* Status semânticos, incluindo os estados de revisão e correção. */
-.ow-status { --st-ink: var(--ow-secondary); --st-bg: var(--ow-soft); --st-border: var(--ow-border); display: inline-flex; align-items: center; gap: .43rem; min-height: 31px; max-width: 100%; padding: .34rem .57rem; border: 1px solid var(--st-border); border-radius: 7px; background: var(--st-bg); color: var(--st-ink); font-size: .74rem; font-weight: 780; line-height: 1.25; white-space: nowrap; }
+.ow-status { --st-ink: var(--ow-secondary); --st-bg: var(--ow-soft); --st-border: var(--ow-border); display: inline-flex; align-items: center; gap: .43rem; min-height: 31px; max-width: 100%; padding: .34rem .57rem; border: 1px solid var(--st-border); border-radius: 7px; background: var(--st-bg); color: var(--st-ink); font-size: 0.88rem; font-weight: 780; line-height: 1.25; white-space: nowrap; }
 .ow-status::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
 .ow-status.is-pending { --st-ink: var(--ow-amber); --st-bg: var(--ow-amber-bg); --st-border: var(--ow-amber-border); }
 .ow-status.is-scheduled { --st-ink: var(--ow-blue); --st-bg: var(--ow-blue-bg); --st-border: var(--ow-blue-border); }
@@ -780,24 +780,24 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .ow-card.is-completed, .ow-card.is-approved { --row-color: var(--ow-green); }
 .ow-card.is-rejected { --row-color: var(--ow-red); }
 .ow-card-top { display: flex; min-width: 0; gap: .4rem; align-items: center; justify-content: space-between; }
-.ow-card-top .ow-order-no { font-size: .75rem; }
+.ow-card-top .ow-order-no { font-size: 0.88rem; }
 .ow-card-person { display: flex; min-width: 0; gap: .67rem; align-items: center; }
 .ow-card-person .ow-avatar { width: 45px; height: 45px; }
 .ow-card-person .ow-person-text { flex: 1; }
 .ow-card-person .ow-person-name { font-size: 1.07rem; }
-.ow-card-label { color: var(--ow-muted); font-size: .7rem; font-weight: 660; }
+.ow-card-label { color: var(--ow-muted); font-size: 0.80rem; font-weight: 660; }
 .ow-card-arrow { color: var(--ow-secondary); }
 .ow-card-service { display: grid; gap: .13rem; padding: .57rem .66rem; border: 1px solid color-mix(in srgb, var(--ow-primary-soft) 25%, var(--ow-border)); border-radius: 8px; background: color-mix(in srgb, var(--ow-primary-soft) 40%, var(--ow-surface)); }
-.ow-card-service strong { color: var(--ow-text); font-size: .82rem; font-weight: 660; line-height: 1.42; overflow-wrap: anywhere; }
+.ow-card-service strong { color: var(--ow-text); font-size: 0.95rem; font-weight: 660; line-height: 1.42; overflow-wrap: anywhere; }
 .ow-card-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; padding-top: .6rem; border-top: 1px solid var(--ow-border); }
 .ow-card-detail { display: grid; min-width: 0; gap: .12rem; }
-.ow-card-detail strong { color: var(--ow-secondary); font-size: .77rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.ow-card-detail strong { color: var(--ow-secondary); font-size: 0.88rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
 
 .ow-empty { display: grid; min-height: 215px; padding: 1.6rem 1rem; place-items: center; text-align: center; background: var(--ow-surface); }
 .ow-empty-body { display: grid; justify-items: center; max-width: 350px; gap: .57rem; }
 .ow-empty-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 11px; color: var(--ow-primary); background: var(--ow-primary-soft); }
 .ow-empty-body strong { color: var(--ow-text); font-size: .97rem; font-weight: 780; }
-.ow-empty-body p { margin: 0; color: var(--ow-secondary); font-size: .81rem; line-height: 1.48; }
+.ow-empty-body p { margin: 0; color: var(--ow-secondary); font-size: 0.95rem; line-height: 1.48; }
 .ow-empty-body .ow-new { margin-top: .35rem; }
 .ow-pagination {
     display: grid;
@@ -818,7 +818,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     border-radius: 10px;
     background: var(--ow-soft);
     color: var(--ow-text);
-    font-size: .8125rem;
+    font-size: 0.95rem;
     font-weight: 700;
     line-height: 1.15;
     text-decoration: none;
@@ -830,7 +830,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .ow-pagination a:hover { border-color: var(--ow-border-strong); background: var(--ow-primary-soft); color: var(--ow-text); }
 .ow-pagination a:focus-visible { outline: 2px solid var(--ow-primary); outline-offset: 2px; }
 .ow-page-link[aria-disabled="true"] { background: transparent; color: var(--ow-secondary); opacity: .7; }
-.ow-page-current { text-align: center; color: var(--ow-secondary); font-size: .8125rem; line-height: 1.15; }
+.ow-page-current { text-align: center; color: var(--ow-secondary); font-size: 0.95rem; line-height: 1.15; }
 .ow-page-current strong { color: var(--ow-text); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1140px) {
@@ -846,10 +846,10 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .orders-page { gap: .72rem; }
     .orders-page .ow-header { align-items: center; }
     .ow-title { font-size: 1.46rem; }
-    .ow-subtitle { font-size: .78rem; }
+    .ow-subtitle { font-size: 0.88rem; }
     .ow-toolbar { padding: .72rem; gap: .67rem; }
     .ow-filter-header { margin-bottom: .38rem; }
-    .ow-filter-context { font-size: .66rem; }
+    .ow-filter-context { font-size: 0.80rem; }
     .ow-new { width: 45px; min-width: 45px; height: 45px; padding: 0; }
     .ow-new-symbol { width: 100%; height: 100%; border-radius: 9px; background: transparent; color: inherit; }
     .ow-new-text { display: none; }
@@ -860,12 +860,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .ow-state-chip { min-height: 39px; }
 }
 @media (max-width: 375px) {
-    .ow-subtitle { font-size: .75rem; }
-    .ow-status { font-size: .69rem; padding-inline: .43rem; }
+    .ow-subtitle { font-size: 0.88rem; }
+    .ow-status { font-size: 0.80rem; padding-inline: .43rem; }
     .ow-card-top { flex-wrap: wrap; gap: .3rem; }
     .ow-card-details { gap: .55rem; }
-    .ow-history-title h2 { font-size: .91rem; }
-    .ow-range { padding: .3rem .38rem; font-size: .69rem; }
+    .ow-history-title h2 { font-size: 1rem; }
+    .ow-range { padding: .3rem .38rem; font-size: 0.80rem; }
     .ow-filter-context { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -936,35 +936,35 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-create-head-icon { display:grid; flex:none; place-items:center; width:48px; height:48px; border:1px solid var(--svc-line); border-radius:14px; background:var(--svc-surface); color:var(--svc-rail); font-size:1.25rem; }
 [data-theme="dark"] .svc-create-head-icon { color:var(--svc-accent); }
 .svc-create-head-copy { min-width:0; }
-.svc-create-head-copy small { display:block; margin-bottom:.15rem; color:var(--svc-secondary); font-size:.72rem; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
+.svc-create-head-copy small { display:block; margin-bottom:.15rem; color:var(--svc-secondary); font-size:0.88rem; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
 .svc-create-head-copy h1 { color:var(--svc-ink); font-size:clamp(1.45rem,2.6vw,1.95rem); font-weight:820; letter-spacing:-.035em; line-height:1.17; }
-.svc-create-head-copy p { margin-top:.22rem; color:var(--svc-secondary); font-size:.84rem; line-height:1.42; }
-.svc-back { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:.45rem; min-height:44px; padding:.55rem .85rem; border:1px solid var(--svc-line); border-radius:11px; background:var(--svc-surface); color:var(--svc-secondary)!important; font-size:.83rem; font-weight:720; transition:background .15s,border-color .15s; }
+.svc-create-head-copy p { margin-top:.22rem; color:var(--svc-secondary); font-size:0.95rem; line-height:1.42; }
+.svc-back { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:.45rem; min-height:44px; padding:.55rem .85rem; border:1px solid var(--svc-line); border-radius:11px; background:var(--svc-surface); color:var(--svc-secondary)!important; font-size:0.95rem; font-weight:720; transition:background .15s,border-color .15s; }
 .svc-back:hover { background:var(--svc-soft); border-color:var(--svc-line-strong); }
 
 .svc-errors { display:grid; grid-template-columns:38px minmax(0,1fr); align-items:start; gap:.7rem; padding:.9rem 1rem; border:1px solid var(--svc-danger-line); border-radius:13px; background:var(--svc-danger-soft); }
 .svc-errors-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; color:var(--svc-danger); background:var(--svc-surface); }
-.svc-errors strong { color:var(--svc-danger); font-size:.88rem; }
-.svc-errors ul { margin:.4rem 0 0; padding-left:1.2rem; color:var(--svc-ink); font-size:.83rem; line-height:1.6; }
+.svc-errors strong { color:var(--svc-danger); font-size:1rem; }
+.svc-errors ul { margin:.4rem 0 0; padding-left:1.2rem; color:var(--svc-ink); font-size:0.95rem; line-height:1.6; }
 
 /* Navegação de quatro etapas: lateral no desktop e linear no mobile */
 .svc-create-workspace { display:grid; grid-template-columns:minmax(0,258px) minmax(0,1fr); align-items:start; gap:1.15rem; min-width:0; }
 .svc-workflow-sidebar { position:sticky; top:1rem; display:grid; align-content:start; gap:1rem; padding:1.05rem .75rem .85rem; border:1px solid var(--svc-line); border-radius:16px; background:var(--svc-surface); box-shadow:var(--svc-elevation); min-width:0; }
 .svc-aside-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:0 .5rem; }
-.svc-aside-head strong { color:var(--svc-ink); font-size:.82rem; font-weight:790; }
-.svc-aside-head span { color:var(--svc-secondary); font-size:.76rem; font-weight:680; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.svc-aside-head strong { color:var(--svc-ink); font-size:0.95rem; font-weight:790; }
+.svc-aside-head span { color:var(--svc-secondary); font-size:0.88rem; font-weight:680; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .svc-progress-bar { height:5px; margin:0 .5rem; overflow:hidden; border-radius:999px; background:var(--svc-soft); }
 .svc-progress-fill { display:block; width:25%; height:100%; border-radius:inherit; background:var(--svc-accent); transition:width .2s ease; }
 .svc-steps { display:grid; min-width:0; gap:.3rem; }
 .svc-step { display:grid; grid-template-columns:37px minmax(0,1fr) 20px; align-items:center; gap:.7rem; width:100%; min-width:0; min-height:61px; padding:.65rem .7rem; border:1px solid transparent; border-radius:11px; background:transparent; color:var(--svc-secondary); font:inherit; text-align:left; cursor:default; transition:background .15s,border-color .15s; }
 .svc-step-icon { display:grid; place-items:center; width:37px; height:37px; flex:none; border-radius:10px; border:1px solid var(--svc-line); background:var(--svc-soft); color:var(--svc-secondary); font-size:1.04rem; }
 .svc-step-copy { min-width:0; }
-.svc-step-copy small { display:block; color:inherit; opacity:.78; font-size:.72rem; font-weight:610; }
-.svc-step-copy strong { display:block; margin-top:.05rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:inherit; font-size:.88rem; font-weight:740; }
+.svc-step-copy small { display:block; color:inherit; opacity:.78; font-size:0.88rem; font-weight:610; }
+.svc-step-copy strong { display:block; margin-top:.05rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:inherit; font-size:1rem; font-weight:740; }
 .svc-step::after { content:' '; display:block; width:7px; height:7px; border:1.5px solid var(--svc-line-strong); border-radius:50%; justify-self:center; }
 .svc-step.done { color:var(--svc-ink); cursor:pointer; }
 .svc-step.done .svc-step-icon { background:var(--svc-soft); color:var(--svc-rail); }
-.svc-step.done::after { content:'✓'; display:grid; place-items:center; width:19px; height:19px; border:0; border-radius:50%; background:var(--svc-soft); color:var(--svc-ink); font-size:.75rem; font-weight:800; }
+.svc-step.done::after { content:'✓'; display:grid; place-items:center; width:19px; height:19px; border:0; border-radius:50%; background:var(--svc-soft); color:var(--svc-ink); font-size:0.88rem; font-weight:800; }
 .svc-step.done:hover { background:var(--svc-soft); }
 .svc-step.current { background:var(--svc-rail); border-color:var(--svc-rail); color:var(--svc-rail-text); }
 .svc-step.current .svc-step-icon { border-color:transparent; background:var(--svc-accent); color:var(--svc-accent-text); }
@@ -973,13 +973,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 [data-theme="dark"] .svc-step.current { background:var(--svc-soft); border-color:var(--svc-accent); color:var(--svc-ink); }
 .svc-aside-note { display:flex; align-items:flex-start; gap:.5rem; padding:.8rem .58rem .2rem; border-top:1px solid var(--svc-line); color:var(--svc-secondary); }
 .svc-aside-note i { margin-top:.12rem; color:var(--svc-secondary); }
-.svc-aside-note span { font-size:.77rem; line-height:1.5; }
+.svc-aside-note span { font-size:0.88rem; line-height:1.5; }
 .svc-create-stage { min-width:0; }
 .svc-form { display:block; min-width:0; margin:0; }
 .svc-panel { display:block; min-width:0; overflow:hidden; border:1px solid var(--svc-line); border-radius:16px; background:var(--svc-surface); box-shadow:var(--svc-elevation); }
 .svc-panel[hidden] { display:none !important; }
 .svc-panel-head { position:relative; display:flex; justify-content:space-between; align-items:center; gap:.8rem; min-width:0; padding:1.4rem 1.55rem 1.1rem; border-bottom:1px solid var(--svc-line); }
-.svc-panel-head::after { flex:none; color:var(--svc-muted); font-size:.7rem; font-weight:730; letter-spacing:.08em; }
+.svc-panel-head::after { flex:none; color:var(--svc-muted); font-size:0.80rem; font-weight:730; letter-spacing:.08em; }
 .svc-panel.service .svc-panel-head::after { content:'01 / 04'; }
 .svc-panel.person .svc-panel-head::after { content:'02 / 04'; }
 .svc-panel.schedule .svc-panel-head::after { content:'03 / 04'; }
@@ -987,15 +987,15 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-panel-icon { display:grid; place-items:center; flex:none; width:47px; height:47px; border:1px solid var(--svc-line); border-radius:13px; background:var(--svc-soft); color:var(--svc-ink); font-size:1.2rem; }
 .svc-panel-title { flex:1; min-width:0; }
 .svc-panel-title h2 { color:var(--svc-ink); font-size:1.25rem; font-weight:805; line-height:1.23; letter-spacing:-.025em; }
-.svc-panel-title p { margin-top:.22rem; color:var(--svc-secondary); font-size:.84rem; line-height:1.5; }
+.svc-panel-title p { margin-top:.22rem; color:var(--svc-secondary); font-size:0.95rem; line-height:1.5; }
 .svc-panel-body { display:grid; align-content:start; gap:1.2rem; min-width:0; min-height:220px; padding:1.5rem 1.55rem; }
 .svc-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:1.15rem; min-width:0; align-content:start; }
 .svc-field { display:grid; align-content:start; gap:.48rem; min-width:0; position:relative; }
-.svc-label { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; color:var(--svc-ink); font-size:.84rem; font-weight:760; }
+.svc-label { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; color:var(--svc-ink); font-size:0.95rem; font-weight:760; }
 .svc-label i { color:var(--svc-secondary); font-size:1rem; }
-.svc-note { margin-left:auto; color:var(--svc-muted); font-size:.73rem; font-weight:640; }
+.svc-note { margin-left:auto; color:var(--svc-muted); font-size:0.88rem; font-weight:640; }
 .svc-note.required { color:var(--svc-danger); }
-.svc-help { color:var(--svc-secondary); font-size:.76rem; line-height:1.48; }
+.svc-help { color:var(--svc-secondary); font-size:0.88rem; line-height:1.48; }
 
 /* Controles: 48–54 px, contraste real em ambos os temas */
 .svc-input, .svc-select-trigger, .svc-temporal-trigger { display:grid; grid-template-columns:38px minmax(0,1fr) 20px; gap:.45rem; align-items:center; min-width:0; width:100%; min-height:54px; padding:.4rem .6rem; border:1px solid var(--svc-line); border-radius:11px; background:var(--svc-surface); color:var(--svc-ink); text-align:left; }
@@ -1004,7 +1004,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-input.filled, .svc-select-trigger.filled, .svc-temporal-trigger.filled { background:var(--svc-surface); border-color:var(--svc-line-strong); }
 .svc-select-trigger.invalid, .svc-temporal-trigger.invalid { border-color:var(--svc-danger); background:var(--svc-danger-soft); }
 .svc-input-icon, .svc-trigger-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:9px; background:var(--svc-soft); color:var(--svc-secondary); font-size:1.08rem; }
-.svc-input input, .svc-input textarea { width:100%; min-width:0; min-height:40px; padding:.4rem .12rem; border:0; outline:none; background:transparent; color:var(--svc-ink); font-size:.88rem; }
+.svc-input input, .svc-input textarea { width:100%; min-width:0; min-height:40px; padding:.4rem .12rem; border:0; outline:none; background:transparent; color:var(--svc-ink); font-size:1rem; }
 .svc-input input::placeholder, .svc-input textarea::placeholder, .svc-picker-search input::placeholder { color:var(--svc-muted); opacity:1; }
 .svc-input textarea { min-height:96px; resize:vertical; }
 .svc-input:has(textarea) { align-items:start; }
@@ -1012,23 +1012,23 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-native-select, .svc-native-temporal { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0 0 0 0)!important; white-space:nowrap!important; border:0!important; opacity:0!important; pointer-events:none!important; }
 .svc-trigger-copy { min-width:0; }
 .svc-trigger-value, .svc-trigger-meta { display:block; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.svc-trigger-value { color:var(--svc-ink); font-size:.87rem; font-weight:710; }
+.svc-trigger-value { color:var(--svc-ink); font-size:1rem; font-weight:710; }
 .svc-trigger-value.placeholder { color:var(--svc-muted); font-weight:600; }
-.svc-trigger-meta { margin-top:.08rem; color:var(--svc-secondary); font-size:.74rem; }
-.svc-trigger-caret { display:grid; place-items:center; color:var(--svc-secondary); font-size:.88rem; }
+.svc-trigger-meta { margin-top:.08rem; color:var(--svc-secondary); font-size:0.88rem; }
+.svc-trigger-caret { display:grid; place-items:center; color:var(--svc-secondary); font-size:1rem; }
 .svc-select-trigger:disabled, .svc-temporal-trigger:disabled { opacity:.55; cursor:not-allowed; }
-.svc-custom-error { display:flex; align-items:center; gap:.4rem; color:var(--svc-danger); font-size:.76rem; font-weight:720; }
+.svc-custom-error { display:flex; align-items:center; gap:.4rem; color:var(--svc-danger); font-size:0.88rem; font-weight:720; }
 .svc-when { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 
 /* Campos variáveis continuam renderizados pelo partial original */
 .svc-dynamic-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:1rem; min-width:0; }
 .svc-dynamic-fields > :is(div,label) { display:grid; align-content:start; gap:.4rem; min-width:0; }
-.svc-dynamic-fields label { color:var(--svc-ink); font-size:.83rem; font-weight:725; }
-.svc-dynamic-fields :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) { display:block; width:100%; min-width:0; min-height:48px; padding:.65rem .8rem; border:1px solid var(--svc-line); border-radius:10px; background:var(--svc-surface); color:var(--svc-ink); font-size:.87rem; }
+.svc-dynamic-fields label { color:var(--svc-ink); font-size:0.95rem; font-weight:725; }
+.svc-dynamic-fields :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) { display:block; width:100%; min-width:0; min-height:48px; padding:.65rem .8rem; border:1px solid var(--svc-line); border-radius:10px; background:var(--svc-surface); color:var(--svc-ink); font-size:1rem; }
 .svc-dynamic-fields textarea { min-height:104px; resize:vertical; }
 .svc-dynamic-fields :is(input,textarea,select):focus-visible { border-color:var(--svc-focus); }
 .svc-dynamic-fields :is(input[type="checkbox"],input[type="radio"]) { width:18px; height:18px; accent-color:var(--svc-rail); }
-.svc-dynamic-fields small { color:var(--svc-secondary); font-size:.76rem; line-height:1.45; }
+.svc-dynamic-fields small { color:var(--svc-secondary); font-size:0.88rem; line-height:1.45; }
 [data-version-fields][hidden] { display:none!important; }
 
 /* Conferência final */
@@ -1038,12 +1038,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-review-item:nth-child(n+3) { border-top:1px solid var(--svc-line); }
 .svc-review-icon { display:grid; place-items:center; width:37px; height:37px; border-radius:10px; background:var(--svc-soft); color:var(--svc-secondary); font-size:1rem; }
 .svc-review-copy { display:block; min-width:0; }
-.svc-review-copy small { display:block; color:var(--svc-secondary); font-size:.75rem; }
-.svc-review-copy strong { display:block; margin-top:.2rem; color:var(--svc-ink); font-size:.88rem; font-weight:760; overflow-wrap:anywhere; }
+.svc-review-copy small { display:block; color:var(--svc-secondary); font-size:0.88rem; }
+.svc-review-copy strong { display:block; margin-top:.2rem; color:var(--svc-ink); font-size:1rem; font-weight:760; overflow-wrap:anywhere; }
 
 /* Barra de ações pertence ao painel, não conflita com bottom-nav global */
 .svc-panel-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.65rem; min-height:80px; padding:1rem 1.55rem; border-top:1px solid var(--svc-line); background:var(--svc-soft); }
-.svc-action { display:inline-flex; align-items:center; justify-content:center; gap:.6rem; min-width:120px; min-height:47px; padding:.7rem 1.1rem; border:1px solid var(--svc-line-strong); border-radius:10px; background:var(--svc-surface); color:var(--svc-ink); cursor:pointer; font:inherit; font-size:.86rem; font-weight:765; transition:background .15s,transform .15s; }
+.svc-action { display:inline-flex; align-items:center; justify-content:center; gap:.6rem; min-width:120px; min-height:47px; padding:.7rem 1.1rem; border:1px solid var(--svc-line-strong); border-radius:10px; background:var(--svc-surface); color:var(--svc-ink); cursor:pointer; font:inherit; font-size:1rem; font-weight:765; transition:background .15s,transform .15s; }
 .svc-action:hover { transform:translateY(-1px); background:var(--svc-surface); }
 .svc-action.primary, .svc-action.create { min-width:148px; border-color:var(--svc-accent); background:var(--svc-accent); color:var(--svc-accent-text); }
 .svc-action:is(.primary,.create):hover { filter:brightness(.97); }
@@ -1057,34 +1057,34 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-dialog-layout { display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:min(82dvh,760px); overflow:hidden; }
 .svc-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:.9rem; padding:1rem 1.1rem; border-bottom:1px solid var(--svc-line); }
 .svc-dialog-head-copy { min-width:0; }
-.svc-dialog-head-copy small { display:block; color:var(--svc-secondary); font-size:.72rem; }
+.svc-dialog-head-copy small { display:block; color:var(--svc-secondary); font-size:0.88rem; }
 .svc-dialog-head-copy strong { display:block; margin-top:.2rem; font-size:1rem; font-weight:800; }
 .svc-dialog-close { display:grid; flex:none; place-items:center; width:42px; height:42px; border:1px solid var(--svc-line); border-radius:10px; background:var(--svc-soft); color:var(--svc-secondary); cursor:pointer; }
 .svc-picker-body { display:grid; min-height:0; grid-template-rows:auto minmax(0,1fr); }
 .svc-picker-search { display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; min-height:49px; margin:1rem 1rem .55rem; border:1px solid var(--svc-line); border-radius:10px; background:var(--svc-soft); }
 .svc-picker-search i { display:grid; place-items:center; color:var(--svc-muted); }
-.svc-picker-search input { width:100%; min-width:0; min-height:48px; padding:.55rem .75rem .55rem 0; border:0; outline:none; background:transparent; color:var(--svc-ink); font-size:.89rem; }
+.svc-picker-search input { width:100%; min-width:0; min-height:48px; padding:.55rem .75rem .55rem 0; border:0; outline:none; background:transparent; color:var(--svc-ink); font-size:1rem; }
 .svc-picker-options { display:grid; align-content:start; min-height:0; padding:.25rem 1rem 1rem; overflow-y:auto; }
 .svc-picker-option { display:grid; grid-template-columns:40px minmax(0,1fr) 24px; gap:.65rem; align-items:center; width:100%; min-width:0; min-height:62px; padding:.65rem .45rem; border:0; border-bottom:1px solid var(--svc-line); background:transparent; color:var(--svc-ink); cursor:pointer; font:inherit; text-align:left; }
 .svc-picker-option:hover, .svc-picker-option.selected { background:var(--svc-soft); }
 .svc-picker-option:last-child { border-bottom:0; }
 .svc-picker-option-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:var(--svc-soft); color:var(--svc-secondary); }
 .svc-picker-option-copy { min-width:0; }
-.svc-picker-option-copy strong { display:block; color:var(--svc-ink); font-size:.86rem; font-weight:750; overflow-wrap:anywhere; }
-.svc-picker-option-copy small { display:block; margin-top:.12rem; color:var(--svc-secondary); font-size:.75rem; line-height:1.42; }
+.svc-picker-option-copy strong { display:block; color:var(--svc-ink); font-size:1rem; font-weight:750; overflow-wrap:anywhere; }
+.svc-picker-option-copy small { display:block; margin-top:.12rem; color:var(--svc-secondary); font-size:0.88rem; line-height:1.42; }
 .svc-picker-option-check { color:var(--svc-ink); }
-.svc-picker-empty { padding:1.5rem; color:var(--svc-secondary); font-size:.84rem; text-align:center; }
+.svc-picker-empty { padding:1.5rem; color:var(--svc-secondary); font-size:0.95rem; text-align:center; }
 .svc-dialog-foot { display:flex; justify-content:flex-end; gap:.5rem; padding:.8rem 1rem; border-top:1px solid var(--svc-line); background:var(--svc-soft); }
-.svc-dialog-button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.65rem .9rem; border:1px solid var(--svc-line); border-radius:9px; background:var(--svc-surface); color:var(--svc-ink); font-size:.85rem; font-weight:720; cursor:pointer; }
+.svc-dialog-button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.65rem .9rem; border:1px solid var(--svc-line); border-radius:9px; background:var(--svc-surface); color:var(--svc-ink); font-size:0.95rem; font-weight:720; cursor:pointer; }
 .svc-dialog-button.primary { background:var(--svc-accent); color:var(--svc-accent-text); border-color:var(--svc-accent); }
 .svc-calendar-body { min-height:0; padding:1rem; overflow-y:auto; }
 .svc-calendar-nav { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:.5rem; margin-bottom:1rem; }
 .svc-calendar-nav button { display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--svc-line); border-radius:10px; background:var(--svc-soft); color:var(--svc-ink); cursor:pointer; }
-.svc-calendar-month { text-align:center; font-size:.92rem; font-weight:790; }
+.svc-calendar-month { text-align:center; font-size:1rem; font-weight:790; }
 .svc-calendar-week, .svc-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.22rem; }
 .svc-calendar-week { margin-bottom:.35rem; }
-.svc-calendar-week span { padding:.3rem 0; color:var(--svc-secondary); text-align:center; font-size:.73rem; font-weight:700; }
-.svc-calendar-day { display:grid; place-items:center; aspect-ratio:1; min-width:0; min-height:38px; padding:0; border:1px solid transparent; border-radius:9px; background:transparent; color:var(--svc-ink); font-size:.82rem; font-weight:665; cursor:pointer; }
+.svc-calendar-week span { padding:.3rem 0; color:var(--svc-secondary); text-align:center; font-size:0.88rem; font-weight:700; }
+.svc-calendar-day { display:grid; place-items:center; aspect-ratio:1; min-width:0; min-height:38px; padding:0; border:1px solid transparent; border-radius:9px; background:transparent; color:var(--svc-ink); font-size:0.95rem; font-weight:665; cursor:pointer; }
 .svc-calendar-day:hover { background:var(--svc-soft); }
 .svc-calendar-day.outside:not(.selected) { color:var(--svc-muted); opacity:.52; }
 .svc-calendar-day.sunday:not(.selected) { color:var(--svc-secondary); }
@@ -1095,9 +1095,9 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-time-preview { display:grid; place-items:center; margin-bottom:1rem; min-height:62px; border:1px solid var(--svc-line); border-radius:11px; background:var(--svc-soft); color:var(--svc-ink); font-size:1.45rem; font-weight:800; font-variant-numeric:tabular-nums; }
 .svc-time-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
 .svc-time-column { display:grid; min-width:0; gap:.4rem; }
-.svc-time-column-title { color:var(--svc-secondary); font-size:.77rem; font-weight:720; text-align:center; }
+.svc-time-column-title { color:var(--svc-secondary); font-size:0.88rem; font-weight:720; text-align:center; }
 .svc-time-wheel { height:min(38dvh,260px); min-height:156px; padding:.35rem; overflow-y:auto; border:1px solid var(--svc-line); border-radius:11px; background:var(--svc-soft); overscroll-behavior:contain; scroll-snap-type:y proximity; }
-.svc-time-option { width:100%; min-height:45px; margin:0 0 .18rem; border:0; border-radius:8px; background:transparent; color:var(--svc-secondary); font-size:.85rem; font-weight:720; font-variant-numeric:tabular-nums; scroll-snap-align:center; cursor:pointer; }
+.svc-time-option { width:100%; min-height:45px; margin:0 0 .18rem; border:0; border-radius:8px; background:transparent; color:var(--svc-secondary); font-size:0.95rem; font-weight:720; font-variant-numeric:tabular-nums; scroll-snap-align:center; cursor:pointer; }
 .svc-time-option:hover { background:var(--svc-surface); }
 .svc-time-option.selected { background:var(--svc-accent); color:var(--svc-accent-text); font-weight:820; }
 
@@ -1108,7 +1108,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   .svc-step { grid-template-columns:1fr; justify-items:center; gap:.3rem; min-height:75px; padding:.45rem .25rem; text-align:center; }
   .svc-step-icon { width:32px; height:32px; font-size:.94rem; }
   .svc-step-copy small { display:none; }
-  .svc-step-copy strong { font-size:.76rem; }
+  .svc-step-copy strong { font-size:0.88rem; }
   .svc-step::after { display:none; }
   .svc-aside-note { display:none; }
 }
@@ -1117,7 +1117,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   .svc-create-head { gap:.55rem; }
   .svc-create-head-main { gap:.6rem; }
   .svc-create-head-icon { width:41px; height:41px; border-radius:11px; font-size:1.06rem; }
-  .svc-create-head-copy small { font-size:.63rem; }
+  .svc-create-head-copy small { font-size:0.80rem; }
   .svc-create-head-copy h1 { font-size:1.35rem; }
   .svc-create-head-copy p { display:none; }
   .svc-back { width:43px; min-width:43px; padding:0; }
@@ -1127,13 +1127,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   .svc-progress-bar { margin:0 .2rem; }
   .svc-step { min-height:64px; padding:.4rem .05rem; }
   .svc-step-icon { width:29px; height:29px; }
-  .svc-step-copy strong { font-size:.69rem; }
+  .svc-step-copy strong { font-size:0.80rem; }
   .svc-panel { border-radius:12px; }
   .svc-panel-head { padding:1rem 1rem .9rem; gap:.65rem; }
   .svc-panel-icon { width:41px; height:41px; border-radius:11px; }
   .svc-panel-title h2 { font-size:1.11rem; }
-  .svc-panel-title p { font-size:.78rem; }
-  .svc-panel-head::after { font-size:.6rem; }
+  .svc-panel-title p { font-size:0.88rem; }
+  .svc-panel-head::after { font-size:0.80rem; }
   .svc-panel-body { min-height:195px; padding:1.05rem 1rem 1.2rem; }
   .svc-fields, .svc-dynamic-fields, .svc-when { grid-template-columns:minmax(0,1fr); gap:1rem; }
   .svc-panel-actions { min-height:auto; padding:.85rem 1rem; }
@@ -1153,7 +1153,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 }
 @media (max-width:360px) {
   .svc-create-head-icon { display:none; }
-  .svc-step-copy strong { font-size:.63rem; }
+  .svc-step-copy strong { font-size:0.80rem; }
   .svc-step { min-height:59px; }
   .svc-panel-head::after { display:none; }
   .svc-calendar-day { min-height:35px; }
@@ -1229,21 +1229,21 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-execution .svc-back i {font-size:18px}
 .service-execution .svc-header-icon {display:none}
 .service-execution .svc-header-copy {min-width:0;max-width:740px}
-.service-execution .svc-hero-kicker {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:20px;color:color-mix(in srgb,var(--svc-hero-ink) 68%,transparent);font-size:10px;font-weight:850;letter-spacing:.145em}
+.service-execution .svc-hero-kicker {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:20px;color:color-mix(in srgb,var(--svc-hero-ink) 68%,transparent);font-size:0.88rem;font-weight:850;letter-spacing:.145em}
 .service-execution .svc-kicker-rule {display:inline-block;width:22px;height:2px;background:var(--svc-accent)}
-.service-execution .svc-hero-number {padding:3px 7px;background:rgba(255,255,255,.085);color:var(--svc-hero-ink);border:1px solid rgba(255,255,255,.12);border-radius:5px;font-size:10px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.service-execution .svc-hero-number {padding:3px 7px;background:rgba(255,255,255,.085);color:var(--svc-hero-ink);border:1px solid rgba(255,255,255,.12);border-radius:5px;font-size:0.88rem;letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .service-execution .svc-header-copy h1 {margin:12px 0 8px;color:inherit;max-width:710px;font-size:clamp(26px,2.55vw,39px);line-height:1.11;font-weight:900;letter-spacing:-.048em;overflow-wrap:anywhere}
-.service-execution .svc-hero-description {max-width:590px;margin:0;color:color-mix(in srgb,var(--svc-hero-ink) 73%,transparent);font-size:12px;line-height:1.55}
-.service-execution .svc-meta {display:flex;gap:9px 18px;align-items:center;flex-wrap:wrap;margin-top:19px;color:var(--svc-hero-ink);font-size:12px;font-weight:620}
+.service-execution .svc-hero-description {max-width:590px;margin:0;color:color-mix(in srgb,var(--svc-hero-ink) 73%,transparent);font-size:1rem;line-height:1.55}
+.service-execution .svc-meta {display:flex;gap:9px 18px;align-items:center;flex-wrap:wrap;margin-top:19px;color:var(--svc-hero-ink);font-size:1rem;font-weight:620}
 .service-execution .svc-meta>span {display:inline-flex;align-items:center;gap:7px;min-width:0}
 .service-execution .svc-meta i {font-size:15px;color:var(--svc-accent);opacity:.92}
 .service-execution .svc-meta-text {min-width:0;overflow-wrap:anywhere}
 .service-execution .svc-header-side {position:relative;z-index:1;display:flex;align-items:flex-start;flex-direction:column;gap:9px;width:210px;flex:0 0 210px;border-left:1px solid rgba(255,255,255,.16);padding:3px 0 0 25px}
-.service-execution .svc-status-caption {font-size:9px;font-weight:850;letter-spacing:.13em;color:color-mix(in srgb,var(--svc-hero-ink) 58%,transparent)}
-.service-execution .svc-status {display:inline-flex;align-items:center;gap:7px;padding:6px 9px;min-height:31px;border:1px solid rgba(255,255,255,.17);border-radius:6px;background:rgba(255,255,255,.08);color:var(--svc-hero-ink);font-size:11px;font-weight:770;line-height:1.3}
+.service-execution .svc-status-caption {font-size:0.88rem;font-weight:850;letter-spacing:.13em;color:color-mix(in srgb,var(--svc-hero-ink) 58%,transparent)}
+.service-execution .svc-status {display:inline-flex;align-items:center;gap:7px;padding:6px 9px;min-height:31px;border:1px solid rgba(255,255,255,.17);border-radius:6px;background:rgba(255,255,255,.08);color:var(--svc-hero-ink);font-size:1rem;font-weight:770;line-height:1.3}
 .service-execution .svc-status i {color:var(--svc-accent);font-size:16px}
-.service-execution .svc-hero-stage {font-size:11px;color:color-mix(in srgb,var(--svc-hero-ink) 73%,transparent)}
-.service-execution .svc-hero-jump {display:inline-flex;align-items:center;gap:7px;justify-content:center;margin-top:auto;min-height:38px;padding:8px 10px;border-radius:7px;background:var(--svc-accent);color:var(--svc-on-accent);font-size:11px;font-weight:850;transition:background-color .15s;white-space:nowrap}
+.service-execution .svc-hero-stage {font-size:1rem;color:color-mix(in srgb,var(--svc-hero-ink) 73%,transparent)}
+.service-execution .svc-hero-jump {display:inline-flex;align-items:center;gap:7px;justify-content:center;margin-top:auto;min-height:38px;padding:8px 10px;border-radius:7px;background:var(--svc-accent);color:var(--svc-on-accent);font-size:1rem;font-weight:850;transition:background-color .15s;white-space:nowrap}
 .service-execution .svc-hero-jump:hover {background:var(--sgc-accent-hover,var(--svc-accent))}
 .service-execution .svc-hero-jump i {font-size:15px}
 
@@ -1261,25 +1261,25 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-execution .svc-step.current .svc-step-icon {background:var(--step-fill);color:var(--svc-on-accent);border-color:var(--svc-accent)}
 .service-execution .svc-step.rejected.current .svc-step-icon {color:var(--svc-danger);border-color:var(--svc-red-border)}
 .service-execution .svc-step-copy {position:relative;z-index:1;display:grid;gap:2px;min-width:0;padding:0 8px 0 3px;background:var(--svc-surface)}
-.service-execution .svc-step-counter {font-size:9px;font-weight:820;letter-spacing:.1em;color:var(--svc-muted)}
-.service-execution .svc-step-copy strong {font-size:12px;font-weight:800;color:var(--step-tone);line-height:1.2;overflow-wrap:anywhere}
+.service-execution .svc-step-counter {font-size:0.88rem;font-weight:820;letter-spacing:.1em;color:var(--svc-muted)}
+.service-execution .svc-step-copy strong {font-size:1rem;font-weight:800;color:var(--step-tone);line-height:1.2;overflow-wrap:anywhere}
 .service-execution .svc-step.current .svc-step-copy strong {color:var(--svc-text)}
 
 /* 02 / Área de trabalho principal + ficha lateral contextual. */
 .service-execution .svc-workbench {display:grid;grid-template-columns:minmax(0,1fr) minmax(284px,325px);gap:22px;align-items:start;min-width:0;scroll-margin-top:100px}
 .service-execution .svc-primary-lane {min-width:0;display:grid;gap:16px}
 .service-execution .svc-context-lane {min-width:0;display:grid;align-content:start;gap:0;position:sticky;top:94px;border:1px solid var(--svc-border);border-radius:12px;background:var(--svc-surface);overflow:hidden}
-.service-execution .svc-aside-overline {display:flex;align-items:center;gap:7px;padding:20px 19px 0;font-size:10px;font-weight:840;letter-spacing:.125em;color:var(--svc-text-2)}
+.service-execution .svc-aside-overline {display:flex;align-items:center;gap:7px;padding:20px 19px 0;font-size:0.88rem;font-weight:840;letter-spacing:.125em;color:var(--svc-text-2)}
 .service-execution .svc-aside-overline>span {height:2px;width:16px;background:var(--svc-accent)}
 .service-execution .svc-aside-heading {margin:5px 19px 18px;color:var(--svc-text);font-size:20px;font-weight:850;letter-spacing:-.045em;line-height:1.12}
 .service-execution .svc-task-heading {--task-tone:var(--svc-info);display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px 19px;border:1px solid var(--svc-border);border-left:4px solid var(--svc-accent);border-radius:10px;background:var(--svc-surface)}
 .service-execution .svc-task-heading.is-rejected {border-left-color:var(--svc-danger);--task-tone:var(--svc-danger)}
 .service-execution .svc-task-heading.is-validated {border-left-color:var(--svc-success);--task-tone:var(--svc-success)}
 .service-execution .svc-task-heading.is-submitted {border-left-color:var(--svc-warning);--task-tone:var(--svc-warning)}
-.service-execution .svc-task-label {font-size:10px;font-weight:870;letter-spacing:.125em;color:var(--task-tone)}
-.service-execution .svc-task-label span {font-size:9px;margin-right:4px}
+.service-execution .svc-task-label {font-size:0.88rem;font-weight:870;letter-spacing:.125em;color:var(--task-tone)}
+.service-execution .svc-task-label span {font-size:0.88rem;margin-right:4px}
 .service-execution .svc-task-heading h2 {margin:6px 0 4px;color:var(--svc-text);font-size:clamp(19px,2vw,25px);font-weight:860;letter-spacing:-.04em;line-height:1.18}
-.service-execution .svc-task-heading p {margin:0;max-width:650px;color:var(--svc-text-2);font-size:12px;line-height:1.52}
+.service-execution .svc-task-heading p {margin:0;max-width:650px;color:var(--svc-text-2);font-size:1rem;line-height:1.52}
 .service-execution .svc-task-heading-icon {display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:1px solid var(--svc-border);border-radius:10px;background:var(--svc-soft);color:var(--task-tone);font-size:24px}
 
 /* Área principal: etapas preenchidas, dados persistidos e conferência. */
@@ -1289,7 +1289,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-execution .svc-panel-icon {display:grid;place-items:center;flex:0 0 41px;width:41px;height:41px;border-radius:9px;border:1px solid var(--svc-border);background:var(--svc-soft);color:var(--panel-tone,var(--svc-info));font-size:19px}
 .service-execution .svc-panel-copy {min-width:0}
 .service-execution .svc-panel-copy h2 {margin:0;color:var(--svc-text);font-size:17px;font-weight:850;letter-spacing:-.03em;line-height:1.2}
-.service-execution .svc-panel-copy p {margin:4px 0 0;color:var(--svc-text-2);font-size:12px;line-height:1.45}
+.service-execution .svc-panel-copy p {margin:4px 0 0;color:var(--svc-text-2);font-size:1rem;line-height:1.45}
 .service-execution .svc-action-panel {border-top:3px solid var(--svc-accent)}
 .service-execution .svc-action-panel .svc-panel-head {background:var(--svc-soft)}
 .service-execution .svc-form-body,.service-execution .svc-review-body {padding:18px 20px 20px;background:var(--svc-surface)}
@@ -1297,21 +1297,21 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-execution .svc-field-section {grid-column:1/-1;margin:0;color:var(--svc-text);font:inherit;font-weight:750}
 .service-execution .svc-form .svc-field,.service-execution .svc-form .field-group,.service-execution .svc-form .form-group {display:block;width:100%;min-width:0;max-width:100%;margin:0;padding:13px 14px 14px;border:1px solid var(--svc-border);border-radius:9px;background:var(--svc-surface);vertical-align:top}
 .service-execution .svc-form .svc-field[hidden] {display:none!important}
-.service-execution .svc-field>label {display:block;color:var(--svc-text);font-size:13px;font-weight:750;line-height:1.4}
-.service-execution .svc-form :is(label,.form-label) {color:var(--svc-text);font-size:13px;font-weight:750}
-.service-execution .svc-form .svc-field>label>span,.service-execution .svc-evidence-label {display:block;margin-bottom:6px;color:var(--svc-text);font-size:13px;font-weight:760}
-.service-execution .svc-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),.service-execution .svc-form select,.service-execution .svc-form textarea {display:block;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--svc-border-strong);border-radius:8px;outline:0;background:var(--svc-surface);color:var(--svc-text);font:inherit;font-size:14px;line-height:1.4}
+.service-execution .svc-field>label {display:block;color:var(--svc-text);font-size:0.94rem;font-weight:750;line-height:1.4}
+.service-execution .svc-form :is(label,.form-label) {color:var(--svc-text);font-size:0.94rem;font-weight:750}
+.service-execution .svc-form .svc-field>label>span,.service-execution .svc-evidence-label {display:block;margin-bottom:6px;color:var(--svc-text);font-size:0.94rem;font-weight:760}
+.service-execution .svc-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),.service-execution .svc-form select,.service-execution .svc-form textarea {display:block;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--svc-border-strong);border-radius:8px;outline:0;background:var(--svc-surface);color:var(--svc-text);font:inherit;font-size:1rem;line-height:1.4}
 .service-execution .svc-form textarea {min-height:100px;resize:vertical}
 .service-execution .svc-form input::placeholder,.service-execution .svc-form textarea::placeholder {color:var(--svc-muted)}
 .service-execution .svc-form :is(input,select,textarea):focus {border-color:var(--svc-info);outline:2px solid color-mix(in srgb,var(--svc-info) 25%,transparent);outline-offset:0}
 .service-execution .svc-form input[type="checkbox"],.service-execution .svc-form input[type="radio"] {accent-color:var(--ui-color-primary)}
 .service-execution .svc-required {color:var(--svc-danger);font-weight:850}
-.service-execution .svc-field-unit,.service-execution .svc-optional,.service-execution .svc-field-help {display:block;margin-top:4px;color:var(--svc-text-2);font-size:12px;font-weight:500;line-height:1.45}
+.service-execution .svc-field-unit,.service-execution .svc-optional,.service-execution .svc-field-help {display:block;margin-top:4px;color:var(--svc-text-2);font-size:1rem;font-weight:500;line-height:1.45}
 .service-execution .svc-file {width:100%;border:1px dashed var(--svc-border-strong);border-radius:9px;padding:12px;background:var(--svc-soft);color:var(--svc-text-2)}
 .service-execution .svc-form-actions {display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;grid-column:1/-1;border-top:1px solid var(--svc-border);padding:17px 0 0;margin:3px 0 0}
 .service-execution .svc-live-totals {grid-column:1/-1;padding:1rem;border:1px solid var(--svc-border);border-radius:12px;background:var(--svc-soft)}
 .svc-live-totals dl {display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin:.5rem 0}
-.svc-live-totals dt,.svc-live-totals p {font-size:.8125rem;color:var(--svc-text-2)}
+.svc-live-totals dt,.svc-live-totals p {font-size:0.95rem;color:var(--svc-text-2)}
 .svc-live-totals dd {font-weight:750;font-variant-numeric:tabular-nums}
 .svc-saved-pauses {display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
 .svc-saved-pauses li {display:flex;flex-wrap:wrap;gap:.125rem .75rem}
@@ -1320,12 +1320,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 @media (prefers-reduced-motion: reduce) {
     .svc-save-spinner,.svc-reload-spinner i {animation:none}
 }
-.service-execution .svc-btn,.service-execution .svc-table-link {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 15px;border:1px solid var(--svc-border-strong);border-radius:8px;background:var(--svc-surface);color:var(--svc-text);font-size:12px;font-weight:800;line-height:1.2;text-decoration:none;transition:background-color .15s,border-color .15s;white-space:normal}
+.service-execution .svc-btn,.service-execution .svc-table-link {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 15px;border:1px solid var(--svc-border-strong);border-radius:8px;background:var(--svc-surface);color:var(--svc-text);font-size:1rem;font-weight:800;line-height:1.2;text-decoration:none;transition:background-color .15s,border-color .15s;white-space:normal}
 .service-execution .svc-btn:hover,.service-execution .svc-table-link:hover {background:var(--svc-soft);border-color:var(--svc-muted)}
 .service-execution .svc-btn.primary {background:var(--theme-gradient-brand,var(--ui-color-primary));border-color:transparent;color:var(--theme-on-emerald,var(--ui-color-surface));font-weight:800;box-shadow:var(--ui-shadow-primary,none)}
 .service-execution .svc-btn.primary:hover {filter:brightness(1.06);background:var(--theme-gradient-brand,var(--ui-color-primary));border-color:transparent;color:var(--theme-on-emerald,var(--ui-color-surface))}
 .service-execution .svc-btn i {font-size:16px}
-.service-execution .svc-alert {display:flex;align-items:flex-start;gap:11px;padding:12px 14px;margin:0 0 15px;border:1px solid var(--svc-blue-border);border-radius:9px;background:var(--svc-blue-soft);color:var(--svc-text-2);font-size:12px;line-height:1.5}
+.service-execution .svc-alert {display:flex;align-items:flex-start;gap:11px;padding:12px 14px;margin:0 0 15px;border:1px solid var(--svc-blue-border);border-radius:9px;background:var(--svc-blue-soft);color:var(--svc-text-2);font-size:1rem;line-height:1.5}
 .service-execution .svc-alert.danger {border-color:var(--svc-red-border);background:var(--svc-red-soft)}
 .service-execution .svc-alert.warning {border-color:var(--svc-amber-border);background:var(--svc-amber-soft)}
 .service-execution .svc-alert.success {border-color:var(--svc-green-border);background:var(--svc-green-soft)}
@@ -1340,37 +1340,37 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-execution .svc-quick-fact {display:flex;align-items:center;gap:11px;min-width:0;padding:14px 18px;border-bottom:1px solid var(--svc-border)}
 .service-execution .svc-quick-icon {display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:8px;background:var(--svc-soft);color:var(--svc-text-2);font-size:17px}
 .service-execution .svc-quick-copy {min-width:0;display:grid;gap:3px}
-.service-execution .svc-quick-copy small {color:var(--svc-muted);font-size:10px;font-weight:790;letter-spacing:.045em;text-transform:uppercase}
-.service-execution .svc-quick-copy strong {color:var(--svc-text);font-size:13px;font-weight:760;line-height:1.3;overflow-wrap:anywhere}
+.service-execution .svc-quick-copy small {color:var(--svc-muted);font-size:0.88rem;font-weight:790;letter-spacing:.045em;text-transform:uppercase}
+.service-execution .svc-quick-copy strong {color:var(--svc-text);font-size:0.94rem;font-weight:760;line-height:1.3;overflow-wrap:anywhere}
 .service-execution .svc-order-details {border-bottom:1px solid var(--svc-border)}
-.service-execution .svc-order-details>summary {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:10px 18px;cursor:pointer;color:var(--svc-text-2);font-size:12px;font-weight:800;list-style:none}
+.service-execution .svc-order-details>summary {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:10px 18px;cursor:pointer;color:var(--svc-text-2);font-size:1rem;font-weight:800;list-style:none}
 .service-execution .svc-order-details>summary::-webkit-details-marker {display:none}
 .service-execution .svc-order-details>summary>span {display:inline-flex;align-items:center;gap:8px}
 .service-execution .svc-order-details>summary:hover {background:var(--svc-soft)}
-.service-execution .svc-details-caret {font-size:14px;transition:transform .15s}
+.service-execution .svc-details-caret {font-size:1rem;transition:transform .15s}
 .service-execution .svc-order-details[open] .svc-details-caret {transform:rotate(180deg)}
 .service-execution .svc-order-details-body {padding:5px 15px 14px;background:var(--svc-surface)}
 .service-execution .svc-details-list {display:grid;gap:0;margin:0}
 .service-execution .svc-detail-item {display:flex;align-items:center;gap:10px;min-width:0;padding:10px 0;border-bottom:1px solid var(--svc-border)}
 .service-execution .svc-detail-item:last-child {border-bottom:0}
-.service-execution .svc-detail-icon {display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:7px;background:var(--svc-soft);color:var(--svc-text-2);font-size:14px}
+.service-execution .svc-detail-icon {display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:7px;background:var(--svc-soft);color:var(--svc-text-2);font-size:1rem}
 .service-execution .svc-detail-copy {min-width:0}
-.service-execution .svc-detail-copy dt {margin:0 0 2px;color:var(--svc-muted);font-size:10px;font-weight:700}
-.service-execution .svc-detail-copy dd {margin:0;color:var(--svc-text);font-size:12px;font-weight:760;overflow-wrap:anywhere}
+.service-execution .svc-detail-copy dt {margin:0 0 2px;color:var(--svc-muted);font-size:0.88rem;font-weight:700}
+.service-execution .svc-detail-copy dd {margin:0;color:var(--svc-text);font-size:1rem;font-weight:760;overflow-wrap:anywhere}
 .service-execution .svc-finance-strip {display:grid;grid-template-columns:1fr;background:var(--svc-soft);padding:15px 19px 19px}
-.service-execution .svc-finance-strip::before {content:'REFERÊNCIA FINANCEIRA';display:block;margin-bottom:3px;font-size:10px;letter-spacing:.12em;font-weight:850;color:var(--svc-text-2)}
+.service-execution .svc-finance-strip::before {content:'REFERÊNCIA FINANCEIRA';display:block;margin-bottom:3px;font-size:0.88rem;letter-spacing:.12em;font-weight:850;color:var(--svc-text-2)}
 .service-execution .svc-finance-item {min-width:0;display:grid;gap:3px;padding:10px 0}
-.service-execution .svc-finance-item>span {display:flex;gap:6px;align-items:center;color:var(--svc-text-2);font-size:11px;font-weight:760}
+.service-execution .svc-finance-item>span {display:flex;gap:6px;align-items:center;color:var(--svc-text-2);font-size:1rem;font-weight:760}
 .service-execution .svc-finance-item strong {color:var(--svc-text);font-size:clamp(21px,2vw,26px);font-weight:880;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
-.service-execution .svc-finance-item small {color:var(--svc-text-2);font-size:11px;line-height:1.4}
+.service-execution .svc-finance-item small {color:var(--svc-text-2);font-size:1rem;line-height:1.4}
 .service-execution .svc-finance-divider {height:1px;width:100%;background:var(--svc-border)}
 .service-execution .svc-finance-item.receivable>span i {color:var(--svc-success)}
 .service-execution .svc-finance-item.payable>span i {color:var(--svc-info)}
 
 /* 04 / Dados registrados, conferência e evidências. */
-.service-execution .svc-info-table,.service-execution .svc-money-table,.service-execution .svc-review-table,.service-execution .svc-evidence-table {width:100%;border-collapse:collapse;background:var(--svc-surface);font-size:13px}
+.service-execution .svc-info-table,.service-execution .svc-money-table,.service-execution .svc-review-table,.service-execution .svc-evidence-table {width:100%;border-collapse:collapse;background:var(--svc-surface);font-size:0.94rem}
 .service-execution :is(.svc-info-table,.svc-money-table,.svc-review-table,.svc-evidence-table) :is(th,td) {padding:12px 15px;border-bottom:1px solid var(--svc-border);text-align:left;vertical-align:middle}
-.service-execution :is(.svc-info-table,.svc-money-table,.svc-review-table,.svc-evidence-table) th {color:var(--svc-text-2);font-size:11px;font-weight:780}
+.service-execution :is(.svc-info-table,.svc-money-table,.svc-review-table,.svc-evidence-table) th {color:var(--svc-text-2);font-size:1rem;font-weight:780}
 .service-execution :is(.svc-info-table,.svc-money-table,.svc-review-table) th {width:41%;background:var(--svc-soft)}
 .service-execution :is(.svc-info-table,.svc-money-table,.svc-review-table,.svc-evidence-table) tr:last-child :is(td,th) {border-bottom:0}
 .service-execution :is(.svc-info-table,.svc-money-table,.svc-review-table) td {color:var(--svc-text);font-weight:650;overflow-wrap:anywhere}
@@ -1378,27 +1378,27 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-execution .svc-money-value {display:block;font-size:18px;font-weight:860;color:var(--svc-text);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 .service-execution .svc-money-value.receivable {color:var(--svc-success)}
 .service-execution .svc-money-value.payable {color:var(--svc-info)}
-.service-execution .svc-money-note {display:block;color:var(--svc-text-2);font-size:11px;line-height:1.4}
+.service-execution .svc-money-note {display:block;color:var(--svc-text-2);font-size:1rem;line-height:1.4}
 .service-execution .svc-evidence-wrap {min-width:0;overflow-x:auto}
 .service-execution .svc-evidence-table {min-width:620px}
-.service-execution .svc-evidence-table th {background:var(--svc-soft);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
-.service-execution .svc-evidence-table td {font-size:12px;min-width:0}
+.service-execution .svc-evidence-table th {background:var(--svc-soft);font-size:0.88rem;text-transform:uppercase;letter-spacing:.06em}
+.service-execution .svc-evidence-table td {font-size:1rem;min-width:0}
 .service-execution .svc-evidence-table tbody tr:hover {background:var(--svc-soft)}
 .service-execution .evidence-name {display:flex;align-items:center;gap:10px;min-width:0}
 .service-execution .evidence-icon {display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:8px;background:var(--svc-violet-soft);color:var(--svc-violet);font-size:18px}
-.service-execution .evidence-name strong {color:var(--svc-text);font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.service-execution .evidence-name strong {color:var(--svc-text);font-size:1rem;font-weight:800;overflow-wrap:anywhere}
 .service-execution .evidence-copy {display:grid;gap:3px;min-width:0}
-.service-execution .evidence-copy strong {color:var(--svc-text);font-size:12px}
-.service-execution .evidence-copy small {color:var(--svc-muted);font-size:11px}
-.service-execution .svc-evidence-reference {color:var(--svc-text-2);font-size:12px}
+.service-execution .evidence-copy strong {color:var(--svc-text);font-size:1rem}
+.service-execution .evidence-copy small {color:var(--svc-muted);font-size:1rem}
+.service-execution .svc-evidence-reference {color:var(--svc-text-2);font-size:1rem}
 .service-execution .svc-evidence-preview-cell {text-align:right}
 .service-execution .svc-evidence-thumb {display:block;width:80px;height:56px;overflow:hidden;border:1px solid var(--svc-border);border-radius:7px;background:var(--svc-soft)}
 .service-execution .svc-evidence-thumb img {width:100%;height:100%;object-fit:cover}
 .service-execution .svc-evidence-link {display:flex;align-items:center;gap:9px;min-width:0;color:var(--svc-text);text-decoration:none}
 .service-execution .svc-evidence-link-icon {display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;background:var(--svc-soft);border-radius:7px;color:var(--svc-info)}
 .service-execution .svc-evidence-link-copy {min-width:0;display:grid;gap:2px}
-.service-execution .svc-evidence-link-copy strong {color:var(--svc-text);font-size:12px;font-weight:780;overflow-wrap:anywhere}
-.service-execution .svc-evidence-link-copy small {color:var(--svc-text-2);font-size:11px}
+.service-execution .svc-evidence-link-copy strong {color:var(--svc-text);font-size:1rem;font-weight:780;overflow-wrap:anywhere}
+.service-execution .svc-evidence-link-copy small {color:var(--svc-text-2);font-size:1rem}
 .service-execution .svc-review-layout {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px;align-items:end}
 .service-execution .svc-review-table-wrap {min-width:0;overflow:hidden;border:1px solid var(--svc-border);border-radius:8px}
 .service-execution .svc-review-result {color:var(--svc-info);font-weight:820}
@@ -1407,10 +1407,10 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-execution .svc-review-quantity,
 .service-execution .svc-review-direction {display:grid;gap:.25rem;padding:.75rem 1rem;border:1px solid var(--svc-border);border-radius:10px;background:var(--svc-soft);color:var(--svc-text)}
 .service-execution .svc-review-quantity strong {font-size:1.35rem}
-.service-execution .svc-review-measurements small {color:var(--svc-text-2);font-size:.8125rem}
+.service-execution .svc-review-measurements small {color:var(--svc-text-2);font-size:0.95rem}
 .service-execution .svc-review-measurements [role=alert] {color:var(--ui-color-danger-strong)}
 .service-execution .svc-review-action {display:flex;justify-content:flex-end}
-.service-execution .svc-count {display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--svc-border);border-radius:7px;background:var(--svc-soft);color:var(--svc-text-2);font-size:11px;font-weight:800}
+.service-execution .svc-count {display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--svc-border);border-radius:7px;background:var(--svc-soft);color:var(--svc-text-2);font-size:1rem;font-weight:800}
 
 /* 05 / Acessibilidade e breakpoints: prioridade ao formulário. */
 @media(max-width:1230px) {
@@ -1433,7 +1433,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   .service-execution .svc-header {padding:18px 16px 19px;flex-direction:column;gap:16px;border-radius:10px 10px 0 0}
   .service-execution .svc-header-main {gap:11px}
   .service-execution .svc-header-copy h1 {font-size:clamp(23px,6vw,31px);margin-top:10px}
-  .service-execution .svc-hero-description {font-size:12px}
+  .service-execution .svc-hero-description {font-size:1rem}
   .service-execution .svc-header-side {width:100%;flex:unset;border-left:0;border-top:1px solid rgba(255,255,255,.16);padding:11px 0 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 9px}
   .service-execution .svc-status-caption {grid-column:1/-1}
   .service-execution .svc-hero-stage {justify-self:end}
@@ -1444,7 +1444,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   .service-execution .svc-step-icon {width:36px;height:36px;flex-basis:36px}
   .service-execution .svc-step-copy {padding:0;background:transparent}
   .service-execution .svc-step-counter {display:none}
-  .service-execution .svc-step-copy strong {font-size:10px;line-height:1.2}
+  .service-execution .svc-step-copy strong {font-size:0.88rem;line-height:1.2}
   .service-execution .svc-form {grid-template-columns:1fr}
   .service-execution .svc-panel-head {min-height:67px;padding:13px 14px}
   .service-execution .svc-panel-copy h2 {font-size:16px}
@@ -1464,7 +1464,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   .service-execution .svc-evidence-table tbody {display:grid;gap:8px}
   .service-execution .svc-evidence-table tr {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border:1px solid var(--svc-border);border-radius:8px;padding:12px;background:var(--svc-surface)}
   .service-execution .svc-evidence-table td {display:block;border:0;padding:0;min-width:0}
-  .service-execution .svc-evidence-table td::before {content:attr(data-label);display:block;margin:3px 0 5px;color:var(--svc-muted);font-size:10px;font-weight:820;text-transform:uppercase;letter-spacing:.06em}
+  .service-execution .svc-evidence-table td::before {content:attr(data-label);display:block;margin:3px 0 5px;color:var(--svc-muted);font-size:0.88rem;font-weight:820;text-transform:uppercase;letter-spacing:.06em}
   .service-execution .svc-evidence-preview-cell {text-align:left}
   .service-execution .svc-evidence-thumb {width:100%;height:122px}
   .service-execution .svc-task-heading {padding:14px 15px}
@@ -1475,11 +1475,11 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   .service-execution .svc-meta {display:grid;gap:7px}
   .service-execution .svc-header-copy h1 {font-size:23px}
   .service-execution .svc-back {width:36px;height:36px;flex-basis:36px}
-  .service-execution .svc-hero-kicker {font-size:9px;gap:6px}
-  .service-execution .svc-step-copy strong {font-size:9px}
+  .service-execution .svc-hero-kicker {font-size:0.88rem;gap:6px}
+  .service-execution .svc-step-copy strong {font-size:0.88rem}
   .service-execution .svc-task-heading-icon {display:none}
   .service-execution .svc-panel-icon {width:37px;height:37px;flex-basis:37px}
-  .service-execution .svc-panel-copy p {font-size:11px}
+  .service-execution .svc-panel-copy p {font-size:1rem}
 }
 @media(prefers-reduced-motion:reduce) {
   .service-execution *, .service-execution *::before, .service-execution *::after {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
@@ -1499,7 +1499,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   }
 .svc-file-preview small {
     color: var(--svc-muted);
-    font-size: .6rem;
+    font-size: 0.80rem;
   }
 .svc-file-preview img {
     display: block;
@@ -1572,7 +1572,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     border-radius: 6px;
     background: rgba(23, 37, 28, .82);
     color: var(--svc-surface);
-    font-size: .55rem;
+    font-size: 0.80rem;
     font-weight: 760;
     pointer-events: none;
   }
@@ -1615,7 +1615,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-image-viewer-title {
     min-width: 0;
     overflow: hidden;
-    font-size: .71rem;
+    font-size: 0.80rem;
     font-weight: 760;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1675,7 +1675,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     border-radius: 5px;
     background: rgba(23, 37, 28, .82);
     color: var(--svc-surface);
-    font-size: .52rem;
+    font-size: 0.80rem;
   }
 .svc-file-viewer {
     position: fixed;
@@ -1716,7 +1716,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .svc-file-viewer-title {
     min-width: 0;
     overflow: hidden;
-    font-size: .7rem;
+    font-size: 0.80rem;
     font-weight: 780;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1793,7 +1793,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     border-radius: 7px;
     background: var(--svc-cyan-soft);
     color: var(--svc-cyan);
-    font-size: .75rem;
+    font-size: 0.88rem;
   }
 .svc-evidence-link-copy {
     min-width: 0;
@@ -1807,13 +1807,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   }
 .svc-evidence-link-copy strong {
     color: var(--svc-text);
-    font-size: .64rem;
+    font-size: 0.80rem;
     font-weight: 800;
   }
 .svc-evidence-link-copy small {
     margin-top: .05rem;
     color: var(--svc-blue);
-    font-size: .6rem;
+    font-size: 0.80rem;
     font-weight: 780;
     font-variant-numeric: tabular-nums;
   }
@@ -1888,7 +1888,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     color: var(--picker-tone);
     cursor: pointer;
     font: inherit;
-    font-size: .65rem;
+    font-size: 0.80rem;
     font-weight: 790;
   }
 .svc-evidence-pick-btn.camera {
@@ -1898,7 +1898,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
   }
 .svc-evidence-pick-btn i {
     flex: 0 0 auto;
-    font-size: .84rem;
+    font-size: 0.95rem;
   }
 .svc-evidence-pick-btn:focus-visible {
     outline: 2px solid var(--picker-tone);
@@ -1910,7 +1910,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     gap: .24rem;
     align-items: center;
     color: var(--svc-muted);
-    font-size: .56rem;
+    font-size: 0.80rem;
     font-weight: 650;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -1962,12 +1962,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     animation: svc-spin .82s linear infinite;
   }
 .svc-reload-card strong {
-    font-size: .78rem;
+    font-size: 0.88rem;
     font-weight: 840;
   }
 .svc-reload-card small {
     color: var(--svc-muted);
-    font-size: .61rem;
+    font-size: 0.80rem;
     line-height: 1.4;
   }
 .svc-evidence-file-error {
@@ -1975,14 +1975,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     gap: .25rem;
     align-items: flex-start;
     color: var(--svc-red);
-    font-size: .58rem;
+    font-size: 0.80rem;
     font-weight: 740;
     line-height: 1.4;
   }
 .svc-evidence-file-error i {
     flex: 0 0 auto;
     margin-top: .04rem;
-    font-size: .72rem;
+    font-size: 0.88rem;
   }
 @media (max-width: 820px){
 .svc-evidence-preview-cell {
@@ -2002,7 +2002,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     font-size: 0;
   }
 .svc-evidence-preview-cell .svc-table-link i {
-    font-size: .75rem;
+    font-size: 0.88rem;
   }
 .svc-evidence-thumb,         .svc-file-preview-button {
     width: 72px;
@@ -2157,7 +2157,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .sf-head-copy small {
         display: block;
         color: var(--sf-muted);
-        font-size: .61rem;
+        font-size: 0.80rem;
         font-weight: 750;
         letter-spacing: .025em;
         text-transform: uppercase;
@@ -2174,7 +2174,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .sf-head-copy p {
         margin: .12rem 0 0;
         color: var(--sf-muted);
-        font-size: .67rem;
+        font-size: 0.80rem;
         line-height: 1.35;
     }
 
@@ -2187,14 +2187,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--sf-soft);
         color: var(--sf-text-2);
-        font-size: .6rem;
+        font-size: 0.80rem;
         font-weight: 760;
         white-space: nowrap;
     }
 
     .sf-head-count i {
         color: var(--sf-violet);
-        font-size: .72rem;
+        font-size: 0.88rem;
     }
 
     /* =========================================================
@@ -2244,7 +2244,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 8px;
         background: var(--soft);
         color: var(--tone);
-        font-size: .82rem;
+        font-size: 0.95rem;
     }
 
     .sf-summary-copy {
@@ -2259,7 +2259,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .sf-summary-copy small {
         color: var(--sf-muted);
-        font-size: .53rem;
+        font-size: 0.80rem;
         font-weight: 730;
     }
 
@@ -2313,7 +2313,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 8px;
         background: var(--sf-violet-soft);
         color: var(--sf-violet);
-        font-size: .76rem;
+        font-size: 0.88rem;
     }
 
     .sf-list-title-copy {
@@ -2327,14 +2327,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .sf-list-title-copy strong {
         color: var(--sf-text);
-        font-size: .74rem;
+        font-size: 0.88rem;
         font-weight: 820;
     }
 
     .sf-list-title-copy span {
         margin-top: .03rem;
         color: var(--sf-muted);
-        font-size: .57rem;
+        font-size: 0.80rem;
     }
 
     .sf-list-total {
@@ -2345,7 +2345,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--sf-soft);
         color: var(--sf-text-2);
-        font-size: .58rem;
+        font-size: 0.80rem;
         font-weight: 740;
         white-space: nowrap;
     }
@@ -2371,7 +2371,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-bottom: 1px solid var(--sf-border);
         background: var(--sf-soft);
         color: var(--sf-muted);
-        font-size: .52rem;
+        font-size: 0.80rem;
         font-weight: 790;
         letter-spacing: .03em;
         text-align: left;
@@ -2384,7 +2384,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         padding: .56rem .58rem;
         border-bottom: 1px solid var(--sf-border);
         color: var(--sf-text-2);
-        font-size: .65rem;
+        font-size: 0.80rem;
         vertical-align: middle;
     }
 
@@ -2436,7 +2436,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .sf-obligation strong {
         color: var(--sf-text);
-        font-size: .68rem;
+        font-size: 0.80rem;
         font-weight: 820;
     }
 
@@ -2444,7 +2444,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         margin-top: .05rem;
         overflow: hidden;
         color: var(--sf-blue);
-        font-size: .57rem;
+        font-size: 0.80rem;
         font-weight: 730;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -2469,7 +2469,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .sf-person strong,
     .sf-service strong {
         color: var(--sf-text);
-        font-size: .65rem;
+        font-size: 0.80rem;
         font-weight: 770;
     }
 
@@ -2477,13 +2477,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .sf-service small {
         margin-top: .03rem;
         color: var(--sf-muted);
-        font-size: .54rem;
+        font-size: 0.80rem;
     }
 
     .sf-money {
         display: inline-block;
         color: var(--sf-text);
-        font-size: .66rem;
+        font-size: 0.80rem;
         font-weight: 810;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -2502,14 +2502,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         gap: .25rem;
         align-items: center;
         color: var(--sf-text-2);
-        font-size: .61rem;
+        font-size: 0.80rem;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
     .sf-date i {
         color: var(--sf-cyan);
-        font-size: .68rem;
+        font-size: 0.80rem;
     }
 
     /* =========================================================
@@ -2549,7 +2549,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 6px;
         background: var(--sf-green-soft);
         color: var(--sf-green);
-        font-size: .56rem;
+        font-size: 0.80rem;
         font-weight: 820;
     }
 
@@ -2563,14 +2563,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         background: transparent;
         color: var(--sf-text);
         font: inherit;
-        font-size: .68rem;
+        font-size: 0.80rem;
         font-weight: 760;
         font-variant-numeric: tabular-nums;
     }
 
     .sf-request small {
         color: var(--sf-muted);
-        font-size: .5rem;
+        font-size: 0.80rem;
         line-height: 1.3;
     }
 
@@ -2584,7 +2584,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--sf-green-soft);
         color: var(--sf-green);
-        font-size: .57rem;
+        font-size: 0.80rem;
         font-weight: 790;
         white-space: nowrap;
     }
@@ -2607,7 +2607,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .sf-form-actions p {
         margin: 0;
         color: var(--sf-muted);
-        font-size: .58rem;
+        font-size: 0.80rem;
         line-height: 1.35;
     }
 
@@ -2624,7 +2624,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         color: #fff;
         cursor: pointer;
         font: inherit;
-        font-size: .7rem;
+        font-size: 0.80rem;
         font-weight: 790;
         white-space: nowrap;
     }
@@ -2676,14 +2676,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .sf-empty strong {
         color: var(--sf-text);
-        font-size: .76rem;
+        font-size: 0.88rem;
         font-weight: 820;
     }
 
     .sf-empty p {
         margin: 0;
         color: var(--sf-muted);
-        font-size: .64rem;
+        font-size: 0.80rem;
         line-height: 1.45;
     }
 
@@ -2734,11 +2734,11 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
             width: 30px;
             height: 30px;
             border-radius: 9px;
-            font-size: .92rem;
+            font-size: 1rem;
         }
 
         .sf-summary-copy small {
-            font-size: .64rem;
+            font-size: 0.80rem;
             line-height: 1.2;
         }
 
@@ -2791,21 +2791,21 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
         .sf-mobile-main strong {
             color: var(--sf-text);
-            font-size: .71rem;
+            font-size: 0.80rem;
             font-weight: 800;
         }
 
         .sf-mobile-main a {
             margin-top: .03rem;
             color: var(--sf-blue);
-            font-size: .56rem;
+            font-size: 0.80rem;
             font-weight: 720;
         }
 
         .sf-mobile-main small {
             margin-top: .03rem;
             color: var(--sf-muted);
-            font-size: .54rem;
+            font-size: 0.80rem;
         }
 
         .sf-mobile-grid {
@@ -2822,13 +2822,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
         .sf-mobile-fact small {
             color: var(--sf-muted);
-            font-size: .49rem;
+            font-size: 0.80rem;
         }
 
         .sf-mobile-fact strong {
             overflow: hidden;
             color: var(--sf-text);
-            font-size: .61rem;
+            font-size: 0.80rem;
             font-weight: 750;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -2850,13 +2850,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
         .sf-mobile-value small {
             color: var(--sf-muted);
-            font-size: .48rem;
+            font-size: 0.80rem;
         }
 
         .sf-mobile-value strong {
             overflow: hidden;
             color: var(--sf-text);
-            font-size: .62rem;
+            font-size: 0.80rem;
             font-weight: 800;
             font-variant-numeric: tabular-nums;
             text-overflow: ellipsis;
@@ -3030,7 +3030,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .expenses-head-copy small {
         display: block;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         letter-spacing: .025em;
         text-transform: uppercase;
@@ -3047,7 +3047,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .expenses-head-copy p {
         margin: .12rem 0 0;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         line-height: 1.35;
     }
 
@@ -3064,7 +3064,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         color: var(--ui-color-primary);
         cursor: pointer;
         font: inherit;
-        font-size: .82rem;
+        font-size: 0.95rem;
         font-weight: 780;
         white-space: nowrap;
         box-shadow: 0 2px 10px rgb(0 0 0 / .12);
@@ -3099,13 +3099,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 8px;
         background: var(--ui-color-surface);
         color: var(--ex-red);
-        font-size: .86rem;
+        font-size: 1rem;
     }
 
     .expense-errors strong {
         display: block;
         color: var(--ex-red);
-        font-size: .76rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -3113,7 +3113,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         margin: .2rem 0 0;
         padding-left: 1rem;
         color: var(--ex-text-2);
-        font-size: .75rem;
+        font-size: 0.88rem;
         line-height: 1.45;
     }
 
@@ -3156,12 +3156,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--ex-amber-soft);
         color: var(--ex-amber);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expenses-list-title strong {
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -3173,7 +3173,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--ex-soft);
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         white-space: nowrap;
     }
@@ -3199,7 +3199,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-bottom: 1px solid var(--ex-border);
         background: var(--ex-soft);
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         letter-spacing: .03em;
         text-align: left;
@@ -3232,7 +3232,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         padding: .56rem .58rem;
         border-bottom: 1px solid var(--ex-border);
         color: var(--ex-text-2);
-        font-size: .75rem;
+        font-size: 0.88rem;
         vertical-align: middle;
     }
 
@@ -3261,12 +3261,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--ex-blue-soft);
         color: var(--ex-blue);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-date strong {
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -3287,14 +3287,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-main strong {
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
     .expense-main small {
         margin-top: .05rem;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-origin {
@@ -3313,7 +3313,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--ex-violet-soft);
         color: var(--ex-violet);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-origin-copy {
@@ -3331,13 +3331,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-origin-copy small {
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-origin-copy strong {
         margin-top: .02rem;
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -3358,12 +3358,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-value-line small {
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-value-line strong {
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
@@ -3387,7 +3387,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--soft);
         color: var(--tone);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         white-space: nowrap;
     }
@@ -3442,14 +3442,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expenses-empty strong {
         color: var(--ex-text);
-        font-size: .78rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
     .expenses-empty p {
         margin: 0;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         line-height: 1.45;
     }
 
@@ -3524,14 +3524,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
         .expenses-mobile-main strong {
             color: var(--ex-text);
-            font-size: .75rem;
+            font-size: 0.88rem;
             font-weight: 700;
         }
 
         .expenses-mobile-main small {
             margin-top: .05rem;
             color: var(--ex-muted);
-            font-size: .75rem;
+            font-size: 0.88rem;
         }
 
         .expenses-mobile-meta {
@@ -3546,13 +3546,13 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
             gap: .26rem;
             align-items: center;
             color: var(--ex-text-2);
-            font-size: .75rem;
+            font-size: 0.88rem;
         }
 
         .expenses-mobile-fact i {
             flex: 0 0 auto;
             color: var(--ex-muted);
-            font-size: .75rem;
+            font-size: 0.88rem;
         }
 
         .expenses-mobile-fact strong {
@@ -3579,12 +3579,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
         .expenses-mobile-values small {
             color: var(--ex-muted);
-            font-size: .75rem;
+            font-size: 0.88rem;
         }
 
         .expenses-mobile-values strong {
             color: var(--ex-text);
-            font-size: .75rem;
+            font-size: 0.88rem;
             font-weight: 700;
             font-variant-numeric: tabular-nums;
         }
@@ -3646,7 +3646,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 8px;
         background: var(--ex-amber-soft);
         color: var(--ex-amber);
-        font-size: .84rem;
+        font-size: 0.95rem;
     }
 
     .expense-dialog-head-copy {
@@ -3660,14 +3660,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-dialog-head-copy small {
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
     .expense-dialog-head-copy strong {
         margin-top: .03rem;
         color: var(--ex-text);
-        font-size: .86rem;
+        font-size: 1rem;
         font-weight: 700;
     }
 
@@ -3682,7 +3682,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         background: var(--ex-soft);
         color: var(--ex-text-2);
         cursor: pointer;
-        font-size: .88rem;
+        font-size: 1rem;
     }
 
     .expense-form-scroll {
@@ -3717,12 +3717,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-section-head i {
         color: var(--ex-muted);
-        font-size: .76rem;
+        font-size: 0.88rem;
     }
 
     .expense-section-head strong {
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -3749,12 +3749,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 10px;
         background: var(--ui-color-surface-soft);
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-attachment-help {
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         line-height: 1.45;
     }
 
@@ -3796,7 +3796,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         width: 100%;
         padding: .2rem;
         overflow: hidden;
-        font-size: .75rem;
+        font-size: 0.88rem;
         text-align: center;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -3810,7 +3810,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 9px;
         background: var(--ui-color-danger-soft);
         color: var(--ui-color-danger-strong);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-label {
@@ -3818,18 +3818,18 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         gap: .27rem;
         align-items: center;
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
     .expense-label i {
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-label .optional {
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 650;
     }
 
@@ -3865,7 +3865,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--ex-soft);
         color: var(--ex-text-2);
-        font-size: .78rem;
+        font-size: 0.88rem;
     }
 
     .expense-input.amount .expense-input-icon {
@@ -3889,7 +3889,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         background: transparent;
         color: var(--ex-text);
         font: inherit;
-        font-size: .78rem;
+        font-size: 0.88rem;
     }
 
     .expense-input textarea {
@@ -3970,7 +3970,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--soft);
         color: var(--tone);
-        font-size: .79rem;
+        font-size: 0.88rem;
     }
 
     .expense-trigger-copy {
@@ -3988,7 +3988,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-trigger-value {
         color: var(--ex-text);
-        font-size: .77rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -4000,7 +4000,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .expense-trigger-meta {
         margin-top: .03rem;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-trigger-caret {
@@ -4009,7 +4009,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         height: 26px;
         place-items: center;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-field-error {
@@ -4017,7 +4017,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         gap: .22rem;
         align-items: center;
         color: var(--ex-red);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -4037,7 +4037,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         padding: .5rem .6rem;
         color: var(--ex-text-2);
         cursor: pointer;
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         list-style: none;
     }
@@ -4048,7 +4048,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-optional summary i:first-child {
         color: var(--ex-violet);
-        font-size: .78rem;
+        font-size: 0.88rem;
     }
 
     .expense-optional summary .caret {
@@ -4088,7 +4088,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: .625rem;
         cursor: pointer;
         font: inherit;
-        font-size: .875rem;
+        font-size: 1rem;
         font-weight: 700;
     }
 
@@ -4165,7 +4165,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-picker-head strong {
         color: var(--ex-text);
-        font-size: .84rem;
+        font-size: 0.95rem;
         font-weight: 700;
     }
 
@@ -4179,7 +4179,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         background: var(--ex-soft);
         color: var(--ex-text-2);
         cursor: pointer;
-        font-size: .86rem;
+        font-size: 1rem;
     }
 
     .expense-picker-body {
@@ -4204,7 +4204,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         width: 38px;
         place-items: center;
         color: var(--ex-muted);
-        font-size: .8rem;
+        font-size: 0.95rem;
     }
 
     .expense-picker-search input {
@@ -4216,7 +4216,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         background: transparent;
         color: var(--ex-text);
         font: inherit;
-        font-size: .76rem;
+        font-size: 0.88rem;
     }
 
     .expense-picker-options {
@@ -4261,7 +4261,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--ex-blue-soft);
         color: var(--ex-blue);
-        font-size: .76rem;
+        font-size: 0.88rem;
     }
 
     .expense-picker-option-copy {
@@ -4279,25 +4279,25 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-picker-option-copy strong {
         color: var(--ex-text);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
     .expense-picker-option-copy small {
         margin-top: .04rem;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
     }
 
     .expense-picker-check {
         color: var(--ex-green);
-        font-size: .8rem;
+        font-size: 0.95rem;
     }
 
     .expense-picker-empty {
         padding: 1.2rem .5rem;
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         text-align: center;
     }
 
@@ -4325,12 +4325,12 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         background: var(--ex-soft);
         color: var(--ex-text-2);
         cursor: pointer;
-        font-size: .8rem;
+        font-size: 0.95rem;
     }
 
     .expense-calendar-month {
         color: var(--ex-text);
-        font-size: .8rem;
+        font-size: 0.95rem;
         font-weight: 700;
         text-align: center;
     }
@@ -4348,7 +4348,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .expense-calendar-week span {
         color: var(--ex-muted);
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
         text-align: center;
     }
@@ -4368,7 +4368,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         color: var(--ex-text);
         cursor: pointer;
         font: inherit;
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -4417,7 +4417,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         color: var(--ui-color-success-strong);
         cursor: pointer;
         font: inherit;
-        font-size: .75rem;
+        font-size: 0.88rem;
         font-weight: 700;
     }
 
@@ -4524,7 +4524,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         font-size: clamp(1.25rem, 2.5vw, 1.75rem);
         letter-spacing: -.025em;
     }
-    .expenses-head-copy p { font-size: .875rem; opacity: .82; }
+    .expenses-head-copy p { font-size: 1rem; opacity: .82; }
     .expenses-page :is(a, button):focus-visible {
         outline: 2px solid var(--ui-color-focus-ring, var(--ui-color-primary));
         outline-offset: 3px;
@@ -4537,7 +4537,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     }
     .expense-attachment-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
     .expense-attachment-actions button { width:auto; min-height:44px; gap:.45rem; padding:.65rem .8rem; }
-    .expense-attachment-preview button { min-height:32px; color:var(--ui-color-danger-strong); font-size:.75rem; cursor:pointer; }
+    .expense-attachment-preview button { min-height:32px; color:var(--ui-color-danger-strong); font-size:0.88rem; cursor:pointer; }
     .expense-main a:hover, .expenses-mobile-main a:hover { text-decoration:underline; }
 
 /* ============================================================================
@@ -4549,17 +4549,17 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .expense-detail .detail-panel { background:var(--ui-color-surface); border:1px solid var(--ui-color-border); padding:1rem; border-radius:1rem; display:grid; gap:.65rem; }
     .expense-detail .detail-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
     .expense-detail .detail-full { grid-column:1/-1; }
-    .expense-detail label { display:grid; gap:.3rem; font-size:.85rem; font-weight:650; }
+    .expense-detail label { display:grid; gap:.3rem; font-size:0.95rem; font-weight:650; }
     .expense-detail :is(input,textarea,select) { min-height:44px; padding:.55rem; border:1px solid var(--ui-color-border); border-radius:.6rem; color:var(--ui-color-text); background:var(--ui-color-surface-soft); width:100%; }
     .expense-detail .detail-actions { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; }
-    .expense-detail .detail-button { display:inline-flex; align-items:center; min-height:44px; gap:.4rem; padding:.5rem .8rem; border:1px solid var(--ui-color-border); border-radius:.65rem; background:var(--ui-color-surface-soft); font-size:.85rem; font-weight:700; }
+    .expense-detail .detail-button { display:inline-flex; align-items:center; min-height:44px; gap:.4rem; padding:.5rem .8rem; border:1px solid var(--ui-color-border); border-radius:.65rem; background:var(--ui-color-surface-soft); font-size:0.95rem; font-weight:700; }
     .expense-detail .detail-primary { background:var(--sgc-accent); color:var(--sgc-on-accent); border-color:transparent; }
     .expense-detail .detail-danger,.expense-detail .detail-error { color:var(--ui-color-danger-strong); }
     .expense-detail .detail-meta { color:var(--ui-color-text-secondary); overflow-wrap:anywhere; }
     .expense-detail .detail-link { color:var(--ui-color-primary-strong); text-decoration:underline; overflow-wrap:anywhere; }
     .expense-detail .detail-attachment { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
     .expense-detail .expense-files { display:grid; gap:.55rem; margin-bottom:.55rem; }
-    .expense-detail .expense-attachment-preview { display:grid; gap:.3rem; max-width:12rem; overflow-wrap:anywhere; padding:.5rem; background:var(--ui-color-surface-soft); border-radius:.55rem; font-size:.78rem; }
+    .expense-detail .expense-attachment-preview { display:grid; gap:.3rem; max-width:12rem; overflow-wrap:anywhere; padding:.5rem; background:var(--ui-color-surface-soft); border-radius:.55rem; font-size:0.88rem; }
     .expense-detail .expense-attachment-preview button { color:var(--ui-color-danger-strong); text-align:left; min-height:32px; }
     @media(max-width:520px) { .expense-detail .detail-form { grid-template-columns:1fr; } }
 
@@ -4567,7 +4567,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
  * SOURCE: resources/views/provider/create-order.blade.php
  * ============================================================================ */
     .bento-grid .wizard-steps { display:flex; gap:0.5rem; margin-bottom:1.5rem; }
-    .bento-grid .wizard-step { flex:1; padding:0.75rem; text-align:center; border-radius:var(--radius-md); background:var(--color-bg); border:2px solid var(--color-border); font-size:0.875rem; font-weight:500; color:var(--color-text-muted); transition:all 0.2s; cursor:pointer; }
+    .bento-grid .wizard-step { flex:1; padding:0.75rem; text-align:center; border-radius:var(--radius-md); background:var(--color-bg); border:2px solid var(--color-border); font-size:1rem; font-weight:500; color:var(--color-text-muted); transition:all 0.2s; cursor:pointer; }
     .bento-grid .wizard-step.active { border-color:var(--color-primary); background:rgba(16,185,129,0.1); color:var(--color-primary); }
     .bento-grid .wizard-step.done { border-color:var(--color-primary); background:var(--color-primary); color:white; }
     .bento-grid .step-content { display:none; }
@@ -4592,7 +4592,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
  * ============================================================================ */
     .bento-grid .info-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0.75rem; }
     .bento-grid .info-item { display:flex; flex-direction:column; padding:0.5rem 0; border-bottom:1px solid var(--color-border); }
-    .bento-grid .info-label { color:var(--color-text-muted); font-size:0.8125rem; }
+    .bento-grid .info-label { color:var(--color-text-muted); font-size:0.95rem; }
     .bento-grid .info-value { font-weight:600; color:var(--color-text); }
     .bento-grid .form-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
     .bento-grid .preview-container { max-width:300px; margin-top:0.5rem; }
@@ -4720,7 +4720,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .so-panel-copy h2 {
         color: var(--so-text);
-        font-size: .92rem;
+        font-size: 1rem;
         font-weight: 840;
         letter-spacing: -.02em;
     }
@@ -4728,7 +4728,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .so-panel-copy p {
         margin-top: .08rem;
         color: var(--so-muted);
-        font-size: .69rem;
+        font-size: 0.80rem;
         line-height: 1.35;
     }
 
@@ -4857,7 +4857,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .so-header-copy p {
         margin-top: .12rem;
         color: var(--so-muted);
-        font-size: .69rem;
+        font-size: 0.80rem;
         line-height: 1.4;
     }
 
@@ -4882,7 +4882,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 999px;
         background: var(--status-soft);
         color: var(--status-tone);
-        font-size: .67rem;
+        font-size: 0.80rem;
         font-weight: 820;
         white-space: nowrap;
     }
@@ -4938,7 +4938,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .so-alert-copy {
         min-width: 0;
-        font-size: .69rem;
+        font-size: 0.80rem;
         line-height: 1.45;
     }
 
@@ -4968,7 +4968,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         color: var(--so-text);
         cursor: pointer;
         font: inherit;
-        font-size: .7rem;
+        font-size: 0.80rem;
         font-weight: 790;
         text-decoration: none;
         transition: .14s ease;
@@ -5053,7 +5053,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         width: 100%;
         border-collapse: separate;
         border-spacing: 0;
-        font-size: .7rem;
+        font-size: 0.80rem;
     }
 
     .info-table th,
@@ -5072,7 +5072,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         width: 165px;
         background: #fbfdfc;
         color: var(--so-muted);
-        font-size: .6rem;
+        font-size: 0.80rem;
         font-weight: 800;
         letter-spacing: .025em;
         text-align: left;
@@ -5099,7 +5099,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 999px;
         background: var(--so-slate-soft);
         color: var(--so-slate);
-        font-size: .56rem;
+        font-size: 0.80rem;
         font-weight: 800;
         white-space: nowrap;
     }
@@ -5117,7 +5117,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         width: 100%;
         border-collapse: separate;
         border-spacing: 0;
-        font-size: .69rem;
+        font-size: 0.80rem;
     }
 
     .money-table th,
@@ -5134,7 +5134,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .money-table th {
         color: var(--so-text-2);
-        font-size: .65rem;
+        font-size: 0.80rem;
         font-weight: 720;
         text-align: left;
     }
@@ -5146,7 +5146,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .money-value {
         display: block;
         color: var(--so-text);
-        font-size: .82rem;
+        font-size: 0.95rem;
         font-weight: 850;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -5168,7 +5168,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         display: block;
         margin-top: .06rem;
         color: var(--so-muted);
-        font-size: .57rem;
+        font-size: 0.80rem;
         font-weight: 620;
         line-height: 1.35;
     }
@@ -5183,7 +5183,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 999px;
         background: var(--so-amber-soft);
         color: #8e5c0d;
-        font-size: .56rem;
+        font-size: 0.80rem;
         font-weight: 800;
         white-space: nowrap;
     }
@@ -5200,7 +5200,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .text-section {
         padding: .68rem .72rem;
         color: var(--so-text-2);
-        font-size: .72rem;
+        font-size: 0.88rem;
         line-height: 1.55;
         overflow-wrap: anywhere;
         white-space: pre-wrap;
@@ -5223,14 +5223,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .attachment-row > i {
         color: var(--so-violet);
-        font-size: .92rem;
+        font-size: 1rem;
     }
 
     .attachment-name {
         min-width: 0;
         overflow: hidden;
         color: var(--so-text);
-        font-size: .65rem;
+        font-size: 0.80rem;
         font-weight: 720;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -5251,7 +5251,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-collapse: separate;
         border-spacing: 0;
         background: #fff;
-        font-size: .68rem;
+        font-size: 0.80rem;
     }
 
     .payments-table th {
@@ -5264,7 +5264,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
                 var(--ui-color-surface-soft)
             );
         color: var(--ui-color-text-muted);
-        font-size: .57rem;
+        font-size: 0.80rem;
         font-weight: 820;
         letter-spacing: .04em;
         text-align: left;
@@ -5288,7 +5288,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         align-items: center;
         padding: .18rem .36rem;
         border-radius: 999px;
-        font-size: .57rem;
+        font-size: 0.80rem;
         font-weight: 800;
         white-space: nowrap;
     }
@@ -5315,7 +5315,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         gap: .25rem;
         align-items: center;
         color: var(--so-blue);
-        font-size: .63rem;
+        font-size: 0.80rem;
         font-weight: 760;
         text-decoration: none;
     }
@@ -5344,14 +5344,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .flow-copy strong {
         color: var(--so-text);
-        font-size: .76rem;
+        font-size: 0.88rem;
         font-weight: 820;
     }
 
     .flow-copy span {
         margin-top: .08rem;
         color: var(--so-muted);
-        font-size: .67rem;
+        font-size: 0.80rem;
         line-height: 1.42;
     }
 
@@ -5373,7 +5373,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 9px;
         background: var(--so-amber-soft);
         color: #84540e;
-        font-size: .68rem;
+        font-size: 0.80rem;
         line-height: 1.48;
     }
 
@@ -5381,7 +5381,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         flex: 0 0 auto;
         margin-top: .02rem;
         color: var(--so-amber);
-        font-size: .92rem;
+        font-size: 1rem;
     }
 
     .complete-guide strong {
@@ -5407,7 +5407,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         display: block;
         margin-bottom: .2rem;
         color: var(--so-text-2);
-        font-size: .62rem;
+        font-size: 0.80rem;
         font-weight: 770;
     }
 
@@ -5422,7 +5422,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         background: #fff;
         color: var(--so-text);
         font: inherit;
-        font-size: .71rem;
+        font-size: 0.80rem;
     }
 
     .form-input,
@@ -5448,7 +5448,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         display: block;
         margin-top: .18rem;
         color: var(--so-muted);
-        font-size: .59rem;
+        font-size: 0.80rem;
         line-height: 1.4;
     }
 
@@ -5468,7 +5468,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border-radius: 7px;
         background: var(--so-soft);
         color: var(--so-text-2);
-        font-size: .58rem;
+        font-size: 0.80rem;
         font-weight: 720;
     }
 
@@ -5505,14 +5505,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         gap: .35rem;
         align-items: center;
         color: var(--so-text);
-        font-size: .76rem;
+        font-size: 0.88rem;
         font-weight: 830;
     }
 
     .additions-help {
         margin: 0 0 .6rem;
         color: var(--so-muted);
-        font-size: .61rem;
+        font-size: 0.80rem;
         line-height: 1.45;
     }
 
@@ -5542,7 +5542,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
                 var(--ui-color-surface-soft)
             );
         color: var(--ui-color-text-muted);
-        font-size: .55rem;
+        font-size: 0.80rem;
         font-weight: 810;
         letter-spacing: .035em;
         text-transform: uppercase;
@@ -5580,7 +5580,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     .addition-item .form-select {
         min-height: 36px;
         padding: .4rem .46rem;
-        font-size: .66rem;
+        font-size: 0.80rem;
     }
 
     .addition-remove-wrap {
@@ -5620,14 +5620,14 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
     .addition-summary-item span {
         color: var(--so-muted);
-        font-size: .58rem;
+        font-size: 0.80rem;
         font-weight: 720;
     }
 
     .addition-summary-item strong {
         margin-top: .08rem;
         color: var(--so-text);
-        font-size: .72rem;
+        font-size: 0.88rem;
         font-weight: 840;
     }
 
@@ -5723,7 +5723,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         .payments-table td::before {
             color: var(--so-muted);
             content: attr(data-label);
-            font-size: .53rem;
+            font-size: 0.80rem;
             font-weight: 770;
             text-transform: uppercase;
         }
@@ -6064,7 +6064,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     background: transparent;
     color: var(--ui-color-text);
     font: inherit;
-    font-size: .9rem;
+    font-size: 1rem;
     outline: none;
     padding: .45rem 0;
 }
@@ -6095,7 +6095,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     background: var(--ui-color-surface);
     color: var(--ui-color-text-secondary);
     font: inherit;
-    font-size: .82rem;
+    font-size: 0.95rem;
     font-weight: 700;
     cursor: pointer;
     transition: background .15s, border-color .15s, color .15s;
@@ -6139,7 +6139,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     border: 1px solid var(--ui-color-border);
     background: var(--ui-color-surface-soft);
     color: var(--ui-color-text-secondary);
-    font-size: .74rem;
+    font-size: 0.88rem;
     font-weight: 700;
     text-decoration: none;
 }
@@ -6154,7 +6154,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     gap: .3rem;
     margin-top: .25rem;
     color: var(--ui-color-text-muted);
-    font-size: .76rem;
+    font-size: 0.88rem;
 }
 .service-finance .sf-status-pill {
     display: inline-flex;
@@ -6163,7 +6163,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     white-space: nowrap;
     padding: .24rem .62rem;
     border-radius: 999px;
-    font-size: .73rem;
+    font-size: 0.88rem;
     font-weight: 750;
     align-self: flex-start;
 }
@@ -6202,7 +6202,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     background: var(--ui-color-primary-soft);
     color: var(--ui-color-primary);
     font: inherit;
-    font-size: .74rem;
+    font-size: 0.88rem;
     font-weight: 750;
     cursor: pointer;
 }
@@ -6293,7 +6293,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 }
 .expenses-page .expense-kpi-copy small {
     color: var(--ui-color-text-secondary);
-    font-size: .76rem;
+    font-size: 0.88rem;
     font-weight: 700;
 }
 .expenses-page .expense-kpi-copy strong {
@@ -6342,7 +6342,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 }
 .expense-detail .expense-detail-head-copy small {
     color: var(--ui-color-text-muted);
-    font-size: .74rem;
+    font-size: 0.88rem;
     font-weight: 800;
     letter-spacing: .08em;
     text-transform: uppercase;
@@ -6382,4 +6382,100 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     inset: 0 0 auto;
     height: 3px;
     background: var(--theme-gradient-accent-bar, var(--ui-color-accent));
+}
+
+/* ============================================================================
+ * AJUSTES FINAIS CAMPO: TIPOGRAFIA LEGÍVEL, BUSCA SEM BORDA DUPLA & BADGE ESMERALDA
+ * ============================================================================ */
+.service-finance,
+.expenses-page,
+.expense-detail,
+.svc-create,
+.svc-dashboard,
+.orders-page,
+.service-execution {
+    font-size: 1rem;
+    line-height: 1.48;
+}
+
+.service-finance .sf-list-title-icon,
+.service-finance .sf-summary-icon {
+    background: var(--ui-color-primary-soft) !important;
+    color: var(--ui-color-primary) !important;
+    border-color: var(--ui-color-primary-border, var(--ui-color-border)) !important;
+}
+.service-finance .sf-summary-item.paid .sf-summary-icon {
+    background: var(--ui-color-success-soft) !important;
+    color: var(--ui-color-success-strong, var(--ui-color-success)) !important;
+    border-color: var(--ui-color-success-border, var(--ui-color-border)) !important;
+}
+.service-finance .sf-summary-item.balance .sf-summary-icon {
+    background: var(--ui-color-warning-soft) !important;
+    color: var(--ui-color-warning-strong, var(--ui-color-warning)) !important;
+    border-color: var(--ui-color-warning-border, var(--ui-color-border)) !important;
+}
+
+.service-finance .sf-list-title-copy strong {
+    font-size: 1.08rem;
+}
+.service-finance .sf-list-title-copy span {
+    font-size: 0.9rem;
+}
+.service-finance .sf-head h1,
+.expenses-page .expenses-head h1,
+.svc-create .svc-create-head h1,
+.orders-page .ow-title,
+.expense-detail .expense-detail-head h1 {
+    font-size: clamp(1.45rem, 3.2vw, 2rem);
+}
+.service-finance .sf-summary-copy strong,
+.expenses-page .expense-kpi-copy strong {
+    font-size: clamp(1.2rem, 2.8vw, 1.55rem);
+}
+.service-finance .sf-summary-copy small,
+.expenses-page .expense-kpi-copy small,
+.service-finance .sf-mobile-fact small,
+.service-finance .sf-mobile-value small {
+    font-size: 0.84rem;
+}
+.service-finance .sf-mobile-main > strong {
+    font-size: 1.08rem;
+}
+.service-finance .sf-mobile-fact strong,
+.service-finance .sf-mobile-value strong {
+    font-size: 1rem;
+}
+.service-finance .sf-ref-pill,
+.service-finance .sf-status-pill,
+.service-finance .sf-list-total,
+.service-finance .sf-fill-all {
+    font-size: 0.84rem;
+}
+.service-finance .sf-mobile-date {
+    font-size: 0.86rem;
+}
+.service-finance .sf-chip {
+    font-size: 0.92rem;
+    min-height: 42px;
+}
+
+/* Elimina borda dupla de inputs internos dentro de wrappers de busca */
+.service-finance .sf-search input,
+#orders-page .ow-search input,
+.svc-picker-search input,
+.expense-picker-search input {
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    min-height: 40px;
+    padding: 0.4rem 0;
+    font-size: 1rem;
+}
+.service-finance .sf-search {
+    min-height: 48px;
+}
+.service-finance .sf-search i {
+    flex: 0 0 auto;
+    font-size: 1.15rem;
 }

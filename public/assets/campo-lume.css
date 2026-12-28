@@ -44,11 +44,11 @@ html:is(.dark, [data-theme="dark"]) {
         border-radius: var(--campo-radius);
         box-shadow: var(--campo-shadow);
     }
-    :where(.fi-btn, .fi-input-wrp, .fi-select-input, .bento-container .btn, .bento-container .cm-btn, .bento-container .field-input, .bento-container .filter-input, .bento-container select, .bento-container input[type=search]) {
+    :where(.fi-btn, .fi-input-wrp, .fi-select-input, .bento-container .btn, .bento-container .cm-btn, .bento-container .field-input, .bento-container .filter-input, .bento-container select, .bento-container input[type=search]:not(.sf-search input, .ow-search input, .home-search input, .svc-picker-search input, .expense-picker-search input)) {
         min-height: 44px;
         border-radius: var(--campo-gap);
     }
-    :where(.bento-container :is(select, input[type=search]):not([multiple])) {
+    :where(.bento-container :is(select, input[type=search]:not(.sf-search input, .ow-search input, .home-search input, .svc-picker-search input, .expense-picker-search input)):not([multiple])) {
         color: var(--campo-ink);
         background-color: var(--campo-panel);
         border-color: var(--campo-line);

@@ -832,7 +832,7 @@
 
                                         <option
                                             value="{{ $order->id }}"
-                                            data-primary="OS {{ $order->number }}"
+                                            data-primary="{{ str_starts_with((string) $order->number, 'OS') ? $order->number : 'OS ' . $order->number }}"
                                             data-secondary="{{ $orderBeneficiary }} · {{ $orderDate }}"
                                             data-search="{{ $order->number }} {{ $orderBeneficiary }} {{ $orderDate }}"
                                             data-option-icon="ph-clipboard-text"
