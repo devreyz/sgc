@@ -24,6 +24,8 @@ export class InputAdapter {
     constructor() {
         this.armedElements = new Set();
         this.activeElement = null;
+        this.activeOverlay = null;
+        this.activeSheet = null;
         this.paddedContainer = null;
         this.previousPadding = '';
         this.pendingDecimal = new WeakMap();
@@ -329,13 +331,89 @@ export class InputAdapter {
         this.disarmAll();
     }
 
+    attachOverlayContext(el) {
+        this.clearOverlayContext();
+        if (!el) return { inOverlay: false, container: null };
+
+        const knownOverlaySelector = 'dialog[open], [role="dialog"], [role="alertdialog"], .modal-overlay, .pr-overlay, .pam-modal, #dm-overlay, #em-overlay, #delivery-notes-overlay, #dqa-overlay, .dr-modal, .dist-summary-overlay';
+        const knownSheetSelector = '.modal-box, .pr-sheet, .pam-modal-card, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box';
+
+        let overlay = typeof el.closest === 'function' ? el.closest(knownOverlaySelector) : null;
+        let sheet = typeof el.closest === 'function' ? el.closest(knownSheetSelector) : null;
+
+        // Fallback genérico para overlays/sheets customizados com position: fixed
+        if (!overlay && !sheet && typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+            let cur = el.parentElement;
+            while (cur && cur !== document.body && cur !== document.documentElement) {
+                if (!cur.classList?.contains('sgc-kb-root')) {
+                    try {
+                        const cs = window.getComputedStyle(cur);
+                        if (cs.position === 'fixed') {
+                            const rect = cur.getBoundingClientRect();
+                            const isFullscreen = rect.width >= window.innerWidth * 0.92 && rect.height >= window.innerHeight * 0.8;
+                            if (isFullscreen) {
+                                overlay = cur;
+                            } else {
+                                sheet = cur;
+                            }
+                            break;
+                        }
+                    } catch {}
+                }
+                cur = cur.parentElement;
+            }
+        }
+
+        if (overlay && overlay.tagName !== 'DIALOG') {
+            overlay.setAttribute?.('data-sgc-kb-overlay', '1');
+            this.activeOverlay = overlay;
+            if (!sheet && overlay.children?.length) {
+                for (const child of Array.from(overlay.children)) {
+                    if (typeof child.contains === 'function' && child.contains(el)) {
+                        sheet = child;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (sheet && sheet !== overlay && sheet.tagName !== 'DIALOG') {
+            sheet.setAttribute?.('data-sgc-kb-sheet', '1');
+            this.activeSheet = sheet;
+        }
+
+        const container = overlay || sheet || null;
+        return { inOverlay: Boolean(container), container };
+    }
+
+    clearOverlayContext() {
+        if (this.activeOverlay) {
+            this.activeOverlay.removeAttribute?.('data-sgc-kb-overlay');
+            this.activeOverlay = null;
+        }
+        if (this.activeSheet) {
+            this.activeSheet.removeAttribute?.('data-sgc-kb-sheet');
+            this.activeSheet = null;
+        }
+    }
+
     ensureVisible(el, keyboardHeight = 310) {
         if (!el || !el.isConnected) return;
-        const dialog = el.closest('dialog[open]');
-        const container = dialog || document.body;
+        const { inOverlay } = this.attachOverlayContext(el);
 
+        if (inOverlay) {
+            this.clearPadding(false);
+            requestAnimationFrame(() => {
+                try {
+                    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                } catch {}
+            });
+            return;
+        }
+
+        const container = document.body;
         if (this.paddedContainer && this.paddedContainer !== container) {
-            this.clearPadding();
+            this.clearPadding(false);
         }
         if (!this.paddedContainer) {
             this.paddedContainer = container;
@@ -354,7 +432,10 @@ export class InputAdapter {
         });
     }
 
-    clearPadding() {
+    clearPadding(clearOverlay = true) {
+        if (clearOverlay) {
+            this.clearOverlayContext();
+        }
         if (!this.paddedContainer) return;
         this.paddedContainer.style.paddingBottom = this.previousPadding;
         this.paddedContainer = null;

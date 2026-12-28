@@ -16,7 +16,7 @@ const PERCENT_RE = /(?:percent|porcent|aliquota|alíquota|desconto_pct|pct\b|%)/
 const QTY_RE = /(?:qty|quant|quantidade|peso|weight|kg|ton|litro|volume|hora|hour|horim|meter|medida|area|área)/i;
 
 const PRODUCT_RE = /(?:product|produto|item|alimento|mercadoria|insumo)/i;
-const ASSOCIATE_RE = /(?:associate|associad|produtor|producer|membro|member|beneficiar|prestador|provider)/i;
+const ASSOCIATE_RE = /(?:associate|associad|assoc\b|produtor|producer|membro|member|beneficiar|prestador|provider)/i;
 const CUSTOMER_RE = /(?:customer|client|cliente|destin|escola|creche|organiz|org\b|buyer|comprador)/i;
 const PROJECT_RE = /(?:project|projeto|edital|contrato|pnae|paa|faturamento)/i;
 const SERVICE_RE = /(?:service|servi|servico|serviço|atividade|equipament)/i;
@@ -43,6 +43,14 @@ function getLabelText(el) {
         return (span ? span.textContent : parentLabel.textContent).trim();
     }
     return '';
+}
+
+function getModalTitleText(el) {
+    if (!el || typeof el.closest !== 'function') return '';
+    const container = el.closest('dialog, [role="dialog"], .modal-box, .modal-overlay, .pr-sheet, .pam-modal-card, .dm-box, .em-box, .dr-panel, .acc-dialog, .billing-dialog');
+    if (!container || typeof container.querySelector !== 'function') return '';
+    const titleEl = container.querySelector('.modal-title, .pr-sheet-title, .acc-dialog-head strong, .billing-dialog-head h3, h1, h2, h3, h4');
+    return titleEl ? String(titleEl.textContent || '').trim() : '';
 }
 
 function decimalsFromStep(stepAttr) {
@@ -178,15 +186,17 @@ export class ContextManager {
         const tag = el.tagName;
         const type = tag === 'TEXTAREA' ? 'textarea' : (el.type || 'text').toLowerCase();
         const label = getLabelText(el);
+        const modalTitle = getModalTitleText(el);
         const hint = [
-            el.dataset.sgcKeyboard,
-            el.dataset.sgcContext,
-            el.dataset.sgcSuggestions,
+            el.dataset?.sgcKeyboard,
+            el.dataset?.sgcContext,
+            el.dataset?.sgcSuggestions,
             el.name,
             el.id,
             el.placeholder,
-            el.getAttribute('aria-label'),
+            el.getAttribute?.('aria-label'),
             label,
+            modalTitle,
         ].filter(Boolean).join(' ');
 
         const origInputModeAttr = el.getAttribute?.('data-sgc-orig-inputmode');

@@ -154,9 +154,12 @@
 
 .sgc-kb-mobile {
     position: fixed;
+    inset: auto 0 0 0;
+    top: auto;
     left: 0;
     right: 0;
     bottom: 0;
+    margin: 0;
     z-index: 100300;
     display: flex;
     flex-direction: column;
@@ -164,6 +167,7 @@
     max-width: 100%;
     overflow-x: clip;
     background: var(--kb-deck);
+    border: 0;
     border-top: 2px solid color-mix(in srgb, var(--kb-primary) 28%, var(--kb-border-strong));
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -14px 36px color-mix(in srgb, var(--kb-primary-strong) 22%, transparent), 0 -2px 8px color-mix(in srgb, var(--kb-primary-strong) 10%, transparent);
@@ -438,6 +442,9 @@
 /* Pop-up ampliado acima da tecla pressionada */
 .sgc-kb-key-popup {
     position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
     z-index: 100350;
     display: grid;
     place-items: center;
@@ -454,6 +461,8 @@
 /* Pop-up de acentos por long-press */
 .sgc-kb-accent-popup {
     position: fixed;
+    inset: auto;
+    margin: 0;
     z-index: 100360;
     display: inline-flex;
     align-items: center;
@@ -630,6 +639,111 @@
 [data-sgc-kb-active="1"] {
     outline: 2px solid var(--ui-color-primary, #173d32) !important;
     outline-offset: 1px;
+}
+
+/* ==================== SHEETS & MODAIS ACIMA DO TECLADO ==================== */
+
+html.sgc-kb-open body :is(
+    .modal-overlay,
+    .pr-overlay,
+    .delivery-campo .pr-overlay,
+    .delivery-campo .pam-modal,
+    #dm-overlay,
+    #em-overlay,
+    #delivery-notes-overlay,
+    #dqa-overlay,
+    .dr-modal,
+    .dist-summary-overlay,
+    [data-sgc-kb-overlay="1"]
+) {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: max(10px, env(safe-area-inset-top, 10px)) 10px calc(var(--sgc-kb-height, 0px) + 10px) !important;
+    transition: padding-bottom 0.16s ease;
+}
+
+html.sgc-kb-open body :is(
+    .modal-box,
+    .pr-sheet,
+    .delivery-campo .pr-sheet,
+    .delivery-campo .pam-modal-card,
+    .dm-box,
+    .em-box,
+    .delivery-notes-box,
+    .dqa-box,
+    .dr-panel,
+    .dist-summary-box,
+    [data-sgc-kb-sheet="1"]
+) {
+    inset: auto !important;
+    margin: auto 0 !important;
+    width: min(640px, 100%) !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(100dvh - var(--sgc-kb-height, 0px) - max(10px, env(safe-area-inset-top, 10px)) - 20px) !important;
+    border-radius: 18px !important;
+    border-bottom: 1px solid var(--ui-color-border, #d5e0d8) !important;
+    transition: max-height 0.16s ease;
+}
+
+html.sgc-kb-open body :is(
+    .pr-sheet-footer,
+    .delivery-campo .pr-sheet-footer,
+    .delivery-campo .pam-modal-actions,
+    .dm-foot,
+    .em-foot,
+    .delivery-notes-foot,
+    .dqa-foot,
+    .dr-foot,
+    .quota-footer
+) {
+    padding-bottom: 0.6rem !important;
+}
+
+html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog):not(.acc-qr-scanner-dialog) {
+    position: fixed !important;
+    inset: max(10px, env(safe-area-inset-top, 10px)) 10px calc(var(--sgc-kb-height, 0px) + 10px) 10px !important;
+    margin: auto !important;
+    width: min(640px, calc(100vw - 20px)) !important;
+    max-width: calc(100vw - 20px) !important;
+    height: fit-content !important;
+    max-height: calc(100dvh - var(--sgc-kb-height, 0px) - max(10px, env(safe-area-inset-top, 10px)) - 20px) !important;
+    border-radius: 18px !important;
+    border-bottom: 1px solid var(--ui-color-border, #d5e0d8) !important;
+    overflow: auto !important;
+}
+
+html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog) .billing-dialog-shell {
+    max-height: calc(100dvh - var(--sgc-kb-height, 0px) - max(10px, env(safe-area-inset-top, 10px)) - 22px) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.sgc-kb-open body :is(
+        .modal-overlay,
+        .pr-overlay,
+        .delivery-campo .pr-overlay,
+        .delivery-campo .pam-modal,
+        #dm-overlay,
+        #em-overlay,
+        #delivery-notes-overlay,
+        #dqa-overlay,
+        .dr-modal,
+        .dist-summary-overlay,
+        [data-sgc-kb-overlay="1"],
+        .modal-box,
+        .pr-sheet,
+        .delivery-campo .pr-sheet,
+        .delivery-campo .pam-modal-card,
+        .dm-box,
+        .em-box,
+        .delivery-notes-box,
+        .dqa-box,
+        .dr-panel,
+        .dist-summary-box,
+        [data-sgc-kb-sheet="1"]
+    ) {
+        transition: none !important;
+    }
 }
 
 .sgc-kb-num-grid .sgc-kb-key {

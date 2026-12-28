@@ -90,6 +90,7 @@ export class KeyboardManager {
             onEnter: () => this._handleEnter(),
             onUseNative: () => this._switchToNativeTemporarily(),
             onClose: (blur = false) => this._closeMobile(blur),
+            onHeightChange: () => this._syncKeyboardViewportState(),
         });
 
         this.desktop = new DesktopUI({
@@ -121,8 +122,24 @@ export class KeyboardManager {
 
         this._buildReturnPill();
         this._bindGlobalEvents();
+        if (typeof ResizeObserver !== 'undefined') {
+            this._kbResizeObserver = new ResizeObserver(() => this._syncKeyboardViewportState());
+            this._kbResizeObserver.observe(this.mobile.root);
+        }
         this._syncInputArming();
         this._syncMenuLabel();
+    }
+
+    _syncKeyboardViewportState() {
+        if (typeof document === 'undefined' || !document.documentElement) return;
+        if (this.mobile.visible) {
+            const h = Math.ceil(this.mobile.root.getBoundingClientRect?.().height || this.mobile.getHeight() || 0);
+            document.documentElement.style.setProperty('--sgc-kb-height', `${h}px`);
+            document.documentElement.classList.add('sgc-kb-open');
+        } else {
+            document.documentElement.classList.remove('sgc-kb-open');
+            document.documentElement.style.setProperty('--sgc-kb-height', '0px');
+        }
     }
 
     _syncInputArming() {
@@ -171,6 +188,7 @@ export class KeyboardManager {
         this.desktop.hideSuggestions();
         this.desktop.hideCalcFab();
         this.mobile.open(ctx);
+        this._syncKeyboardViewportState();
         this._pushHistoryGuard();
         this.adapter.ensureVisible(ctx.element, this.mobile.getHeight());
         this._refreshSuggestions();
@@ -574,6 +592,7 @@ export class KeyboardManager {
     _closeMobile(blurElement = false, { fromPopState = false } = {}) {
         const el = this.activeContext?.element;
         this.mobile.close();
+        this._syncKeyboardViewportState();
         this.adapter.clearActiveField();
         this.adapter.clearPadding();
         if (!this.device.shouldUseVirtualKeyboard()) {

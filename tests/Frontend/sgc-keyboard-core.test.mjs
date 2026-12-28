@@ -453,3 +453,54 @@ test('SuggestionEngine returns module-specific offline phrases and blocks none/e
     assert.deepEqual(engine.getLocalSuggestions({ query: 'joao', word: 'joao', context: 'general', inputKind: 'email' }), []);
     assert.deepEqual(engine.getLocalSuggestions({ query: '123', word: '123', context: 'general', sensitive: true }), []);
 });
+
+test('ContextManager resolves associate inside modal with search-assoc or title Selecionar Associado', () => {
+    const deliveryCtx = new ContextManager({ pathname: '/org-alfa/delivery/register' });
+
+    const byId = createAttrElement('INPUT', 'search', {}, { placeholder: 'Buscar por nome ou registro...' });
+    byId.id = 'search-assoc';
+    assert.equal(deliveryCtx.analyze(byId).entityContext, 'associate');
+
+    const byModalTitle = createAttrElement('INPUT', 'search', {}, { placeholder: 'Buscar...' });
+    const fakeModal = {
+        querySelector: (sel) => (sel.includes('.modal-title') ? { textContent: 'Selecionar Associado' } : null),
+    };
+    byModalTitle.closest = (sel) => (sel.includes('.modal-overlay') || sel.includes('.modal-box') ? fakeModal : null);
+    assert.equal(deliveryCtx.analyze(byModalTitle).entityContext, 'associate');
+});
+
+test('InputAdapter attachOverlayContext and clearOverlayContext manage data-sgc-kb-overlay and sheet', () => {
+    const adapter = new InputAdapter();
+    const sheetAttrs = new Map();
+    const overlayAttrs = new Map();
+
+    const fakeSheet = {
+        tagName: 'DIV',
+        contains: (child) => child === fakeInput,
+        setAttribute: (k, v) => sheetAttrs.set(k, v),
+        removeAttribute: (k) => sheetAttrs.delete(k),
+    };
+    const fakeOverlay = {
+        tagName: 'DIV',
+        children: [fakeSheet],
+        setAttribute: (k, v) => overlayAttrs.set(k, v),
+        removeAttribute: (k) => overlayAttrs.delete(k),
+    };
+    const fakeInput = {
+        tagName: 'INPUT',
+        closest: (sel) => {
+            if (sel.includes('.modal-overlay')) return fakeOverlay;
+            if (sel.includes('.modal-box')) return fakeSheet;
+            return null;
+        },
+    };
+
+    const res = adapter.attachOverlayContext(fakeInput);
+    assert.equal(res.inOverlay, true);
+    assert.equal(overlayAttrs.get('data-sgc-kb-overlay'), '1');
+    assert.equal(sheetAttrs.get('data-sgc-kb-sheet'), '1');
+
+    adapter.clearOverlayContext();
+    assert.equal(overlayAttrs.has('data-sgc-kb-overlay'), false);
+    assert.equal(sheetAttrs.has('data-sgc-kb-sheet'), false);
+});

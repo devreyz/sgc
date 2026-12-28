@@ -57,6 +57,7 @@ export class MobileKeyboard {
         onClose,
         onEnter,
         getContext,
+        onHeightChange = null,
     }) {
         this.storage = storage;
         this.feedback = feedback;
@@ -72,6 +73,7 @@ export class MobileKeyboard {
         this.onClose = onClose;
         this.onEnter = onEnter;
         this.getContext = getContext;
+        this.onHeightChange = onHeightChange;
 
         this.visible = false;
         this.mode = 'text'; // 'text' | 'numeric' | 'calc'
@@ -93,17 +95,20 @@ export class MobileKeyboard {
         this.root.className = 'sgc-kb-root sgc-kb-mobile';
         this.root.setAttribute('role', 'region');
         this.root.setAttribute('aria-label', 'Teclado inteligente SGC');
+        if ('showPopover' in this.root) this.root.setAttribute('popover', 'manual');
         this.root.hidden = true;
 
         this.keyPopup = document.createElement('div');
         this.keyPopup.className = 'sgc-kb-root sgc-kb-key-popup';
         this.keyPopup.setAttribute('aria-hidden', 'true');
+        if ('showPopover' in this.keyPopup) this.keyPopup.setAttribute('popover', 'manual');
         this.keyPopup.hidden = true;
 
         this.accentPopup = document.createElement('div');
         this.accentPopup.className = 'sgc-kb-root sgc-kb-accent-popup';
         this.accentPopup.setAttribute('role', 'menu');
         this.accentPopup.setAttribute('aria-label', 'Acentos');
+        if ('showPopover' in this.accentPopup) this.accentPopup.setAttribute('popover', 'manual');
         this.accentPopup.hidden = true;
 
         this.gadgets = new GadgetsSuite({
@@ -165,11 +170,42 @@ export class MobileKeyboard {
         document.body.append(this.root, this.keyPopup, this.accentPopup);
     }
 
+    _showLayer(el, promote = false) {
+        if (!el) return;
+        el.hidden = false;
+        if (typeof el.showPopover !== 'function') return;
+        try {
+            const isOpen = typeof el.matches === 'function' && el.matches(':popover-open');
+            if (promote && isOpen) {
+                el.hidePopover();
+            }
+            if (!isOpen || promote) {
+                el.showPopover();
+            }
+        } catch {}
+    }
+
+    _hideLayer(el) {
+        if (!el) return;
+        if (typeof el.hidePopover === 'function') {
+            try {
+                if (typeof el.matches === 'function' && el.matches(':popover-open')) {
+                    el.hidePopover();
+                }
+            } catch {}
+        }
+        el.hidden = true;
+    }
+
+    _notifyHeight() {
+        this.onHeightChange?.();
+    }
+
     open(ctx) {
         this._hideKeyPopup();
         this._closeAccentPopup();
         this.visible = true;
-        this.root.hidden = false;
+        this._showLayer(this.root, Boolean(ctx?.element?.closest?.('dialog[open]')));
         const allowed = allowedModesForContext(ctx);
         this.mode = allowed[0]; // 'numeric' ou 'text'
         this.layer = 'alpha';
@@ -177,6 +213,7 @@ export class MobileKeyboard {
         this.currentSuggestions = [];
         this._renderTopStrip();
         this._renderBody();
+        this._notifyHeight();
     }
 
     close() {
@@ -185,7 +222,8 @@ export class MobileKeyboard {
         this._closeAccentPopup();
         this.gadgets.closeToolsMenu();
         this.visible = false;
-        this.root.hidden = true;
+        this._hideLayer(this.root);
+        this._notifyHeight();
     }
 
     /**
@@ -218,6 +256,7 @@ export class MobileKeyboard {
         }
         this._renderTopStrip();
         this._renderBody();
+        this._notifyHeight();
     }
 
     getHeight() {
@@ -229,6 +268,7 @@ export class MobileKeyboard {
         this.currentSuggestions = (items || []).slice(0, 6);
         if (this.mode === 'text' && this.visible) {
             this._renderTopStrip();
+            this._notifyHeight();
         }
     }
 
@@ -328,7 +368,7 @@ export class MobileKeyboard {
         if (!btn || !this.visible) return;
         const rect = btn.getBoundingClientRect();
         this.keyPopup.textContent = label;
-        this.keyPopup.hidden = false;
+        this._showLayer(this.keyPopup, true);
         const popupW = Math.max(44, rect.width + 12);
         const popupH = 52;
         const left = Math.max(6, Math.min(window.innerWidth - popupW - 6, rect.left + rect.width / 2 - popupW / 2));
@@ -340,7 +380,7 @@ export class MobileKeyboard {
     }
 
     _hideKeyPopup() {
-        this.keyPopup.hidden = true;
+        this._hideLayer(this.keyPopup);
     }
 
     _openAccentPopup(btn, variants) {
@@ -366,7 +406,7 @@ export class MobileKeyboard {
             frag.append(opt);
         });
         this.accentPopup.replaceChildren(frag);
-        this.accentPopup.hidden = false;
+        this._showLayer(this.accentPopup, true);
 
         const rect = btn.getBoundingClientRect();
         const popW = this.accentPopup.offsetWidth || variants.length * 42 + 12;
@@ -403,7 +443,7 @@ export class MobileKeyboard {
         this.accentPopupOpen = false;
         this.accentOptions = [];
         this.accentSelectedIndex = -1;
-        this.accentPopup.hidden = true;
+        this._hideLayer(this.accentPopup);
     }
 
     _startHold(action) {
@@ -607,6 +647,7 @@ export class MobileKeyboard {
         wrap.append(bottom);
 
         this.body.replaceChildren(wrap);
+        this._notifyHeight();
     }
 
     _typeChar(ch) {
@@ -727,6 +768,7 @@ export class MobileKeyboard {
 
         wrap.append(grid);
         this.body.replaceChildren(wrap);
+        this._notifyHeight();
     }
 
     destroy() {
