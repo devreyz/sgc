@@ -22,49 +22,6 @@
 @endphp
 @section('content')
 @include('services._campo-style')
-<style>
-    .billing-workspace {display:grid;grid-column:1/-1;gap:1rem;width:100%;min-width:0;color:var(--ui-color-text)}
-    .billing-workspace [hidden] {display:none!important}
-    .billing-workspace h1 {font-size:clamp(1.45rem,3vw,2rem);font-weight:780;line-height:1.2;overflow-wrap:anywhere}
-    .billing-workspace h2 {font-size:1.125rem;font-weight:740}
-    .billing-workspace h3 {font-size:1rem;font-weight:720}
-    .billing-card {min-width:0;background:var(--ui-color-surface);border:1px solid var(--ui-color-border);border-radius:1rem;padding:clamp(.85rem,2vw,1.35rem)}
-    .billing-stack {display:grid;gap:.8rem;min-width:0}
-    .billing-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;min-width:0}
-    .billing-actions > * {min-width:0}
-    .billing-button {display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.45rem .85rem;border:1px solid var(--ui-color-border);border-radius:.7rem;color:var(--ui-color-text);background:var(--ui-color-surface-soft);font-size:.875rem;font-weight:720;text-align:center;cursor:pointer}
-    .billing-button:hover {border-color:var(--ui-color-primary)}
-    .billing-muted {color:var(--ui-color-text-muted);font-size:.875rem}
-    .billing-error {color:var(--ui-color-danger);overflow-wrap:anywhere}
-    .billing-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:.55rem}
-    .billing-summary > div {display:grid;gap:.25rem;padding:.65rem;background:var(--ui-color-surface-soft);border-radius:.65rem;min-width:0;overflow-wrap:anywhere}
-    .billing-summary dd {font-weight:750;font-variant-numeric:tabular-nums}
-    .billing-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.65rem}
-    .billing-field {display:grid;align-content:start;gap:.3rem;min-width:0;font-size:.875rem;font-weight:650}
-    .billing-field :is(input,select,textarea) {width:100%;min-width:0;max-width:100%;padding:.5rem .6rem;border:1px solid var(--ui-color-border);border-radius:.6rem;font-weight:400}
-    .billing-row {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:.65rem;align-items:center;min-width:0;padding:.7rem 0;border-bottom:1px solid var(--ui-color-border);overflow-wrap:anywhere}
-    .billing-row > * {min-width:0}
-    .billing-row:first-of-type {border-top:1px solid var(--ui-color-border)}
-    .billing-row:last-child {border-bottom:0}
-    .billing-row strong {font-weight:740}
-    .billing-pick {display:flex;align-items:flex-start;gap:.55rem;min-width:0;cursor:pointer}
-    .billing-pick input {width:1.15rem;height:1.15rem;flex:none;margin-top:.2rem}
-    .billing-facts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;font-size:.875rem}
-    .billing-facts span {display:block}
-    .billing-steps {display:flex;flex-wrap:wrap;gap:.45rem;font-size:.82rem;font-weight:650}
-    .billing-steps li {padding:.35rem .58rem;border:1px solid var(--ui-color-border);border-radius:2rem;color:var(--ui-color-text-muted)}
-    .billing-steps [aria-current=step] {background:var(--ui-color-primary-soft);color:var(--ui-color-primary);border-color:var(--ui-color-primary-border)}
-    .billing-workspace summary {cursor:pointer;font-weight:680}
-    .billing-workspace dialog {width:min(calc(100% - 2rem),42rem);max-height:86dvh;margin:auto;overflow:auto;overscroll-behavior:contain;border:1px solid var(--ui-color-border);border-radius:1rem;padding:1rem;color:var(--ui-color-text);background:var(--ui-color-surface)}
-    .billing-workspace dialog::backdrop {background:#14251e88}
-    .billing-workspace dialog[open] {animation:billing-enter .16s ease-out}
-    @keyframes billing-enter {from {opacity:.6;transform:translateY(.5rem)} to {opacity:1;transform:translateY(0)}}
-    @media(max-width:640px) {
-        .billing-row {grid-template-columns:minmax(0,1fr);gap:.45rem}
-        .billing-workspace dialog {width:100%;max-width:none;margin:auto 0 0;border-radius:1rem 1rem 0 0;padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))}
-    }
-    @media(prefers-reduced-motion:reduce) {.billing-workspace dialog[open] {animation:none}}
-</style>
 
 <div class="services-campo billing-workspace" id="service-billing">
     <header class="billing-card billing-stack">

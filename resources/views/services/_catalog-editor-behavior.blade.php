@@ -1,10 +1,3 @@
-<style>
-    .cc-history { border:1px solid var(--ui-color-border,var(--ui-color-border)); border-radius:12px; padding:.85rem; }
-    .cc-history>summary { cursor:pointer; font-weight:700; }
-    .cc-history[open]>summary { margin-bottom:.8rem; }
-    .cc-action:disabled,.ct-open:disabled { opacity:.6; cursor:wait; }
-    .cc-edit-notice { padding:.85rem 1rem; border-radius:12px; background:var(--ui-color-surface,#edf8f2); border:1px solid var(--ui-color-border,#cce8d7); }
-</style>
 @if($isDraft)
     <p class="cc-edit-notice" role="status">Você está editando este serviço. Use <strong>Salvar alterações</strong> para atualizar os valores e a execução dos próximos lançamentos. As ordens existentes mantêm suas tarifas.</p>
 @endif

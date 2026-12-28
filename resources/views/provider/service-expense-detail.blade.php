@@ -8,35 +8,20 @@
     $base = $management ? 'services.management.expenses' : 'provider.expenses';
     $url = route($base.'.manage', ['tenant' => $tenant->slug, 'expense' => $record->id]);
 @endphp
-<style>
-    .expense-detail { grid-column:1/-1; width:min(100%,65rem); margin-inline:auto; display:grid; gap:1rem; min-width:0; }
-    .expense-detail h1 { font-size:clamp(1.45rem,4vw,2.1rem); font-weight:780; overflow-wrap:anywhere; }
-    .expense-detail h2 { font-size:1rem; font-weight:750; }
-    .expense-detail .detail-panel { background:var(--ui-color-surface); border:1px solid var(--ui-color-border); padding:1rem; border-radius:1rem; display:grid; gap:.65rem; }
-    .expense-detail .detail-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
-    .expense-detail .detail-full { grid-column:1/-1; }
-    .expense-detail label { display:grid; gap:.3rem; font-size:.85rem; font-weight:650; }
-    .expense-detail :is(input,textarea,select) { min-height:44px; padding:.55rem; border:1px solid var(--ui-color-border); border-radius:.6rem; color:var(--ui-color-text); background:var(--ui-color-surface-soft); width:100%; }
-    .expense-detail .detail-actions { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; }
-    .expense-detail .detail-button { display:inline-flex; align-items:center; min-height:44px; gap:.4rem; padding:.5rem .8rem; border:1px solid var(--ui-color-border); border-radius:.65rem; background:var(--ui-color-surface-soft); font-size:.85rem; font-weight:700; }
-    .expense-detail .detail-primary { background:var(--sgc-accent); color:var(--sgc-on-accent); border-color:transparent; }
-    .expense-detail .detail-danger,.expense-detail .detail-error { color:var(--ui-color-danger-strong); }
-    .expense-detail .detail-meta { color:var(--ui-color-text-secondary); overflow-wrap:anywhere; }
-    .expense-detail .detail-link { color:var(--ui-color-primary-strong); text-decoration:underline; overflow-wrap:anywhere; }
-    .expense-detail .detail-attachment { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
-    .expense-detail .expense-files { display:grid; gap:.55rem; margin-bottom:.55rem; }
-    .expense-detail .expense-attachment-preview { display:grid; gap:.3rem; max-width:12rem; overflow-wrap:anywhere; padding:.5rem; background:var(--ui-color-surface-soft); border-radius:.55rem; font-size:.78rem; }
-    .expense-detail .expense-attachment-preview button { color:var(--ui-color-danger-strong); text-align:left; min-height:32px; }
-    @media(max-width:520px) { .expense-detail .detail-form { grid-template-columns:1fr; } }
-</style>
 <section class="expense-detail">
-    <div>
-        <a class="detail-link" href="{{ route($base, ['tenant' => $tenant->slug]) }}">Voltar às despesas</a>
-        <h1>{{ $record->description }}</h1>
-        <p class="detail-meta">{{ $record->status->getLabel() }} · R$ {{ number_format($record->total_amount, 2, ',', '.') }}
-            @if($record->serviceProvider) · {{ $record->serviceProvider->name }} @endif
-        </p>
-    </div>
+    <header class="expense-detail-head">
+        <div class="expense-detail-head-copy">
+            <small>Serviços / Despesas</small>
+            <h1>{{ $record->description }}</h1>
+            <p class="detail-meta">{{ $record->status->getLabel() }} · R$ {{ number_format($record->total_amount, 2, ',', '.') }}
+                @if($record->serviceProvider) · {{ $record->serviceProvider->name }} @endif
+            </p>
+        </div>
+        <a class="detail-button detail-back-btn" href="{{ route($base, ['tenant' => $tenant->slug]) }}">
+            <i class="ph ph-arrow-left" aria-hidden="true"></i>
+            <span>Voltar às despesas</span>
+        </a>
+    </header>
 
     @if($errors->any())
         <div class="detail-panel detail-error" role="alert">

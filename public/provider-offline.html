@@ -8,13 +8,29 @@
     <title>Sinorb offline</title>
     <link rel="stylesheet" href="./assets/provider-offline.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script>
+        try {
+            const saved = localStorage.getItem('sgc-theme') || localStorage.getItem('theme');
+            if (saved === 'dark' || saved === 'light') {
+                document.documentElement.setAttribute('data-theme', saved);
+            }
+        } catch {}
+    </script>
 </head>
 <body>
 <header class="fieldwork-header">
     <div class="fieldwork-header-content">
-        <img src="./assets/icons/campo-dark-192.png" width="44" height="44" alt="Sinorb">
-        <div class="fieldwork-identity"><h1>Sinorb offline</h1><p id="organization"></p></div>
-        <span id="connection" role="status"></span>
+        <img src="./assets/icons/campo-dark-192.png" width="42" height="42" alt="Sinorb">
+        <div class="fieldwork-identity">
+            <p id="organization"></p>
+            <h1>Sinorb offline</h1>
+        </div>
+        <div class="fieldwork-header-right">
+            <span id="connection" role="status"></span>
+            <button id="theme-toggle" type="button" class="icon-btn" aria-label="Alternar tema claro ou escuro" title="Alternar tema">
+                <i class="ph ph-moon" aria-hidden="true"></i>
+            </button>
+        </div>
     </div>
 </header>
 <main>
@@ -22,23 +38,70 @@
         <a id="portal" href="/app"><i class="ph ph-arrow-square-out" aria-hidden="true"></i> Abrir Sinorb online</a>
         <button id="refresh" type="button" hidden><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Atualizar dados</button>
     </div>
+
     <p id="message" role="status">Verificando dados deste aparelho…</p>
+
+    <div id="sync-banner" class="sync-banner" hidden role="status" aria-live="polite">
+        <div class="sync-banner-copy">
+            <i class="ph ph-cloud-arrow-up" aria-hidden="true"></i>
+            <div>
+                <strong id="sync-banner-title">Registros salvos neste aparelho</strong>
+                <p id="sync-banner-text">Assim que houver internet, toque em Enviar agora.</p>
+            </div>
+        </div>
+        <button id="sync-now" type="button" class="primary"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Enviar agora</button>
+    </div>
+
     <section id="offline-home" aria-labelledby="offline-home-title">
         <div class="offline-hero">
+            <span class="hero-eyebrow"><i class="ph ph-wifi-slash" aria-hidden="true"></i> Modo campo</span>
             <h2 id="offline-home-title" tabindex="-1">Início offline</h2>
-            <div id="offline-account" hidden><strong id="account-name"></strong><p id="account-role"></p></div>
+            <p class="hero-sub">Consulte ordens e registre serviços mesmo sem internet.</p>
+            <div id="offline-account" class="hero-account" hidden>
+                <i class="ph ph-user-circle" aria-hidden="true"></i>
+                <div>
+                    <strong id="account-name"></strong>
+                    <p id="account-role"></p>
+                </div>
+            </div>
         </div>
-        <h3>Portais disponíveis</h3>
-        <a id="open-provider" class="portal-card" href="#agenda" hidden>
-            <i class="ph ph-wrench" aria-hidden="true"></i>
-            <span><strong>Prestador de serviços</strong><small>Agenda, ordens e execução em campo</small></span>
-            <i class="ph ph-caret-right" aria-hidden="true"></i>
-        </a>
-        <p id="portal-unavailable">Entre no portal do prestador com internet para preparar o aparelho.</p>
+
+        <div id="home-stats" class="home-stats" hidden>
+            <div class="home-stat-card">
+                <small>Ordens no aparelho</small>
+                <strong id="home-orders-count">0</strong>
+            </div>
+            <div class="home-stat-card is-pending">
+                <small>Aguardando envio</small>
+                <strong id="home-pending-count">0</strong>
+            </div>
+        </div>
+
+        <h3>Acesso rápido</h3>
+        <div class="home-actions">
+            <a id="open-provider" class="portal-card" href="#agenda" hidden>
+                <i class="ph ph-calendar-blank" aria-hidden="true"></i>
+                <span><strong>Abrir agenda de serviços</strong><small>Ver ordens agendadas, em execução e registrar medições</small></span>
+                <i class="ph ph-caret-right" aria-hidden="true"></i>
+            </a>
+            <a id="home-new-order" class="portal-card is-accent" href="#nova" hidden>
+                <i class="ph ph-plus-circle" aria-hidden="true"></i>
+                <span><strong>Criar nova ordem</strong><small>Salvar atendimento novo mesmo sem sinal de internet</small></span>
+                <i class="ph ph-caret-right" aria-hidden="true"></i>
+            </a>
+        </div>
+        <p id="portal-unavailable" class="unavailable-note">
+            <i class="ph ph-info" aria-hidden="true"></i>
+            <span>Entre no portal do prestador com internet uma primeira vez para preparar este aparelho.</span>
+        </p>
     </section>
+
     <section id="workspace" hidden>
         <div class="section-head">
-            <div><h2 id="agenda-heading" tabindex="-1">Agenda de serviços</h2><p id="agenda-period"></p></div>
+            <div>
+                <h2 id="agenda-heading" tabindex="-1">Agenda de serviços</h2>
+                <p id="agenda-period"></p>
+            </div>
             <button id="create" type="button" class="primary"><i class="ph ph-plus" aria-hidden="true"></i> Nova ordem</button>
         </div>
         <p id="agenda-summary"></p>
@@ -67,16 +130,23 @@
                 </div>
                 <div class="calendar-weekdays" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
                 <div id="calendar-days" class="calendar-days"></div>
-                <div class="agenda-view"><button id="agenda-today" type="button">Hoje</button><button id="agenda-all" type="button">Todos os dias</button></div>
+                <div class="agenda-view">
+                    <button id="agenda-today" type="button">Hoje</button>
+                    <button id="agenda-all" type="button">Todos os dias</button>
+                </div>
             </div>
-            <div class="agenda-results"><h3 id="agenda-results-heading"></h3><div id="orders" class="order-list"></div></div>
+            <div class="agenda-results">
+                <h3 id="agenda-results-heading"></h3>
+                <div id="orders" class="order-list"></div>
+            </div>
         </div>
         <p id="updated"></p>
     </section>
+
     <section id="editor" hidden aria-labelledby="editor-title">
         <div class="section-head">
             <h2 id="editor-title" tabindex="-1"></h2>
-            <a id="back" href="#agenda"><i class="ph ph-arrow-left" aria-hidden="true"></i> Agenda</a>
+            <a id="back" href="#agenda"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à agenda</a>
         </div>
         <p id="order-status"></p>
         <div id="order-progress" class="order-progress" aria-live="polite"></div>
@@ -84,26 +154,35 @@
         <p id="estimate" aria-live="polite"></p>
         <div id="order-actions" class="actions"></div>
         <div id="order-step-actions" class="actions order-step-actions" hidden>
-            <button type="button" id="previous-step">Voltar etapa</button>
-            <button type="button" id="next-step" class="primary">Continuar</button>
+            <button type="button" id="previous-step"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar etapa</button>
+            <button type="button" id="next-step" class="primary">Continuar <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
         </div>
     </section>
-    <details id="offline-help">
-        <summary>O que funciona offline</summary>
-        <p>Consulte ordens agendadas e em execução, dos últimos sete dias até um mês à frente. Crie ordens, registre medições e fotos e compartilhe a via do beneficiário.</p>
-        <p>As alterações salvas são sincronizadas quando a conexão voltar. Conferência, recursos e pagamentos ficam no portal online.</p>
+
+    <details id="offline-help" class="help-card">
+        <summary>
+            <span><i class="ph ph-question" aria-hidden="true"></i> O que funciona sem internet?</span>
+            <i class="ph ph-caret-down caret" aria-hidden="true"></i>
+        </summary>
+        <div class="help-body">
+            <p>Consulte ordens agendadas e em execução, crie novas ordens, registre medições e fotos e compartilhe a via do beneficiário direto pelo aparelho.</p>
+            <p>Tudo fica salvo com segurança neste celular. Quando a internet voltar, os dados são enviados automaticamente ou ao tocar em <strong>Enviar agora</strong>. Conferência e pagamentos ficam no portal online.</p>
+        </div>
     </details>
 </main>
+
 <nav id="offline-nav" class="offline-nav" aria-label="Navegação offline">
     <a href="#inicio" data-offline-link="inicio" aria-current="page"><i class="ph ph-house" aria-hidden="true"></i> Início</a>
     <a href="#agenda" data-offline-link="agenda" hidden><i class="ph ph-calendar-blank" aria-hidden="true"></i> Agenda</a>
     <a href="#nova" data-offline-link="nova" hidden><i class="ph ph-plus-circle" aria-hidden="true"></i> Nova ordem</a>
 </nav>
+
 <dialog id="field-picker" class="field-picker" aria-labelledby="field-picker-title">
     <div class="section-head"><h2 id="field-picker-title"></h2><button type="button" id="field-picker-close">Fechar</button></div>
-    <label for="field-picker-search">Buscar opção<input id="field-picker-search" type="search" autocomplete="off"></label>
+    <label for="field-picker-search">Buscar opção<input id="field-picker-search" type="search" autocomplete="off" placeholder="Digite para filtrar..."></label>
     <div id="field-picker-options" class="field-picker-options"></div>
 </dialog>
+
 <dialog id="date-picker" class="field-picker date-picker" aria-labelledby="date-picker-title">
     <div class="section-head"><h2 id="date-picker-title">Escolher data</h2><button type="button" id="date-picker-close">Fechar</button></div>
     <div class="section-head">
@@ -114,7 +193,11 @@
     <div class="calendar-weekdays" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
     <div id="date-picker-days" class="calendar-days"></div>
     <label id="date-picker-clock" for="date-picker-time">Horário<input type="time" id="date-picker-time"></label>
-    <div class="section-head"><button type="button" id="date-picker-today">Hoje</button><button type="button" id="date-picker-clear" hidden>Limpar</button><button type="button" id="date-picker-apply" class="primary">Confirmar</button></div>
+    <div class="section-head">
+        <button type="button" id="date-picker-today">Hoje</button>
+        <button type="button" id="date-picker-clear" hidden>Limpar</button>
+        <button type="button" id="date-picker-apply" class="primary">Confirmar</button>
+    </div>
 </dialog>
 <script type="module" src="./assets/provider-offline.js"></script>
 </body>

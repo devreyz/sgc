@@ -1291,7 +1291,7 @@
 
     function enhanceSelect(select) {
         if (enhanced.has(select) || !isEligible(select)) return;
-        if (select.multiple || select.hasAttribute('data-native-select')) return;
+        if (select.multiple || select.hasAttribute('data-native-select') || select.hasAttribute('data-custom-select')) return;
         if (select.size && Number(select.size) > 1) return;
         enhanced.add(select);
 

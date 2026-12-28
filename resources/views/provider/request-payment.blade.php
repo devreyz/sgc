@@ -7,16 +7,6 @@
 @php($bentoNavigation = \App\Support\PortalNavigation::make('provider', 'financial', $currentTenant->slug ?? request()->route('tenant')))
 
 @section('content')
-<style>
-    .info-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0.75rem; }
-    .info-item { display:flex; flex-direction:column; padding:0.5rem 0; border-bottom:1px solid var(--color-border); }
-    .info-label { color:var(--color-text-muted); font-size:0.8125rem; }
-    .info-value { font-weight:600; color:var(--color-text); }
-    .form-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
-    .preview-container { max-width:300px; margin-top:0.5rem; }
-    .preview-container img { max-width:100%; height:auto; border-radius:var(--radius-md); border:2px solid var(--color-border); }
-    @media(max-width:768px) { .info-grid,.form-grid { grid-template-columns:1fr; } }
-</style>
 
 <div class="bento-grid">
 

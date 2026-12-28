@@ -234,55 +234,5 @@ function calculateTotal() {
 }
 </script>
 
-<style>
-.form-group {
-    display: flex;
-    flex-direction: column;
-}
-
-.space-y-4 > * + * {
-    margin-top: 1rem;
-}
-
-.grid {
-    display: grid;
-}
-
-.grid-cols-2 {
-    grid-template-columns: repeat(2, 1fr);
-}
-
-.gap-2 {
-    gap: 0.5rem;
-}
-
-.gap-4 {
-    gap: 1rem;
-}
-
-.contents {
-    display: contents;
-}
-
-@media (min-width: 768px) {
-    .md\:col-span-2 {
-        grid-column: span 2 / span 2;
-    }
-    
-    .md\:grid-cols-2 {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .md\:grid-cols-3 {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-@media (max-width: 768px) {
-    .bento-card {
-        grid-column: span 1 !important;
-    }
-}
-</style>
 @endsection
 

@@ -7,6 +7,8 @@
 @import './ui-kit.css';
 @import './campo-account.css';
 @import './portals-theme.css';
+@import './services-portal.css';
+@import './services-management.css';
 @import './campo-ui-controls.css';
 @import './sgc-keyboard.css';
 /* A camada SGC Campo é definida em theme.css e aplicada pelo layout Bento. */

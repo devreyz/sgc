@@ -15,23 +15,6 @@
 {{-- tenantSlug já definido acima com fallback robusto --}}
 
 @section('content')
-<style>
-    .wizard-steps { display:flex; gap:0.5rem; margin-bottom:1.5rem; }
-    .wizard-step { flex:1; padding:0.75rem; text-align:center; border-radius:var(--radius-md); background:var(--color-bg); border:2px solid var(--color-border); font-size:0.875rem; font-weight:500; color:var(--color-text-muted); transition:all 0.2s; cursor:pointer; }
-    .wizard-step.active { border-color:var(--color-primary); background:rgba(16,185,129,0.1); color:var(--color-primary); }
-    .wizard-step.done { border-color:var(--color-primary); background:var(--color-primary); color:white; }
-    .step-content { display:none; }
-    .step-content.active { display:block; }
-    .service-card { padding:1rem; border:2px solid var(--color-border); border-radius:var(--radius-md); cursor:pointer; transition:all 0.2s; }
-    .service-card:hover { border-color:var(--color-primary); background:rgba(16,185,129,0.03); }
-    .service-card.selected { border-color:var(--color-primary); background:rgba(16,185,129,0.08); }
-    .client-type-card { padding:1.25rem; border:2px solid var(--color-border); border-radius:var(--radius-md); cursor:pointer; transition:all 0.2s; text-align:center; }
-    .client-type-card:hover { border-color:var(--color-primary); }
-    .client-type-card.selected { border-color:var(--color-primary); background:rgba(16,185,129,0.08); }
-    .sub-fields { display:none; margin-top:1rem; }
-    .sub-fields.active { display:block; }
-    .btn-nav { padding:0.75rem 1.5rem; font-size:1rem; }
-</style>
 
 <div class="bento-grid">
     <div class="bento-card col-span-full">

@@ -37,34 +37,6 @@
 @include('services._campo-style')
 <div class="services-campo">
 @include('services._workspace-style')
-<style>
-    .sg-entry [hidden] { display: none !important; }
-    .sg-entry .entry-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding:clamp(1rem,3vw,1.6rem); border-radius:16px; background:#173c2e; color:var(--ui-color-surface-soft); }
-    .sg-entry .entry-head h1 { margin:0; color:inherit; font-size:clamp(1.35rem,3vw,1.9rem); }
-    .sg-entry .entry-head p { margin:.3rem 0 0; color:#c7dacf; }
-    .sg-entry .entry-head .sg-button { background:#ffffff12; color:var(--ui-color-surface-soft); border-color:#ffffff55; }
-    .sg-entry [data-entry], .sg-entry .entry-orders { display:grid; gap:1rem; min-width:0; }
-    .sg-entry .entry-order { display:grid; gap:1rem; min-width:0; border:1px solid var(--ui-color-border); border-radius:14px; background:var(--ui-color-surface); padding:clamp(.8rem,2vw,1.2rem); }
-    .sg-entry .entry-order-head, .sg-entry .entry-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; }
-    .sg-entry .entry-order-head { border-bottom:1px solid var(--ui-color-border); padding-bottom:.65rem; }
-    .sg-entry .entry-order-head h2 { margin:0; font-size:1rem; }
-    .sg-entry .entry-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:.8rem; }
-    .sg-entry .entry-fields > *, .sg-entry .entry-beneficiary > * { min-width:0; }
-    .sg-entry .entry-beneficiary { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
-    .sg-entry .entry-order label { display:grid; gap:.35rem; }
-    .sg-entry :is(input:not([type=checkbox],[type=hidden]),select,textarea) { min-width:0; width:100%; min-height:44px; background:var(--ui-color-surface); color:var(--ui-color-text); }
-    .sg-entry .entry-extra { border-top:1px solid var(--ui-color-border); padding-top:.7rem; }
-    .sg-entry summary { cursor:pointer; font-weight:700; }
-    .sg-entry .entry-extra > .entry-fields { margin-top:.7rem; }
-    .sg-entry .entry-footer { padding-top:.7rem; border-top:1px solid var(--ui-color-border); }
-    .sg-entry .entry-footer .sg-primary { background: var(--theme-gradient-brand, var(--ui-color-primary)); color: var(--theme-on-emerald, var(--ui-color-surface)); border-color: transparent; box-shadow: var(--ui-shadow-primary, none); }
-    .sg-entry .entry-footer .sg-primary:disabled { opacity:.7; cursor:wait; }
-    @media (max-width: 640px) {
-        .sg-entry .entry-fields, .sg-entry .entry-beneficiary { grid-template-columns:minmax(0,1fr); }
-        .sg-entry .entry-footer .sg-primary { width:100%; }
-        .sg-entry dialog.sg-dialog { margin:auto 0 0; width:100%; max-width:none; border-radius:16px 16px 0 0; }
-    }
-</style>
 <div class="service-grid sg-entry">
     <header class="entry-head">
         <div><h1>{{ $order ? 'Editar '.$order->number : 'Lançar serviços' }}</h1>
@@ -86,7 +58,7 @@
                 <button class="sg-button" type="button" data-repeat><i class="ph ph-copy" aria-hidden="true"></i> Repetir configuração</button>
                 <button class="sg-button" type="button" data-paste><i class="ph ph-clipboard-text" aria-hidden="true"></i> Colar beneficiários</button>
             </div>
-            <dialog class="sg-dialog" data-paste-dialog>
+            <dialog class="sg-dialog" data-paste-dialog data-back-close>
                 <div>
                     <h2>Colar beneficiários</h2>
                     <p class="sg-hint">Cole um nome por linha. As novas ordens usam a configuração da última ordem.</p>

@@ -247,16 +247,25 @@ function renderDatePicker(focusDay = false) {
     get('date-picker-month').textContent = new Intl.DateTimeFormat('pt-BR', {month:'long', year:'numeric', timeZone:'UTC'}).format(date);
     const grid = get('date-picker-days');
     grid.replaceChildren();
-    for (let slot = 0; slot < date.getUTCDay(); slot++) grid.append(element('span'));
-    while (date.toISOString().slice(0, 7) === dateMonth) {
-        const day = date.toISOString().slice(0, 10);
-        const cell = button(String(date.getUTCDate()), () => { chosenDay = day; renderDatePicker(true); });
+    const start = new Date(date);
+    start.setUTCDate(1 - date.getUTCDay());
+    // 6 linhas fixas (42 células) com dias de outros meses visíveis e opacos (zero flicker)
+    for (let i = 0; i < 42; i++) {
+        const current = new Date(start);
+        current.setUTCDate(start.getUTCDate() + i);
+        const day = current.toISOString().slice(0, 10);
+        const isOutside = day.slice(0, 7) !== dateMonth;
+        const cell = button(String(current.getUTCDate()), () => {
+            chosenDay = day;
+            if (isOutside) dateMonth = day.slice(0, 7);
+            renderDatePicker(true);
+        });
+        if (isOutside) cell.classList.add('is-outside');
         cell.setAttribute('aria-label', displayDate(day));
         cell.setAttribute('aria-pressed', String(day === chosenDay));
         if (day === todayDate) cell.setAttribute('aria-current', 'date');
         grid.append(cell);
         if (focusDay && day === chosenDay) cell.focus();
-        date.setUTCDate(date.getUTCDate() + 1);
     }
     get('date-picker-apply').disabled = !chosenDay;
 }
@@ -287,14 +296,21 @@ function renderCalendar(orders) {
     for (const key of [...orders.map(orderDay), ...pending.map(rowDay)]) {
         if (key) counts.set(key, (counts.get(key) || 0) + 1);
     }
-    for (let slot = 0; slot < date.getUTCDay(); slot++) grid.append(element('span'));
-    while (date.toISOString().slice(0, 7) === currentMonth) {
-        const day = date.toISOString().slice(0, 10);
+    const start = new Date(date);
+    start.setUTCDate(1 - date.getUTCDay());
+    // Sempre 6 linhas fixas (42 células) com dias de outros meses visíveis e opacos
+    for (let i = 0; i < 42; i++) {
+        const current = new Date(start);
+        current.setUTCDate(start.getUTCDate() + i);
+        const day = current.toISOString().slice(0, 10);
+        const isOutside = day.slice(0, 7) !== currentMonth;
         const count = counts.get(day) || 0;
-        const cell = button(String(date.getUTCDate()), () => {
+        const cell = button(String(current.getUTCDate()), () => {
+            if (isOutside) currentMonth = day.slice(0, 7);
             selectedDay = selectedDay === day ? '' : day;
             renderList();
         });
+        if (isOutside) cell.classList.add('is-outside');
         cell.dataset.calendarDay = day;
         cell.disabled = day < bundle.window.from || day > bundle.window.to;
         cell.setAttribute('aria-pressed', String(day === selectedDay));
@@ -303,7 +319,6 @@ function renderCalendar(orders) {
         if (count) cell.append(element('small', String(count)));
         grid.append(cell);
         if (focusDay === day) cell.focus({preventScroll:true});
-        date.setUTCDate(date.getUTCDate() + 1);
     }
     get('agenda-results-heading').textContent = agendaView === 'calendar' && selectedDay ? 'Ordens de '+displayDate(selectedDay) : 'Ordens na agenda';
 }
@@ -321,6 +336,26 @@ function renderList() {
     get('offline-help').hidden = !home;
     get('offline-account').hidden = !bundle;
     get('open-provider').hidden = !bundle;
+    const homeNew = get('home-new-order');
+    if (homeNew) homeNew.hidden = !bundle || !bundle.catalog.length;
+    const homeStats = get('home-stats');
+    if (homeStats) homeStats.hidden = !bundle;
+    const homeOrdersCount = get('home-orders-count');
+    if (homeOrdersCount) homeOrdersCount.textContent = String(bundle?.orders?.length || 0);
+    const homePendingCount = get('home-pending-count');
+    if (homePendingCount) homePendingCount.textContent = String(pending.length);
+    const syncBanner = get('sync-banner');
+    if (syncBanner) {
+        syncBanner.hidden = pending.length === 0;
+        const syncTitle = get('sync-banner-title');
+        const syncText = get('sync-banner-text');
+        const syncBtn = get('sync-now');
+        if (syncTitle) syncTitle.textContent = pending.length === 1 ? '1 registro salvo neste aparelho' : `${pending.length} registros salvos neste aparelho`;
+        if (syncText) syncText.textContent = navigator.onLine
+            ? 'Conexão disponível. Toque em Enviar agora para sincronizar.'
+            : 'Salvo com segurança. Assim que houver internet, toque em Enviar agora.';
+        if (syncBtn) syncBtn.hidden = !navigator.onLine;
+    }
     get('portal-unavailable').hidden = !!bundle;
     get('account-name').textContent = bundle?.accountName || bundle?.provider || '';
     get('account-role').textContent = bundle ? (bundle.operator ? 'Operação de serviços' : 'Prestador de serviços') : '';
@@ -824,6 +859,26 @@ window.sgcOverlayBack = () => {
     return true;
 };
 get('refresh').addEventListener('click',() => synchronize(true));
+const syncNowBtn = get('sync-now');
+if (syncNowBtn) syncNowBtn.addEventListener('click', () => synchronize(true));
+const themeToggleBtn = get('theme-toggle');
+if (themeToggleBtn) {
+    const syncThemeIcon = () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const icon = themeToggleBtn.querySelector('i');
+        if (icon) icon.className = isDark ? 'ph ph-sun' : 'ph ph-moon';
+    };
+    syncThemeIcon();
+    themeToggleBtn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try {
+            localStorage.setItem('sgc-theme', next);
+            localStorage.setItem('theme', next);
+        } catch {}
+        syncThemeIcon();
+    });
+}
 window.addEventListener('sgc-provider-data',redraw);
 window.addEventListener('hashchange', redraw);
 window.addEventListener('pageshow', event => { if (event.persisted) redraw(); });
