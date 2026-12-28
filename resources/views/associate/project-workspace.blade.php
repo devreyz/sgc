@@ -988,7 +988,7 @@ html[data-theme="dark"] .project-workspace .pw-brand-text,
             <div class="table-cell value" data-label="Bruto">${money(item.gross)}</div>
             <div class="table-cell value" data-label="Ajustes">${money(item.fees)}</div>
             <div class="table-cell value" data-label="Líquido">${money(item.net)}</div>
-            <div class="table-cell action-col" data-label="Ação">${item.preview_url?`<a class="btn" href="${esc(item.preview_url)}" target="_blank" rel="noopener"><i class="ph ph-eye"></i>Visualizar</a>`:'<span class="status-badge obsolete">Histórico</span>'}</div>
+            <div class="table-cell action-col" data-label="Ação">${item.preview_url?`<a class="btn" data-sgc-pdf href="${esc(item.preview_url)}" target="_blank" rel="noopener"><i class="ph ph-eye"></i>Visualizar</a>`:'<span class="status-badge obsolete">Histórico</span>'}</div>
         </div>`).join('');
         root.innerHTML=`<section class="section-shell">${sectionHead(`${records.length} ${records.length===1?'comprovante nesta página':'comprovantes nesta página'}`,'receipts')}<div class="section-body">${rows?`<div class="data-table receipts-table"><div class="table-head"><span>Data</span><span>Comprovante</span><span>Status</span><span>Bruto</span><span>Ajustes</span><span>Líquido</span><span class="action-col">Ação</span></div>${rows}</div>`:empty('Nenhum comprovante','Os comprovantes gerados para este projeto aparecerão aqui.','ph-receipt')}${pager(data)}</div></section>`;
     }

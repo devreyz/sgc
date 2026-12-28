@@ -146,20 +146,15 @@
             display: grid;
             min-width: 0;
             grid-template-columns: auto minmax(0, 1fr) auto;
-            gap: .7rem;
+            gap: .75rem;
             align-items: center;
-            padding: .72rem;
+            padding: .9rem 1rem;
             overflow: hidden;
             border: 1px solid var(--ui-color-warning-border);
             border-left: 4px solid var(--security-warning);
-            border-radius: 13px;
-            background:
-                linear-gradient(
-                    90deg,
-                    var(--ui-color-warning-soft),
-                    color-mix(in srgb, var(--ui-color-surface) 98%, transparent) 48%
-                );
-            box-shadow: var(--security-shadow-sm);
+            border-radius: var(--ui-radius-card, 18px);
+            background: var(--ui-color-warning-soft);
+            box-shadow: var(--ui-shadow-sm);
         }
 
         .campo-security .reauth-icon {

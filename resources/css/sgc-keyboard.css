@@ -1448,9 +1448,10 @@ html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog) .billing-dialog-shell {
 /* Pílula flutuante para voltar ao teclado SGC quando no teclado nativo */
 .sgc-kb-return-pill {
     position: fixed;
-    left: 50%;
+    left: auto;
+    right: 10px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    transform: translateX(-50%);
+    transform: none;
     z-index: 100310;
     display: inline-flex;
     align-items: center;
@@ -1458,7 +1459,7 @@ html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog) .billing-dialog-shell {
     background: var(--kb-primary);
     color: #ffffff;
     border: 1px solid color-mix(in srgb, var(--kb-accent) 45%, var(--kb-primary-strong));
-    box-shadow: 0 12px 30px color-mix(in srgb, var(--kb-primary-strong) 34%, transparent);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--kb-primary-strong) 28%, transparent);
     overflow: hidden;
     animation: sgc-kb-slide-up 0.16s ease-out;
 }
@@ -1466,15 +1467,29 @@ html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog) .billing-dialog-shell {
 .sgc-kb-return-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    min-height: 40px;
-    padding: 0 0.9rem 0 1rem;
+    gap: 0.34rem;
+    min-height: 34px;
+    padding: 0 0.58rem 0 0.72rem;
     border: 0;
     background: transparent;
     color: #ffffff !important;
-    font-size: 0.82rem;
-    font-weight: 750;
+    font-size: 0.74rem;
+    font-weight: 700;
     white-space: nowrap;
+}
+
+.sgc-kb-return-close {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    min-height: 34px;
+    padding: 0 0.35rem 0 0.15rem;
+    border: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88) !important;
+    font-size: 0.95rem;
+    line-height: 1;
 }
 
 .sgc-kb-return-btn i {

@@ -64,9 +64,14 @@ class FinancialDocumentIdentityService
             }
 
             // Compatibilidade com a implementação anterior, que incluiu por
-            // engano a versão visual do PDF no hash financeiro. Se apenas esse
-            // metadado mudou, preserva o UUID/QR e atualiza o hash no lugar.
-            if ($current && $this->sameMaterialSnapshot($current->document_snapshot, $snapshot)) {
+            // engano a versão visual do PDF no hash financeiro, ou quando a
+            // primeira identidade foi criada antes de freezeReceipt(). Se apenas
+            // metadados visuais mudaram (ou era a casca inicial vazia), preserva
+            // o UUID/QR e atualiza o hash no lugar.
+            if ($current && (
+                $this->sameMaterialSnapshot($current->document_snapshot, $snapshot)
+                || $this->isUnfrozenShellSnapshot($current->document_snapshot, $snapshot)
+            )) {
                 $current->forceFill([
                     'document_hash' => $hash,
                     'document_snapshot' => $snapshot,
@@ -143,7 +148,10 @@ class FinancialDocumentIdentityService
             return null;
         }
 
-        return $this->sameEssentialSnapshot($identity->document_snapshot, $this->snapshot($document))
+        $currentSnapshot = $this->snapshot($document);
+
+        return ($this->sameEssentialSnapshot($identity->document_snapshot, $currentSnapshot)
+            || $this->isUnfrozenShellSnapshot($identity->document_snapshot, $currentSnapshot))
             ? $current
             : null;
     }
@@ -369,13 +377,63 @@ class FinancialDocumentIdentityService
         return hash('sha256', json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 
+    private function isUnfrozenShellSnapshot(mixed $stored, array $current): bool
+    {
+        if (! is_array($stored) || ! isset($stored['fields'], $current['fields']) || ! is_array($stored['fields'])) {
+            return false;
+        }
+
+        $type = $current['type'] ?? '';
+        if (! in_array($type, [AssociateReceipt::class, CustomerBillingReceipt::class], true)) {
+            return false;
+        }
+
+        $storedFields = $stored['fields'];
+        $currentFields = $current['fields'];
+
+        $storedGross = (float) ($storedFields['total_gross'] ?? 0);
+        $storedNet = (float) ($storedFields['total_net'] ?? 0);
+        $storedFees = $storedFields['fee_snapshot'] ?? null;
+        if ($storedGross != 0.0 || $storedNet != 0.0 || ! $this->emptyMaterialValue($storedFees)) {
+            return false;
+        }
+
+        if ((float) ($currentFields['total_net'] ?? 0) <= 0.0 && (float) ($currentFields['total_gross'] ?? 0) <= 0.0) {
+            return false;
+        }
+
+        if (($stored['type'] ?? null) !== $type
+            || (int) ($stored['id'] ?? 0) !== (int) ($current['id'] ?? 0)
+            || (int) ($stored['tenant_id'] ?? 0) !== (int) ($current['tenant_id'] ?? 0)) {
+            return false;
+        }
+
+        $identityFields = $type === AssociateReceipt::class
+            ? ['sales_project_id', 'associate_id', 'receipt_year', 'receipt_number', 'delivery_ids']
+            : ['sales_project_id', 'customer_id', 'receipt_year', 'receipt_number', 'delivery_ids'];
+
+        foreach ($identityFields as $field) {
+            if ($this->normalize($storedFields[$field] ?? null) !== $this->normalize($currentFields[$field] ?? null)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function sameMaterialSnapshot(mixed $stored, array $current): bool
     {
         if (! is_array($stored)) {
             return false;
         }
 
-        unset($stored['renderer_version']);
+        $visualKeys = [
+            'renderer_version', 'visible_columns', 'table_scale', 'presentation',
+            'design_version', 'layout_version', 'template_version', 'pdf_version',
+        ];
+        foreach ($visualKeys as $key) {
+            unset($stored[$key], $current[$key]);
+        }
         foreach ([&$stored, &$current] as &$snapshot) {
             // A posição não altera o conteúdo se não houver anotações para exibir.
             if (isset($snapshot['fields']) && in_array($snapshot['fields']['report_annotations'] ?? null, [null, '', []], true)) {
@@ -422,6 +480,8 @@ class FinancialDocumentIdentityService
         $technicalKeys = [
             'renderer_version', 'snapshot_version', 'rounding', 'fee_source',
             'draft_preview', 'generated_at', 'generated_by',
+            'visible_columns', 'table_scale', 'presentation',
+            'design_version', 'layout_version', 'template_version', 'pdf_version',
         ];
 
         $clean = function (mixed $value) use (&$clean, $technicalKeys): mixed {

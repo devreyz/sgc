@@ -399,6 +399,7 @@ class AssociateProjectPortalController extends Controller
                     'tenant' => request()->route('tenant'),
                     'project' => $project->id,
                     'receipt' => $receipt->id,
+                    'preview' => 1,
                 ]),
             ];
         }));

@@ -221,3 +221,15 @@ test('Campo keeps the shared overlay stack and one DOT entry point', () => {
     assert.ok(assistant.includes("on(panel,'cancel'"));
     assert.doesNotMatch(assistant,/history[.](push|replace)State/);
 });
+
+test('navigating across portals preserves back stack and does not jump to another portal ancestor', () => {
+    const app = browser('/');
+    app.go('/tenant-a/associate');
+    assert.equal(app.path, '/tenant-a/associate');
+    app.go('/tenant-a/delivery/projects');
+    assert.equal(app.path, '/tenant-a/delivery/projects');
+    app.back();
+    assert.equal(app.path, '/tenant-a/associate');
+    app.back();
+    assert.equal(app.path, '/');
+});

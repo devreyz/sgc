@@ -18,12 +18,39 @@ final class PathNavigationEngine {
 
         int existingIndex = findLastIndex(entry.key());
         if (existingIndex >= 0) {
-            truncateAfter(existingIndex);
-            entries.set(existingIndex, entry);
-            return;
+            // Não truncar navegações entre portais quando a entrada encontrada for apenas a raiz "/".
+            if (!"/".equals(entry.path()) && existingIndex == entries.size() - 1) {
+                entries.set(existingIndex, entry);
+                return;
+            }
+            if (samePortal(entries.get(existingIndex), entry)) {
+                truncateAfter(existingIndex);
+                entries.set(existingIndex, entry);
+                return;
+            }
         }
 
+        if (entries.size() >= 40) {
+            entries.remove(0);
+        }
         entries.add(entry);
+    }
+
+    private boolean samePortal(NavigationEntry a, NavigationEntry b) {
+        String pa = portalKey(a.path());
+        String pb = portalKey(b.path());
+        return pa != null && pa.equals(pb);
+    }
+
+    private String portalKey(String path) {
+        if (path == null || path.equals("/")) {
+            return "/";
+        }
+        String[] parts = path.substring(1).split("/");
+        if (parts.length >= 2) {
+            return "/" + parts[0] + "/" + parts[1];
+        }
+        return path;
     }
 
     String beginBackNavigation() {
@@ -88,7 +115,7 @@ final class PathNavigationEngine {
         }
     }
 
-    private record NavigationEntry(String url, String key) {
+    private record NavigationEntry(String url, String key, String path) {
         private static NavigationEntry from(String url) {
             if (url == null || url.isBlank()) {
                 return null;
@@ -119,7 +146,7 @@ final class PathNavigationEngine {
                     key.append('?').append(uri.getRawQuery());
                 }
 
-                return new NavigationEntry(url, key.toString());
+                return new NavigationEntry(url, key.toString(), path);
             } catch (URISyntaxException exception) {
                 return null;
             }

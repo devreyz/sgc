@@ -6,13 +6,17 @@ use App\Enums\PaymentMethod;
 use App\Models\BankAccount;
 use App\Models\FinancialCheckInstrument;
 use App\Models\FinancialDocumentIdentity;
+use App\Models\Tenant;
 use App\Services\FinancialCheckService;
 use App\Services\FinancialDocumentIdentityService;
 use App\Services\FinancialDocumentPaymentService;
 use App\Services\FinancialDocumentPresenter;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -45,6 +49,38 @@ class FinancialDocumentController extends Controller
             'Content-Type' => 'image/svg+xml; charset=utf-8',
             'Cache-Control' => 'public, max-age=86400, immutable',
             'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function pdf(Request $request, string $publicId, FinancialDocumentIdentityService $identities, FinancialDocumentPresenter $presenter): Response
+    {
+        $identity = $identities->find($publicId);
+        abort_unless($identity, 404);
+
+        $documentView = $presenter->present($identity, $request->user());
+        abort_unless($documentView['can_view_details'], 403);
+
+        $targetIdentity = $documentView['action_identity'] ?? $identity;
+        $tenant = Tenant::query()->find($identity->tenant_id, ['id', 'name', 'slug']);
+        $qrDataUri = $identities->qrDataUri($targetIdentity, 140);
+        $safeRef = Str::slug((string) ($documentView['reference'] ?: 'comprovante'));
+        $filename = "comprovante-{$safeRef}.pdf";
+
+        $pdf = Pdf::loadView('pdf.financial-document-summary', [
+            'documentView' => $documentView,
+            'tenant' => $tenant,
+            'qrDataUri' => $qrDataUri,
+            'verificationUrl' => $identities->url($targetIdentity),
+        ])->setPaper('a4');
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-SGC-Document-Title' => 'Comprovante '.$documentView['reference'],
+            'X-SGC-Document-Path' => 'Comprovantes/Verificacao',
+            'X-SGC-Document-Origin' => 'generated',
         ]);
     }
 

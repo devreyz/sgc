@@ -140,7 +140,7 @@
         try {
             if (value === undefined) return JSON.parse(sessionStorage.getItem(intentKey));
             if (value === null) sessionStorage.removeItem(intentKey);
-            else sessionStorage.setItem(intentKey, JSON.stringify({...value, expires: Date.now() + 30000}));
+            else sessionStorage.setItem(intentKey, JSON.stringify({...value, expires: Date.now() + 8000}));
         } catch {}
         return null;
     }
@@ -201,13 +201,27 @@
 
         const state = entry();
         const past = state?.past ?? [];
-        const ancestor = past.findLastIndex(item => pathOf(toUrl(item.url)) === target.path);
-        if (ancestor >= 0) {
-            history.go(ancestor - past.length);
-            return true;
+        const samePortal = current.portal === target.portal;
+
+        // Voltando para um ancestral SOMENTE dentro do mesmo portal ou para a Home (/) imediatamente anterior
+        if (samePortal || target.path === '/') {
+            const ancestor = past.findLastIndex(item => pathOf(toUrl(item.url)) === target.path);
+            if (ancestor >= 0) {
+                const offset = ancestor - past.length;
+                if (offset < 0 && Math.abs(offset) <= past.length) {
+                    pending(null);
+                    history.go(offset);
+                    return true;
+                }
+            }
         }
 
-        const samePortal = current.portal === target.portal;
+        // Troca entre portais diferentes: limpa qualquer intenção pendente e empilha normalmente
+        if (!samePortal && target.path !== '/') {
+            pending(null);
+            load(url, [...past.slice(-39), {id: state?.id, url: relative(currentUrl)}], false);
+            return true;
+        }
 
         // Voltando para a home do portal quando ela ainda não está no histórico: empilha ou substitui subpágina mantendo '/' se existir
         if (samePortal && target.home) {
@@ -249,7 +263,6 @@
         }
 
         const replace = current.path === target.path
-            || target.path === '/'
             || (samePortal && !current.home && !target.home && current.parent && current.parent === target.parent)
             || (samePortal && !target.home && current.parent && target.path === pathOf(toUrl(current.parent)));
         load(url, replace ? past : [...past.slice(-39), {id: state?.id, url: relative(currentUrl)}], replace);

@@ -36,8 +36,7 @@ export class KeyboardManager {
         this.prefsDialog = null;
         this.returnPill = null;
         this.returnPillDismissed = false;
-        this._historyToken = null;
-        this._poppingHistory = false;
+        this._interactiveTapUntil = 0;
         this._armRaf = null;
         this._baselineViewportHeight = typeof window !== 'undefined' ? (window.visualViewport?.height || window.innerHeight || 0) : 0;
         this._imeRecoveryAttempted = new WeakSet();
@@ -158,26 +157,12 @@ export class KeyboardManager {
         });
     }
 
-    _pushHistoryGuard() {
-        if (this._historyToken || typeof window === 'undefined' || !window.history?.pushState) return;
-        const token = `kb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        this._historyToken = token;
-        try {
-            window.history.pushState({ ...(window.history.state || {}), __sgcKeyboardOpen: token }, '');
-        } catch {
-            this._historyToken = null;
-        }
-    }
-
-    _popHistoryGuard() {
-        if (!this._historyToken) return;
-        const token = this._historyToken;
-        this._historyToken = null;
-        if (typeof window === 'undefined' || !window.history?.back) return;
-        if (window.history.state?.__sgcKeyboardOpen === token) {
-            this._poppingHistory = true;
-            window.history.back();
-        }
+    _isInteractiveOutsideTarget(target) {
+        if (!target || typeof target.closest !== 'function') return false;
+        if (target.closest('.sgc-kb-root')) return false;
+        return Boolean(target.closest(
+            'a[href], button, [role="button"], [role="option"], [role="menuitem"], [role="tab"], label, select, summary, .modal-item, [onclick], [data-action], [tabindex]:not([tabindex="-1"])'
+        ));
     }
 
     _openMobile(ctx) {
@@ -189,7 +174,6 @@ export class KeyboardManager {
         this.desktop.hideCalcFab();
         this.mobile.open(ctx);
         this._syncKeyboardViewportState();
-        this._pushHistoryGuard();
         this.adapter.ensureVisible(ctx.element, this.mobile.getHeight());
         this._refreshSuggestions();
     }
@@ -203,7 +187,7 @@ export class KeyboardManager {
         this.returnPill.innerHTML = `
             <button type="button" class="sgc-kb-return-btn" data-return-sgc>
                 <i class="ph-fill ph-keyboard" aria-hidden="true"></i>
-                <span>Usar teclado SGC</span>
+                <span>Teclado SGC</span>
             </button>
             <button type="button" class="sgc-kb-return-close" data-return-dismiss aria-label="Ocultar aviso">×</button>
         `;
@@ -284,6 +268,8 @@ export class KeyboardManager {
         const preArmTarget = (e) => {
             if (!this.device.shouldUseVirtualKeyboard()) return;
             const target = e.target;
+            if (target?.closest?.('.sgc-kb-root')) return;
+
             if (this.contextManager.isSupported(target)) {
                 this.adapter.armElement(target);
                 return;
@@ -293,6 +279,15 @@ export class KeyboardManager {
                 const form = submitter.form || submitter.closest?.('form');
                 if (form) {
                     this.adapter.disarmTree(form);
+                }
+            }
+
+            if (this.mobile.visible) {
+                if (this._isInteractiveOutsideTarget(target)) {
+                    // Preserva layout durante o toque para que o click/link/botão navegue no 1º toque
+                    this._interactiveTapUntil = Date.now() + 380;
+                } else {
+                    this._closeMobile(true);
                 }
             }
         };
@@ -311,22 +306,6 @@ export class KeyboardManager {
                 this._baselineViewportHeight = window.visualViewport?.height || window.innerHeight || 0;
             }
         }, { passive: true });
-        window.addEventListener('popstate', (event) => {
-            if (this._poppingHistory) {
-                this._poppingHistory = false;
-                return;
-            }
-            if (this._historyToken && event.state?.__sgcKeyboardOpen !== this._historyToken) {
-                this._historyToken = null;
-                if (this.mobile.visible) {
-                    if (this.mobile.closeTransientUi?.()) {
-                        this._pushHistoryGuard();
-                    } else {
-                        this._closeMobile(true, { fromPopState: true });
-                    }
-                }
-            }
-        });
         if (window.visualViewport) {
             const onViewportChange = () => {
                 this._positionReturnPill();
@@ -463,10 +442,12 @@ export class KeyboardManager {
             }
         }
 
+        const delay = Date.now() < this._interactiveTapUntil ? 260 : 120;
         setTimeout(() => {
             const nowFocused = document.activeElement;
             if (nowFocused && nowFocused.closest?.('.sgc-kb-root')) return;
             if (this.activeContext && nowFocused === this.activeContext.element) return;
+            if (nowFocused && this.contextManager.isSupported(nowFocused)) return;
             if (!this.device.shouldUseVirtualKeyboard()) {
                 this.adapter.restoreNativeIme(el);
             }
@@ -476,7 +457,7 @@ export class KeyboardManager {
             if (this.mobile.visible) {
                 this._closeMobile(false);
             }
-        }, 120);
+        }, delay);
     }
 
     _onInput(event) {
@@ -589,7 +570,7 @@ export class KeyboardManager {
         }
     }
 
-    _closeMobile(blurElement = false, { fromPopState = false } = {}) {
+    _closeMobile(blurElement = false) {
         const el = this.activeContext?.element;
         this.mobile.close();
         this._syncKeyboardViewportState();
@@ -601,9 +582,6 @@ export class KeyboardManager {
         if (blurElement && el) {
             el.dispatchEvent(new Event('change', { bubbles: true }));
             el.blur();
-        }
-        if (!fromPopState) {
-            this._popHistoryGuard();
         }
     }
 

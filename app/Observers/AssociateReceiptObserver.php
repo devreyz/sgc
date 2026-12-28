@@ -18,6 +18,16 @@ class AssociateReceiptObserver
 
     public function created(AssociateReceipt $receipt): void
     {
+        // Só notifica na criação quando o recibo já nasceu congelado com valores.
+        // Caso contrário, AssociateReceiptService::freezeReceipt() enviará a
+        // notificação após gravar o snapshot definitivo e criar a Revisão 1.
+        if ((float) ($receipt->total_net ?? 0) > 0 || ! empty($receipt->fee_snapshot)) {
+            $this->notifyReceipt($receipt, 'receipt.generated');
+        }
+    }
+
+    public function notifyGenerated(AssociateReceipt $receipt): void
+    {
         $this->notifyReceipt($receipt, 'receipt.generated');
     }
 

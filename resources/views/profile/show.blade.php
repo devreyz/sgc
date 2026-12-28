@@ -56,36 +56,31 @@
     .profile-card {
         min-width: 0;
         overflow: hidden;
-        border: 1px solid var(--profile-border);
-        border-radius: 15px;
-        background: var(--profile-surface);
-        box-shadow: var(--profile-shadow);
+        border: 1px solid var(--ui-color-border);
+        border-radius: var(--ui-radius-card, 20px);
+        background: var(--ui-color-surface);
+        box-shadow: var(--ui-shadow-sm);
     }
 
     .profile-card-head {
         display: flex;
-        min-height: 58px;
+        min-height: 62px;
         align-items: center;
-        gap: .55rem;
-        padding: .65rem .72rem;
-        border-bottom: 1px solid var(--profile-border);
-        background:
-            linear-gradient(
-                180deg,
-                var(--profile-soft),
-                var(--profile-surface)
-            );
+        gap: .65rem;
+        padding: .85rem 1rem;
+        border-bottom: 1px solid var(--ui-color-border);
+        background: var(--ui-color-surface-soft);
     }
 
     .profile-card-icon {
         display: grid;
-        width: 36px;
-        height: 36px;
+        width: 38px;
+        height: 38px;
         flex: 0 0 auto;
         place-items: center;
-        border-radius: 10px;
-        background: var(--ui-color-primary-soft);
-        color: var(--profile-primary-dark);
+        border-radius: 12px;
+        background: var(--ui-color-brand-soft, var(--ui-color-primary-soft));
+        color: var(--ui-color-primary);
     }
 
     .profile-card-icon :is(i, svg) {
@@ -128,14 +123,9 @@
         height: 112px;
         place-items: center;
         overflow: hidden;
-        border: 3px solid color-mix(in srgb, var(--ui-color-primary) 22%, transparent);
+        border: 3px solid color-mix(in srgb, var(--sgc-accent, #d9f172) 55%, transparent);
         border-radius: 28px;
-        background:
-            linear-gradient(
-                135deg,
-                var(--profile-primary),
-                var(--profile-primary-dark)
-            );
+        background: var(--theme-gradient-brand, linear-gradient(135deg, var(--profile-primary), var(--profile-primary-dark)));
         color: var(--sgc-on-primary);
         font-size: 1.8rem;
         font-weight: 850;
@@ -157,15 +147,10 @@
         width: 38px;
         height: 38px;
         place-items: center;
-        border: 3px solid var(--profile-surface);
+        border: 3px solid var(--ui-color-surface);
         border-radius: 12px;
-        background:
-            linear-gradient(
-                135deg,
-                var(--profile-primary),
-                var(--profile-primary-dark)
-            );
-        color: var(--sgc-on-primary);
+        background: var(--sgc-accent, #d9f172);
+        color: var(--sgc-on-accent, #163326);
         cursor: pointer;
         box-shadow:
             0 8px 18px color-mix(in srgb, var(--ui-color-primary-strong) 19%, transparent);

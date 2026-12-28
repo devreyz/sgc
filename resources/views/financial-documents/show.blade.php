@@ -1157,7 +1157,14 @@
 
                 @if($documentView['can_view_details'])
                     <div class="document-print-action" style="display:flex;justify-content:flex-end;padding:.55rem .9rem;border-bottom:1px solid var(--border)">
-                        <button class="btn" type="button" data-print-document><i class="ph-fill ph-printer"></i> Imprimir cobrança</button>
+                        <button
+                            class="btn"
+                            type="button"
+                            data-print-document
+                            data-pdf-url="{{ route('financial-documents.pdf', $documentView['action_identity']->public_id) }}"
+                            data-pdf-title="Comprovante {{ $documentView['reference'] }}"
+                            data-pdf-filename="comprovante-{{ \Illuminate\Support\Str::slug($documentView['reference']) }}.pdf"
+                        ><i class="ph-fill ph-printer"></i> Imprimir cobrança</button>
                     </div>
                     <section
                         class="summary"
@@ -2001,7 +2008,56 @@
                 input.value ||= uuid();
             });
 
-        document.querySelector('[data-print-document]')?.addEventListener('click', () => window.print());
+        const printButton = document.querySelector('[data-print-document]');
+        printButton?.addEventListener('click', async () => {
+            const pdfUrl = printButton.dataset.pdfUrl;
+            const title = printButton.dataset.pdfTitle || 'Comprovante Sinorb';
+            const fileName = printButton.dataset.pdfFilename || 'comprovante.pdf';
+            const nativeDoc = window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.NativeDocument : null;
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+            if (pdfUrl && (nativeDoc?.openPdf || isMobile)) {
+                const originalHtml = printButton.innerHTML;
+                printButton.disabled = true;
+                printButton.textContent = 'Gerando PDF…';
+                try {
+                    const response = await fetch(pdfUrl, { credentials: 'same-origin', cache: 'no-store' });
+                    if (!response.ok) throw new Error('Não foi possível gerar o PDF.');
+                    const blob = await response.blob();
+                    if (nativeDoc?.openPdf) {
+                        const base64 = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+                            reader.onerror = () => reject(reader.error || new Error('Falha ao ler PDF.'));
+                            reader.readAsDataURL(blob);
+                        });
+                        await nativeDoc.openPdf({
+                            base64,
+                            fileName,
+                            title,
+                            relativePath: 'Comprovantes/Verificacao',
+                            origin: 'financial-document',
+                        });
+                    } else {
+                        const blobUrl = URL.createObjectURL(blob);
+                        window.open(blobUrl, '_blank', 'noopener');
+                        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+                    }
+                    return;
+                } catch (error) {
+                    if (!nativeDoc?.openPdf) {
+                        window.print();
+                        return;
+                    }
+                    alert(error?.message || 'Não foi possível abrir o PDF da cobrança.');
+                    return;
+                } finally {
+                    printButton.disabled = false;
+                    printButton.innerHTML = originalHtml;
+                }
+            }
+            window.print();
+        });
 
         const dialogs = [
             ...document.querySelectorAll(

@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Services\PortalDirectory;
 use App\Services\HubActivity;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -103,6 +104,22 @@ class HubController extends Controller
         $month = CarbonImmutable::createFromFormat('!Y-m', $input['month'], 'America/Sao_Paulo');
 
         return response()->view('hub.delivery-month', ['month' => $activity->deliveries($user, $currentTenant, $personal, $month)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function deliveryAnalytics(Request $request, int $tenant, HubActivity $activity): JsonResponse
+    {
+        $user = $request->user();
+        $currentTenant = $this->activityTenant($request, $tenant);
+        $personal = $user->hasRoleInTenant('associado', $tenant);
+        abort_unless($personal || $user->hasRoleInTenant('registrador_entregas', $tenant), 403);
+
+        $input = $request->validate([
+            'period' => ['nullable', 'string', 'in:30d,90d,6m,year,all'],
+        ]);
+
+        return response()
+            ->json($activity->deliveryAnalytics($user, $currentTenant, $personal, $input['period'] ?? '90d'))
             ->header('Cache-Control', 'private, no-store');
     }
 

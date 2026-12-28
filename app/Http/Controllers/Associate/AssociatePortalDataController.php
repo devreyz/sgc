@@ -43,7 +43,11 @@ class AssociatePortalDataController extends Controller
 
         $deliveryQuery = $visibility['deliveries'] ? $this->activity->deliveries($associate) : null;
         $deliveries = $deliveryQuery ? (clone $deliveryQuery)
-            ->with(['product:id,name,unit', 'salesProject:id,title'])
+            ->with([
+                'product:id,name,unit,icon_key,global_product_id',
+                'product.globalProduct:id,icon_key',
+                'salesProject:id,title',
+            ])
             ->select(['id', 'tenant_id', 'sales_project_id', 'associate_id', 'product_id', 'delivery_date', 'quantity', 'status'])
             ->latest('delivery_date')
             ->latest('id')
@@ -173,7 +177,8 @@ class AssociatePortalDataController extends Controller
 
         $page = (clone $base)
             ->with([
-                'product:id,name,unit',
+                'product:id,name,unit,icon_key,global_product_id',
+                'product.globalProduct:id,icon_key',
                 'salesProject:id,tenant_id,title,admin_fee_percentage',
                 'salesProject.fees',
                 'distributions' => fn ($query) => $query
@@ -285,6 +290,7 @@ class AssociatePortalDataController extends Controller
                     'tenant' => $request->route('tenant'),
                     'project' => $receipt->sales_project_id,
                     'receipt' => $receipt->id,
+                    'preview' => 1,
                 ]),
             ];
         }));
@@ -461,6 +467,7 @@ class AssociatePortalDataController extends Controller
             'day' => $delivery->delivery_date?->format('d'),
             'month' => $delivery->delivery_date?->locale('pt_BR')->translatedFormat('M'),
             'product' => $delivery->product?->name,
+            'product_icon_url' => $delivery->product?->icon_url,
             'unit' => $delivery->product?->unit,
             'project' => $delivery->salesProject?->title,
             'quantity' => (float) $delivery->quantity,

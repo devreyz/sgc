@@ -163,16 +163,46 @@ final class HubActivity
             $query->whereIn('associate_id', Associate::query()->select('id')
                 ->where('tenant_id', $tenant->id)->where('user_id', $user->id));
         }
-        $counts = $query->where('delivery_date', '>=', $start->toDateString())
+        $rows = $query->where('delivery_date', '>=', $start->toDateString())
             ->where('delivery_date', '<', $end->toDateString())
-            ->selectRaw('DATE(delivery_date) AS day, COUNT(*) AS total')->groupByRaw('DATE(delivery_date)')->pluck('total', 'day');
-        $days = collect(range(0, $start->daysInMonth - 1))->map(function (int $offset) use ($start, $counts, $today): array {
+            ->selectRaw('DATE(delivery_date) AS day, COUNT(*) AS total, COALESCE(SUM(quantity), 0) AS qty')
+            ->groupByRaw('DATE(delivery_date)')
+            ->get()
+            ->keyBy('day');
+
+        $days = collect(range(0, $start->daysInMonth - 1))->map(function (int $offset) use ($start, $rows, $today): array {
             $day = $start->addDays($offset);
             $date = $day->toDateString();
+            $row = $rows->get($date);
 
-            return ['date' => $date, 'day' => $day->day, 'count' => (int) $counts->get($date, 0), 'today' => $date === $today];
+            return [
+                'date' => $date,
+                'day' => $day->day,
+                'count' => (int) ($row->total ?? 0),
+                'quantity' => round((float) ($row->qty ?? 0), 3),
+                'today' => $date === $today,
+            ];
         });
         $total = $days->sum('count');
+        $max = max(1, (int) $days->max('count'));
+
+        // Grade fixa de 42 células (6 semanas, Dom–Sáb) para evitar flicker ao trocar de mês
+        $gridStart = $start->subDays($start->dayOfWeek);
+        $calendarCells = collect(range(0, 41))->map(function (int $offset) use ($gridStart, $start, $rows, $today): array {
+            $day = $gridStart->addDays($offset);
+            $date = $day->toDateString();
+            $inMonth = $day->month === $start->month && $day->year === $start->year;
+            $row = $inMonth ? $rows->get($date) : null;
+
+            return [
+                'date' => $date,
+                'day' => $day->day,
+                'in_month' => $inMonth,
+                'count' => (int) ($row->total ?? 0),
+                'quantity' => round((float) ($row->qty ?? 0), 3),
+                'today' => $date === $today,
+            ];
+        })->all();
 
         return [
             'month' => $start->format('Y-m'),
@@ -180,10 +210,152 @@ final class HubActivity
             'previous' => $start->format('Y-m') === '1000-01' ? null : $start->subMonth()->format('Y-m'),
             'next' => $start->format('Y-m') === '9998-12' ? null : $end->format('Y-m'),
             'days' => $days,
+            'calendar_cells' => $calendarCells,
+            'active_days' => $days->filter(fn (array $d): bool => $d['count'] > 0)->count(),
+            'total_quantity' => round((float) $days->sum('quantity'), 3),
             'total' => $total,
-            'max' => max(1, $days->max('count')),
+            'max' => $max,
             'title' => $personal ? 'Minhas entregas' : 'Entregas registradas',
             'url' => route($personal ? 'associate.deliveries' : 'delivery.projects-list', ['tenant' => $tenant->slug]),
+        ];
+    }
+
+    public function deliveryAnalytics(User $user, Tenant $tenant, bool $personal, string $period = '90d'): array
+    {
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+        $start = match ($period) {
+            '30d' => $today->subDays(29),
+            '90d' => $today->subDays(89),
+            '6m' => $today->subMonths(5)->startOfMonth(),
+            'year' => $today->startOfYear(),
+            default => null,
+        };
+
+        $base = ProductionDelivery::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('parent_delivery_id');
+
+        if ($personal) {
+            $base->whereIn('associate_id', Associate::query()->select('id')
+                ->where('tenant_id', $tenant->id)->where('user_id', $user->id));
+        }
+
+        if ($start !== null) {
+            $base->whereDate('delivery_date', '>=', $start->toDateString())
+                ->whereDate('delivery_date', '<=', $today->toDateString());
+        }
+
+        $records = (clone $base)
+            ->with('product:id,name,unit')
+            ->get(['id', 'product_id', 'delivery_date', 'quantity', 'status']);
+
+        $totalDeliveries = $records->count();
+        $totalQuantity = round((float) $records->sum('quantity'), 3);
+        $distinctProducts = $records->pluck('product_id')->filter()->unique()->count();
+
+        // Linha do tempo agrupada por semana (30d) ou mês (demais períodos)
+        $timeline = [];
+        if ($period === '30d') {
+            $buckets = [];
+            for ($i = 4; $i >= 0; $i--) {
+                $bucketEnd = $today->subDays($i * 6);
+                $bucketStart = $bucketEnd->subDays(5);
+                $key = $bucketStart->toDateString().'|'.$bucketEnd->toDateString();
+                $buckets[$key] = [
+                    'label' => $bucketStart->format('d/m'),
+                    'start' => $bucketStart->toDateString(),
+                    'end' => $bucketEnd->toDateString(),
+                    'count' => 0,
+                    'quantity' => 0.0,
+                ];
+            }
+            foreach ($records as $rec) {
+                $d = $rec->delivery_date?->toDateString();
+                if (! $d) {
+                    continue;
+                }
+                foreach ($buckets as &$bucket) {
+                    if ($d >= $bucket['start'] && $d <= $bucket['end']) {
+                        $bucket['count']++;
+                        $bucket['quantity'] += (float) $rec->quantity;
+                        break;
+                    }
+                }
+                unset($bucket);
+            }
+            foreach ($buckets as $bucket) {
+                $timeline[] = [
+                    'label' => $bucket['label'],
+                    'count' => $bucket['count'],
+                    'quantity' => round($bucket['quantity'], 3),
+                ];
+            }
+        } else {
+            $grouped = $records->groupBy(fn (ProductionDelivery $r) => $r->delivery_date?->format('Y-m') ?: '');
+            if ($period === '90d' || $period === '6m' || $period === 'year') {
+                $cursor = ($start ?? $today->subMonths(5))->startOfMonth();
+                $endMonth = $today->startOfMonth();
+                while ($cursor->lessThanOrEqualTo($endMonth)) {
+                    $key = $cursor->format('Y-m');
+                    $items = $grouped->get($key, collect());
+                    $timeline[] = [
+                        'label' => ucfirst(rtrim($cursor->locale('pt_BR')->translatedFormat('M'), '.')),
+                        'count' => $items->count(),
+                        'quantity' => round((float) $items->sum('quantity'), 3),
+                    ];
+                    $cursor = $cursor->addMonth();
+                }
+            } else {
+                $sortedKeys = $grouped->keys()->filter()->sort()->values()->take(-12);
+                foreach ($sortedKeys as $key) {
+                    $items = $grouped->get($key, collect());
+                    $date = CarbonImmutable::createFromFormat('!Y-m', $key, 'America/Sao_Paulo');
+                    $timeline[] = [
+                        'label' => ucfirst(rtrim($date->locale('pt_BR')->translatedFormat('M/y'), '.')),
+                        'count' => $items->count(),
+                        'quantity' => round((float) $items->sum('quantity'), 3),
+                    ];
+                }
+            }
+        }
+
+        $byProduct = $records
+            ->groupBy(fn (ProductionDelivery $r) => (string) ($r->product?->name ?: 'Produto'))
+            ->map(fn ($items, string $name): array => [
+                'name' => $name,
+                'count' => $items->count(),
+                'quantity' => round((float) $items->sum('quantity'), 3),
+                'unit' => (string) ($items->first()?->product?->unit ?: 'un'),
+            ])
+            ->sortByDesc('quantity')
+            ->values()
+            ->take(6)
+            ->all();
+
+        $statusLabels = [
+            'approved' => 'Aprovadas',
+            'pending' => 'Pendentes',
+            'rejected' => 'Recusadas',
+            'cancelled' => 'Canceladas',
+        ];
+        $byStatus = $records
+            ->groupBy(fn (ProductionDelivery $r) => $r->status instanceof \BackedEnum ? $r->status->value : (string) $r->status)
+            ->map(fn ($items, string $status): array => [
+                'status' => $status,
+                'label' => $statusLabels[$status] ?? ucfirst($status),
+                'count' => $items->count(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'period' => $period,
+            'total_deliveries' => $totalDeliveries,
+            'total_quantity' => $totalQuantity,
+            'distinct_products' => $distinctProducts,
+            'timeline' => $timeline,
+            'by_product' => $byProduct,
+            'by_status' => $byStatus,
         ];
     }
 }

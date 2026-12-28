@@ -101,12 +101,19 @@
     .member-home .home-section-heading h2 { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .member-home .home-link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: var(--home-positive); font-size: .76rem; font-weight: 700; }
     .member-home .home-link i { font-size: 14px; }
-    .member-home .home-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr)); gap: 5px; }
+    .member-home .home-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: 8px; }
     .member-home .home-hero.home-hero--identity { min-height: 0; }
     .member-home .home-top > :only-child { grid-column: 1 / -1; }
-    .member-home .home-shortcut { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; min-height: 83px; gap: 8px; padding: 5px 1px; color: var(--home-ink); text-align: center; border-radius: 12px; }
-    .member-home .home-shortcut-icon { display: grid; place-items: center; width: 49px; height: 49px; border: 1px solid var(--home-line); border-radius: 16px; background: var(--home-soft); color: var(--home-positive); font-size: 25px; transition: background 150ms ease, transform 150ms ease; }
-    .member-home .home-shortcut > span:last-child { font-size: .7rem; font-weight: 670; line-height: 1.2; overflow-wrap: anywhere; }
+    .member-home .home-shortcut { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; min-height: 83px; gap: 8px; padding: 6px 2px; color: var(--home-ink); text-align: center; border-radius: 14px; }
+    .member-home .home-shortcut-icon { display: grid; place-items: center; width: 49px; height: 49px; border: 1px solid color-mix(in srgb, var(--sc-tone, var(--home-positive)) 24%, var(--home-line)); border-radius: 16px; background: var(--sc-soft, var(--home-soft)); color: var(--sc-tone, var(--home-positive)); font-size: 24px; transition: background 150ms ease, transform 150ms ease; }
+    .member-home .home-shortcut > span:last-child { font-size: .71rem; font-weight: 680; line-height: 1.22; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+    .member-home .home-shortcut[data-sc="projects"] { --sc-tone: #167956; --sc-soft: color-mix(in srgb, #167956 12%, var(--home-paper)); }
+    .member-home .home-shortcut[data-sc="deliveries"] { --sc-tone: #b7791f; --sc-soft: color-mix(in srgb, #d97706 13%, var(--home-paper)); }
+    .member-home .home-shortcut[data-sc="services"] { --sc-tone: #2563eb; --sc-soft: color-mix(in srgb, #2563eb 11%, var(--home-paper)); }
+    .member-home .home-shortcut[data-sc="contributions"] { --sc-tone: #7c3aed; --sc-soft: color-mix(in srgb, #7c3aed 11%, var(--home-paper)); }
+    .member-home .home-shortcut[data-sc="ledger"] { --sc-tone: #0f766e; --sc-soft: color-mix(in srgb, #0f766e 12%, var(--home-paper)); }
+    .member-home .home-panel-accent { border-top: 3px solid var(--panel-tone, var(--home-positive)); }
+    .member-home .home-section-badge { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--panel-soft, var(--home-positive-soft)); color: var(--panel-tone, var(--home-positive)); font-size: 16px; flex: 0 0 auto; }
     .member-home .home-identity { padding: 5px 16px; }
     .member-home .home-identity-row { display: flex; align-items: center; min-height: 72px; gap: 12px; color: var(--home-ink); width: 100%; padding: 12px 0; text-align: left; background: transparent; border: 0; }
     .member-home .home-identity-row + .home-identity-row, .member-home .home-identity form { border-top: 1px solid var(--home-line); }
@@ -195,11 +202,11 @@
 @php
     $firstName = \Illuminate\Support\Str::of($associate->display_name ?: 'Associado')->trim()->before(' ');
     $shortcuts = [
-        ...($memberActivity['projects'] ? [['label' => 'Projetos', 'icon' => 'ph-folder-open', 'url' => route('associate.projects', $portalRoute)]] : []),
-        ...($memberActivity['deliveries'] ? [['label' => 'Entregas', 'icon' => 'ph-package', 'url' => route('associate.deliveries', $portalRoute)]] : []),
-        ['label' => 'Serviços utilizados', 'icon' => 'ph-briefcase', 'url' => route('associate.services', $portalRoute)],
-        ...($memberActivity['contributions'] ? [['label' => 'Mensalidades', 'icon' => 'ph-calendar-check', 'url' => route('contributions.member', $portalRoute)]] : []),
-        ...($memberActivity['ledger'] ? [['label' => 'Extrato', 'icon' => 'ph-wallet', 'url' => route('associate.ledger', $portalRoute)]] : []),
+        ...($memberActivity['projects'] ? [['key' => 'projects', 'label' => 'Projetos', 'icon' => 'ph-folder-open', 'url' => route('associate.projects', $portalRoute)]] : []),
+        ...($memberActivity['deliveries'] ? [['key' => 'deliveries', 'label' => 'Entregas', 'icon' => 'ph-package', 'url' => route('associate.deliveries', $portalRoute)]] : []),
+        ['key' => 'services', 'label' => 'Serviços', 'icon' => 'ph-briefcase', 'url' => route('associate.services', $portalRoute)],
+        ...($memberActivity['contributions'] ? [['key' => 'contributions', 'label' => 'Mensalidades', 'icon' => 'ph-calendar-check', 'url' => route('contributions.member', $portalRoute)]] : []),
+        ...($memberActivity['ledger'] ? [['key' => 'ledger', 'label' => 'Extrato', 'icon' => 'ph-wallet', 'url' => route('associate.ledger', $portalRoute)]] : []),
     ];
 @endphp
 <main class="associate-dashboard ui-page member-page member-home" data-associate-page="dashboard">
@@ -273,7 +280,7 @@
                 </header>
                 <nav class="home-shortcuts" aria-label="Atalhos do associado">
                     @foreach($shortcuts as $shortcut)
-                        <a class="home-shortcut" href="{{ $shortcut['url'] }}">
+                        <a class="home-shortcut" data-sc="{{ $shortcut['key'] ?? 'default' }}" href="{{ $shortcut['url'] }}">
                             <span class="home-shortcut-icon"><i class="ph-duotone {{ $shortcut['icon'] }}" aria-hidden="true"></i></span>
                             <span>{{ $shortcut['label'] }}</span>
                         </a>
@@ -290,9 +297,10 @@
             @if($memberActivity['projects'] || $memberActivity['deliveries'])
             <div class="home-activity-grid">
                 @if($memberActivity['projects'])
-                <section class="home-panel home-feed dash-section ui-section" aria-labelledby="member-projects-title">
+                <section class="home-panel home-panel-accent home-feed dash-section ui-section" style="--panel-tone:#167956;--panel-soft:color-mix(in srgb,#167956 12%,var(--home-paper))" aria-labelledby="member-projects-title">
                     <header class="home-section-heading">
                         <h2 class="home-section-title" id="member-projects-title">
+                            <span class="home-section-badge"><i class="ph-duotone ph-folder-open" aria-hidden="true"></i></span>
                             Projetos em andamento
                             <span class="member-chip member-count" data-member-summary="active_projects">—</span>
                         </h2>
@@ -314,9 +322,12 @@
                 @endif
 
                 @if($memberActivity['deliveries'])
-                <section class="home-panel home-feed dash-section ui-section" aria-labelledby="member-deliveries-title">
+                <section class="home-panel home-panel-accent home-feed dash-section ui-section" style="--panel-tone:#d97706;--panel-soft:color-mix(in srgb,#d97706 13%,var(--home-paper))" aria-labelledby="member-deliveries-title">
                     <header class="home-section-heading">
-                        <h2 class="home-section-title" id="member-deliveries-title">Entregas recentes</h2>
+                        <h2 class="home-section-title" id="member-deliveries-title">
+                            <span class="home-section-badge"><i class="ph-duotone ph-package" aria-hidden="true"></i></span>
+                            Entregas recentes
+                        </h2>
                         <a class="home-link" href="{{ route('associate.deliveries', $portalRoute) }}">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
                     </header>
                     <div data-member-dashboard-deliveries aria-live="polite">

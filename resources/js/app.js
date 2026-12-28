@@ -918,7 +918,7 @@ document.addEventListener('click', async (event) => {
     const link = event.target.closest?.('a[href]');
     if (!link || link.dataset.sgcPdfHandled === 'true') return;
     const href = new URL(link.href, window.location.href);
-    const hint = `${link.textContent || ''} ${link.title || ''}`;
+    const hint = `${link.textContent || ''} ${link.title || ''} ${link.getAttribute('aria-label') || ''}`;
     const isMcpPreviewPage = /^\/mcp\/preview\//i.test(href.pathname);
     const looksLikePdf = !isMcpPreviewPage && (link.matches('[data-sgc-pdf]')
         || /\/(?:pdf|print|preview|reprint|billing-sheet)(?:[/?]|$)/i.test(href.pathname)
@@ -932,7 +932,13 @@ document.addEventListener('click', async (event) => {
     link.dataset.sgcPdfHandled = 'true';
     showNavigationLoading('Abrindo documento', 'Buscando o arquivo');
     try {
-        const documentPdf = await window.SgcDocuments.fetchPdf(href.toString(), link.getAttribute('title') || 'Documento Sinorb');
+        const fetchUrl = new URL(href.toString());
+        const wantsDownload = fetchUrl.searchParams.get('download') === '1';
+        if (!wantsDownload && !fetchUrl.searchParams.has('preview')
+            && (link.matches('[data-sgc-pdf]') || /\/(?:download|reprint|print|pdf)(?:\/|$)/i.test(fetchUrl.pathname))) {
+            fetchUrl.searchParams.set('preview', '1');
+        }
+        const documentPdf = await window.SgcDocuments.fetchPdf(fetchUrl.toString(), link.getAttribute('title') || link.getAttribute('aria-label') || 'Documento Sinorb');
         if (documentPdf) await window.SgcDocuments.openPdf(documentPdf.blob, documentPdf.fileName, documentPdf.title, { relativePath: documentPdf.relativePath, origin: documentPdf.origin });
         else window.location.assign(href.toString());
     } catch (error) {

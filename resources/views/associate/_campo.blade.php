@@ -67,6 +67,24 @@
     background: var(--ui-color-brand-soft, var(--ui-color-success-soft));
     font-size: 1.2rem;
 }
+.member-product-thumb {
+    width: 2.55rem;
+    height: 2.55rem;
+    flex: 0 0 2.55rem;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--ui-color-surface-soft);
+    border: 1px solid var(--ui-color-border);
+    overflow: hidden;
+    padding: 3px;
+}
+.member-product-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
 .member-dashboard-top, .member-dashboard-tools, .member-dashboard-grid {
     display: grid;
     gap: clamp(.75rem, 2vw, 1.05rem);

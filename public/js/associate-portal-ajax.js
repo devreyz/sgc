@@ -158,9 +158,11 @@
     const details = (metrics, action = "") =>
         `<details class="member-details"><summary>Ver detalhes</summary><dl class="member-metrics member-details-body">${metrics}</dl>${action}</details>`;
     const openLink = (url, label) => `<a class="member-icon" href="${esc(url)}" aria-label="${esc(label)}" title="${esc(label)}">${icon("arrow-up-right")}</a>`;
-    const record = ({ symbol, title, subtitle, badge = "", value = "", action = "", extra = "" }) =>
+    const record = ({ symbol, imageUrl = "", title, subtitle, badge = "", value = "", action = "", extra = "" }) =>
         `<article class="member-record"><header class="member-record-head">
-            <span class="member-icon">${icon(symbol)}</span>
+            ${imageUrl
+                ? `<span class="member-product-thumb"><img src="${esc(imageUrl)}" alt="" loading="lazy"></span>`
+                : `<span class="member-icon">${icon(symbol)}</span>`}
             <div class="member-record-copy"><strong>${esc(title)}</strong><span>${esc(subtitle)}</span></div>
             ${badge}${value ? `<strong class="member-record-value">${esc(value)}</strong>` : ""}${action}
         </header>${extra}</article>`;
@@ -198,6 +200,7 @@
             })).join("") || empty("Nenhum projeto em andamento.");
             if (deliveryHost) deliveryHost.innerHTML = (data.deliveries || []).slice(0, 4).map((item) => record({
                 symbol: "package",
+                imageUrl: item.product_icon_url || "",
                 title: item.product,
                 subtitle: [item.date, item.project].filter(Boolean).join(" · "),
                 badge: chip(item.status, item.status_label),
@@ -247,7 +250,7 @@
 
             updateProjectFilterSummary(data);
 
-            history.replaceState({}, "", projectQueryUrl());
+            history.replaceState({ ...(history.state || {}) }, "", projectQueryUrl());
 
             if (!items.length) {
                 results.innerHTML =
@@ -569,6 +572,7 @@
         const unit = item.unit || "";
         return record({
             symbol: "package",
+            imageUrl: item.product_icon_url || "",
             title: item.product || "Produto",
             subtitle: [item.date, item.project].filter(Boolean).join(" · "),
             badge: chip(item.status, item.status_label),
@@ -656,7 +660,7 @@
             });
             const url = new URL(location.href);
             url.searchParams.set("section", section);
-            history.replaceState({}, "", url);
+            history.replaceState({ ...(history.state || {}) }, "", url);
             loadLedgerTab();
         }
 
@@ -775,7 +779,7 @@
                 badge: chip(item.status, item.status_label),
                 value: money(item.net),
                 action: item.preview_url
-                    ? `<a class="member-icon" href="${esc(item.preview_url)}" target="_blank" rel="noopener" aria-label="Visualizar comprovante" title="Visualizar comprovante">${icon("eye")}</a>`
+                    ? `<a class="member-icon" data-sgc-pdf href="${esc(item.preview_url)}" target="_blank" rel="noopener" aria-label="Visualizar comprovante" title="Visualizar comprovante">${icon("eye")}</a>`
                     : "",
                 extra: details(metric("Pago", money(item.paid)) + metric("A receber", money(item.remaining))),
             });

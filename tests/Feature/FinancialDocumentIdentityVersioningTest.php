@@ -149,6 +149,69 @@ class FinancialDocumentIdentityVersioningTest extends TestCase
         self::assertDatabaseCount('financial_document_identities', 1);
     }
 
+    public function test_unfrozen_shell_identity_is_upgraded_in_place_and_visual_keys_do_not_invalidate(): void
+    {
+        $service = app(FinancialDocumentIdentityService::class);
+        $receipt = AssociateReceipt::withoutGlobalScopes()->findOrFail(10);
+
+        // Simula identidade Revisão 1 criada antes de freezeReceipt() (casca zerada)
+        $shellFields = [
+            'sales_project_id' => 20,
+            'associate_id' => 30,
+            'receipt_year' => 2026,
+            'receipt_number' => 8,
+            'receipt_label' => null,
+            'issued_at' => '2026-10-02T00:00:00+00:00',
+            'from_date' => null,
+            'to_date' => null,
+            'notes' => null,
+            'report_annotations' => null,
+            'report_annotations_position' => 'after',
+            'delivery_ids' => [100, 101],
+            'total_gross' => 0,
+            'total_fees' => 0,
+            'total_net' => 0,
+            'fee_snapshot' => null,
+        ];
+        $shellSnapshot = [
+            'type' => $receipt->getMorphClass(),
+            'id' => 10,
+            'tenant_id' => 1,
+            'fields' => $shellFields,
+        ];
+        $shellHash = hash('sha256', json_encode($shellSnapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        DB::table('financial_document_identities')->insert([
+            'tenant_id' => 1,
+            'public_id' => '11111111-1111-4111-8111-111111111111',
+            'reference_code' => 'CP-SHELL0000001',
+            'revision' => 1,
+            'document_hash' => $shellHash,
+            'document_snapshot' => json_encode($shellSnapshot),
+            'documentable_type' => $receipt->getMorphClass(),
+            'documentable_id' => 10,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Ao congelar/assegurar novamente, deve atualizar a Revisão 1 no lugar sem invalidar o QR
+        $upgraded = $service->ensure($receipt->fresh());
+        self::assertSame('11111111-1111-4111-8111-111111111111', $upgraded->public_id);
+        self::assertSame(1, $upgraded->revision);
+        self::assertNull($upgraded->invalidated_at);
+        self::assertDatabaseCount('financial_document_identities', 1);
+
+        // Alteração apenas de metadados visuais do PDF não deve invalidar o comprovante
+        $withVisual = $upgraded->document_snapshot;
+        $withVisual['design_version'] = 'v2-campo';
+        $withVisual['visible_columns'] = ['product', 'qty'];
+        $upgraded->forceFill([
+            'document_snapshot' => $withVisual,
+            'document_hash' => hash('sha256', json_encode($withVisual, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)),
+        ])->save();
+
+        self::assertTrue($service->isCurrent($upgraded->fresh()->setRelation('documentable', $receipt->fresh())));
+    }
+
     public function test_distribution_change_is_material_and_creates_a_new_qr(): void
     {
         $service = app(FinancialDocumentIdentityService::class);

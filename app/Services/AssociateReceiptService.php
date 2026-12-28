@@ -158,12 +158,14 @@ class AssociateReceiptService
             throw new \RuntimeException('Nenhuma distribuição selecionada para o comprovante.');
         }
 
-        DB::transaction(function () use ($receipt, $project, $ids) {
+        $wasUnfrozen = false;
+        DB::transaction(function () use ($receipt, $project, $ids, &$wasUnfrozen) {
             $lockedReceipt = AssociateReceipt::withoutGlobalScopes()
                 ->where('tenant_id', $receipt->tenant_id)
                 ->where('sales_project_id', $receipt->sales_project_id)
                 ->lockForUpdate()
                 ->findOrFail($receipt->id);
+            $wasUnfrozen = (float) ($lockedReceipt->total_net ?? 0) <= 0 && empty($lockedReceipt->fee_snapshot);
 
             $this->integrity->assertProjectContext(
                 $project,
@@ -293,10 +295,14 @@ class AssociateReceiptService
             }
         }, 5);
 
+        $freshReceipt = AssociateReceipt::withoutGlobalScopes()->findOrFail($receipt->id);
         app(FinancialDocumentIdentityService::class)->ensure(
-            AssociateReceipt::withoutGlobalScopes()->findOrFail($receipt->id),
+            $freshReceipt,
             Auth::user(),
         );
+        if ($wasUnfrozen) {
+            app(\App\Observers\AssociateReceiptObserver::class)->notifyGenerated($freshReceipt);
+        }
         SyncAssociateReceiptToDrive::dispatch($receipt->id)->afterCommit();
     }
 

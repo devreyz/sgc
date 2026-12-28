@@ -145,6 +145,8 @@ Route::get('/storage/{path}', function (string $path) {
 Route::get('/', [HubController::class, 'index'])->middleware('public.headers')->name('home');
 Route::get('/hub/deliveries/{tenant}', [HubController::class, 'deliveryMonth'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-delivery-month'])->name('hub.deliveries.month');
+Route::get('/hub/deliveries/{tenant}/analytics', [HubController::class, 'deliveryAnalytics'])->whereNumber('tenant')
+    ->middleware(['auth', 'throttle:60,1,hub-delivery-analytics'])->name('hub.deliveries.analytics');
 Route::get('/hub/agenda/{tenant}', [HubController::class, 'agenda'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-agenda'])->name('hub.agenda');
 Route::get('/hub/finances/{tenant}', [HubController::class, 'finances'])->whereNumber('tenant')
@@ -339,6 +341,8 @@ Route::get('/receipt/{publicId}', [FinancialDocumentController::class, 'show'])
     ->middleware(['throttle.operations:30,1', 'financial.headers'])->whereUuid('publicId')->name('financial-documents.show');
 Route::get('/receipt/{publicId}/qr.svg', [FinancialDocumentController::class, 'qr'])
     ->middleware(['throttle.operations:60,1', 'financial.headers'])->whereUuid('publicId')->name('financial-documents.qr');
+Route::get('/comprovante/{publicId}/pdf', [FinancialDocumentController::class, 'pdf'])
+    ->middleware(['auth', 'throttle.operations:30,1', 'financial.headers'])->whereUuid('publicId')->name('financial-documents.pdf');
 Route::middleware(['auth', 'throttle.operations:10,1'])->group(function (): void {
     Route::post('/receipt/{publicId}/payments', [FinancialDocumentController::class, 'pay'])
         ->whereUuid('publicId')->name('financial-documents.pay');

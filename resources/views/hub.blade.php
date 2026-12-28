@@ -223,6 +223,50 @@
 @section('page-title', 'Início')
 
 @section('content')
+<style>
+.home-delivery-head{flex-wrap:wrap;gap:.6rem}
+.home-delivery-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.home-view-toggle{display:inline-flex;padding:3px;border-radius:10px;background:var(--ui-color-surface-soft,#eef4f0);border:1px solid var(--ui-color-border,#d5e0d8);gap:2px}
+.home-view-toggle button{display:inline-flex;align-items:center;gap:.3rem;min-height:32px;padding:0 .65rem;border:0;border-radius:8px;background:transparent;color:var(--ui-color-text-secondary,#4f6459);font-size:.76rem;font-weight:700;cursor:pointer}
+.home-view-toggle button.is-active{background:var(--ui-color-primary,#173d32);color:#fff}
+.home-delivery-cal-host{width:100%;overflow:hidden}
+.home-cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 4px;text-align:center;font-size:.7rem;font-weight:700;color:var(--ui-color-text-muted,#5a7064);text-transform:uppercase}
+.home-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,44px);gap:4px}
+.home-cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--ui-color-border,#dce6df);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);font-size:.82rem;font-weight:650;cursor:pointer;padding:0;transition:transform .12s ease,border-color .12s ease}
+.home-cal-cell.is-outside{opacity:.36;background:var(--ui-color-surface-soft,#f2f6f3)}
+.home-cal-cell.is-today{border:2px solid var(--ui-color-primary,#173d32);font-weight:800}
+.home-cal-cell.heat-1{background:color-mix(in srgb,#22b57e 18%,var(--ui-color-surface,#fff));border-color:color-mix(in srgb,#22b57e 38%,var(--ui-color-border,#d5e0d8))}
+.home-cal-cell.heat-2{background:color-mix(in srgb,#167956 30%,var(--ui-color-surface,#fff));border-color:#167956;color:#0e2f22}
+.home-cal-cell.heat-3{background:linear-gradient(135deg,#173d32,#22b57e);border-color:#173d32;color:#fff}
+:is(html.dark,[data-theme="dark"]) .home-cal-cell.heat-2{color:#eef7f2}
+.home-cal-cell[aria-pressed="true"]{outline:2px solid var(--sgc-accent,#d9f172);outline-offset:1px;transform:scale(.97)}
+.home-cal-badge{font-size:.6rem;font-weight:800;line-height:1;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,.88);color:#173d32}
+.home-cal-cell.heat-3 .home-cal-badge{background:var(--sgc-accent,#d9f172);color:#173d32}
+.home-cal-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:.72rem;color:var(--ui-color-text-muted,#5a7064)}
+.home-cal-legend span{display:inline-flex;align-items:center;gap:4px}
+.home-cal-legend .swatch{width:11px;height:11px;border-radius:3px;border:1px solid var(--ui-color-border,#d5e0d8);display:inline-block}
+.home-cal-legend .swatch.heat-1{background:color-mix(in srgb,#22b57e 22%,transparent)}
+.home-cal-legend .swatch.heat-2{background:color-mix(in srgb,#167956 45%,transparent)}
+.home-cal-legend .swatch.heat-3{background:#173d32}
+.home-period-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.home-period-chips button{min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f2f6f3);color:var(--ui-color-text-secondary,#4f6459);font-size:.74rem;font-weight:700;cursor:pointer}
+.home-period-chips button.is-active{background:var(--ui-color-primary,#173d32);border-color:var(--ui-color-primary,#173d32);color:#fff}
+.home-analytics-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.home-analytics-kpi{padding:10px;border-radius:12px;background:var(--ui-color-surface-soft,#f2f6f3);border:1px solid var(--ui-color-border,#d5e0d8)}
+.home-analytics-kpi small{display:block;font-size:.68rem;color:var(--ui-color-text-muted,#5a7064)}
+.home-analytics-kpi strong{display:block;font-size:1.05rem;font-weight:800;color:var(--ui-color-text,#13251d);font-variant-numeric:tabular-nums}
+.home-chart-card{padding:12px;border-radius:12px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface,#fff);margin-bottom:10px}
+.home-chart-card h3{margin:0 0 8px;font-size:.82rem;font-weight:750;color:var(--ui-color-text,#13251d)}
+.home-chart-bars-svg{width:100%;height:150px;display:block}
+.home-prod-list{display:grid;gap:7px}
+.home-prod-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-size:.76rem}
+.home-prod-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-prod-track{grid-column:1/-1;height:8px;border-radius:999px;background:var(--ui-color-surface-soft,#edf3ef);overflow:hidden}
+.home-prod-track i{display:block;height:100%;border-radius:999px}
+.home-status-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.home-status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--ui-color-surface-soft,#f2f6f3)}
+.home-status-pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
+</style>
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
     @if(!empty($activity))
         @include('dot.shortcuts', ['commands' => ['Agenda de hoje' => 'Minhas ordens de hoje', 'Próxima ordem' => 'Próxima ordem']])
@@ -365,18 +409,42 @@
                     </div>
                 @endif
                 @if(! empty($deliveries))
-                    <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" aria-labelledby="home-delivery-title">
-                        <header class="home-block-head">
+                    <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" data-delivery-analytics-url="{{ route('hub.deliveries.analytics', $currentTenant->id) }}" aria-labelledby="home-delivery-title">
+                        <header class="home-block-head home-delivery-head">
                             <h2 id="home-delivery-title">{{ $deliveries['title'] }}</h2>
-                            <div class="home-delivery-controls">
-                                <button type="button" data-delivery-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
-                                <button type="button" data-delivery-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                            <div class="home-delivery-actions">
+                                <div class="home-view-toggle" role="tablist" aria-label="Visualização das entregas">
+                                    <button type="button" class="is-active" data-delivery-view="calendar" role="tab" aria-selected="true"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Calendário</button>
+                                    <button type="button" data-delivery-view="charts" role="tab" aria-selected="false"><i class="ph ph-chart-bar" aria-hidden="true"></i> Gráficos</button>
+                                </div>
+                                <div class="home-delivery-controls" data-delivery-month-nav>
+                                    <button type="button" data-delivery-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                                    <button type="button" data-delivery-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                                </div>
                             </div>
                         </header>
-                        <div class="home-delivery-scroll" data-delivery-scroll tabindex="0" role="region" aria-label="Gráfico mensal de entregas">
-                            @include('hub.delivery-month', ['month' => $deliveries])
+                        <div data-delivery-calendar-pane>
+                            <div class="home-delivery-cal-host" data-delivery-scroll tabindex="0" role="region" aria-label="Gráfico mensal de entregas">
+                                @include('hub.delivery-month', ['month' => $deliveries])
+                            </div>
+                            <div class="home-cal-legend" aria-hidden="true">
+                                <span><i class="swatch heat-0"></i> Sem entregas</span>
+                                <span><i class="swatch heat-1"></i> Poucas</span>
+                                <span><i class="swatch heat-2"></i> Moderado</span>
+                                <span><i class="swatch heat-3"></i> Alto</span>
+                            </div>
+                            <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite">Toque em um dia para ver o resumo.</p>
                         </div>
-                        <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite"></p>
+                        <div class="home-delivery-charts" data-delivery-charts-pane hidden>
+                            <div class="home-period-chips" role="group" aria-label="Período do gráfico">
+                                <button type="button" data-analytics-period="30d">30 dias</button>
+                                <button type="button" class="is-active" data-analytics-period="90d">90 dias</button>
+                                <button type="button" data-analytics-period="6m">6 meses</button>
+                                <button type="button" data-analytics-period="year">Este ano</button>
+                                <button type="button" data-analytics-period="all">Tudo</button>
+                            </div>
+                            <div class="home-analytics-body" data-delivery-analytics-body aria-live="polite"></div>
+                        </div>
                         <p class="home-muted home-delivery-status" data-delivery-status role="status"></p>
                         @unless($navigationUrls->contains($deliveries['url']) || $quickLinks->contains('url', $deliveries['url']))
                             <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
@@ -463,7 +531,7 @@
 
 @push('scripts')
 @if(! empty($deliveries))
-<script src="{{ asset('assets/hub-deliveries.js') }}?v=3" defer></script>
+<script src="{{ asset('assets/hub-deliveries.js') }}?v=4" defer></script>
 @endif
 <script>
 (() => {
