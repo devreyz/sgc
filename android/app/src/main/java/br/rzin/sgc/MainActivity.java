@@ -13,6 +13,8 @@ import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebBackForwardList;
+import android.webkit.WebHistoryItem;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -144,16 +146,24 @@ public class MainActivity extends BridgeActivity {
             }
 
             private void navigateBack(WebView webView) {
-                if (webView != null) {
-                    if (navigationEngine.isBackNavigationPending()) {
-                        return;
+                if (webView != null && webView.canGoBack()) {
+                    WebBackForwardList list = webView.copyBackForwardList();
+                    int currentIndex = list == null ? -1 : list.getCurrentIndex();
+                    if (currentIndex > 0) {
+                        WebHistoryItem currentItem = list.getItemAtIndex(currentIndex);
+                        String currentUrl = currentItem == null ? null : currentItem.getUrl();
+                        int targetIndex = currentIndex - 1;
+                        while (targetIndex > 0 && currentUrl != null && currentUrl.equals(list.getItemAtIndex(targetIndex).getUrl())) {
+                            targetIndex--;
+                        }
+                        int steps = targetIndex - currentIndex;
+                        if (webView.canGoBackOrForward(steps)) {
+                            webView.goBackOrForward(steps);
+                            return;
+                        }
                     }
-
-                    String previousUrl = navigationEngine.beginBackNavigation();
-                    if (previousUrl != null) {
-                        webView.loadUrl(previousUrl);
-                        return;
-                    }
+                    webView.goBack();
+                    return;
                 }
 
                 setEnabled(false);

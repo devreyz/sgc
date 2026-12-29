@@ -181,6 +181,10 @@ export class MobileKeyboard {
         };
         this.grip.addEventListener('pointerup', (e) => finishGrip(e, false));
         this.grip.addEventListener('pointercancel', (e) => finishGrip(e, true));
+        this.grip.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+        });
 
         // Cabeçalho único limpo
         this.topStrip = document.createElement('div');
@@ -600,6 +604,10 @@ export class MobileKeyboard {
         btn.addEventListener('pointercancel', () => finishPress(false));
         btn.addEventListener('pointerleave', () => {
             if (!longPressTriggered) finishPress(false);
+        });
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
         });
 
         return btn;

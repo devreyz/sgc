@@ -709,7 +709,7 @@ test('KeyboardManager uses CloseWatcher without history API to close transient U
 test('KeyboardManager _handleEnter dispatches Enter, disarms form, and respects preventDefault', async () => {
     const { KeyboardManager } = await import('../../resources/js/sgc-keyboard/keyboard-manager.js');
 
-    const runScenario = ({ preventDefault = false } = {}) => {
+    const runScenario = ({ preventDefault = false, method = 'get', enterHint = 'search' } = {}) => {
         const prevKeyboardEvent = globalThis.KeyboardEvent;
         globalThis.KeyboardEvent = class FakeKeyboardEvent {
             constructor(type, init = {}) {
@@ -730,13 +730,16 @@ test('KeyboardManager _handleEnter dispatches Enter, disarms form, and respects 
             const events = [];
             let disarmed = false;
             let closed = false;
+            let closedOpts = null;
             let submitted = false;
             const form = {
+                method,
+                getAttribute: (name) => (name === 'method' ? method : null),
                 requestSubmit: () => { submitted = true; },
             };
             const el = {
                 form,
-                getAttribute: (name) => (name === 'enterkeyhint' ? 'search' : null),
+                getAttribute: (name) => (name === 'enterkeyhint' ? enterHint : null),
                 dispatchEvent: (ev) => {
                     events.push(ev.type);
                     if (preventDefault && ev.type === 'keydown' && typeof ev.preventDefault === 'function') {
@@ -752,10 +755,10 @@ test('KeyboardManager _handleEnter dispatches Enter, disarms form, and respects 
                     insertText: () => {},
                     disarmTree: (f) => { if (f === form) disarmed = true; },
                 },
-                _closeMobile: (blur) => { closed = blur; },
+                _closeMobile: (blur, opts) => { closed = blur; closedOpts = opts; },
             };
             KeyboardManager.prototype._handleEnter.call(fakeManager);
-            return { events, disarmed, closed, submitted };
+            return { events, disarmed, closed, closedOpts, submitted };
         } finally {
             globalThis.KeyboardEvent = prevKeyboardEvent;
         }
@@ -765,6 +768,7 @@ test('KeyboardManager _handleEnter dispatches Enter, disarms form, and respects 
     assert.deepEqual(allowed.events, ['keydown', 'keyup']);
     assert.equal(allowed.disarmed, true);
     assert.equal(allowed.closed, true);
+    assert.equal(allowed.closedOpts?.suppressGhostClick, true);
     assert.equal(allowed.submitted, true);
 
     const prevented = runScenario({ preventDefault: true });
@@ -772,4 +776,33 @@ test('KeyboardManager _handleEnter dispatches Enter, disarms form, and respects 
     assert.equal(prevented.disarmed, true);
     assert.equal(prevented.closed, true);
     assert.equal(prevented.submitted, false);
+
+    // Search input inside an unrelated POST form (without explicit enterkeyhint="search") must NOT submit POST
+    const postForm = runScenario({ method: 'post', enterHint: '' });
+    assert.equal(postForm.disarmed, false);
+    assert.equal(postForm.closed, true);
+    assert.equal(postForm.closedOpts?.suppressGhostClick, true);
+    assert.equal(postForm.submitted, false);
+});
+
+test('KeyboardManager suppresses delayed ghost click after closing from inside keyboard', async () => {
+    const { KeyboardManager } = await import('../../resources/js/sgc-keyboard/keyboard-manager.js');
+    const manager = {
+        _suppressGhostClickUntil: 0,
+        _destroyCloseWatcher: () => {},
+        _syncKeyboardViewportState: () => {},
+        mobile: { visible: true, close: () => { manager.mobile.visible = false; } },
+        adapter: { clearActiveField: () => {}, clearPadding: () => {}, restoreNativeIme: () => {} },
+        device: { shouldUseVirtualKeyboard: () => true },
+        activeContext: { element: null },
+    };
+
+    // Closing from outside tap (suppressGhostClick = false) must NOT arm ghost-click guard
+    KeyboardManager.prototype._closeMobile.call(manager, false);
+    assert.equal(manager._suppressGhostClickUntil, 0);
+
+    // Closing from inside keyboard (Buscar / ✓ / grip) MUST arm ghost-click guard
+    manager.mobile.visible = true;
+    KeyboardManager.prototype._closeMobile.call(manager, true, { suppressGhostClick: true });
+    assert.ok(manager._suppressGhostClickUntil > Date.now());
 });

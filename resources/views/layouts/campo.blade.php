@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <script src="{{ asset('assets/overlay-back.js') }}"></script>
-    <script src="{{ asset('assets/sgc-route-navigation.js') }}?v=3" defer></script>
+    <script src="{{ asset('assets/sgc-route-navigation.js') }}?v=4" defer></script>
     <style>.app-route-back[hidden] { display: none !important; }</style>
     @auth
         <script>

@@ -42,6 +42,8 @@ export class KeyboardManager {
         this._baselineViewportHeight = typeof window !== 'undefined' ? (window.visualViewport?.height || window.innerHeight || 0) : 0;
         this._imeRecoveryAttempted = new WeakSet();
         this._closeWatcher = null;
+        this._suppressGhostClickUntil = 0;
+        this._closeWatcher = null;
 
         const callbacks = {
             storage: this.storage,
@@ -90,7 +92,7 @@ export class KeyboardManager {
             },
             onEnter: () => this._handleEnter(),
             onUseNative: () => this._switchToNativeTemporarily(),
-            onClose: (blur = false) => this._closeMobile(blur),
+            onClose: (blur = false, opts = {}) => this._closeMobile(blur, { suppressGhostClick: true, ...opts }),
             onHeightChange: () => this._syncKeyboardViewportState(),
         });
 
@@ -436,6 +438,15 @@ export class KeyboardManager {
             window.visualViewport.addEventListener('scroll', onViewportChange, { passive: true });
         }
         document.addEventListener('click', (e) => {
+            if (this._suppressGhostClickUntil && Date.now() < this._suppressGhostClickUntil) {
+                if (!e.target?.closest?.('.sgc-kb-root')) {
+                    this._suppressGhostClickUntil = 0;
+                    e.preventDefault();
+                    e.stopImmediatePropagation?.();
+                    e.stopPropagation();
+                    return;
+                }
+            }
             if (e.target.closest?.('[data-sgc-keyboard-prefs-toggle]')) {
                 e.preventDefault();
                 this.openPreferences();
@@ -698,17 +709,20 @@ export class KeyboardManager {
                 }));
             } catch {}
             const form = el.form || el.closest?.('form') || null;
-            if (form) {
+            const formMethod = String(form?.getAttribute?.('method') || form?.method || 'get').toLowerCase();
+            const isSearchRole = String(form?.getAttribute?.('role') || '').toLowerCase() === 'search';
+            const canSubmitForm = Boolean(form && (formMethod === 'get' || isSearchRole || ['search', 'go', 'send'].includes(enterHint)));
+            if (form && canSubmitForm) {
                 this.adapter.disarmTree(form);
             }
-            this._closeMobile(true);
-            if (!enterEvent?.defaultPrevented && form) {
+            this._closeMobile(true, { suppressGhostClick: true });
+            if (!enterEvent?.defaultPrevented && canSubmitForm) {
                 if (typeof form.requestSubmit === 'function') form.requestSubmit();
                 else form.submit?.();
             }
             return;
         }
-        this._closeMobile(true);
+        this._closeMobile(true, { suppressGhostClick: true });
     }
 
     _switchToNativeTemporarily() {
@@ -726,7 +740,10 @@ export class KeyboardManager {
         }
     }
 
-    _closeMobile(blurElement = false) {
+    _closeMobile(blurElement = false, { suppressGhostClick = false } = {}) {
+        if (suppressGhostClick && this.mobile.visible) {
+            this._suppressGhostClickUntil = Date.now() + 420;
+        }
         this._destroyCloseWatcher();
         const el = this.activeContext?.element;
         this.mobile.close();
