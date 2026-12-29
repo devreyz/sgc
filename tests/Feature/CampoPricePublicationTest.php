@@ -400,4 +400,112 @@ class CampoPricePublicationTest extends TestCase
         self::assertSoftDeleted('price_tables', ['id' => $draft->id]);
         self::assertNotSoftDeleted('price_tables', ['id' => $published->id]);
     }
+
+    public function test_manage_price_table_items_saves_draft_prices_with_four_decimals_and_reloads_persisted_values(): void
+    {
+        DB::table('products')->insert([
+            'id' => 3,
+            'tenant_id' => 1,
+            'name' => 'Banana Prata',
+            'unit' => 'kg',
+            'status' => true,
+        ]);
+
+        $draft = PriceTable::create([
+            'tenant_id' => 1,
+            'name' => 'Rascunho Teste',
+            'year' => 2026,
+            'active' => false,
+            'published_at' => null,
+        ]);
+        \App\Models\PriceTableItem::create([
+            'price_table_id' => $draft->id,
+            'product_id' => 3,
+            'sale_price' => '2.5000',
+        ]);
+
+        session(['tenant_id' => 1]);
+        \Illuminate\Support\Facades\Gate::shouldReceive('authorize')->with('update', $draft)->andReturn(\Illuminate\Auth\Access\Response::allow());
+
+        $page = new \App\Filament\Resources\PriceTableResource\Pages\ManagePriceTableItems();
+        $page->record = $draft;
+        $loadRows = new \ReflectionMethod($page, 'loadRows');
+        $loadRows->setAccessible(true);
+        $loadRows->invoke($page);
+
+        self::assertSame('2.50', $page->rows[3]['sale_price']);
+        self::assertTrue($page->rows[3]['active']);
+        self::assertFalse($page->rows[1]['active']);
+
+        // Activate product 1 with BR thousands + 4 decimals and deactivate product 3
+        $page->rows[1]['active'] = true;
+        $page->rows[1]['sale_price'] = '1.234,5678';
+        $page->rows[1]['cost_price'] = '900,12';
+        $page->toggleActive(3);
+
+        $page->saveAll();
+
+        $this->assertDatabaseHas('price_table_items', [
+            'price_table_id' => $draft->id,
+            'product_id' => 1,
+            'sale_price' => '1234.5678',
+            'cost_price' => '900.1200',
+            'deleted_at' => null,
+        ]);
+        self::assertSoftDeleted('price_table_items', [
+            'price_table_id' => $draft->id,
+            'product_id' => 3,
+        ]);
+        self::assertSame('1234.5678', $page->rows[1]['sale_price']);
+        self::assertSame('900.12', $page->rows[1]['cost_price']);
+        self::assertFalse($page->rows[3]['active']);
+    }
+
+    public function test_manage_price_table_items_rejects_published_table_and_invalid_rows_with_visible_validation_errors(): void
+    {
+        $published = $this->table('5.0000');
+        session(['tenant_id' => 1]);
+        \Illuminate\Support\Facades\Gate::shouldReceive('authorize')->andReturn(\Illuminate\Auth\Access\Response::allow());
+
+        $pubPage = new \App\Filament\Resources\PriceTableResource\Pages\ManagePriceTableItems();
+        $pubPage->record = $published;
+        $loadRows = new \ReflectionMethod($pubPage, 'loadRows');
+        $loadRows->setAccessible(true);
+        $loadRows->invoke($pubPage);
+
+        self::assertTrue($pubPage->isReadOnly());
+        $pubPage->toggleActive(1);
+        self::assertTrue($pubPage->rows[1]['active']);
+
+        $pubPage->rows[1]['sale_price'] = '9.9900';
+        try {
+            $pubPage->saveAll();
+            self::fail('Expected ValidationException for published table.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('table', $e->errors());
+        }
+        self::assertSame('5.0000', $published->items()->firstOrFail()->sale_price);
+
+        // Draft with invalid zero price triggers row-level ValidationException without touching DB
+        $draft = PriceTable::create([
+            'tenant_id' => 1,
+            'name' => 'Rascunho Inválido',
+            'year' => 2026,
+            'active' => false,
+            'published_at' => null,
+        ]);
+        $draftPage = new \App\Filament\Resources\PriceTableResource\Pages\ManagePriceTableItems();
+        $draftPage->record = $draft;
+        $loadRows->invoke($draftPage);
+        $draftPage->rows[1]['active'] = true;
+        $draftPage->rows[1]['sale_price'] = '0';
+
+        try {
+            $draftPage->saveAll();
+            self::fail('Expected ValidationException for invalid sale_price.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('rows.1.sale_price', $e->errors());
+        }
+        self::assertSame(0, $draft->items()->count());
+    }
 }

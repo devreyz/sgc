@@ -60,7 +60,7 @@ class PriceTableResource extends Resource
 
                     Forms\Components\Placeholder::make('publication_status')
                         ->label('Situação')
-                        ->content(fn (?PriceTable $record) => $record?->superseded_at ? 'Substituída' : ($record?->published_at ? 'Publicada' : 'Rascunho')),
+                        ->content(fn (?PriceTable $record) => $record?->superseded_at ? 'Substituída (somente leitura)' : ($record?->published_at ? 'Publicada (somente leitura — crie uma revisão para alterar)' : 'Rascunho')),
 
                     Forms\Components\Textarea::make('notes')
                         ->label('Observações')
@@ -68,12 +68,15 @@ class PriceTableResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
-        ]);
+        ])->disabled(fn (?PriceTable $record): bool => (bool) $record?->published_at);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->recordUrl(fn (PriceTable $record): string => $record->published_at
+                ? static::getUrl('manage-items', ['record' => $record])
+                : static::getUrl('edit', ['record' => $record]))
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label('Tabela')
