@@ -1,8 +1,10 @@
 <x-filament-panels::page>
     @php
         $isReadOnly = $this->isReadOnly();
+        $isLockedByContract = $this->record->isLockedByContract();
+        $lockReason = $this->lockReason();
         $activeCount = collect($rows)->filter(fn ($r) => $r['active'])->count();
-        $canCreateRevision = $this->record->published_at && ! $this->record->superseded_at && \App\Filament\Resources\PriceTableResource::canCreate();
+        $canCreateRevision = $this->record->published_at && ! $this->record->superseded_at && ! $isLockedByContract && \App\Filament\Resources\PriceTableResource::canCreate();
     @endphp
 
     {{-- Cabeçalho da tabela --}}
@@ -14,6 +16,9 @@
                     <span class="px-2 py-0.5 rounded text-xs font-semibold bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200">Substituída</span>
                 @elseif($this->record->published_at)
                     <span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">Publicada</span>
+                    @if($isLockedByContract)
+                        <span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Fixada em contrato</span>
+                    @endif
                 @else
                     <span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Rascunho</span>
                 @endif
@@ -30,25 +35,19 @@
         </div>
     </div>
 
-    {{-- Aviso quando a tabela é somente leitura (publicada ou substituída) --}}
+    {{-- Aviso quando a tabela é somente leitura (substituída ou fixada em contrato) --}}
     @if($isReadOnly)
         <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-start gap-2.5 flex-1 min-w-0">
                     <x-heroicon-o-lock-closed class="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                     <div>
-                        @if($this->record->superseded_at)
-                            <p class="font-semibold">Tabela substituída (somente leitura)</p>
-                            <p class="mt-0.5 text-amber-800 dark:text-amber-200">
-                                Esta tabela foi substituída por uma revisão mais recente e está em modo somente leitura.
-                            </p>
-                        @else
-                            <p class="font-semibold">Tabela publicada (somente leitura)</p>
-                            <p class="mt-0.5 text-amber-800 dark:text-amber-200">
-                                Esta tabela já está publicada e bloqueada para alterações diretas (preservação do histórico).
-                                Para atualizar os preços, clique em <strong>Criar revisão para editar</strong>, faça os ajustes no rascunho e depois publique.
-                            </p>
-                        @endif
+                        <p class="font-semibold">
+                            {{ $this->record->superseded_at ? 'Tabela substituída (somente leitura)' : 'Tabela fixada em contrato (somente leitura)' }}
+                        </p>
+                        <p class="mt-0.5 text-amber-800 dark:text-amber-200">
+                            {{ $lockReason }}
+                        </p>
                     </div>
                 </div>
                 @if($canCreateRevision)
@@ -59,9 +58,19 @@
                         class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-amber-600 rounded-lg hover:bg-amber-700 disabled:opacity-50 transition shrink-0"
                     >
                         <x-heroicon-o-document-duplicate class="w-4 h-4" />
-                        <span>Criar revisão para editar</span>
+                        <span>Criar revisão</span>
                     </button>
                 @endif
+            </div>
+        </div>
+    @elseif($this->record->published_at)
+        <div class="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100">
+            <div class="flex items-start gap-2.5">
+                <x-heroicon-o-information-circle class="w-5 h-5 shrink-0 text-sky-600 dark:text-sky-400 mt-0.5" />
+                <p>
+                    <strong>Edição direta liberada:</strong> alterar os preços aqui afeta apenas novas distribuições e vendas.
+                    Registros já lançados mantêm o valor original e toda mudança fica registrada na auditoria.
+                </p>
             </div>
         </div>
     @endif

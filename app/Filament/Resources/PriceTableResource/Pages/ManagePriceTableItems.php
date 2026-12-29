@@ -54,7 +54,12 @@ class ManagePriceTableItems extends Page
 
     public function isReadOnly(): bool
     {
-        return (bool) $this->record->published_at;
+        return ! $this->record->isEditable();
+    }
+
+    public function lockReason(): ?string
+    {
+        return $this->record->editLockReason();
     }
 
     private function formatPriceForInput(?string $value): string
@@ -340,9 +345,9 @@ class ManagePriceTableItems extends Page
                 ->color('gray'),
 
             Action::make('revise')
-                ->label('Criar revisão para editar')
+                ->label('Criar revisão')
                 ->icon('heroicon-o-document-duplicate')
-                ->color('warning')
+                ->color('gray')
                 ->visible(fn () => $this->record->published_at && ! $this->record->superseded_at && PriceTableResource::canCreate())
                 ->requiresConfirmation()
                 ->action('createRevision'),
@@ -356,7 +361,7 @@ class ManagePriceTableItems extends Page
 
             Action::make('publish')
                 ->label('Publicar Tabela')
-                ->visible(fn () => ! $this->isReadOnly())
+                ->visible(fn () => ! $this->record->published_at && ! $this->isReadOnly())
                 ->icon('heroicon-o-rocket-launch')
                 ->color('primary')
                 ->requiresConfirmation()

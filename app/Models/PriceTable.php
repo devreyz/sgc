@@ -7,9 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Support\Facades\DB;
 
 class PriceTable extends Model
 {
@@ -102,7 +104,7 @@ class PriceTable extends Model
     public function revisionForEditing(int $userId): self
     {
         if (! $this->published_at || $this->superseded_at) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['table' => 'Selecione uma tabela publicada e não substituída.']);
+            throw ValidationException::withMessages(['table' => 'Selecione uma tabela publicada e não substituída.']);
         }
         return DB::transaction(function () use ($userId) {
             $copy = $this->duplicateForEditing($userId);
@@ -111,10 +113,48 @@ class PriceTable extends Model
         });
     }
 
+    public function isLockedByContract(): bool
+    {
+        if (! $this->exists || ! Schema::hasTable('sales_projects')) {
+            return false;
+        }
+
+        return DB::table('sales_projects')
+            ->where('tenant_id', $this->tenant_id)
+            ->where('contract_price_table_id', $this->id)
+            ->whereNull('deleted_at')
+            ->exists();
+    }
+
+    public function isEditable(): bool
+    {
+        return ! $this->superseded_at && ! $this->isLockedByContract();
+    }
+
+    public function editLockReason(): ?string
+    {
+        if ($this->superseded_at) {
+            return 'Tabela substituída por uma revisão mais recente (somente leitura).';
+        }
+
+        if ($this->isLockedByContract()) {
+            return 'Tabela fixada em contrato não pode ser alterada diretamente. Duplique-a para criar uma nova tabela.';
+        }
+
+        return null;
+    }
+
     public function assertEditable(): void
     {
+        if ($reason = $this->editLockReason()) {
+            throw ValidationException::withMessages(['table' => $reason]);
+        }
+    }
+
+    public function assertDeletable(): void
+    {
         if ($this->published_at) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['table' => 'Tabela publicada. Crie uma revisão para alterar os preços.']);
+            throw ValidationException::withMessages(['table' => 'Tabela publicada não pode ser excluída.']);
         }
     }
 
@@ -139,8 +179,12 @@ class PriceTable extends Model
     protected static function booted(): void
     {
         static::updating(function (self $table) {
-            if ($table->getOriginal('published_at') && $table->isDirty(['name', 'code', 'year', 'valid_from', 'valid_until', 'predecessor_id', 'published_at', 'active', 'superseded_at'])) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['table' => 'Tabela publicada. Crie uma revisão para alterar os preços.']);
+            if (($table->getOriginal('superseded_at') || $table->isLockedByContract())
+                && $table->isDirty(['name', 'code', 'year', 'valid_from', 'valid_until', 'predecessor_id', 'published_at', 'active', 'superseded_at'])) {
+                throw ValidationException::withMessages(['table' => $table->editLockReason() ?? 'Tabela em modo somente leitura.']);
+            }
+            if ($table->getOriginal('published_at') && $table->isDirty(['predecessor_id', 'published_at', 'superseded_at'])) {
+                throw ValidationException::withMessages(['table' => 'Os dados de publicação da tabela não podem ser alterados diretamente.']);
             }
             if ($table->getOriginal('is_pdv_default') && ! $table->active) {
                 throw new \LogicException('Defina outra tabela como padrão do PDV antes de desativar esta.');
@@ -148,7 +192,7 @@ class PriceTable extends Model
         });
 
         static::deleting(function (self $table) {
-            $table->assertEditable();
+            $table->assertDeletable();
             if ($table->is_pdv_default) {
                 throw new \LogicException('Defina outra tabela como padrão do PDV antes de excluir esta.');
             }

@@ -23,9 +23,9 @@ class EditPriceTable extends EditRecord
                 ->color('primary')
                 ->url(fn () => PriceTableResource::getUrl('manage-items', ['record' => $this->record])),
             Actions\Action::make('revise')
-                ->label('Criar revisão para editar')
+                ->label('Criar revisão')
                 ->icon('heroicon-o-document-duplicate')
-                ->color('warning')
+                ->color('gray')
                 ->visible(fn () => $this->record->published_at && ! $this->record->superseded_at && PriceTableResource::canCreate())
                 ->requiresConfirmation()
                 ->action(function () {
@@ -60,7 +60,7 @@ class EditPriceTable extends EditRecord
 
     protected function getFormActions(): array
     {
-        if ($this->record->published_at) {
+        if (! $this->record->isEditable()) {
             return [];
         }
 

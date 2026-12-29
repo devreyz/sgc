@@ -461,32 +461,78 @@ class CampoPricePublicationTest extends TestCase
         self::assertFalse($page->rows[3]['active']);
     }
 
-    public function test_manage_price_table_items_rejects_published_table_and_invalid_rows_with_visible_validation_errors(): void
+    public function test_manage_price_table_items_allows_direct_edit_on_published_but_blocks_superseded_contract_and_invalid_rows(): void
     {
         $published = $this->table('5.0000');
         session(['tenant_id' => 1]);
         \Illuminate\Support\Facades\Gate::shouldReceive('authorize')->andReturn(\Illuminate\Auth\Access\Response::allow());
 
+        // 1. Published (not superseded, not contract-pinned) IS directly editable
         $pubPage = new \App\Filament\Resources\PriceTableResource\Pages\ManagePriceTableItems();
         $pubPage->record = $published;
         $loadRows = new \ReflectionMethod($pubPage, 'loadRows');
         $loadRows->setAccessible(true);
         $loadRows->invoke($pubPage);
 
-        self::assertTrue($pubPage->isReadOnly());
-        $pubPage->toggleActive(1);
-        self::assertTrue($pubPage->rows[1]['active']);
+        self::assertFalse($pubPage->isReadOnly());
+        $pubPage->rows[1]['sale_price'] = '7,2500';
+        $pubPage->saveAll();
+        self::assertSame('7.2500', $published->items()->firstOrFail()->sale_price);
 
-        $pubPage->rows[1]['sale_price'] = '9.9900';
+        // Deleting a published table remains blocked
         try {
-            $pubPage->saveAll();
-            self::fail('Expected ValidationException for published table.');
+            $published->delete();
+            self::fail('Expected ValidationException when deleting a published table.');
         } catch (ValidationException $e) {
             self::assertArrayHasKey('table', $e->errors());
         }
-        self::assertSame('5.0000', $published->items()->firstOrFail()->sale_price);
 
-        // Draft with invalid zero price triggers row-level ValidationException without touching DB
+        // 2. Contract-locked table IS read-only until project is soft-deleted
+        $projectId = DB::table('sales_projects')->insertGetId([
+            'tenant_id' => 1,
+            'contract_price_table_id' => $published->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $contractPage = new \App\Filament\Resources\PriceTableResource\Pages\ManagePriceTableItems();
+        $contractPage->record = $published->fresh();
+        $loadRows->invoke($contractPage);
+        self::assertTrue($contractPage->isReadOnly());
+        self::assertStringContainsString('contrato', (string) $contractPage->lockReason());
+        $contractPage->toggleActive(1);
+        self::assertTrue($contractPage->rows[1]['active']);
+        $contractPage->rows[1]['sale_price'] = '9.9900';
+        try {
+            $contractPage->saveAll();
+            self::fail('Expected ValidationException for contract-locked table.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('table', $e->errors());
+        }
+        self::assertSame('7.2500', $published->items()->firstOrFail()->sale_price);
+
+        // Soft-deleting the project releases the lock
+        DB::table('sales_projects')->where('id', $projectId)->update(['deleted_at' => now()]);
+        self::assertTrue($published->fresh()->isEditable());
+
+        // 3. Superseded table IS read-only and blocks edits
+        $superseded = $this->table('6.0000');
+        DB::table('price_tables')->where('id', $superseded->id)->update(['superseded_at' => now(), 'active' => false]);
+        $supPage = new \App\Filament\Resources\PriceTableResource\Pages\ManagePriceTableItems();
+        $supPage->record = $superseded->fresh();
+        $loadRows->invoke($supPage);
+        self::assertTrue($supPage->isReadOnly());
+        $supPage->toggleActive(1);
+        self::assertTrue($supPage->rows[1]['active']);
+        $supPage->rows[1]['sale_price'] = '11.0000';
+        try {
+            $supPage->saveAll();
+            self::fail('Expected ValidationException for superseded table.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('table', $e->errors());
+        }
+        self::assertSame('6.0000', $superseded->items()->firstOrFail()->sale_price);
+
+        // 4. Draft with invalid zero price triggers row-level ValidationException without touching DB
         $draft = PriceTable::create([
             'tenant_id' => 1,
             'name' => 'Rascunho Inválido',

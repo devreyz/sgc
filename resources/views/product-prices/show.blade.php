@@ -24,7 +24,7 @@
             @endcan
             @can('update', $record)
                 @if(!$record->published_at)
-                    <form method="post" action="{{ route('product-prices.publish', [$tenant, $record]) }}" data-campo-confirm="Publicar e bloquear alterações nesta versão?" onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">@csrf<button class="ui-btn ui-btn--primary">Publicar</button></form>
+                    <form method="post" action="{{ route('product-prices.publish', [$tenant, $record]) }}" data-campo-confirm="Publicar esta tabela para uso nas operações?" onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">@csrf<button class="ui-btn ui-btn--primary">Publicar</button></form>
                 @elseif(!$record->superseded_at)
                     @can('create', \App\Models\PriceTable::class)
                         <form method="post" action="{{ route('product-prices.revise', [$tenant, $record]) }}">@csrf<button class="ui-btn ui-btn--soft">Criar revisão</button></form>
@@ -44,7 +44,7 @@
     <section class="price-panel grid min-w-0 gap-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-bold">Preços por produto</h2>
-        @if(!$record->published_at && Gate::allows('update', $record))
+        @if($record->isEditable() && Gate::allows('update', $record))
             <form method="post" action="{{ route('product-prices.adjustment', [$tenant, $record]) }}" class="flex items-end flex-wrap gap-2">@csrf<label class="grid gap-1 text-sm">Reajuste (%)<input class="ui-input" name="percentage" type="number" step="0.0001" min="-99.9999" max="999" required></label><button class="ui-btn ui-btn--soft">Prévia do reajuste</button></form>
             <form method="post" enctype="multipart/form-data" action="{{ route('product-prices.import.preview', [$tenant, $record]) }}" class="flex items-end flex-wrap gap-2">@csrf<label class="grid gap-1 text-sm">Importar CSV<input class="ui-input" type="file" name="file" accept=".csv,text/csv" required></label><button class="ui-btn ui-btn--soft">Conferir arquivo</button></form>
             <button type="button" class="ui-btn ui-btn--ghost" data-price-dialog="edit-price-table">Editar tabela</button>
@@ -61,7 +61,7 @@
             </dialog>
         @endif
         </div>
-        @if(!$record->published_at && Gate::allows('update', $record))
+        @if($record->isEditable() && Gate::allows('update', $record))
             <form data-quick-once method="post" action="{{ route('product-prices.price', [$tenant, $record]) }}" class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-end">
                 @csrf
                 <label class="grid min-w-0 gap-1 text-sm">Produto
@@ -82,7 +82,7 @@
                 <li class="flex flex-wrap items-center justify-between gap-2 py-3">
                     <span class="flex items-center gap-2 min-w-0 break-words"><x-campo-product-icon :product="$item->product" /><span><strong>{{ $item->product?->name ?? 'Produto indisponível' }}</strong> {{ $item->product?->unit }}</span></span>
                     <div class="flex flex-wrap items-center gap-2">
-                        @if(!$record->published_at && Gate::allows('update', $record))
+                        @if($record->isEditable() && Gate::allows('update', $record))
                             @if($item->product && ! $item->product->trashed())
                                 <form method="post" action="{{ route('product-prices.price', [$tenant, $record]) }}" class="flex flex-wrap items-center gap-2">
                                     @csrf

@@ -60,7 +60,7 @@ class PriceTableResource extends Resource
 
                     Forms\Components\Placeholder::make('publication_status')
                         ->label('Situação')
-                        ->content(fn (?PriceTable $record) => $record?->superseded_at ? 'Substituída (somente leitura)' : ($record?->published_at ? 'Publicada (somente leitura — crie uma revisão para alterar)' : 'Rascunho')),
+                        ->content(fn (?PriceTable $record) => ! $record ? 'Rascunho' : ($record->superseded_at ? 'Substituída (somente leitura)' : ($record->isLockedByContract() ? 'Publicada · Fixada em contrato (somente leitura)' : ($record->published_at ? 'Publicada (edição direta liberada)' : 'Rascunho')))),
 
                     Forms\Components\Textarea::make('notes')
                         ->label('Observações')
@@ -68,15 +68,15 @@ class PriceTableResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
-        ])->disabled(fn (?PriceTable $record): bool => (bool) $record?->published_at);
+        ])->disabled(fn (?PriceTable $record): bool => (bool) ($record && ! $record->isEditable()));
     }
 
     public static function table(Table $table): Table
     {
         return $table
-            ->recordUrl(fn (PriceTable $record): string => $record->published_at
-                ? static::getUrl('manage-items', ['record' => $record])
-                : static::getUrl('edit', ['record' => $record]))
+            ->recordUrl(fn (PriceTable $record): string => $record->isEditable()
+                ? static::getUrl('edit', ['record' => $record])
+                : static::getUrl('manage-items', ['record' => $record]))
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label('Tabela')
@@ -152,7 +152,7 @@ class PriceTableResource extends Resource
                     ->icon('heroicon-o-table-cells')
                     ->color('primary')
                     ->url(fn (PriceTable $record) => static::getUrl('manage-items', ['record' => $record])),
-                Tables\Actions\EditAction::make()->visible(fn (PriceTable $record) => ! $record->published_at),
+                Tables\Actions\EditAction::make()->visible(fn (PriceTable $record) => $record->isEditable()),
                 Tables\Actions\Action::make('publish')->label('Publicar')->requiresConfirmation()
                     ->visible(fn (PriceTable $record) => static::canEdit($record) && ! $record->published_at)
                     ->action(function (PriceTable $record) {

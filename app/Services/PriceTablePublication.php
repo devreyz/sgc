@@ -15,6 +15,9 @@ class PriceTablePublication
             $tenant = Tenant::query()->lockForUpdate()->findOrFail($draft->tenant_id);
             $table = PriceTable::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($draft->id);
             $table->assertEditable();
+            if ($table->published_at) {
+                throw ValidationException::withMessages(['table' => 'Esta tabela já está publicada.']);
+            }
             $items = $table->items()->lockForUpdate()->get();
             $items->load('product');
             if ($items->isEmpty() || $items->contains(fn ($item) => bccomp((string) $item->sale_price, '0', 4) <= 0 || ! $item->product || (int) $item->product->tenant_id !== (int) $tenant->id || ($item->unit_snapshot !== null && $item->unit_snapshot !== $item->product->unit))) {
@@ -31,7 +34,7 @@ class PriceTablePublication
                 if (! $old->published_at || $old->superseded_at || ($table->valid_from && $table->valid_from->gt(today()))) {
                     throw ValidationException::withMessages(['table' => 'Revisão concorrente ou futura. Publique na data em que deve entrar em vigor.']);
                 }
-                if (DB::table('sales_projects')->where('tenant_id', $tenant->id)->where('contract_price_table_id', $old->id)->exists()) {
+                if (DB::table('sales_projects')->where('tenant_id', $tenant->id)->where('contract_price_table_id', $old->id)->whereNull('deleted_at')->exists()) {
                     throw ValidationException::withMessages(['table' => 'Esta tabela está fixada em contrato. Duplique-a sem substituir o contrato.']);
                 }
                 DB::table('customers')->where('tenant_id', $tenant->id)->where('price_table_id', $old->id)->update(['price_table_id' => $table->id]);
