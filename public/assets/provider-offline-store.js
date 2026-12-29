@@ -1,5 +1,6 @@
 const DB_NAME = 'sgc-provider-offline';
 const MAX_AGE = 10 * 60 * 1000;
+const MEMBERS_VERSION = 2;
 const page = document.querySelector('[data-provider-offline-url]');
 const signal = typeof BroadcastChannel === 'function' ? new BroadcastChannel(DB_NAME) : null;
 const signedOutKey = 'sgc-provider-offline-signed-out';
@@ -85,7 +86,7 @@ export function fieldworkBundle(bundle, now = new Date()) {
             && ['draft', 'in_progress'].includes(order.execution) && date >= from && date <= to;
     });
 
-    return {...bundle, orders, window: {from, to}};
+    return {...bundle, members: Array.isArray(bundle.members) ? bundle.members : [], orders, window: {from, to}};
 }
 
 function account() {
@@ -180,6 +181,7 @@ export async function refreshBundle({force = false, sync = true} = {}) {
         const cached = await getBundle();
         const age = Date.now() - Date.parse(cached?.issuedAt);
         if (!force && cached?.endpoint === endpoint && (!page || cached.user === page.dataset.providerOfflineUser)
+            && cached.membersVersion === MEMBERS_VERSION && Array.isArray(cached.members)
             && age >= 0 && age < MAX_AGE && (!sync || (await queued(cached.scope)).every(row => row.rejected))) {
             return cached;
         }

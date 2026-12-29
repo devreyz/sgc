@@ -500,6 +500,21 @@ function renderFields(catalog, target, values, files, writable, isNew, orderFiel
     if (orderFields) refreshSelectTriggers(orderFields);
 }
 
+function bindMemberSelection(member, beneficiary, whatsapp, membersList, onChange = () => {}) {
+    const initial = membersList.find(item => String(item.id) === String(member.value));
+    let lastAutoWhatsapp = initial?.whatsapp && whatsapp.value === initial.whatsapp ? initial.whatsapp : '';
+    member.addEventListener('change', () => {
+        const chosen = membersList.find(item => String(item.id) === String(member.value));
+        if (!chosen) return;
+        beneficiary.value = chosen.beneficiary || chosen.name || beneficiary.value;
+        if (!whatsapp.value || whatsapp.value === lastAutoWhatsapp) {
+            whatsapp.value = chosen.whatsapp || '';
+            lastAutoWhatsapp = chosen.whatsapp || '';
+        }
+        onChange();
+    });
+}
+
 function openOrder(order, row = null) {
     active = {order:order || null,row,scope:bundle.scope,accountEpoch:bundle.accountEpoch};
     const reference = row?.payload.creation || {};
@@ -538,16 +553,18 @@ function openOrder(order, row = null) {
             updateProviders();
         }
         const contact = formGroup('Beneficiário e contato', step('Beneficiário'));
-        const member = select(contact,'Membro associado','associate_id', bundle.members.map(item => [item.id,item.name]),reference.associate_id);
+        const membersList = Array.isArray(bundle.members) ? bundle.members : [];
+        const member = select(contact,'Membro associado','associate_id', membersList.map(item => [item.id,item.name]),reference.associate_id);
         member.disabled = !writable;
+        if (!membersList.length) {
+            contact.append(element('small', 'Nenhum membro carregado neste aparelho. Conecte-se e toque em Atualizar dados.'));
+        }
         const beneficiary = field(contact,'Beneficiário','beneficiary_name',reference.beneficiary_name);
         beneficiary.disabled = !writable;
-        member.addEventListener('change',() => {
-            if (!beneficiary.value) beneficiary.value = bundle.members.find(item => String(item.id) === member.value)?.name || '';
-        });
         beneficiary.required = writable;
         const whatsapp = field(contact,'WhatsApp','beneficiary_whatsapp',reference.beneficiary_whatsapp,'tel');
         whatsapp.maxLength = 25; whatsapp.disabled = !writable;
+        bindMemberSelection(member, beneficiary, whatsapp, membersList, preview);
         const scheduleStep = step('Agendamento');
         const schedule = formGroup('Data e local', scheduleStep);
         const scheduledDate = field(schedule,'Agendamento','scheduled_at',reference.scheduled_at || (selectedDay ? selectedDay+'T08:00' : ''),'datetime-local');
@@ -770,7 +787,7 @@ async function synchronize(force = false) {
     syncing = true;
     get('refresh').disabled = true;
     try {
-        message.textContent = pending.length ? 'Sincronizando '+pending.length+' registro(s)…' : 'Atualizando a agenda e o catálogo…';
+        message.textContent = pending.length ? 'Sincronizando '+pending.length+' registro(s)…' : 'Atualizando agenda, serviços e membros…';
         await refreshBundle({force});
         await redraw();
         if (bundle) message.textContent = pending.length ? 'Há registros que precisam de revisão ou envio.' : 'Dados atualizados neste aparelho.';

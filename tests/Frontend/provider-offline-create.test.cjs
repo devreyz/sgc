@@ -89,3 +89,40 @@ test('an offline order created by an operator retains its assigned provider', as
     assert.equal(rows[0].scope, '9:1:5');
 });
 
+test('member selection autofills beneficiary and whatsapp without overwriting manual input', () => {
+    const bindSource = script.slice(script.indexOf('function bindMemberSelection('), script.indexOf('function openOrder('));
+    const bindMemberSelection = vm.runInNewContext('(' + bindSource.trim() + ')');
+    const makeInput = (value = '') => ({value, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; }});
+    const member = makeInput('');
+    const beneficiary = makeInput('');
+    const whatsapp = makeInput('');
+    let changes = 0;
+    const members = [
+        {id: 1, name: 'Zé · José Silva', beneficiary: 'José Silva', whatsapp: '38999990001'},
+        {id: 2, name: 'Maria Souza', beneficiary: 'Maria Souza', whatsapp: null},
+        {id: 3, name: 'Ana Lima', beneficiary: 'Ana Lima', whatsapp: '38999990003'},
+    ];
+    bindMemberSelection(member, beneficiary, whatsapp, members, () => { changes += 1; });
+
+    member.value = '1';
+    member.listeners.change();
+    assert.equal(beneficiary.value, 'José Silva');
+    assert.equal(whatsapp.value, '38999990001');
+    assert.equal(changes, 1);
+
+    // Switching to member without WhatsApp clears the previous auto-filled number
+    member.value = '2';
+    member.listeners.change();
+    assert.equal(beneficiary.value, 'Maria Souza');
+    assert.equal(whatsapp.value, '');
+    assert.equal(changes, 2);
+
+    // Manual WhatsApp must not be overwritten when switching members
+    whatsapp.value = '38988887777';
+    member.value = '3';
+    member.listeners.change();
+    assert.equal(beneficiary.value, 'Ana Lima');
+    assert.equal(whatsapp.value, '38988887777');
+    assert.equal(changes, 3);
+});
+

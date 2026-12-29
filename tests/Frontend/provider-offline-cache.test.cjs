@@ -238,3 +238,25 @@ test('the cached fieldwork window excludes older, distant and completed orders',
     assert.equal(filtered.orders.map(item => item.id).join(','), '2,3,4');
 });
 
+test('fieldworkBundle preserves members and defaults missing members to an empty array', () => {
+    const source = readFileSync(path.join(__dirname, '../../public/assets/provider-offline-store.js'), 'utf8');
+    const start = source.indexOf('function fieldworkBundle(');
+    const end = source.indexOf('function account()', start);
+    const filter = vm.runInNewContext('(' + source.slice(start, end).trim() + ')');
+
+    const withMembers = filter({
+        members: [{id: 1, name: 'Zé · José Silva', beneficiary: 'José Silva', whatsapp: '38999990001'}],
+        orders: [],
+    }, new Date('2026-11-01T00:30:00Z'));
+    assert.deepEqual(withMembers.members, [{id: 1, name: 'Zé · José Silva', beneficiary: 'José Silva', whatsapp: '38999990001'}]);
+
+    const withoutMembers = filter({orders: []}, new Date('2026-11-01T00:30:00Z'));
+    assert.deepEqual([...withoutMembers.members], []);
+});
+
+test('refreshBundle requires membersVersion 2 before serving a cached bundle', () => {
+    const source = readFileSync(path.join(__dirname, '../../public/assets/provider-offline-store.js'), 'utf8');
+    assert.match(source, /const MEMBERS_VERSION = 2;/);
+    assert.match(source, /cached\.membersVersion === MEMBERS_VERSION && Array\.isArray\(cached\.members\)/);
+});
+

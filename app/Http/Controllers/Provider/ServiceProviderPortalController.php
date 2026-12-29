@@ -124,10 +124,36 @@ class ServiceProviderPortalController extends Controller
             ->with(['service', 'serviceProvider', 'execution.evidences', 'execution.obligations', 'execution.resources'])
             ->orderByRaw(ServiceOrder::FIELDWORK_DATE)->orderBy('scheduled_at')->orderBy('id')->get()
             ->map(fn (ServiceOrder $order) => $this->offlineOrder($order, $operator))->values();
-        $members = $catalog->contains('membersOnly', true)
-            ? Associate::query()->where('tenant_id', $tenant->id)->active()->get()
-                ->map(fn (Associate $member) => ['id' => $member->id, 'name' => $member->nickname ?: $member->display_name])->values()
-            : [];
+        // Apenas dados não críticos: nome, apelido e WhatsApp. Nunca CPF, RG, telefone fixo, endereço, PIX ou dados bancários.
+        $associates = Associate::query()
+            ->where('tenant_id', $tenant->id)
+            ->active()
+            ->select(['id', 'tenant_id', 'user_id', 'nickname', 'whatsapp'])
+            ->orderBy('id')
+            ->limit(2000)
+            ->get();
+        $identityService = app(\App\Services\TenantIdentityService::class);
+        $identityService->namesForAssociates($associates);
+        $placeholderNames = ['Membro nao identificado', 'Membro sem nome cadastrado', 'Associado nao identificado'];
+        $members = $associates
+            ->map(function (Associate $member) use ($placeholderNames): array {
+                $rawName = trim((string) $member->display_name);
+                $nickname = trim((string) $member->nickname);
+                $name = in_array($rawName, $placeholderNames, true) && $nickname !== '' ? '' : $rawName;
+                $whatsapp = preg_replace('/[^0-9+]/', '', (string) $member->whatsapp);
+
+                return [
+                    'id' => (int) $member->id,
+                    'name' => $nickname !== '' && $name !== '' && mb_strtolower($nickname) !== mb_strtolower($name)
+                        ? $nickname.' · '.$name
+                        : ($name ?: $nickname),
+                    'beneficiary' => $name ?: $nickname,
+                    'whatsapp' => strlen(preg_replace('/\D/', '', $whatsapp)) >= 10 ? $whatsapp : null,
+                ];
+            })
+            ->filter(fn (array $member) => $member['beneficiary'] !== '')
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
         return response()->json([
             'scope' => $this->offlineScope($request, $tenant, $provider),
             'user' => (string) $request->user()->id, 'accountName' => $request->user()->name,
@@ -135,7 +161,7 @@ class ServiceProviderPortalController extends Controller
             'logo' => $this->offlineLogo($tenant),
             'provider' => $provider?->name, 'providerId' => $provider?->id, 'operator' => $operator,
             'providers' => $providers->map(fn (ServiceProvider $candidate) => ['id' => $candidate->id, 'name' => $candidate->name])->values(),
-            'catalog' => $catalog, 'orders' => $orders, 'members' => $members,
+            'catalog' => $catalog, 'orders' => $orders, 'members' => $members, 'membersVersion' => 2,
             'issuedAt' => $issued->toIso8601String(),
             'timezone' => config('app.timezone'),
             'expiresAt' => $issued->copy()->addMinutes(min(720, max(1, (int) config('session.lifetime'))))->toIso8601String(),
