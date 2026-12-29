@@ -41,6 +41,7 @@ export class KeyboardManager {
         this._armRaf = null;
         this._baselineViewportHeight = typeof window !== 'undefined' ? (window.visualViewport?.height || window.innerHeight || 0) : 0;
         this._imeRecoveryAttempted = new WeakSet();
+        this._closeWatcher = null;
 
         const callbacks = {
             storage: this.storage,
@@ -215,6 +216,38 @@ export class KeyboardManager {
         return true;
     }
 
+    _attachCloseWatcher() {
+        if (this._closeWatcher) return;
+        if (typeof window === 'undefined' || typeof window.CloseWatcher !== 'function') return;
+        try {
+            const watcher = new window.CloseWatcher();
+            this._closeWatcher = watcher;
+            watcher.addEventListener('close', () => this._onCloseWatcherClose(watcher));
+        } catch {}
+    }
+
+    _onCloseWatcherClose(watcher) {
+        if (this._closeWatcher === watcher) {
+            this._closeWatcher = null;
+        }
+        if (!this.mobile.visible) return;
+        if (this.mobile.closeTransientUi?.()) {
+            this._attachCloseWatcher();
+            return;
+        }
+        this._closeMobile(true);
+    }
+
+    _destroyCloseWatcher() {
+        const watcher = this._closeWatcher;
+        this._closeWatcher = null;
+        if (watcher && typeof watcher.destroy === 'function') {
+            try {
+                watcher.destroy();
+            } catch {}
+        }
+    }
+
     _openMobile(ctx) {
         this._hideReturnPill();
         this.adapter.armElement(ctx.element);
@@ -223,6 +256,7 @@ export class KeyboardManager {
         this.desktop.hideSuggestions();
         this.desktop.hideCalcFab();
         this.mobile.open(ctx);
+        this._attachCloseWatcher();
         this._syncKeyboardViewportState();
         this.adapter.ensureVisible(ctx.element, this.mobile.getHeight());
         this._refreshSuggestions();
@@ -418,7 +452,30 @@ export class KeyboardManager {
             if (!e.target.closest?.('.sgc-kb-root') && !e.target.matches?.('input, textarea')) {
                 this.desktop.hideSuggestions();
             }
+            if (
+                this.device.shouldUseVirtualKeyboard()
+                && !this.mobile.visible
+                && !e.target.closest?.('.sgc-kb-root')
+                && this.contextManager.isSupported(e.target)
+                && document.activeElement === e.target
+            ) {
+                const ctx = this.contextManager.analyze(e.target);
+                if (ctx) {
+                    this.activeContext = ctx;
+                    this.lastValidContext = ctx;
+                    this._openMobile(ctx);
+                }
+            }
         }, true);
+
+        window.addEventListener('pagehide', () => this._destroyCloseWatcher());
+        if (typeof window !== 'undefined' && window.navigation && typeof window.navigation.addEventListener === 'function') {
+            window.navigation.addEventListener('navigate', () => {
+                if (this.mobile.visible) {
+                    this._closeMobile(false);
+                }
+            });
+        }
 
         // Limpa referências se o campo ativo for removido e mantém novos inputs armados no mobile
         this._domObserver = new MutationObserver((mutations) => {
@@ -609,8 +666,46 @@ export class KeyboardManager {
     _handleEnter() {
         const ctx = this.activeContext;
         if (!ctx) return;
+        const el = ctx.element;
         if (ctx.tag === 'TEXTAREA') {
-            this.adapter.insertText(ctx.element, '\n');
+            this.adapter.insertText(el, '\n');
+            return;
+        }
+        const enterHint = String(el?.getAttribute?.('enterkeyhint') || '').toLowerCase();
+        const isSubmitIntent = ctx.type === 'search' || ['search', 'go', 'send'].includes(enterHint);
+        if (isSubmitIntent && el) {
+            let enterEvent = null;
+            try {
+                enterEvent = new KeyboardEvent('keydown', {
+                    key: 'Enter',
+                    code: 'Enter',
+                    keyCode: 13,
+                    which: 13,
+                    bubbles: true,
+                    cancelable: true,
+                });
+            } catch {
+                enterEvent = { type: 'keydown', key: 'Enter', defaultPrevented: false };
+            }
+            el.dispatchEvent?.(enterEvent);
+            try {
+                el.dispatchEvent?.(new KeyboardEvent('keyup', {
+                    key: 'Enter',
+                    code: 'Enter',
+                    keyCode: 13,
+                    which: 13,
+                    bubbles: true,
+                }));
+            } catch {}
+            const form = el.form || el.closest?.('form') || null;
+            if (form) {
+                this.adapter.disarmTree(form);
+            }
+            this._closeMobile(true);
+            if (!enterEvent?.defaultPrevented && form) {
+                if (typeof form.requestSubmit === 'function') form.requestSubmit();
+                else form.submit?.();
+            }
             return;
         }
         this._closeMobile(true);
@@ -632,6 +727,7 @@ export class KeyboardManager {
     }
 
     _closeMobile(blurElement = false) {
+        this._destroyCloseWatcher();
         const el = this.activeContext?.element;
         this.mobile.close();
         this._syncKeyboardViewportState();

@@ -175,12 +175,28 @@
     animation: sgc-kb-slide-up 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
+.sgc-kb-grip-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 4px 0 6px;
+    margin-bottom: 2px;
+    touch-action: none;
+    cursor: grab;
+    flex: 0 0 auto;
+}
+
+.sgc-kb-grip-bar:active {
+    cursor: grabbing;
+}
+
 .sgc-kb-grip {
-    width: 34px;
+    width: 38px;
     height: 4px;
     border-radius: 999px;
-    margin: 2px auto 6px;
-    background: color-mix(in srgb, var(--kb-muted) 32%, transparent);
+    margin: 0;
+    background: color-mix(in srgb, var(--kb-muted) 34%, transparent);
     flex: 0 0 auto;
 }
 

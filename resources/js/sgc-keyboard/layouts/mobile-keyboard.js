@@ -130,10 +130,57 @@ export class MobileKeyboard {
     }
 
     _build() {
-        // Indicador superior discreto para estética nativa
+        // Indicador superior interativo (tocar ou deslizar para baixo oculta o teclado)
         this.grip = document.createElement('div');
-        this.grip.className = 'sgc-kb-grip';
-        this.grip.setAttribute('aria-hidden', 'true');
+        this.grip.className = 'sgc-kb-grip-bar';
+        this.grip.setAttribute('role', 'button');
+        this.grip.tabIndex = -1;
+        this.grip.setAttribute('aria-label', 'Ocultar teclado');
+        this.grip.title = 'Deslizar para baixo ou tocar para ocultar';
+        const gripPill = document.createElement('span');
+        gripPill.className = 'sgc-kb-grip';
+        gripPill.setAttribute('aria-hidden', 'true');
+        this.grip.append(gripPill);
+
+        let gripStartY = 0;
+        let gripDy = 0;
+        let gripPointerId = null;
+        let gripMoved = false;
+        const resetGripTransform = () => {
+            this.root.style.transition = '';
+            this.root.style.transform = '';
+        };
+        this.grip.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            gripPointerId = e.pointerId ?? null;
+            gripStartY = e.clientY ?? 0;
+            gripDy = 0;
+            gripMoved = false;
+            this.grip.setPointerCapture?.(e.pointerId);
+        });
+        this.grip.addEventListener('pointermove', (e) => {
+            if (gripPointerId === null || (e.pointerId !== undefined && e.pointerId !== gripPointerId)) return;
+            gripDy = Math.max(0, (e.clientY ?? 0) - gripStartY);
+            if (gripDy > 6) {
+                gripMoved = true;
+                this.root.style.transition = 'none';
+                this.root.style.transform = `translateY(${Math.min(gripDy, 180)}px)`;
+            }
+        });
+        const finishGrip = (e, cancelled = false) => {
+            if (gripPointerId === null || (e.pointerId !== undefined && e.pointerId !== gripPointerId)) return;
+            const shouldClose = !cancelled && (!gripMoved || gripDy >= 36);
+            gripPointerId = null;
+            gripMoved = false;
+            gripDy = 0;
+            resetGripTransform();
+            if (shouldClose) {
+                this._pulse('fn');
+                this.onClose?.(true);
+            }
+        };
+        this.grip.addEventListener('pointerup', (e) => finishGrip(e, false));
+        this.grip.addEventListener('pointercancel', (e) => finishGrip(e, true));
 
         // Cabeçalho único limpo
         this.topStrip = document.createElement('div');
@@ -204,6 +251,8 @@ export class MobileKeyboard {
     open(ctx) {
         this._hideKeyPopup();
         this._closeAccentPopup();
+        this.root.style.transition = '';
+        this.root.style.transform = '';
         this.visible = true;
         this._showLayer(this.root, Boolean(ctx?.element?.closest?.('dialog[open]')));
         const allowed = allowedModesForContext(ctx);
@@ -221,6 +270,8 @@ export class MobileKeyboard {
         this._hideKeyPopup();
         this._closeAccentPopup();
         this.gadgets.closeToolsMenu();
+        this.root.style.transition = '';
+        this.root.style.transform = '';
         this.visible = false;
         this._hideLayer(this.root);
         this._notifyHeight();

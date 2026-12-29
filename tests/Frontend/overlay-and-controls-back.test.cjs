@@ -592,3 +592,30 @@ test('custom calendar always renders 42 cells, supports days -> months -> years 
     assert.equal(env.window.SgcCustomControls.handleBack(), true);
     assert.equal(env.window.SgcCustomControls.isOpen(), false);
 });
+
+test('overlay-back lets SgcKeyboard absorb popstate without closing the underlying open dialog', () => {
+    const env = createFakeDOM({ mobile: true });
+    const dialog = env.document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    env.document.body.append(dialog);
+
+    let kbOpen = true;
+    let kbBackCalls = 0;
+    env.window.SgcKeyboard = {
+        handleBack: () => {
+            kbBackCalls += 1;
+            if (!kbOpen) return false;
+            kbOpen = false;
+            return true;
+        },
+    };
+
+    vm.runInNewContext(overlayBackScript, env.context);
+    assert.equal(env.history.state && Boolean(env.history.state.sgcOverlayBack), true);
+
+    // Popstate fired while keyboard is open -> keyboard closes, dialog stays open
+    env.window.dispatchEvent(new env.FakeEvent('popstate', { state: {} }));
+    assert.equal(kbBackCalls, 1);
+    assert.equal(kbOpen, false);
+    assert.equal(dialog.hasAttribute('open'), true);
+});

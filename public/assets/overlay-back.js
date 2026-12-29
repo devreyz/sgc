@@ -72,6 +72,12 @@
         closingLegacy = false;
         if (token && event.state?.[historyKey] !== token) {
             if (!traversing) {
+                if (window.SgcKeyboard?.handleBack?.()) {
+                    token = undefined;
+                    previousState = event.state;
+                    queueMicrotask(sync);
+                    return;
+                }
                 const top = [...layers.keys()].at(-1);
                 if (top && !layers.get(top)) closeOverlay(top);
             }

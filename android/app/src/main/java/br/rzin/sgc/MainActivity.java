@@ -123,7 +123,8 @@ public class MainActivity extends BridgeActivity {
 
                 if (webView != null) {
                     webView.evaluateJavascript(
-                        "(() => { if (window.sgcRouteNavigation) { const result = window.sgcRouteNavigation.back(); "
+                        "(() => { if (window.SgcKeyboard && typeof window.SgcKeyboard.handleBack === 'function' && window.SgcKeyboard.handleBack()) return true; "
+                            + "if (window.sgcRouteNavigation) { const result = window.sgcRouteNavigation.back(); "
                             + "return result === false && document.body?.hasAttribute('data-sgc-card-session') ? 'close-card' : result; } "
                             + "if (window.sgcOverlayBack) return window.sgcOverlayBack() || null; "
                             + "const dialog = Array.from(document.querySelectorAll('dialog[open]')).pop(); "

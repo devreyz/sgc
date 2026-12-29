@@ -629,3 +629,147 @@ test('InputAdapter armTree arms matching inputs, disarms non-matching previously
     assert.equal(textarea.hasAttribute('inputmode'), false);
     assert.equal(textarea.readOnly, false);
 });
+
+test('KeyboardManager uses CloseWatcher without history API to close transient UI then keyboard', async () => {
+    const { KeyboardManager } = await import('../../resources/js/sgc-keyboard/keyboard-manager.js');
+    const prevWindow = globalThis.window;
+    const watchers = [];
+
+    class FakeCloseWatcher {
+        constructor() {
+            this.listeners = new Map();
+            this.destroyed = false;
+            watchers.push(this);
+        }
+        addEventListener(type, fn) {
+            this.listeners.set(type, fn);
+        }
+        emitClose() {
+            this.listeners.get('close')?.();
+        }
+        destroy() {
+            this.destroyed = true;
+        }
+    }
+
+    globalThis.window = { CloseWatcher: FakeCloseWatcher };
+
+    try {
+        let transientOpen = true;
+        let closedBlur = [];
+        const manager = {
+            _closeWatcher: null,
+            mobile: {
+                visible: true,
+                closeTransientUi: () => {
+                    if (!transientOpen) return false;
+                    transientOpen = false;
+                    return true;
+                },
+            },
+            _attachCloseWatcher: KeyboardManager.prototype._attachCloseWatcher,
+            _onCloseWatcherClose: KeyboardManager.prototype._onCloseWatcherClose,
+            _destroyCloseWatcher: KeyboardManager.prototype._destroyCloseWatcher,
+            _closeMobile: (blur) => {
+                manager._destroyCloseWatcher();
+                manager.mobile.visible = false;
+                closedBlur.push(blur);
+            },
+        };
+
+        manager._attachCloseWatcher();
+        manager._attachCloseWatcher(); // idempotente: reutiliza o mesmo watcher
+        assert.equal(watchers.length, 1);
+
+        // 1º Back fecha UI transitória (ex.: acentos/ferramentas) e re-arma CloseWatcher
+        watchers[0].emitClose();
+        assert.equal(transientOpen, false);
+        assert.equal(manager.mobile.visible, true);
+        assert.equal(watchers.length, 2);
+        assert.equal(closedBlur.length, 0);
+
+        // 2º Back fecha o teclado com blur=true
+        watchers[1].emitClose();
+        assert.equal(manager.mobile.visible, false);
+        assert.deepEqual(closedBlur, [true]);
+        assert.equal(manager._closeWatcher, null);
+
+        // Fechamento manual destrói watcher ativo sem vazar
+        manager.mobile.visible = true;
+        manager._attachCloseWatcher();
+        assert.equal(watchers.length, 3);
+        manager._closeMobile(false);
+        assert.equal(watchers[2].destroyed, true);
+        assert.equal(manager._closeWatcher, null);
+    } finally {
+        globalThis.window = prevWindow;
+    }
+});
+
+test('KeyboardManager _handleEnter dispatches Enter, disarms form, and respects preventDefault', async () => {
+    const { KeyboardManager } = await import('../../resources/js/sgc-keyboard/keyboard-manager.js');
+
+    const runScenario = ({ preventDefault = false } = {}) => {
+        const prevKeyboardEvent = globalThis.KeyboardEvent;
+        globalThis.KeyboardEvent = class FakeKeyboardEvent {
+            constructor(type, init = {}) {
+                this.type = type;
+                this.key = init.key || '';
+                this.code = init.code || '';
+                this.keyCode = init.keyCode || 0;
+                this.which = init.which || 0;
+                this.bubbles = Boolean(init.bubbles);
+                this.cancelable = Boolean(init.cancelable);
+                this.defaultPrevented = false;
+            }
+            preventDefault() {
+                if (this.cancelable) this.defaultPrevented = true;
+            }
+        };
+        try {
+            const events = [];
+            let disarmed = false;
+            let closed = false;
+            let submitted = false;
+            const form = {
+                requestSubmit: () => { submitted = true; },
+            };
+            const el = {
+                form,
+                getAttribute: (name) => (name === 'enterkeyhint' ? 'search' : null),
+                dispatchEvent: (ev) => {
+                    events.push(ev.type);
+                    if (preventDefault && ev.type === 'keydown' && typeof ev.preventDefault === 'function') {
+                        ev.preventDefault();
+                    }
+                    return true;
+                },
+                closest: () => form,
+            };
+            const fakeManager = {
+                activeContext: { tag: 'INPUT', type: 'search', element: el },
+                adapter: {
+                    insertText: () => {},
+                    disarmTree: (f) => { if (f === form) disarmed = true; },
+                },
+                _closeMobile: (blur) => { closed = blur; },
+            };
+            KeyboardManager.prototype._handleEnter.call(fakeManager);
+            return { events, disarmed, closed, submitted };
+        } finally {
+            globalThis.KeyboardEvent = prevKeyboardEvent;
+        }
+    };
+
+    const allowed = runScenario({ preventDefault: false });
+    assert.deepEqual(allowed.events, ['keydown', 'keyup']);
+    assert.equal(allowed.disarmed, true);
+    assert.equal(allowed.closed, true);
+    assert.equal(allowed.submitted, true);
+
+    const prevented = runScenario({ preventDefault: true });
+    assert.deepEqual(prevented.events, ['keydown', 'keyup']);
+    assert.equal(prevented.disarmed, true);
+    assert.equal(prevented.closed, true);
+    assert.equal(prevented.submitted, false);
+});
