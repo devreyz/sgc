@@ -368,4 +368,36 @@ class CampoPricePublicationTest extends TestCase
         $this->expectException(ValidationException::class);
         $save($ncm);
     }
+
+    public function test_price_table_resource_table_builds_and_bulk_delete_authorizes_each_record(): void
+    {
+        $draft = $this->table('3.0000');
+        DB::table('price_tables')->where('id', $draft->id)->update(['published_at' => null, 'active' => false]);
+        $draft->refresh();
+        $published = $this->table('4.0000');
+        DB::table('price_tables')->where('id', $published->id)->update(['published_at' => now()]);
+        $published->refresh();
+
+        $table = \App\Filament\Resources\PriceTableResource::table(
+            \Filament\Tables\Table::make(new \App\Filament\Resources\PriceTableResource\Pages\ListPriceTables())
+        );
+
+        $deleteBulk = collect($table->getBulkActions())
+            ->flatMap(fn ($action) => $action instanceof \Filament\Tables\Actions\BulkActionGroup ? $action->getActions() : [$action])
+            ->first(fn ($action) => $action instanceof \Filament\Tables\Actions\DeleteBulkAction);
+
+        self::assertNotNull($deleteBulk);
+
+        \Illuminate\Support\Facades\Gate::shouldReceive('allows')
+            ->once()
+            ->with('delete', \Mockery::on(fn (PriceTable $record) => $record->id === $draft->id))
+            ->andReturn(true);
+
+        $deleteBulk->process(null, [
+            'records' => collect([$draft, $published]),
+        ]);
+
+        self::assertSoftDeleted('price_tables', ['id' => $draft->id]);
+        self::assertNotSoftDeleted('price_tables', ['id' => $published->id]);
+    }
 }

@@ -183,7 +183,14 @@ class PriceTableResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()->authorizeIndividualRecords('delete'),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->using(function (\Illuminate\Support\Collection $records): void {
+                            $records->each(function (PriceTable $record): void {
+                                if (! $record->published_at && \Illuminate\Support\Facades\Gate::allows('delete', $record)) {
+                                    $record->delete();
+                                }
+                            });
+                        }),
                 ]),
             ])
             ->defaultSort('name');

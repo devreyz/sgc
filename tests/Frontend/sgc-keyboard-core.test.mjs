@@ -583,3 +583,49 @@ test('Keyboard outside tap logic ignores scroll/drag gestures and closes only on
     assert.equal(fakeManager._finishOutsideTap({ clientX: 100, clientY: 200, pointerId: 3, target: nonInteractive }), false);
     assert.equal(closedCount, 1);
 });
+
+test('InputAdapter armTree arms matching inputs, disarms non-matching previously armed ones, and handles invalid roots', () => {
+    const adapter = new InputAdapter();
+    const textInput = createAttrElement('INPUT', 'text', {});
+    const fileInput = createAttrElement('INPUT', 'file', {});
+    const textarea = createAttrElement('TEXTAREA', '', {});
+    const staleArmed = createAttrElement('INPUT', 'text', { inputmode: 'decimal' });
+
+    // Pre-arm staleArmed so armTree disarms it when predicate returns false
+    adapter.armElement(staleArmed);
+    assert.equal(staleArmed.getAttribute('inputmode'), 'none');
+
+    const root = {
+        matches: (sel) => sel.includes('input'),
+        querySelectorAll: (sel) => (sel === 'input, textarea' ? [textInput, fileInput, textarea, staleArmed] : []),
+    };
+    const rootIsText = false;
+    root.matches = () => rootIsText;
+
+    const predicate = (el) => el === textInput || el === textarea;
+
+    assert.doesNotThrow(() => adapter.armTree(null, predicate));
+    assert.doesNotThrow(() => adapter.armTree({}, predicate));
+
+    adapter.armTree(root, predicate);
+    assert.equal(textInput.getAttribute('inputmode'), 'none');
+    assert.equal(textInput.getAttribute('virtualkeyboardpolicy'), 'manual');
+    assert.equal(textInput.readOnly, true);
+    assert.equal(textarea.getAttribute('inputmode'), 'none');
+    assert.equal(textarea.getAttribute('virtualkeyboardpolicy'), 'manual');
+    assert.equal(textarea.readOnly, true);
+    assert.equal(fileInput.hasAttribute('inputmode'), false);
+    assert.equal(staleArmed.getAttribute('inputmode'), 'decimal');
+    assert.equal(staleArmed.hasAttribute('data-sgc-orig-inputmode'), false);
+    assert.equal(staleArmed.readOnly, false);
+
+    const disarmRoot = {
+        matches: () => false,
+        querySelectorAll: () => [textInput, textarea],
+    };
+    adapter.disarmTree(disarmRoot);
+    assert.equal(textInput.hasAttribute('inputmode'), false);
+    assert.equal(textInput.readOnly, false);
+    assert.equal(textarea.hasAttribute('inputmode'), false);
+    assert.equal(textarea.readOnly, false);
+});

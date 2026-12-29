@@ -271,6 +271,22 @@ export class InputAdapter {
         this.armedElements.delete(el);
     }
 
+    armTree(root, predicate = null) {
+        if (!root || typeof root.querySelectorAll !== 'function') return;
+        const selector = 'input, textarea';
+        const matchesPredicate = (el) => (typeof predicate === 'function' ? Boolean(predicate(el)) : true);
+        if (typeof root.matches === 'function' && root.matches(selector) && matchesPredicate(root)) {
+            this.armElement(root);
+        }
+        root.querySelectorAll(selector).forEach((el) => {
+            if (matchesPredicate(el)) {
+                this.armElement(el);
+            } else if (this.armedElements.has(el) || el.hasAttribute('data-sgc-orig-inputmode')) {
+                this.disarmElement(el);
+            }
+        });
+    }
+
     disarmTree(root) {
         if (!root || typeof root.querySelectorAll !== 'function') return;
         if (typeof root.matches === 'function' && root.matches('[data-sgc-orig-inputmode], [data-sgc-orig-vkp], [data-sgc-kb-readonly]')) {
