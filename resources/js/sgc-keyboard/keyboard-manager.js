@@ -15,6 +15,25 @@ import { FeedbackEngine } from './feedback-engine.js';
 import { MobileKeyboard } from './layouts/mobile-keyboard.js';
 import { DesktopUI } from './layouts/desktop-ui.js';
 
+export function shouldCloseKeyboardOnNavigate(event, currentHref = '', activeElConnected = true) {
+    if (!event || !event.destination?.url) {
+        return !activeElConnected;
+    }
+    try {
+        const curr = new URL(String(currentHref || 'http://localhost/'));
+        const dest = new URL(String(event.destination.url), curr.href);
+        if (event.navigationType === 'replace' && dest.origin === curr.origin && dest.pathname === curr.pathname) {
+            return false;
+        }
+        if (event.hashChange && activeElConnected) {
+            return false;
+        }
+    } catch {
+        if (activeElConnected) return false;
+    }
+    return true;
+}
+
 export class KeyboardManager {
     constructor(config = {}) {
         this.config = config;
@@ -532,20 +551,51 @@ export class KeyboardManager {
 
         window.addEventListener('pagehide', () => this._destroyCloseWatcher());
         if (typeof window !== 'undefined' && window.navigation && typeof window.navigation.addEventListener === 'function') {
-            window.navigation.addEventListener('navigate', () => {
-                if (this.mobile.visible) {
+            window.navigation.addEventListener('navigate', (event) => {
+                if (this.mobile.visible && shouldCloseKeyboardOnNavigate(event, window.location.href, Boolean(this.activeContext?.element?.isConnected))) {
                     this._closeMobile(false);
                 }
             });
         }
 
-        // Limpa referências se o campo ativo for removido e mantém novos inputs armados no mobile
+        // Limpa referências se o campo ativo for removido (com tolerância curta para re-render) e mantém novos inputs armados no mobile
         this._domObserver = new MutationObserver((mutations) => {
             if (this.activeContext && !this.activeContext.element.isConnected) {
-                this._closeMobile(false);
-                this.desktop.hideSuggestions();
-                this.desktop.hideCalcFab();
-                this.activeContext = null;
+                const prevEl = this.activeContext.element;
+                const prevCtx = this.activeContext;
+                const prevId = prevEl.id || '';
+                const prevName = prevEl.getAttribute?.('name') || '';
+                if (!this._disconnectCheckTimer) {
+                    this._disconnectCheckTimer = setTimeout(() => {
+                        this._disconnectCheckTimer = null;
+                        if (this.activeContext !== prevCtx || prevCtx.element?.isConnected) return;
+                        const activeNow = document.activeElement;
+                        if (activeNow && this.contextManager.isSupported(activeNow)) {
+                            const nextCtx = this.contextManager.analyze(activeNow);
+                            if (nextCtx) {
+                                this.activeContext = nextCtx;
+                                this.lastValidContext = nextCtx;
+                                return;
+                            }
+                        }
+                        const replacement = (prevId && document.getElementById(prevId))
+                            || (prevName && document.querySelector(`input[name="${prevName.replace(/"/g, '\\"')}"], textarea[name="${prevName.replace(/"/g, '\\"')}"]`));
+                        if (replacement && this.contextManager.isSupported(replacement)) {
+                            const nextCtx = this.contextManager.analyze(replacement);
+                            if (nextCtx) {
+                                this.activeContext = nextCtx;
+                                this.lastValidContext = nextCtx;
+                                this.adapter.armElement(replacement);
+                                this.adapter.setActiveField(replacement);
+                                return;
+                            }
+                        }
+                        this._closeMobile(false);
+                        this.desktop.hideSuggestions();
+                        this.desktop.hideCalcFab();
+                        this.activeContext = null;
+                    }, 45);
+                }
             }
             if (this.device.shouldUseVirtualKeyboard() && mutations.some((m) => m.addedNodes?.length)) {
                 this._scheduleInputArming();

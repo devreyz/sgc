@@ -223,8 +223,9 @@
             text-rendering: optimizeLegibility;
         }
 
-        body.menu-open {
+        html.menu-open {
             overflow: hidden;
+            overscroll-behavior: none;
         }
 
         main,
@@ -1923,17 +1924,20 @@
             z-index: var(--app-layer-drawer);
             inset: 0;
             visibility: hidden;
-            background: rgba(8, 24, 15, .58);
+            background: rgba(8, 24, 15, .52);
             opacity: 0;
-            backdrop-filter: blur(2px);
+            will-change: opacity;
             transition:
-                opacity 200ms ease,
-                visibility 200ms ease;
+                opacity 180ms ease,
+                visibility 0s linear 180ms;
         }
 
         .user-menu-overlay.active {
             visibility: visible;
             opacity: 1;
+            transition:
+                opacity 180ms ease,
+                visibility 0s;
         }
 
         .user-menu-sheet {
@@ -1957,22 +1961,26 @@
             flex-direction: column;
             overflow: hidden;
             border: 1px solid rgba(220, 230, 223, .97);
-            background: rgba(255, 255, 255, .988);
+            background: var(--app-surface);
             color: var(--menu-text);
             box-shadow: var(--app-shadow-lg);
-            opacity: 0;
+            contain: layout style;
+            backface-visibility: hidden;
+            will-change: transform;
+            opacity: 1;
             visibility: hidden;
             transition:
-                transform 260ms cubic-bezier(.2, .8, .2, 1),
-                opacity 180ms ease,
-                visibility 180ms ease;
+                transform 230ms cubic-bezier(.22, 1, .36, 1),
+                visibility 0s linear 230ms;
             overscroll-behavior: contain;
-            backdrop-filter: blur(8px);
         }
 
         .user-menu-sheet.active {
             opacity: 1;
             visibility: visible;
+            transition:
+                transform 240ms cubic-bezier(.22, 1, .36, 1),
+                visibility 0s;
         }
 
         .user-menu-sheet *,
@@ -2460,11 +2468,11 @@
                 border-bottom: 0;
                 border-left: 0;
                 border-radius: 19px 19px 0 0;
-                transform: translateY(105%);
+                transform: translate3d(0, 100%, 0);
             }
 
             .user-menu-sheet.active {
-                transform: translateY(0);
+                transform: translate3d(0, 0, 0);
             }
 
             .user-menu-drag {
@@ -2502,14 +2510,11 @@
                 bottom: .7rem;
                 width: min(420px, calc(100vw - 1.4rem));
                 border-radius: 19px;
-                transform:
-                    translateX(
-                        calc(100% + 1rem)
-                    );
+                transform: translate3d(calc(100% + 1rem), 0, 0);
             }
 
             .user-menu-sheet.active {
-                transform: translateX(0);
+                transform: translate3d(0, 0, 0);
             }
         }
 
@@ -3975,7 +3980,7 @@
                 menuToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
                 menuOverlay?.setAttribute('aria-hidden', open ? 'false' : 'true');
                 menuSheet?.setAttribute('aria-hidden', open ? 'false' : 'true');
-                document.body.classList.toggle('menu-open', open);
+                document.documentElement.classList.toggle('menu-open', open);
             }
 
             menuToggle?.addEventListener('click', () => setMenuState(true));

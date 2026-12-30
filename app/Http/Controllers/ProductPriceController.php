@@ -7,10 +7,12 @@ use App\Models\GlobalProduct;
 use App\Models\PriceTable;
 use App\Models\Product;
 use App\Models\Tenant;
+use App\Support\BrazilianProductReference;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -28,33 +30,147 @@ class ProductPriceController extends Controller
     {
         abort_unless(Gate::allows('viewAny', PriceTable::class) || Gate::allows('viewAny', Product::class), 403);
         $search = trim($request->string('q')->toString());
+        $typeFilter = trim($request->string('type')->toString());
+        $statusFilter = trim($request->string('status')->toString());
+        $fiscalFilter = trim($request->string('fiscal')->toString());
+        $regions = BrazilianProductReference::regions();
+        $defaultRegion = BrazilianProductReference::regionForState($tenant->state ?? null);
+        $region = array_key_exists($request->string('region')->toString(), $regions)
+            ? $request->string('region')->toString()
+            : $defaultRegion;
+        $activeTab = in_array($request->string('tab')->toString(), ['products', 'tables', 'analytics'], true)
+            ? $request->string('tab')->toString()
+            : (Gate::allows('viewAny', Product::class) ? 'products' : 'tables');
+
         $products = Gate::allows('viewAny', Product::class)
-            ? Product::where('tenant_id', $tenant->id)->with('globalProduct')->when($search !== '', fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
-                ->orderBy('name')->paginate(30, pageName: 'products')->withQueryString()
+            ? Product::where('tenant_id', $tenant->id)
+                ->with('globalProduct')
+                ->when($search !== '', fn ($query) => $query->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('sku', 'like', '%'.$search.'%')
+                        ->orWhere('ncm', 'like', '%'.$search.'%');
+                }))
+                ->when($typeFilter !== '', fn ($query) => $query->where('type', $typeFilter))
+                ->when($statusFilter === 'active', fn ($query) => $query->where('status', true))
+                ->when($statusFilter === 'inactive', fn ($query) => $query->where('status', false))
+                ->when($fiscalFilter === 'with_ncm', fn ($query) => $query->whereNotNull('ncm')->where('ncm', '!=', ''))
+                ->when($fiscalFilter === 'missing_ncm', fn ($query) => $query->where(fn ($sub) => $sub->whereNull('ncm')->orWhere('ncm', '')))
+                ->orderBy('name')
+                ->paginate(24, pageName: 'products')
+                ->withQueryString()
             : null;
+
         $tables = Gate::allows('viewAny', PriceTable::class)
-            ? PriceTable::where('tenant_id', $tenant->id)->withCount('items')->latest()->paginate(20, pageName: 'tables')->withQueryString()
+            ? PriceTable::where('tenant_id', $tenant->id)
+                ->withCount('items')
+                ->withAvg('items', 'sale_price')
+                ->withMin('items', 'sale_price')
+                ->withMax('items', 'sale_price')
+                ->latest()
+                ->paginate(20, pageName: 'tables')
+                ->withQueryString()
             : null;
+
+        $allProducts = Gate::allows('viewAny', Product::class)
+            ? Product::where('tenant_id', $tenant->id)->get(['id', 'name', 'unit', 'type', 'status', 'ncm', 'global_product_id'])
+            : collect();
+
+        $seasonalityRows = $allProducts
+            ->where('status', true)
+            ->map(function (Product $p) use ($region) {
+                $season = BrazilianProductReference::seasonalityForProduct($p->name, $region);
+
+                return $season ? ['product' => $p, 'season' => $season] : null;
+            })
+            ->filter()
+            ->values();
+
+        $stats = [
+            'total_products' => $allProducts->count(),
+            'active_products' => $allProducts->where('status', true)->count(),
+            'with_ncm' => $allProducts->filter(fn ($p) => filled($p->ncm))->count(),
+            'ncm_coverage' => $allProducts->count() > 0
+                ? round(($allProducts->filter(fn ($p) => filled($p->ncm))->count() / $allProducts->count()) * 100, 1)
+                : 0,
+            'linked_catalog' => $allProducts->whereNotNull('global_product_id')->count(),
+            'tables_count' => $tables?->total() ?? 0,
+            'in_season_now' => $seasonalityRows->filter(fn ($r) => $r['season']['current_status'] === 'high')->count(),
+            'off_season_now' => $seasonalityRows->filter(fn ($r) => $r['season']['current_status'] === 'low')->count(),
+        ];
+
+        $typeBreakdown = collect(ProductType::cases())->map(function (ProductType $type) use ($allProducts) {
+            return [
+                'key' => $type->value,
+                'label' => $type->label(),
+                'count' => $allProducts->filter(fn ($p) => ($p->type?->value ?? $p->type) === $type->value)->count(),
+            ];
+        })->filter(fn ($row) => $row['count'] > 0)->values();
+
+        $tableComparison = $tables
+            ? collect($tables->items())->map(fn (PriceTable $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'items_count' => (int) ($t->items_count ?? 0),
+                'avg_price' => round((float) ($t->items_avg_sale_price ?? 0), 2),
+                'min_price' => round((float) ($t->items_min_sale_price ?? 0), 2),
+                'max_price' => round((float) ($t->items_max_sale_price ?? 0), 2),
+                'active' => (bool) $t->active,
+            ])->values()
+            : collect();
 
         $catalogId = old('price_editor') === 'new-product'
             ? (int) old('global_product_id')
             : $request->integer('catalog_product');
         $selectedProduct = $catalogId ? GlobalProduct::where('active', true)->find($catalogId) : null;
 
-        return view('product-prices.index', compact('tenant', 'products', 'tables', 'search', 'selectedProduct'));
+        return view('product-prices.index', compact(
+            'tenant',
+            'products',
+            'tables',
+            'search',
+            'typeFilter',
+            'statusFilter',
+            'fiscalFilter',
+            'region',
+            'regions',
+            'activeTab',
+            'stats',
+            'typeBreakdown',
+            'tableComparison',
+            'seasonalityRows',
+            'selectedProduct'
+        ));
     }
 
     public function searchCatalog(Request $request, Tenant $tenant)
     {
         Gate::authorize('create', Product::class);
         $term = trim($request->validate(['q' => 'required|string|max:255'])['q']);
-        $items = GlobalProduct::where('active', true)->search($term)
+        $entries = GlobalProduct::where('active', true)->search($term)
             ->orderByRaw('case when name = ? then 0 when name like ? then 1 else 2 end', [$term, $term.'%'])
-            ->orderBy('name')->orderBy('id')->limit(8)->get()
-            ->map(fn ($entry) => [
-                'id' => $entry->id, 'name' => $entry->name, 'code' => $entry->code,
-                'category' => $entry->category, 'icon' => \App\Support\CampoProductIcons::resolve($entry->icon_key),
-            ]);
+            ->orderBy('name')->orderBy('id')->limit(10)->get();
+        $classifications = GlobalProduct::activeVerifiedClassificationsFor($entries->pluck('id'));
+
+        $items = $entries->map(function (GlobalProduct $entry) use ($classifications) {
+            $iconKey = \App\Support\CampoProductIcons::resolve($entry->icon_key);
+            $fiscal = $entry->resolvedFiscalDefaults(null, $classifications[$entry->id] ?? []);
+
+            return [
+                'id' => $entry->id,
+                'name' => $entry->name,
+                'code' => $entry->code,
+                'category' => $entry->category,
+                'icon' => $iconKey,
+                'icon_url' => \App\Support\CampoProductIcons::url($entry->icon_key, \App\Support\CampoProductIcons::byName($entry->name)),
+                'suggested_ncm' => $fiscal['ncm'],
+                'suggested_cest' => $fiscal['cest'],
+                'suggested_cfop' => $fiscal['cfop'],
+                'suggested_fiscal_origin' => $fiscal['fiscal_origin'],
+                'suggested_unit' => $fiscal['unit'],
+                'fiscal_source' => $fiscal['source'],
+                'fiscal_label' => $fiscal['label'],
+            ];
+        });
 
         return response()->json($items)->header('Cache-Control', 'private, no-store');
     }
@@ -69,6 +185,7 @@ class ProductPriceController extends Controller
         Gate::authorize('viewAny', Product::class);
         $query = trim($request->validate(['q' => 'nullable|string|max:120'])['q'] ?? '');
         $entries = GlobalProduct::where('active', true)->search($query)->orderBy('name')->paginate(25)->withQueryString();
+        $catalogClassifications = GlobalProduct::activeVerifiedClassificationsFor($entries->pluck('id'));
         $linkProduct = $request->filled('link_product') ? Product::where('tenant_id', $tenant->id)->findOrFail($request->integer('link_product')) : null;
         if ($linkProduct) Gate::authorize('update', $linkProduct);
 
@@ -78,7 +195,7 @@ class ProductPriceController extends Controller
             ->orderByRaw("case when status = 'pending' then 0 else 1 end")->latest('id')
             ->paginate(8, pageName: 'requests')->withQueryString()->fragment('requests');
 
-        return view('product-prices.catalog', compact('tenant', 'query', 'entries', 'linkProduct', 'proposals', 'reviewer'));
+        return view('product-prices.catalog', compact('tenant', 'query', 'entries', 'catalogClassifications', 'linkProduct', 'proposals', 'reviewer'));
     }
 
     public function requestCatalog(Request $request, Tenant $tenant)
@@ -134,11 +251,34 @@ class ProductPriceController extends Controller
     public function storeCatalog(Request $request, Tenant $tenant)
     {
         abort_unless($request->user()->hasRole('super_admin'), 403);
+        foreach (['default_ncm', 'default_cest', 'default_cfop'] as $digitsField) {
+            if ($request->filled($digitsField)) {
+                $request->merge([$digitsField => preg_replace('/\D+/', '', (string) $request->input($digitsField))]);
+            }
+        }
         $data = $request->validate([
-            'name' => 'required|string|max:255', 'code' => 'nullable|string|max:255|unique:global_products,code',
-            'category' => 'nullable|string|max:255', 'family' => 'nullable|string|max:255', 'aliases' => 'nullable|string|max:1000',
+            'name' => 'required|string|max:255',
+            'code' => 'nullable|string|max:255|unique:global_products,code',
+            'category' => 'nullable|string|max:255',
+            'family' => 'nullable|string|max:255',
+            'aliases' => 'nullable|string|max:1000',
             'icon_key' => ['nullable', Rule::in(array_keys(\App\Support\CampoProductIcons::items()))],
+            'default_ncm' => ['nullable', 'regex:/^\d{8}$/'],
+            'default_cest' => ['nullable', 'regex:/^\d{7}$/'],
+            'default_cfop' => ['nullable', 'regex:/^[56]\d{3}$/'],
+            'default_fiscal_origin' => ['nullable', 'integer', 'between:0,8'],
+            'default_unit' => ['nullable', 'string', 'max:6'],
+        ], [
+            'default_ncm.regex' => 'O código NCM padrão deve ter exatamente 8 dígitos.',
+            'default_cest.regex' => 'O código CEST padrão deve ter exatamente 7 dígitos.',
+            'default_cfop.regex' => 'O CFOP padrão deve ter 4 dígitos iniciados por 5 ou 6.',
+            'default_unit.max' => 'A unidade padrão deve ter no máximo 6 caracteres (padrão NF-e).',
         ]);
+        foreach (['default_ncm', 'default_cest', 'default_cfop', 'default_fiscal_origin', 'default_unit'] as $col) {
+            if (array_key_exists($col, $data) && ! Schema::hasColumn('global_products', $col)) {
+                unset($data[$col]);
+            }
+        }
         DB::transaction(function () use ($data) {
             $entry = GlobalProduct::create(collect($data)->except('aliases')->all());
             foreach (collect(explode(',', $data['aliases'] ?? ''))->map(fn ($alias) => trim($alias))->filter()->unique(fn ($alias) => mb_strtolower($alias)) as $alias) {
@@ -149,20 +289,94 @@ class ProductPriceController extends Controller
         return redirect()->route('product-prices.catalog', $tenant)->with('status', 'Produto global cadastrado.');
     }
 
+    public function updateCatalogDefaults(Request $request, Tenant $tenant, int $entry)
+    {
+        abort_unless($request->user()->hasRole('super_admin'), 403);
+        foreach (['default_ncm', 'default_cest', 'default_cfop'] as $digitsField) {
+            if ($request->filled($digitsField)) {
+                $request->merge([$digitsField => preg_replace('/\D+/', '', (string) $request->input($digitsField))]);
+            }
+        }
+        $data = $request->validate([
+            'default_ncm' => ['nullable', 'regex:/^\d{8}$/'],
+            'default_cest' => ['nullable', 'regex:/^\d{7}$/'],
+            'default_cfop' => ['nullable', 'regex:/^[56]\d{3}$/'],
+            'default_fiscal_origin' => ['nullable', 'integer', 'between:0,8'],
+            'default_unit' => ['nullable', 'string', 'max:6'],
+        ], [
+            'default_ncm.regex' => 'O código NCM padrão deve ter exatamente 8 dígitos.',
+            'default_cest.regex' => 'O código CEST padrão deve ter exatamente 7 dígitos.',
+            'default_cfop.regex' => 'O CFOP padrão deve ter 4 dígitos iniciados por 5 ou 6.',
+            'default_unit.max' => 'A unidade padrão deve ter no máximo 6 caracteres (padrão NF-e).',
+        ]);
+        foreach (['default_ncm', 'default_cest', 'default_cfop', 'default_fiscal_origin', 'default_unit'] as $col) {
+            if (array_key_exists($col, $data) && ! Schema::hasColumn('global_products', $col)) {
+                unset($data[$col]);
+            }
+        }
+
+        GlobalProduct::findOrFail($entry)->update($data);
+
+        return back()->with('status', 'Sugestões fiscais do catálogo atualizadas.');
+    }
+
     public function saveProduct(Request $request, Tenant $tenant, ?int $product = null)
     {
         $record = $product === null ? new Product() : Product::where('tenant_id', $tenant->id)->findOrFail($product);
         Gate::authorize($record->exists ? 'update' : 'create', $record->exists ? $record : Product::class);
+
+        $unitInput = (string) $request->input('unit', '');
+        if ($unitInput === '__custom__' && $request->filled('unit_custom')) {
+            $request->merge(['unit' => trim((string) $request->input('unit_custom'))]);
+        }
+        foreach (['ncm', 'cest', 'cfop'] as $digitsField) {
+            if ($request->filled($digitsField)) {
+                $request->merge([$digitsField => BrazilianProductReference::normalizeDigits((string) $request->input($digitsField))]);
+            }
+        }
+        if ($request->has('gtin')) {
+            $request->merge(['gtin' => BrazilianProductReference::normalizeGtin($request->input('gtin'))]);
+        }
+
         $data = $request->validate([
-            'name' => 'required|string|max:255', 'unit' => 'required|string|max:10',
-            'type' => ['required', Rule::enum(ProductType::class)], 'status' => 'required|boolean',
-            'sku' => ['nullable', 'string', 'max:100', Rule::unique('products')->ignore($record->id)],
+            'name' => 'required|string|max:255',
+            'unit' => 'required|string|max:10',
+            'type' => ['required', Rule::enum(ProductType::class)],
+            'status' => 'required|boolean',
+            'sku' => ['nullable', 'string', 'max:60', Rule::unique('products')->where('tenant_id', $tenant->id)->ignore($record->id)],
             'global_product_id' => ['sometimes', 'nullable', 'integer', Rule::exists('global_products', 'id')->where('active', true)],
             'icon_key' => ['sometimes', 'nullable', Rule::in(array_keys(\App\Support\CampoProductIcons::items()))],
+            'ncm' => ['nullable', 'regex:/^\d{8}$/'],
+            'cest' => ['nullable', 'regex:/^\d{7}$/'],
+            'cfop' => ['nullable', 'regex:/^[56]\d{3}$/'],
+            'gtin' => ['nullable', 'string', 'max:14', static function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! BrazilianProductReference::isValidGtin(is_string($value) ? $value : null)) {
+                    $fail('Informe "SEM GTIN" ou um código GTIN/EAN válido (8, 12, 13 ou 14 dígitos com dígito verificador GS1).');
+                }
+            }],
+            'fiscal_origin' => ['nullable', 'integer', 'between:0,8'],
+            'unit_taxable' => ['nullable', 'string', 'max:6'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'sku.max' => 'O código interno (SKU/cProd) deve ter no máximo 60 caracteres (padrão NF-e).',
+            'ncm.regex' => 'O código NCM deve ter exatamente 8 dígitos.',
+            'cest.regex' => 'O código CEST deve ter exatamente 7 dígitos.',
+            'cfop.regex' => 'O CFOP deve ter 4 dígitos iniciados por 5 ou 6.',
+            'unit_taxable.max' => 'A unidade tributável (uTrib) deve ter no máximo 6 caracteres (padrão NF-e).',
         ]);
+
+        // Filtra colunas opcionais ausentes em schemas antigos/enxutos
+        foreach (['ncm', 'cest', 'cfop', 'gtin', 'fiscal_origin', 'unit_taxable', 'description'] as $col) {
+            if (array_key_exists($col, $data) && ! Schema::hasColumn('products', $col)) {
+                unset($data[$col]);
+            }
+        }
+
         DB::transaction(function () use ($data, $record, $tenant) {
             $record->fill($data)->forceFill(['tenant_id' => $tenant->id])->save();
-            DB::table('product_units')->insertOrIgnore(['code' => $data['unit'], 'label' => $data['unit']]);
+            if (Schema::hasTable('product_units')) {
+                DB::table('product_units')->insertOrIgnore(['code' => $data['unit'], 'label' => $data['unit']]);
+            }
         });
 
         return back()->with('status', 'Produto salvo.');
@@ -186,7 +400,7 @@ class ProductPriceController extends Controller
         return redirect()->route('product-prices.index', $tenant)->with('status', 'Vínculo do catálogo atualizado.');
     }
 
-    public function productDetail(Tenant $tenant, int $product)
+    public function productDetail(Request $request, Tenant $tenant, int $product)
     {
         $record = Product::where('tenant_id', $tenant->id)->with('globalProduct')->findOrFail($product);
         Gate::authorize('view', $record);
@@ -195,7 +409,23 @@ class ProductPriceController extends Controller
             ->with('priceTable')->latest()->paginate(20, pageName: 'prices');
         $projects = Gate::allows('viewAny', \App\Models\SalesProject::class)
             ? \App\Models\SalesProject::where('tenant_id', $tenant->id)->whereHas('demands', fn ($query) => $query->where('product_id', $record->id))->orderByDesc('start_date')->paginate(15, pageName: 'projects') : collect();
-        return view('product-prices.product-detail', compact('tenant', 'record', 'prices', 'projects'));
+
+        $regions = BrazilianProductReference::regions();
+        $region = array_key_exists($request->string('region')->toString(), $regions)
+            ? $request->string('region')->toString()
+            : BrazilianProductReference::regionForState($tenant->state ?? null);
+        $seasonality = BrazilianProductReference::seasonalityForProduct($record->name, $region);
+        $fiscalSuggestion = BrazilianProductReference::suggestFiscalByName($record->name);
+        $globalFiscalDefaults = $record->globalProduct?->resolvedFiscalDefaults();
+        $priceComparison = collect($prices->items())->map(fn ($item) => [
+            'table' => $item->priceTable?->name ?? 'Tabela',
+            'price' => (float) $item->sale_price,
+            'active' => (bool) ($item->priceTable?->active),
+        ])->values();
+
+        return view('product-prices.product-detail', compact(
+            'tenant', 'record', 'prices', 'projects', 'regions', 'region', 'seasonality', 'fiscalSuggestion', 'globalFiscalDefaults', 'priceComparison'
+        ));
     }
 
     public function saveTable(Request $request, Tenant $tenant, ?int $table = null)
@@ -229,10 +459,16 @@ class ProductPriceController extends Controller
         $items = $record->items()->with(['product' => fn ($query) => $query->withTrashed()->with('globalProduct')])->orderBy('id')->paginate(40);
         $sourceResearch = DB::table('price_researches')->where('tenant_id', $tenant->id)->where('price_table_id', $record->id)->first(['id', 'name']);
         $options = Gate::allows('update', $record)
-            ? Product::where('tenant_id', $tenant->id)->where('status', true)->orderBy('name')->get(['id', 'name', 'unit'])
+            ? Product::where('tenant_id', $tenant->id)->where('status', true)->with('globalProduct')->orderBy('name')->get(['id', 'name', 'unit', 'icon_key', 'global_product_id'])
             : collect();
+        $tableStats = [
+            'count' => $record->items()->count(),
+            'avg' => (float) ($record->items()->avg('sale_price') ?? 0),
+            'min' => (float) ($record->items()->min('sale_price') ?? 0),
+            'max' => (float) ($record->items()->max('sale_price') ?? 0),
+        ];
 
-        return view('product-prices.show', compact('tenant', 'record', 'items', 'options', 'sourceResearch'));
+        return view('product-prices.show', compact('tenant', 'record', 'items', 'options', 'sourceResearch', 'tableStats'));
     }
 
     public function savePrice(Request $request, Tenant $tenant, int $table)
@@ -342,17 +578,42 @@ class ProductPriceController extends Controller
         $other = $request->filled('other') ? $this->table($tenant, $request->integer('other')) : null;
         $alternatives = PriceTable::where('tenant_id', $tenant->id)->whereKeyNot($record->id)->orderBy('name')->get(['id', 'name']);
         $rows = collect();
+        $compareStats = ['higher' => 0, 'lower' => 0, 'equal' => 0, 'only_a' => 0, 'only_b' => 0, 'avg_pct' => 0.0];
         if ($other) {
             Gate::authorize('view', $other);
-            $first = $this->exportItems($record)->keyBy('product_id'); $second = $this->exportItems($other)->keyBy('product_id');
+            $first = $this->exportItems($record)->keyBy('product_id');
+            $second = $this->exportItems($other)->keyBy('product_id');
             $rows = $first->keys()->merge($second->keys())->unique()->map(function ($id) use ($first, $second) {
-                $a = $first->get($id); $b = $second->get($id);
+                $a = $first->get($id);
+                $b = $second->get($id);
                 $compatible = $a && $b && ($a->unit_snapshot ?? $a->product->unit) === ($b->unit_snapshot ?? $b->product->unit);
-                return ['name' => ($a ?? $b)->product->name, 'unit' => ($a ?? $b)->unit_snapshot ?? ($a ?? $b)->product->unit,
-                    'a' => $a?->sale_price, 'b' => $b?->sale_price, 'difference' => $compatible ? bcsub($b->sale_price, $a->sale_price, 4) : null];
-            })->sortBy('name');
+                $diff = $compatible ? bcsub($b->sale_price, $a->sale_price, 4) : null;
+                $pct = ($compatible && (float) $a->sale_price > 0)
+                    ? round((((float) $b->sale_price - (float) $a->sale_price) / (float) $a->sale_price) * 100, 1)
+                    : null;
+
+                return [
+                    'name' => ($a ?? $b)->product->name,
+                    'unit' => ($a ?? $b)->unit_snapshot ?? ($a ?? $b)->product->unit,
+                    'a' => $a?->sale_price,
+                    'b' => $b?->sale_price,
+                    'difference' => $diff,
+                    'diff_percent' => $pct,
+                ];
+            })->sortBy('name')->values();
+
+            $pcts = $rows->pluck('diff_percent')->filter(fn ($v) => $v !== null);
+            $compareStats = [
+                'higher' => $rows->filter(fn ($r) => $r['difference'] !== null && (float) $r['difference'] > 0.0001)->count(),
+                'lower' => $rows->filter(fn ($r) => $r['difference'] !== null && (float) $r['difference'] < -0.0001)->count(),
+                'equal' => $rows->filter(fn ($r) => $r['difference'] !== null && abs((float) $r['difference']) <= 0.0001)->count(),
+                'only_a' => $rows->filter(fn ($r) => $r['a'] !== null && $r['b'] === null)->count(),
+                'only_b' => $rows->filter(fn ($r) => $r['a'] === null && $r['b'] !== null)->count(),
+                'avg_pct' => $pcts->isNotEmpty() ? round((float) $pcts->avg(), 1) : 0.0,
+            ];
         }
-        return view('product-prices.compare', compact('tenant', 'record', 'other', 'alternatives', 'rows'));
+
+        return view('product-prices.compare', compact('tenant', 'record', 'other', 'alternatives', 'rows', 'compareStats'));
     }
 
     public function importPreview(Request $request, Tenant $tenant, int $table)

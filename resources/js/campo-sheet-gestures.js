@@ -27,6 +27,7 @@ export function computeBackdropFade(deltaY = 0, sheetHeight = 400) {
 
 const SHEET_PANEL_SELECTOR = [
     '.campo-sheet',
+    '.user-menu-sheet.active',
     '.home-day-panel',
     '.pr-sheet',
     '.modal-box',
@@ -48,6 +49,8 @@ const SHEET_PANEL_SELECTOR = [
 
 const HANDLE_SELECTOR = [
     '.campo-modal-grip',
+    '.user-menu-drag',
+    '.user-menu-header',
     '.home-day-sheet-handle',
     '.pr-sheet-head',
     '.campo-modal-head',
@@ -68,6 +71,7 @@ const INTERACTIVE_SKIP_SELECTOR = 'button, a[href], input, select, textarea, lab
 
 const OVERLAY_ROOT_SELECTOR = [
     '.campo-overlay',
+    '.user-menu-overlay',
     '.pr-overlay',
     '.modal-overlay',
     '.pam-modal',
@@ -95,6 +99,7 @@ function isMobileViewport() {
 function findOverlayForPanel(panel) {
     if (!panel) return null;
     if (panel.tagName === 'DIALOG') return panel;
+    if (panel.id === 'userMenuSheet') return document.getElementById('userMenuOverlay');
     return panel.closest?.(OVERLAY_ROOT_SELECTOR) || null;
 }
 
@@ -122,8 +127,24 @@ function findScrollableAncestor(target, boundary) {
     return null;
 }
 
+function findHorizontalScrollableAncestor(target, boundary) {
+    let cur = target;
+    while (cur && cur !== boundary && cur !== document.body) {
+        if (cur.nodeType === 1) {
+            try {
+                const cs = window.getComputedStyle(cur);
+                if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && cur.scrollWidth > cur.clientWidth + 1) {
+                    return cur;
+                }
+            } catch {}
+        }
+        cur = cur.parentElement;
+    }
+    return null;
+}
+
 function closeSheet(panel, overlay) {
-    const closeBtn = panel?.querySelector?.('[data-campo-modal-close], [data-back-close], .campo-modal-close, .ca-dialog-close, .pr-close, .modal-close, .dm-close, .em-close, .dqa-close, .dr-close, .pam-close');
+    const closeBtn = panel?.querySelector?.('[data-campo-modal-close], [data-back-close], .campo-modal-close, .user-menu-close, .ca-dialog-close, .pr-close, .modal-close, .dm-close, .em-close, .dqa-close, .dr-close, .pam-close');
 
     if (overlay?.classList?.contains('campo-overlay') && window.SgcOverlayManager?.close) {
         window.SgcOverlayManager.close(overlay);
@@ -167,7 +188,7 @@ function cleanupActiveDrag(animateBack = false) {
         panel.style.transform = 'translateY(0)';
         if (overlay && overlay.tagName !== 'DIALOG') {
             if (overlay.classList?.contains('campo-overlay')) {
-                overlay.style.transition = 'background-color 0.2s ease';
+                overlay.style.transition = '';
                 overlay.style.setProperty('--campo-backdrop-alpha', '1');
             } else {
                 overlay.style.transition = 'opacity 0.2s ease';
@@ -211,6 +232,7 @@ export function installSheetGestures() {
         if (inHandle && target.closest?.(INTERACTIVE_SKIP_SELECTOR)) return;
 
         const scrollable = inHandle ? null : findScrollableAncestor(target, panel);
+        const horizontalScrollable = inHandle ? null : findHorizontalScrollableAncestor(target, panel);
         if (!inHandle && scrollable && scrollable.scrollTop > 1) return;
 
         const point = event.touches?.[0] || event;
@@ -219,6 +241,7 @@ export function installSheetGestures() {
             overlay,
             inHandle,
             scrollable,
+            horizontalScrollable,
             startX: Number(point.clientX || 0),
             startY: Number(point.clientY || 0),
             lastY: Number(point.clientY || 0),
@@ -245,7 +268,11 @@ export function installSheetGestures() {
                 drag.aborted = true;
                 return;
             }
-            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            if (drag.horizontalScrollable && Math.abs(dx) > 5 && Math.abs(dx) >= Math.abs(dy)) {
+                drag.aborted = true;
+                return;
+            }
+            if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
                 drag.aborted = true;
                 return;
             }

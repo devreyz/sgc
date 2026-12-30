@@ -210,7 +210,7 @@
         if (!labelEl) labelEl = el.closest?.('label');
         if (labelEl) {
             const clone = labelEl.cloneNode(true);
-            clone.querySelectorAll?.('select, input, textarea, button, .sgc-ui-control, .sgc-select-wrap, .sgc-date-wrap, .sgc-native-control-hidden, i, svg').forEach((n) => n.remove());
+            clone.querySelectorAll?.('select, input, textarea, button, script, style, template, noscript, .sgc-ui-control, .sgc-select-wrap, .sgc-date-wrap, .sgc-native-control-hidden, i, svg').forEach((n) => n.remove());
             const text = clone.textContent.replace(/\s+/g, ' ').trim();
             if (text) return text;
         }
@@ -489,6 +489,9 @@
         }
 
         popover.setAttribute('data-sgc-ui-popover', '1');
+        if (mobileQuery.matches) {
+            popover.classList.add('is-sheet');
+        }
         const parentDialog = trigger.closest('dialog[open]');
         const mountTarget = parentDialog || document.body;
         getBackdrop(mountTarget);
@@ -1214,8 +1217,38 @@
         list.setAttribute('aria-label', fieldTitle);
         popover.append(list);
 
+        const iconUrlCache = new Map();
+        const resolveOptionIcon = (option) => {
+            if (!option) return '';
+            const direct = option.dataset?.iconUrl || '';
+            if (direct) return direct;
+            const productName = option.dataset?.productName || '';
+            if (!productName) return '';
+            if (iconUrlCache.has(productName)) return iconUrlCache.get(productName);
+            const resolved = typeof window.campoProductImage === 'function'
+                ? window.campoProductImage({ name: productName }, 26, true)
+                : '';
+            iconUrlCache.set(productName, resolved);
+            return resolved;
+        };
+
         let focusedIdx = -1;
         let visibleItems = [];
+        let pendingEntries = [];
+        let batchObserver = null;
+        let sentinelBtn = null;
+        const BATCH_SIZE = 40;
+
+        function cleanupBatchObserver() {
+            if (batchObserver) {
+                batchObserver.disconnect();
+                batchObserver = null;
+            }
+            if (sentinelBtn) {
+                sentinelBtn.remove();
+                sentinelBtn = null;
+            }
+        }
 
         function setFocused(idx) {
             visibleItems.forEach((btn, i) => btn.classList.toggle('is-focused', i === idx));
@@ -1227,6 +1260,7 @@
 
         function chooseOption(option) {
             if (!option || option.disabled) return;
+            cleanupBatchObserver();
             commitControlValue(select, option.value, trigger);
         }
 
@@ -1239,6 +1273,19 @@
             btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             if (isSelected) btn.classList.add('is-selected');
             if (option.disabled) btn.disabled = true;
+
+            const iconUrl = resolveOptionIcon(option);
+            if (iconUrl) {
+                const img = document.createElement('img');
+                img.className = 'sgc-select-option-icon';
+                img.src = iconUrl;
+                img.alt = '';
+                img.width = 26;
+                img.height = 26;
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                btn.append(img);
+            }
 
             const labelSpan = document.createElement('span');
             labelSpan.className = 'sgc-select-option-label';
@@ -1256,51 +1303,94 @@
             return btn;
         }
 
+        function appendNextBatch() {
+            if (!pendingEntries.length) {
+                cleanupBatchObserver();
+                return;
+            }
+            const chunk = pendingEntries.splice(0, BATCH_SIZE);
+            const frag = document.createDocumentFragment();
+            chunk.forEach((entry) => {
+                if (entry.type === 'group') {
+                    const groupLabel = document.createElement('div');
+                    groupLabel.className = 'sgc-select-group-label';
+                    groupLabel.textContent = entry.label;
+                    frag.append(groupLabel);
+                } else {
+                    const btn = buildOptionButton(entry.option);
+                    frag.append(btn);
+                    if (!entry.option.disabled) visibleItems.push(btn);
+                }
+            });
+
+            if (sentinelBtn && sentinelBtn.parentElement === list) {
+                list.insertBefore(frag, sentinelBtn);
+            } else {
+                list.append(frag);
+            }
+
+            if (pendingEntries.length > 0) {
+                if (!sentinelBtn) {
+                    sentinelBtn = document.createElement('button');
+                    sentinelBtn.type = 'button';
+                    sentinelBtn.className = 'sgc-select-more-btn';
+                    sentinelBtn.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        appendNextBatch();
+                    });
+                    list.append(sentinelBtn);
+                }
+                sentinelBtn.textContent = `Carregar mais (${pendingEntries.length} restantes)`;
+                if (!batchObserver && typeof IntersectionObserver !== 'undefined') {
+                    batchObserver = new IntersectionObserver((entries) => {
+                        if (entries.some((e) => e.isIntersecting)) {
+                            appendNextBatch();
+                        }
+                    }, { root: list, rootMargin: '120px' });
+                    batchObserver.observe(sentinelBtn);
+                }
+            } else {
+                cleanupBatchObserver();
+            }
+        }
+
         function renderOptions(term = '') {
+            cleanupBatchObserver();
             const query = normalize(term).trim();
             const words = query ? query.split(/\s+/) : [];
-            const frag = document.createDocumentFragment();
             visibleItems = [];
-            let anyRendered = false;
+            pendingEntries = [];
 
             [...select.children].forEach((child) => {
                 if (child.tagName === 'OPTGROUP') {
-                    const groupFrag = document.createDocumentFragment();
-                    let groupHas = false;
+                    const groupOpts = [];
                     [...child.children].forEach((opt) => {
                         if (opt.tagName !== 'OPTION' || opt.hidden) return;
                         const text = opt.textContent.trim();
                         if (words.length && !words.every((w) => normalize(text).includes(w))) return;
-                        groupHas = true;
-                        const btn = buildOptionButton(opt);
-                        groupFrag.append(btn);
-                        if (!opt.disabled) visibleItems.push(btn);
+                        groupOpts.push({ type: 'option', option: opt });
                     });
-                    if (groupHas) {
-                        const groupLabel = document.createElement('div');
-                        groupLabel.className = 'sgc-select-group-label';
-                        groupLabel.textContent = child.label;
-                        frag.append(groupLabel, groupFrag);
-                        anyRendered = true;
+                    if (groupOpts.length) {
+                        pendingEntries.push({ type: 'group', label: child.label }, ...groupOpts);
                     }
                 } else if (child.tagName === 'OPTION' && !child.hidden) {
                     const text = child.textContent.trim();
                     if (words.length && !words.every((w) => normalize(text).includes(w))) return;
-                    const btn = buildOptionButton(child);
-                    frag.append(btn);
-                    if (!child.disabled) visibleItems.push(btn);
-                    anyRendered = true;
+                    pendingEntries.push({ type: 'option', option: child });
                 }
             });
 
-            if (!anyRendered) {
+            list.replaceChildren();
+            if (!pendingEntries.length) {
                 const empty = document.createElement('div');
                 empty.className = 'sgc-select-empty';
                 empty.textContent = 'Nenhum resultado encontrado.';
-                frag.append(empty);
+                list.append(empty);
+                setFocused(-1);
+                return;
             }
 
-            list.replaceChildren(frag);
+            appendNextBatch();
             const selectedIdx = visibleItems.findIndex((b) => b.classList.contains('is-selected'));
             setFocused(selectedIdx >= 0 ? selectedIdx : -1);
         }
@@ -1373,11 +1463,18 @@
 
         const valueSpan = document.createElement('span');
         valueSpan.className = 'sgc-select-value';
+        const valueIcon = document.createElement('img');
+        valueIcon.className = 'sgc-select-trigger-icon';
+        valueIcon.alt = '';
+        valueIcon.width = 22;
+        valueIcon.height = 22;
+        valueIcon.decoding = 'async';
+        valueIcon.hidden = true;
         const caret = document.createElement('i');
         caret.className = 'ph ph-caret-down sgc-select-caret sgc-ui-trailing-icon';
         caret.setAttribute('aria-hidden', 'true');
 
-        trigger.append(valueSpan, caret);
+        trigger.append(valueIcon, valueSpan, caret);
 
         select.before(wrap);
         wrap.append(select, trigger);
@@ -1392,6 +1489,17 @@
             const option = select.options[select.selectedIndex];
             const label = option ? option.textContent.trim() : '';
             valueSpan.textContent = label || 'Selecione...';
+            const iconUrl = option?.dataset?.iconUrl
+                || (option?.dataset?.productName && typeof window.campoProductImage === 'function'
+                    ? window.campoProductImage({ name: option.dataset.productName }, 22, true)
+                    : '');
+            if (iconUrl && option?.value !== '') {
+                valueIcon.src = iconUrl;
+                valueIcon.hidden = false;
+            } else {
+                valueIcon.removeAttribute('src');
+                valueIcon.hidden = true;
+            }
             trigger.classList.toggle('is-placeholder', !option || option.value === '');
             trigger.disabled = select.disabled;
             wrap.classList.toggle('is-disabled', select.disabled);

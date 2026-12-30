@@ -42,7 +42,7 @@ class ProductResource extends Resource
                             ->unique(ignoreRecord: true, modifyRuleUsing: function (Unique $rule) {
                                 return $rule->where('tenant_id', session('tenant_id'));
                             })
-                            ->maxLength(100),
+                            ->maxLength(60),
 
                         Forms\Components\TextInput::make('name')
                             ->label('Nome')
@@ -56,11 +56,17 @@ class ProductResource extends Resource
                             ->options(fn (Forms\Get $get) => \App\Models\GlobalProduct::where('active', true)
                                 ->search(trim((string) $get('name')))->orderBy('name')->limit(5)->pluck('name', 'id')->all())
                             ->live()->dehydrated(false)
-                            ->afterStateUpdated(function ($state, Forms\Set $set) {
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
                                 $item = \App\Models\GlobalProduct::where('active', true)->find($state);
                                 if ($item) {
                                     $set('global_product_id', $item->id);
                                     $set('name', $item->name);
+                                    $defaults = $item->resolvedFiscalDefaults();
+                                    if (blank($get('ncm')) && filled($defaults['ncm'])) $set('ncm', $defaults['ncm']);
+                                    if (blank($get('cest')) && filled($defaults['cest'])) $set('cest', $defaults['cest']);
+                                    if (blank($get('cfop')) && filled($defaults['cfop'])) $set('cfop', $defaults['cfop']);
+                                    if ($get('fiscal_origin') === null) $set('fiscal_origin', $defaults['fiscal_origin']);
+                                    if (blank($get('unit')) && filled($defaults['unit'])) $set('unit', $defaults['unit']);
                                 }
                                 $set('global_suggestion', null);
                             }),
@@ -69,7 +75,16 @@ class ProductResource extends Resource
                             ->relationship('globalProduct', 'name', fn (Builder $query) => $query->where('active', true))
                             ->getSearchResultsUsing(fn (string $search) => \App\Models\GlobalProduct::where('active', true)->search($search)->orderBy('name')->limit(30)->pluck('name', 'id')->all())
                             ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
-                                if ($state && blank($get('name'))) $set('name', \App\Models\GlobalProduct::find($state)?->name);
+                                if (! $state) return;
+                                $item = \App\Models\GlobalProduct::find($state);
+                                if (! $item) return;
+                                if (blank($get('name'))) $set('name', $item->name);
+                                $defaults = $item->resolvedFiscalDefaults();
+                                if (blank($get('ncm')) && filled($defaults['ncm'])) $set('ncm', $defaults['ncm']);
+                                if (blank($get('cest')) && filled($defaults['cest'])) $set('cest', $defaults['cest']);
+                                if (blank($get('cfop')) && filled($defaults['cfop'])) $set('cfop', $defaults['cfop']);
+                                if ($get('fiscal_origin') === null) $set('fiscal_origin', $defaults['fiscal_origin']);
+                                if (blank($get('unit')) && filled($defaults['unit'])) $set('unit', $defaults['unit']);
                             })->live()
                             ->searchable(),
 
@@ -130,6 +145,49 @@ class ProductResource extends Resource
                             ->nullable(),
                     ])
                     ->columns(3),
+
+                Forms\Components\Section::make('Dados Fiscais (NF-e / NFC-e)')
+                    ->schema([
+                        Forms\Components\TextInput::make('ncm')
+                            ->label('NCM (8 dígitos)')
+                            ->maxLength(8)
+                            ->dehydrateStateUsing(fn ($state) => \App\Support\BrazilianProductReference::normalizeDigits($state))
+                            ->regex('/^\d{8}$/'),
+
+                        Forms\Components\TextInput::make('cest')
+                            ->label('CEST (7 dígitos)')
+                            ->maxLength(7)
+                            ->dehydrateStateUsing(fn ($state) => \App\Support\BrazilianProductReference::normalizeDigits($state))
+                            ->regex('/^\d{7}$/'),
+
+                        Forms\Components\Select::make('cfop')
+                            ->label('CFOP padrão')
+                            ->options(\App\Support\BrazilianProductReference::commonCfops())
+                            ->searchable(),
+
+                        Forms\Components\Select::make('fiscal_origin')
+                            ->label('Origem da mercadoria')
+                            ->options(\App\Support\BrazilianProductReference::fiscalOrigins())
+                            ->default(0),
+
+                        Forms\Components\TextInput::make('gtin')
+                            ->label('GTIN / EAN')
+                            ->placeholder('SEM GTIN')
+                            ->maxLength(14)
+                            ->dehydrateStateUsing(fn ($state) => \App\Support\BrazilianProductReference::normalizeGtin($state))
+                            ->rule(static fn () => static function (string $attribute, mixed $value, \Closure $fail): void {
+                                if (! \App\Support\BrazilianProductReference::isValidGtin(is_string($value) ? $value : null)) {
+                                    $fail('Informe "SEM GTIN" ou um código GTIN/EAN válido (8, 12, 13 ou 14 dígitos GS1).');
+                                }
+                            }),
+
+                        Forms\Components\TextInput::make('unit_taxable')
+                            ->label('Unidade tributável (uTrib)')
+                            ->maxLength(6)
+                            ->placeholder('Até 6 car. (ex: KG)'),
+                    ])
+                    ->columns(2)
+                    ->collapsed(),
 
                 Forms\Components\Section::make('Descrição')
                     ->schema([

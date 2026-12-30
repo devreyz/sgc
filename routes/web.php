@@ -430,6 +430,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::post('/catalog/requests/{proposal}', 'reviewCatalog')->whereNumber('proposal')->name('catalog.review');
         Route::post('/catalog', 'storeCatalog')->name('catalog.store');
         Route::post('/catalog/{entry}/icon', 'updateCatalogIcon')->whereNumber('entry')->name('catalog.icon');
+        Route::post('/catalog/{entry}/defaults', 'updateCatalogDefaults')->whereNumber('entry')->name('catalog.defaults');
         Route::post('/products/{product?}', 'saveProduct')->whereNumber('product')->name('product');
         Route::get('/products/{product}', 'productDetail')->whereNumber('product')->name('product.show');
         Route::post('/products/{product}/catalog', 'linkCatalog')->whereNumber('product')->name('product.catalog');
@@ -948,15 +949,30 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/', [BuyerPortalController::class, 'dashboard'])->name('dashboard');
         Route::get('/projects', [BuyerPortalController::class, 'projects'])->name('projects');
         Route::get('/projects/{project}', [BuyerPortalController::class, 'showProject'])->name('projects.show');
+        Route::post('/projects/{project}/limit-requests', [BuyerPortalController::class, 'storeLimitRequest'])->middleware('throttle.operations:20,1')->name('limit-requests.store');
         Route::get('/projects/{project}/requests/create', [BuyerPortalController::class, 'createRequest'])->name('requests.create');
         Route::post('/projects/{project}/requests', [BuyerPortalController::class, 'storeRequest'])->name('requests.store');
         Route::get('/requests/{buyerRequest}', [BuyerPortalController::class, 'showRequest'])->name('requests.show');
         Route::get('/projects/{project}/reports/distribution', [BuyerPortalController::class, 'reports'])->name('reports.distribution');
+        Route::get('/projects/{project}/reports/distribution/export', [BuyerPortalController::class, 'exportReport'])->name('reports.export');
+        Route::get('/billings', [BuyerPortalController::class, 'billings'])->name('billings.index');
+        Route::get('/billings/{receipt}', [BuyerPortalController::class, 'showBilling'])->whereNumber('receipt')->name('billings.show');
+        Route::get('/billings/{receipt}/documents/{document}', [BuyerPortalController::class, 'downloadBillingDocument'])->whereNumber(['receipt', 'document'])->name('billings.document');
+        Route::get('/notifications', [BuyerPortalController::class, 'notifications'])->name('notifications.index');
+        Route::post('/notifications/{id}/read', [BuyerPortalController::class, 'markNotificationRead'])->name('notifications.read');
+        Route::post('/notifications/read-all', [BuyerPortalController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
         Route::get('/authorizations', [BuyerBillingAuthorizationController::class, 'index'])->name('authorizations.index');
         Route::get('/authorizations/{billingAuthorization}', [BuyerBillingAuthorizationController::class, 'show'])->whereNumber('billingAuthorization')->name('authorizations.show');
         Route::get('/authorizations/{billingAuthorization}/attachments/{document}', [BuyerBillingAuthorizationController::class, 'downloadAttachment'])->whereNumber(['billingAuthorization', 'document'])->name('authorizations.attachments.download');
         Route::post('/authorizations/{billingAuthorization}/authorize', [BuyerBillingAuthorizationController::class, 'authorizeBilling'])->middleware('throttle.operations:20,1')->whereNumber('billingAuthorization')->name('authorizations.authorize');
         Route::post('/authorizations/{billingAuthorization}/request-correction', [BuyerBillingAuthorizationController::class, 'requestCorrection'])->middleware('throttle.operations:20,1')->whereNumber('billingAuthorization')->name('authorizations.request-correction');
+    });
+
+    // Aprovação de propostas de limites vindas de organizações compradoras
+    Route::middleware(['any.role:admin,tesoureiro,financeiro,registrador_entregas'])->prefix('delivery')->name('delivery.')->group(function () {
+        Route::get('/buyer-limit-requests', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'index'])->name('buyer-limit-requests.index');
+        Route::post('/buyer-limit-requests/{limitRequest}/review', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'review'])->whereNumber('limitRequest')->name('buyer-limit-requests.review');
+        Route::post('/projects/{project}/organizations/{organization}/limit-permission', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'togglePermission'])->whereNumber(['project', 'organization'])->name('buyer-limit-requests.permission');
     });
 
     // Delivery Sheet (Fichas de Entrega) Routes — accessible to registrador, financeiro and admin

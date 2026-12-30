@@ -2,7 +2,9 @@
 
 namespace App\Services\Accounting;
 
+use App\Support\BrazilianProductReference;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class ProductFiscalGuide
 {
@@ -18,18 +20,28 @@ final class ProductFiscalGuide
     /** Read-only hints for an external issuer. Never change the billing snapshot. */
     public function lines(int $tenantId, array $lines, string $date, array $context = []): array
     {
+        $selectColumns = ['p.id', 'p.sku', 'p.unit', 'p.ncm', 'g.id as catalog_id', 'g.code as catalog_code'];
+        $optionalColumns = ['cest', 'cfop', 'gtin', 'fiscal_origin', 'unit_taxable'];
+        $hasOptional = [];
+        foreach ($optionalColumns as $col) {
+            $hasOptional[$col] = Schema::hasColumn('products', $col);
+            if ($hasOptional[$col]) {
+                $selectColumns[] = "p.{$col}";
+            }
+        }
+
         $products = DB::table('products as p')
             ->leftJoin('global_products as g', fn ($join) => $join->on('p.global_product_id', '=', 'g.id')->where('g.active', true))
             ->where('p.tenant_id', $tenantId)->whereNull('p.deleted_at')
             ->whereIn('p.id', collect($lines)->pluck('product.id')->filter())
-            ->get(['p.id', 'p.sku', 'p.unit', 'p.ncm', 'g.id as catalog_id', 'g.code as catalog_code'])->keyBy('id');
+            ->get($selectColumns)->keyBy('id');
         $references = DB::table('global_product_classifications')
             ->whereIn('global_product_id', $products->pluck('catalog_id')->filter())
             ->where('status', 'verified')->where('valid_from', '<=', $date)
             ->where(fn ($q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $date))
             ->get()->groupBy('global_product_id');
 
-        return collect($lines)->map(function ($line) use ($products, $references, $context) {
+        return collect($lines)->map(function ($line) use ($products, $references, $context, $hasOptional) {
             $item = $products->get(data_get($line, 'product.id'));
             $issues = [];
             $unit = data_get($line, 'product.unit');
@@ -76,9 +88,24 @@ final class ProductFiscalGuide
             }
             if (blank($item?->sku) || mb_strlen($item->sku) > 60) $issues[] = 'Confira o código interno do emissor.';
 
+            $gtin = ($item && $hasOptional['gtin']) ? BrazilianProductReference::normalizeGtin($item->gtin ?? null) : null;
+            if ($gtin !== null && ! BrazilianProductReference::isValidGtin($gtin)) {
+                $issues[] = 'GTIN/EAN local inválido para NF-e (dígito verificador GS1).';
+            }
+            $uTrib = ($item && $hasOptional['unit_taxable'] && filled($item->unit_taxable ?? null))
+                ? trim((string) $item->unit_taxable)
+                : $unit;
+            if ($uTrib !== null && mb_strlen((string) $uTrib) > 6) {
+                $issues[] = 'Unidade tributável (uTrib) excede o limite de 6 caracteres da NF-e.';
+            }
+            $cfopDefault = ($item && $hasOptional['cfop'] && filled($item->cfop ?? null)) ? (string) $item->cfop : null;
+            $origin = ($item && $hasOptional['fiscal_origin'] && $item->fiscal_origin !== null) ? (int) $item->fiscal_origin : null;
+
             return [
                 'cProd' => $item?->sku, 'catalog_code' => $item?->catalog_code,
                 'xProd' => data_get($line, 'product.name'), 'uCom' => $unit,
+                'uTrib' => $uTrib, 'cEAN' => $gtin ?? 'SEM GTIN',
+                'orig' => $origin, 'cfop_default' => $cfopDefault,
                 'qCom' => data_get($line, 'quantity'), 'vUnCom' => data_get($line, 'unit_price'),
                 'gross' => data_get($line, 'gross'), 'NCM' => $ncm, 'CEST' => $ncm && isset($codes['NCM']) ? ($codes['CEST'] ?? null) : null,
                 'CST_IBS_CBS' => $rtc?->ibs_cbs_cst, 'cClassTrib' => $rtc?->code,

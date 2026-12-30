@@ -3,13 +3,14 @@
  * Usa tokens globais (--ui-color-* / --sgc-accent) com suporte a tema claro, escuro e SGC Keyboard.
  */
 
-html.sgc-scroll-locked,
-body.sgc-scroll-locked {
+/* Trava rolagem apenas no viewport (html) para manter position: sticky do .app-header */
+html.sgc-scroll-locked {
     overflow: hidden !important;
     overscroll-behavior: none !important;
 }
 
 body.sgc-scroll-locked {
+    overscroll-behavior: none !important;
     padding-right: var(--sgc-scrollbar-comp, 0px);
 }
 
@@ -66,22 +67,42 @@ body.sgc-scroll-locked {
     align-items: flex-end;
     padding: max(12px, env(safe-area-inset-top, 12px)) 0 0;
     opacity: 1;
-    background-color: rgba(11, 27, 21, 0);
+    background-color: transparent;
     visibility: hidden;
     pointer-events: none;
-    transition: background-color 0.24s ease, visibility 0.24s ease;
+    transition: visibility 0s linear 0.24s;
+}
+
+.campo-overlay.is-sheet::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(11, 27, 21, 0.56);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    will-change: opacity;
 }
 
 .campo-overlay.is-sheet.is-open {
     visibility: visible;
     pointer-events: auto;
-    background-color: rgba(11, 27, 21, calc(0.56 * var(--campo-backdrop-alpha, 1)));
+    transition: visibility 0s;
+}
+
+.campo-overlay.is-sheet.is-open::before {
+    opacity: var(--campo-backdrop-alpha, 1);
 }
 
 .campo-overlay.is-sheet.is-closing {
     visibility: visible;
     pointer-events: none;
-    background-color: rgba(11, 27, 21, 0);
+    transition: visibility 0s;
+}
+
+.campo-overlay.is-sheet.is-closing::before {
+    opacity: 0;
+    transition: opacity 0.2s ease;
 }
 
 @media (min-width: 641px) {
@@ -118,22 +139,26 @@ body.sgc-scroll-locked {
 .campo-modal-card.is-xl { max-width: 920px; }
 
 .campo-sheet {
+    position: relative;
+    z-index: 1;
     border-radius: 26px 26px 0 0;
     border-bottom: 0;
     max-height: min(90dvh, calc(100dvh - 18px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     opacity: 1;
-    transform: translateY(100%);
+    backface-visibility: hidden;
+    will-change: transform;
+    transform: translate3d(0, 100%, 0);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .campo-overlay.is-sheet.is-open .campo-sheet {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .campo-overlay.is-sheet.is-closing .campo-sheet {
-    transform: translateY(100%);
+    transform: translate3d(0, 100%, 0);
     transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -149,15 +174,15 @@ body.sgc-scroll-locked {
         border-bottom: 1px solid color-mix(in srgb, var(--ui-color-border-strong, #b8cabd) 72%, transparent);
         max-height: min(88dvh, calc(100dvh - 40px));
         padding-bottom: 0;
-        transform: translateY(16px) scale(0.985);
+        transform: translate3d(0, 16px, 0) scale(0.985);
     }
 
     .campo-overlay.is-sheet.is-open .campo-sheet {
-        transform: translateY(0) scale(1);
+        transform: translate3d(0, 0, 0) scale(1);
     }
 
     .campo-overlay.is-sheet.is-closing .campo-sheet {
-        transform: translateY(16px) scale(0.985);
+        transform: translate3d(0, 16px, 0) scale(0.985);
     }
 }
 
@@ -291,16 +316,8 @@ body.sgc-scroll-locked {
     background-color: rgba(3, 10, 8, calc(0.72 * var(--campo-backdrop-alpha, 1)));
 }
 
-:is(html.dark, [data-theme="dark"]) .campo-overlay.is-sheet {
-    background-color: rgba(3, 10, 8, 0);
-}
-
-:is(html.dark, [data-theme="dark"]) .campo-overlay.is-sheet.is-open {
-    background-color: rgba(3, 10, 8, calc(0.72 * var(--campo-backdrop-alpha, 1)));
-}
-
-:is(html.dark, [data-theme="dark"]) .campo-overlay.is-sheet.is-closing {
-    background-color: rgba(3, 10, 8, 0);
+:is(html.dark, [data-theme="dark"]) .campo-overlay.is-sheet::before {
+    background-color: rgba(3, 10, 8, 0.72);
 }
 
 :is(html.dark, [data-theme="dark"]) .campo-modal-card {

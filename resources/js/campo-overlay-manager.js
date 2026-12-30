@@ -51,6 +51,7 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
     ].join(', ');
 
     let locked = false;
+    let touchStartX = 0;
     let touchStartY = 0;
     let syncQueued = false;
     const closeTimers = new WeakMap();
@@ -61,7 +62,15 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
         if (el.closest?.('[hidden], [aria-hidden="true"], [inert]')) return false;
         try {
             const cs = window.getComputedStyle(el);
-            if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) {
+            if (cs.display === 'none' || cs.visibility === 'hidden') {
+                return false;
+            }
+            const explicitlyOpen = el.classList?.contains('is-open')
+                || el.classList?.contains('active')
+                || el.getAttribute?.('data-open') === 'true'
+                || el.open === true
+                || el.classList?.contains('is-sheet');
+            if (!explicitlyOpen && Number(cs.opacity) === 0) {
                 return false;
             }
         } catch {}
@@ -72,12 +81,23 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
         return [...document.querySelectorAll(OVERLAY_SELECTOR)].filter(isVisibleOverlay);
     }
 
-    function canScrollInside(target, boundary, deltaY = 0) {
+    function canScrollInside(target, boundary, deltaX = 0, deltaY = 0) {
+        const isHorizontal = Math.abs(deltaX) > Math.abs(deltaY);
         let cur = target;
         while (cur && cur !== document.body && cur !== document.documentElement) {
             if (cur.nodeType === 1) {
                 try {
                     const cs = window.getComputedStyle(cur);
+                    if (isHorizontal) {
+                        const overflowX = cs.overflowX;
+                        const scrollableX = (overflowX === 'auto' || overflowX === 'scroll') && cur.scrollWidth > cur.clientWidth + 1;
+                        if (scrollableX) {
+                            const atLeft = cur.scrollLeft <= 0 && deltaX < 0;
+                            const atRight = cur.scrollLeft + cur.clientWidth >= cur.scrollWidth - 1 && deltaX > 0;
+                            if (!atLeft && !atRight) return true;
+                            if (deltaX === 0) return true;
+                        }
+                    }
                     const overflowY = cs.overflowY;
                     const scrollable = (overflowY === 'auto' || overflowY === 'scroll') && cur.scrollHeight > cur.clientHeight + 1;
                     if (scrollable) {
@@ -95,6 +115,7 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
     }
 
     function onTouchStart(event) {
+        touchStartX = event.touches?.[0]?.clientX ?? 0;
         touchStartY = event.touches?.[0]?.clientY ?? 0;
     }
 
@@ -112,10 +133,12 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
         const top = list.at(-1);
         if (!top) return;
 
+        const currentX = event.touches?.[0]?.clientX ?? touchStartX;
         const currentY = event.touches?.[0]?.clientY ?? touchStartY;
+        const deltaX = touchStartX - currentX;
         const deltaY = touchStartY - currentY;
 
-        if (!top.contains(target) || !canScrollInside(target, top, deltaY)) {
+        if (!top.contains(target) || !canScrollInside(target, top, deltaX, deltaY)) {
             if (event.cancelable) event.preventDefault();
         }
     }

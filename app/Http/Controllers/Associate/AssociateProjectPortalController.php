@@ -32,12 +32,42 @@ class AssociateProjectPortalController extends Controller
         private readonly ProjectDemandService $demands,
     ) {}
 
-    public function show(Request $request, AssociatePortalActivity $activity)
+    public function show(Request $request)
     {
         [$project, $associate] = $this->context($request);
-        $bentoNavigation = PortalNavigation::make('associate', 'projects', $request->route('tenant'), $activity->visibility($associate));
+        $hasConfiguredLimits = $this->hasConfiguredLimits($project, $associate);
 
-        return view('associate.project-workspace', compact('project', 'associate', 'bentoNavigation'));
+        $bentoNavigation = [
+            'portal' => 'associate-project',
+            'active' => 'summary',
+            'aria_label' => 'Seções do projeto',
+            'items' => array_values(array_filter([
+                ['key' => 'summary', 'label' => 'Resumo', 'icon' => 'chart-donut', 'type' => 'button', 'action' => 'pw:summary'],
+                ['key' => 'deliveries', 'label' => 'Entregas', 'icon' => 'package', 'type' => 'button', 'action' => 'pw:deliveries'],
+                ['key' => 'receipts', 'label' => 'Comprovantes', 'mobile_label' => 'Financ.', 'icon' => 'receipt', 'type' => 'button', 'action' => 'pw:receipts'],
+                ['key' => 'prices', 'label' => 'Preços', 'icon' => 'tag', 'type' => 'button', 'action' => 'pw:prices'],
+                $hasConfiguredLimits
+                    ? ['key' => 'limits', 'label' => 'Limites', 'icon' => 'gauge', 'type' => 'button', 'action' => 'pw:limits']
+                    : null,
+            ])),
+        ];
+
+        return view('associate.project-workspace', compact('project', 'associate', 'bentoNavigation', 'hasConfiguredLimits'));
+    }
+
+    private function hasConfiguredLimits(SalesProject $project, Associate $associate): bool
+    {
+        $limitSummary = $this->limits->summary($project, $associate);
+        if (($limitSummary['financial_limit'] ?? null) !== null) {
+            return true;
+        }
+
+        return $this->limits->eligibleProducts($project, $associate)
+            ->contains(function (array $product): bool {
+                $max = $product['maximum_quantity'] ?? $product['associate_limit'] ?? $product['project_limit'] ?? null;
+
+                return $max !== null;
+            });
     }
 
     public function simulatorPage(Request $request)
@@ -200,6 +230,7 @@ class AssociateProjectPortalController extends Controller
             'paid' => $financial['paid'],
             'receivable' => $financial['receivable'],
             'unbilled' => $financial['unbilled'],
+            'has_configured_limits' => $this->hasConfiguredLimits($project, $associate),
             'analytics' => $this->summaryAnalytics($project, $associate, $base),
         ];
     }

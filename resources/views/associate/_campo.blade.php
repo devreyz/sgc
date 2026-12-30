@@ -157,7 +157,7 @@
 .member-metric { display: grid; align-content: start; min-width: 0; gap: .2rem; color: var(--member-text); }
 .member-metric :is(span,dt) { color: var(--member-muted); font-size: .76rem; line-height: 1.25; }
 .member-metric :is(strong,dd) { font-size: clamp(.98rem, 3.7vw, 1.3rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.member-metrics--wide .member-metric, .member-details-body .member-metric { padding: .65rem .75rem; border-radius: 12px; background: var(--member-soft); border: 1px solid var(--member-line); }
+.member-metrics--wide .member-metric, .member-details-body .member-metric { padding: .68rem .85rem; border-radius: 12px; background: var(--member-soft); border: 1px solid color-mix(in srgb, var(--member-line) 80%, transparent); }
 .member-metrics--wide:has(+ details) { margin-bottom: .5rem; }
 .member-button, .member-page .portal-retry, .member-page .portal-tab-toolbar button {
     display: inline-flex;

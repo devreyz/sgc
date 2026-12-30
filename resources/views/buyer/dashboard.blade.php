@@ -7,76 +7,110 @@
 @php
     $routeTenant = request()->route('tenant');
     $tenantSlug = is_object($routeTenant) ? $routeTenant->slug : $routeTenant;
+    $bentoNavigation = \App\Support\PortalNavigation::make('buyer', 'dashboard', $tenantSlug);
 @endphp
 
-@php $bentoNavigation = \App\Support\PortalNavigation::make('buyer', 'dashboard', $tenantSlug); @endphp
+@include('buyer._campo')
 
 @section('content')
-<style>
-.buyer-card-link { display:block; text-decoration:none; color:var(--ui-color-text); }
-.buyer-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.9rem 0; border-bottom:1px solid var(--ui-color-border); }
-.buyer-row:last-child { border-bottom:0; }
-.buyer-muted { color:var(--ui-color-text-secondary); font-size:.875rem; }
-</style>
-
-<div class="bento-grid">
-    <div class="bento-card col-span-full">
-        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap;">
+<main class="buyer-page">
+    <header class="bp-hero">
+        <div class="bp-hero-row">
             <div>
-                <div class="buyer-muted">Organização compradora</div>
-                <h1 style="font-size:1.6rem;line-height:1.2;margin-top:.25rem;">{{ $organization->name }}</h1>
+                <span class="bp-eyebrow"><i class="ph-fill ph-buildings" aria-hidden="true"></i> Organização compradora</span>
+                <h1>{{ $organization->name }}</h1>
+                <p>Acompanhe projetos ativos, pedidos, faturamentos emitidos, autorizações e notificações.</p>
             </div>
-            <a class="btn btn-primary" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">Ver projetos</a>
+            <div class="bp-hero-actions">
+                <a class="bp-btn bp-btn--ghost-hero" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">
+                    <i class="ph ph-bell" aria-hidden="true"></i> Avisos @if(($unreadNotificationsCount ?? 0) > 0)({{ $unreadNotificationsCount }})@endif
+                </a>
+                <a class="bp-btn bp-btn--accent" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">
+                    <i class="ph ph-folder-open" aria-hidden="true"></i> Ver projetos
+                </a>
+            </div>
         </div>
+        <div class="bp-hero-kpis">
+            <div class="bp-hero-kpi"><span>Projetos ativos</span><strong>{{ $projects->count() }}</strong></div>
+            <div class="bp-hero-kpi"><span>Pedidos em aberto</span><strong>{{ $projects->sum('open_count') }}</strong></div>
+            <div class="bp-hero-kpi"><span>Faturamentos</span><strong>{{ $billingStats['count'] ?? 0 }}</strong></div>
+            <div class="bp-hero-kpi"><span>Autorizações pend.</span><strong>{{ $pendingAuthorizationsCount ?? 0 }}</strong></div>
+        </div>
+    </header>
+
+    <div class="bp-grid-2">
+        <section class="bp-panel">
+            <div class="bp-panel-head">
+                <div><h2><i class="ph-fill ph-folder-open" aria-hidden="true"></i> Projetos em andamento</h2></div>
+                <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">Todos</a>
+            </div>
+            @forelse($projects as $entry)
+                <a class="bp-item" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $entry['project']]) }}">
+                    <div class="min-w-0">
+                        <strong>{{ $entry['project']->title }}</strong>
+                        <small>{{ $entry['project']->start_date?->format('d/m/Y') ?: '—' }} a {{ $entry['project']->end_date?->format('d/m/Y') ?: '—' }}</small>
+                    </div>
+                    <span class="bp-badge is-info">{{ $entry['requests_count'] }} pedido(s)</span>
+                </a>
+            @empty
+                <p style="color:var(--bp-muted);font-size:.86rem">Nenhum projeto ativo liberado para esta organização.</p>
+            @endforelse
+        </section>
+
+        <section class="bp-panel">
+            <div class="bp-panel-head">
+                <div><h2><i class="ph-fill ph-receipt" aria-hidden="true"></i> Últimos faturamentos</h2></div>
+                <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">Ver todos</a>
+            </div>
+            @forelse($recentBillings as $billing)
+                <a class="bp-item" href="{{ route('buyer.billings.show', ['tenant' => $tenantSlug, 'receipt' => $billing->id]) }}">
+                    <div class="min-w-0">
+                        <strong>{{ $billing->formatted_number ?? ('Fatura #'.$billing->id) }}</strong>
+                        <small>{{ $billing->project?->title }} · {{ $billing->issued_at?->format('d/m/Y') }}</small>
+                    </div>
+                    <strong style="font-variant-numeric:tabular-nums;white-space:nowrap">R$ {{ number_format((float) $billing->total_net, 2, ',', '.') }}</strong>
+                </a>
+            @empty
+                <p style="color:var(--bp-muted);font-size:.86rem">Nenhum faturamento emitido até o momento.</p>
+            @endforelse
+        </section>
     </div>
 
-    <div class="bento-card col-span-4">
-        <div class="stat-card">
-            <div class="stat-label">Projetos disponíveis</div>
-            <div class="stat-value">{{ $projects->count() }}</div>
-        </div>
-    </div>
-    <div class="bento-card col-span-4">
-        <div class="stat-card">
-            <div class="stat-label">Solicitações abertas</div>
-            <div class="stat-value">{{ $projects->sum('open_count') }}</div>
-        </div>
-    </div>
-    <div class="bento-card col-span-4">
-        <div class="stat-card">
-            <div class="stat-label">Solicitações enviadas</div>
-            <div class="stat-value">{{ $projects->sum('requests_count') }}</div>
-        </div>
-    </div>
+    <div class="bp-grid-2">
+        <section class="bp-panel">
+            <div class="bp-panel-head">
+                <div><h2><i class="ph-fill ph-clipboard-text" aria-hidden="true"></i> Últimas solicitações</h2></div>
+            </div>
+            @forelse($recentRequests as $req)
+                <a class="bp-item" href="{{ route('buyer.requests.show', ['tenant' => $tenantSlug, 'buyerRequest' => $req]) }}">
+                    <div class="min-w-0">
+                        <strong>Pedido #{{ $req->id }}</strong>
+                        <small>{{ $req->salesProject?->title }} · {{ $req->customer?->trade_name ?: ($req->customer?->name ?: 'Várias unidades') }}</small>
+                    </div>
+                    <span class="bp-badge is-info">{{ $req->statusLabel() }}</span>
+                </a>
+            @empty
+                <p style="color:var(--bp-muted);font-size:.86rem">Ainda não há solicitações enviadas.</p>
+            @endforelse
+        </section>
 
-    <div class="bento-card col-span-8">
-        <h2 style="font-size:1rem;margin-bottom:1rem;">Projetos em andamento</h2>
-        @forelse($projects as $entry)
-            <a class="buyer-card-link buyer-row" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $entry['project']]) }}">
-                <div>
-                    <div style="font-weight:700;">{{ $entry['project']->title }}</div>
-                    <div class="buyer-muted">{{ $entry['project']->start_date?->format('d/m/Y') }} - {{ $entry['project']->end_date?->format('d/m/Y') }}</div>
+        <section class="bp-panel">
+            <div class="bp-panel-head">
+                <div><h2><i class="ph-fill ph-bell" aria-hidden="true"></i> Notificações recentes</h2></div>
+                <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">Central</a>
+            </div>
+            @forelse($recentNotifications as $notif)
+                <div class="bp-item">
+                    <div class="min-w-0">
+                        <strong>{{ data_get($notif->data, 'title', 'Atualização') }}</strong>
+                        <small>{{ data_get($notif->data, 'body', '') }}</small>
+                    </div>
+                    @if(!$notif->read_at)<span class="bp-badge is-warning">Nova</span>@endif
                 </div>
-                <span class="badge badge-info">{{ $entry['requests_count'] }} pedidos</span>
-            </a>
-        @empty
-            <p class="buyer-muted">Nenhum projeto ativo liberado para esta organizacao.</p>
-        @endforelse
+            @empty
+                <p style="color:var(--bp-muted);font-size:.86rem">Sem notificações no momento.</p>
+            @endforelse
+        </section>
     </div>
-
-    <div class="bento-card col-span-4">
-        <h2 style="font-size:1rem;margin-bottom:1rem;">Ultimas solicitacoes</h2>
-        @forelse($recentRequests as $request)
-            <a class="buyer-card-link buyer-row" href="{{ route('buyer.requests.show', ['tenant' => $tenantSlug, 'buyerRequest' => $request]) }}">
-                <div>
-                    <div style="font-weight:700;">Pedido #{{ $request->id }}</div>
-                    <div class="buyer-muted">{{ $request->salesProject?->title }}</div>
-                </div>
-                <span class="badge badge-secondary">{{ $request->statusLabel() }}</span>
-            </a>
-        @empty
-            <p class="buyer-muted">Ainda nao ha solicitacoes.</p>
-        @endforelse
-    </div>
-</div>
+</main>
 @endsection

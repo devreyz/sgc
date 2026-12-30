@@ -83,8 +83,8 @@ class PortalNavigation
                 ['key' => 'dashboard', 'label' => 'Meu painel', 'mobile_label' => 'Painel', 'route' => 'associate.dashboard', 'icon' => 'identification-badge'],
                 ...(($memberActivity['projects'] ?? true) || $active === 'projects' ? [['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open']] : []),
                 ...(($memberActivity['deliveries'] ?? true) || $active === 'deliveries' ? [['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package']] : []),
-                ['key' => 'services', 'label' => 'Serviços', 'route' => 'associate.services', 'icon' => 'briefcase'],
-                ...(($memberActivity['contributions'] ?? false) || $active === 'contributions' ? [['key' => 'contributions', 'label' => 'Mensalidades', 'route' => 'contributions.member', 'icon' => 'calendar-check']] : []),
+                ['key' => 'services', 'label' => 'Serviços', 'route' => 'associate.services', 'icon' => 'briefcase', 'mobile' => $active === 'services'],
+                ...(($memberActivity['contributions'] ?? false) || $active === 'contributions' ? [['key' => 'contributions', 'label' => 'Mensalidades', 'route' => 'contributions.member', 'icon' => 'calendar-check', 'mobile' => $active === 'contributions']] : []),
                 ...(($memberActivity['ledger'] ?? true) || $active === 'ledger' ? [['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet']] : []),
             ],
             'delivery' => isset($memberActivity['project_id'])
@@ -176,7 +176,9 @@ class PortalNavigation
             'buyer' => [
                 ['key' => 'dashboard', 'label' => 'Painel compras', 'mobile_label' => 'Painel', 'route' => 'buyer.dashboard', 'icon' => 'shopping-bag'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'buyer.projects', 'icon' => 'folder-open'],
-                ['key' => 'authorizations', 'label' => 'Autorizações', 'route' => 'buyer.authorizations.index', 'icon' => 'seal-check'],
+                ['key' => 'billings', 'label' => 'Faturamentos', 'mobile_label' => 'Faturas', 'route' => 'buyer.billings.index', 'icon' => 'receipt'],
+                ['key' => 'authorizations', 'label' => 'Autorizações', 'mobile_label' => 'Autoriz.', 'route' => 'buyer.authorizations.index', 'icon' => 'seal-check'],
+                ['key' => 'notifications', 'label' => 'Avisos', 'route' => 'buyer.notifications.index', 'icon' => 'bell', 'mobile' => $active === 'notifications'],
             ],
             default => [],
         };

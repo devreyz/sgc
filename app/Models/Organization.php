@@ -60,7 +60,7 @@ class Organization extends Model
     public function salesProjects(): BelongsToMany
     {
         return $this->belongsToMany(SalesProject::class, 'sales_project_organizations', 'organization_id', 'sales_project_id')
-            ->withPivot('notes', 'enforce_request_limits')
+            ->withPivot('notes', 'enforce_request_limits', 'allow_buyer_limit_config')
             ->withTimestamps();
     }
 

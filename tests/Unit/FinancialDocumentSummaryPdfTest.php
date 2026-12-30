@@ -148,6 +148,20 @@ class FinancialDocumentSummaryPdfTest extends TestCase
         $this->assertStringNotContainsString('backdrop-filter: blur', $controlsCss);
         $this->assertStringNotContainsString('backdrop-filter: blur', $showView);
         $this->assertStringNotContainsString('backdrop-filter', $gesturesJs);
+
+        // Scroll lock apenas no <html> para preservar position: sticky do .app-header
+        $this->assertStringContainsString("html.sgc-scroll-locked {\n    overflow: hidden !important;", $overlaysCss);
+        $this->assertStringNotContainsString("html.sgc-scroll-locked,\nbody.sgc-scroll-locked", $overlaysCss);
+        $this->assertStringContainsString('translate3d(0, 100%, 0)', $overlaysCss);
+        $this->assertStringContainsString('backface-visibility: hidden;', $overlaysCss);
+
+        $layout = file_get_contents(resource_path('views/layouts/campo.blade.php'));
+        $this->assertStringContainsString('html.menu-open {', $layout);
+        $this->assertStringNotContainsString('body.menu-open {', $layout);
+        $this->assertStringContainsString("document.documentElement.classList.toggle('menu-open', open);", $layout);
+
+        $this->assertStringContainsString('transform: translate3d(0, 0, 0);', $controlsCss);
+        $this->assertStringContainsString('backface-visibility: hidden;', $controlsCss);
     }
 
     public function test_desktop_responsiveness_shell_hub_and_portals_are_configured(): void
@@ -194,6 +208,25 @@ class FinancialDocumentSummaryPdfTest extends TestCase
             'associate.project-workspace',
             'associate.projects',
             'associate._campo',
+            'product-prices.appearance',
+            'product-prices.index',
+            'product-prices.product-form',
+            'product-prices.show',
+            'product-prices.product-detail',
+            'product-prices.compare',
+            'product-prices.catalog',
+            'buyer._campo',
+            'buyer.dashboard',
+            'buyer.projects',
+            'buyer.project-show',
+            'buyer.request-create',
+            'buyer.request-show',
+            'buyer.report',
+            'buyer.billings.index',
+            'buyer.billings.show',
+            'buyer.notifications',
+            'buyer.authorizations.index',
+            'delivery.buyer-limit-requests',
         ];
 
         foreach ($views as $viewName) {

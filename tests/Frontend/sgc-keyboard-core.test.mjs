@@ -32,6 +32,7 @@ import {
 } from '../../resources/js/sgc-keyboard/autocomplete-engine.js';
 
 import { InputAdapter, computeKeyboardTargetScroll } from '../../resources/js/sgc-keyboard/input-adapter.js';
+import { shouldCloseKeyboardOnNavigate } from '../../resources/js/sgc-keyboard/keyboard-manager.js';
 import { ContextManager } from '../../resources/js/sgc-keyboard/context-manager.js';
 import { SuggestionEngine } from '../../resources/js/sgc-keyboard/suggestion-engine.js';
 import { ShortcutManager } from '../../resources/js/sgc-keyboard/shortcut-manager.js';
@@ -970,4 +971,26 @@ test('computeKeyboardTargetScroll aligns input ~80px below header without jitter
     });
     // visibleBottom = 412 - 220 - 16 = 176 -> desiredTop = max(68, 176 - 48) = 128
     assert.equal(shortViewport, 282); // 100 + (310 - 128)
+});
+
+test('shouldCloseKeyboardOnNavigate keeps keyboard open on same-path replaceState and hashChange', () => {
+    const current = 'https://sgc.test/org/associate/projects?status=active';
+
+    assert.equal(shouldCloseKeyboardOnNavigate({
+        navigationType: 'replace',
+        hashChange: false,
+        destination: { url: 'https://sgc.test/org/associate/projects?status=active&search=tomate' },
+    }, current, true), false);
+
+    assert.equal(shouldCloseKeyboardOnNavigate({
+        navigationType: 'push',
+        hashChange: true,
+        destination: { url: 'https://sgc.test/org/associate/projects?status=active#deliveries' },
+    }, current, true), false);
+
+    assert.equal(shouldCloseKeyboardOnNavigate({
+        navigationType: 'push',
+        hashChange: false,
+        destination: { url: 'https://sgc.test/org/associate/deliveries' },
+    }, current, true), true);
 });

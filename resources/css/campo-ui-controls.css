@@ -148,6 +148,8 @@ html.sgc-ui-popover-open {
     border-bottom: 0;
     padding-bottom: max(.75rem, env(safe-area-inset-bottom));
     box-shadow: 0 -16px 48px rgba(9, 26, 20, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
     will-change: transform;
     animation: sgcSheetIn .22s cubic-bezier(.22, 1, .36, 1);
 }
@@ -159,8 +161,8 @@ html.sgc-ui-popover-open {
     -webkit-user-select: none;
 }
 @keyframes sgcSheetIn {
-    from { opacity: .6; transform: translateY(32px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { transform: translate3d(0, 40px, 0); }
+    to { transform: translate3d(0, 0, 0); }
 }
 
 /* Cabeçalho de sheet (exibido apenas no mobile) */
@@ -571,6 +573,40 @@ html.sgc-ui-popover-open {
 .sgc-select-option:disabled {
     opacity: .45;
     cursor: not-allowed;
+}
+.sgc-select-option-icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: var(--ui-color-surface-soft);
+    padding: 2px;
+}
+.sgc-select-trigger-icon {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    object-fit: contain;
+    border-radius: 5px;
+    margin-right: .45rem;
+}
+.sgc-select-trigger-icon[hidden] {
+    display: none !important;
+}
+.sgc-select-more-btn {
+    width: 100%;
+    min-height: 40px;
+    margin-top: .2rem;
+    padding: .45rem .75rem;
+    border: 1px dashed var(--ui-color-border-strong, var(--ui-color-border));
+    border-radius: 10px;
+    background: var(--ui-color-surface-soft);
+    color: var(--ui-color-primary);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 720;
+    cursor: pointer;
 }
 .sgc-select-option-label {
     flex: 1 1 auto;

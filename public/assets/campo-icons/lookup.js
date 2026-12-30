@@ -8,7 +8,54 @@
     const list = root.querySelector('#catalog-matches');
     const request = root.querySelector('[data-request-entry]');
     const hint = 'Escolha uma sugestão para vincular ou salve apenas na organização.';
+    const fiscalHint = form.querySelector('[data-fiscal-hint]');
+    const fiscalFieldNames = new Set(['ncm', 'cest', 'cfop', 'fiscal_origin', 'unit']);
     let timer, version = 0;
+
+    function clearAutofillFlag(event) {
+        const el = event.target;
+        if (!el || !el.name || !fiscalFieldNames.has(el.name)) return;
+        if (el.dataset.programmatic === '1') return;
+        delete el.dataset.autofilled;
+    }
+    form.addEventListener('input', clearAutofillFlag);
+    form.addEventListener('change', clearAutofillFlag);
+
+    function applySuggestedField(el, value, isSelect = false) {
+        if (!el || value === null || value === undefined || String(value).trim() === '') return false;
+        const nextVal = String(value).trim();
+        const currentVal = String(el.value || '').trim();
+        const isDefaultOrigin = el.name === 'fiscal_origin' && currentVal === '0';
+        const isEmpty = currentVal === '' || (isSelect && el.name === 'unit' && el.dataset.autofilled === '1');
+        if (!isEmpty && !isDefaultOrigin && el.dataset.autofilled !== '1') return false;
+        if (isSelect && !Array.from(el.options || []).some((opt) => opt.value === nextVal)) return false;
+
+        el.value = nextVal;
+        el.dataset.autofilled = '1';
+        if (isSelect) {
+            el.dataset.programmatic = '1';
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            delete el.dataset.programmatic;
+        }
+        return true;
+    }
+
+    function updateGlobalFiscalData(item) {
+        if (!item || !item.suggested_ncm && !item.suggested_cest && !item.suggested_cfop && !item.suggested_unit) {
+            delete form.dataset.globalFiscal;
+            return;
+        }
+        form.dataset.globalFiscal = JSON.stringify({
+            ncm: item.suggested_ncm || null,
+            cest: item.suggested_cest || null,
+            cfop: item.suggested_cfop || null,
+            fiscal_origin: item.suggested_fiscal_origin ?? 0,
+            unit: item.suggested_unit || null,
+            source: item.fiscal_source || null,
+            label: item.fiscal_label || item.name || null,
+        });
+    }
+
     function select(item) {
         version++;
         list.replaceChildren();
@@ -18,7 +65,22 @@
         status.textContent = item ? 'Vinculado ao catálogo · ' + item.name : hint;
         picker.dataset.inherited = item?.icon || '';
         if (!custom.value) picker.querySelector('[data-icon-preview]').src = picker.dataset.base + '/svg/' + (item?.icon || 'produto') + '.svg';
-        if (item) form.elements.unit.focus();
+        updateGlobalFiscalData(item);
+        if (item) {
+            const appliedNcm = applySuggestedField(form.elements.ncm, item.suggested_ncm, false);
+            applySuggestedField(form.elements.cest, item.suggested_cest, false);
+            applySuggestedField(form.elements.cfop, item.suggested_cfop, true);
+            applySuggestedField(form.elements.fiscal_origin, item.suggested_fiscal_origin, true);
+            applySuggestedField(form.elements.unit, item.suggested_unit, true);
+
+            if (fiscalHint && (item.suggested_ncm || item.suggested_cest || item.suggested_cfop || item.suggested_unit)) {
+                const ncmLabel = item.suggested_ncm ? ' (NCM ' + item.suggested_ncm + ')' : '';
+                fiscalHint.textContent = (appliedNcm || item.suggested_ncm)
+                    ? 'Sugestão do catálogo Sinorb aplicada' + ncmLabel + '. Você pode editar qualquer código individualmente.'
+                    : 'Sugestão do catálogo Sinorb disponível. Você pode editar qualquer código individualmente.';
+            }
+            form.elements.unit.focus();
+        }
     }
     function suggestion(item) {
         const button = document.createElement('button');
@@ -29,7 +91,9 @@
         const text = document.createElement('span');
         text.textContent = item.name;
         const detail = document.createElement('small');
-        detail.textContent = [item.category, item.code].filter(Boolean).join(' · ');
+        const parts = [item.category, item.code];
+        if (item.suggested_ncm) parts.push('NCM ' + item.suggested_ncm);
+        detail.textContent = parts.filter(Boolean).join(' · ');
         text.append(detail);
         button.append(img, text);
         button.onclick = () => select(item);

@@ -1786,13 +1786,20 @@ html[data-theme='dark'] .home-activity-tabs button[aria-selected='true'] {
 
 [data-weather-dialog-body] {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+    min-width: 0;
 }
 
 .home-weather-hourly {
     display: flex;
     gap: .5rem;
+    min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
     padding-bottom: .25rem;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;

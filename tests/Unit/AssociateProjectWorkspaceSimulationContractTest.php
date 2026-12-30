@@ -137,7 +137,14 @@ class AssociateProjectWorkspaceSimulationContractTest extends TestCase
         self::assertStringContainsString("awSetChartMode('destinations')", $view);
         self::assertStringContainsString('pw-donut-svg', $view);
         self::assertStringContainsString('awLimitsFilter', $view);
+        self::assertStringContainsString('awSetDeliveryView', $view);
+        self::assertStringContainsString('awSetFinanceView', $view);
+        self::assertStringContainsString('bento:navigation-action', $view);
+        self::assertStringContainsString('ensureSearchShell', $view);
+        self::assertStringNotContainsString('data-section="simulator"', $view);
         self::assertStringNotContainsString('backdrop-filter: blur', $view);
+        self::assertStringContainsString("'associate-project'", $controller);
+        self::assertStringContainsString('hasConfiguredLimits(', $controller);
         self::assertStringContainsString('summaryAnalytics(', $controller);
         self::assertStringContainsString("'by_month'", $controller);
         self::assertStringContainsString("'by_product'", $controller);
