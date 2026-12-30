@@ -167,7 +167,7 @@ function cleanupActiveDrag(animateBack = false) {
         panel.style.transform = 'translateY(0)';
         if (overlay && overlay.tagName !== 'DIALOG') {
             if (overlay.classList?.contains('campo-overlay')) {
-                overlay.style.transition = 'background-color 0.2s ease, backdrop-filter 0.2s ease';
+                overlay.style.transition = 'background-color 0.2s ease';
                 overlay.style.setProperty('--campo-backdrop-alpha', '1');
             } else {
                 overlay.style.transition = 'opacity 0.2s ease';
@@ -312,7 +312,7 @@ export function installSheetGestures() {
         panel.style.transform = `translateY(${Math.max(height + 32, 320)}px)`;
         if (overlay && overlay.tagName !== 'DIALOG') {
             if (overlay.classList?.contains('campo-overlay')) {
-                overlay.style.transition = 'background-color 0.22s ease, backdrop-filter 0.22s ease';
+                overlay.style.transition = 'background-color 0.22s ease';
                 overlay.style.setProperty('--campo-backdrop-alpha', '0');
             } else {
                 overlay.style.transition = 'opacity 0.22s ease';

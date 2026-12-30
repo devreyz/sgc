@@ -910,7 +910,7 @@
     --home-ring: var(--theme-emerald-ring);
 
     display: grid;
-    width: min(100%, 1340px);
+    width: min(100%, 1220px);
     min-width: 0;
     grid-column: 1 / -1;
     gap: clamp(.95rem, 2vw, 1.35rem);
@@ -1565,8 +1565,10 @@ html[data-theme='dark'] .home-activity-tabs button[aria-selected='true'] {
    ========================================================================== */
 
 .campo-home--dashboard {
-    gap: .82rem;
-    max-width: 980px;
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    gap: .85rem;
 }
 
 .home-feature--hub {
@@ -2111,6 +2113,64 @@ html[data-theme='dark'] .home-feature--compact .home-lume-cta {
     font-size: .78rem;
 }
 
+@media (min-width: 768px) {
+    .campo-home--dashboard .home-activity-tabs {
+        display: inline-grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(118px, auto);
+        width: fit-content;
+        max-width: 100%;
+    }
+    .campo-home--dashboard .home-activity-tabs button {
+        padding-inline: 1.1rem;
+    }
+}
+
+@media (min-width: 900px) {
+    .campo-home--dashboard {
+        gap: 1.15rem;
+    }
+    .campo-home--dashboard .home-feature--hub {
+        padding: 1.35rem 1.7rem;
+        gap: 1rem;
+    }
+    .campo-home--dashboard .home-weather-chip {
+        max-width: 248px;
+        min-height: 60px;
+        padding: .55rem .9rem;
+        gap: .68rem;
+    }
+    .campo-home--dashboard .home-quickgrid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: .75rem;
+    }
+    .campo-home--dashboard .home-quicktile {
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        text-align: left;
+        min-height: 62px;
+        padding: .72rem .95rem;
+        gap: .75rem;
+        border-radius: 16px;
+    }
+    .campo-home--dashboard .home-quicktile__icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        font-size: 1.25rem;
+    }
+    .campo-home--dashboard .home-quicktile strong {
+        font-size: .88rem;
+        font-weight: 740;
+    }
+    .campo-home--dashboard .home-activity-stack {
+        padding: 1.25rem 1.4rem;
+        gap: 1rem;
+        border-radius: 22px;
+    }
+}
+
 .home-activity-empty {
     display: flex;
     flex-wrap: wrap;
@@ -2146,7 +2206,7 @@ html[data-theme='dark'] .home-feature--compact .home-lume-cta {
 /* Aba dedicada Ferramentas */
 .home-tools-workspace {
     display: grid;
-    grid-template-columns: minmax(0, 1.65fr) minmax(260px, .8fr);
+    grid-template-columns: minmax(0, 1.7fr) minmax(280px, .85fr);
     gap: clamp(1rem, 2.5vw, 1.75rem);
     align-items: start;
 }

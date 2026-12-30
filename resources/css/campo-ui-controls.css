@@ -111,9 +111,7 @@
     position: fixed;
     inset: 0;
     z-index: 100190;
-    background: var(--ui-color-backdrop, rgb(10 24 18 / .48));
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: var(--ui-color-backdrop, rgb(10 24 18 / .52));
 }
 .sgc-ui-backdrop[hidden] {
     display: none !important;

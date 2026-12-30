@@ -209,6 +209,19 @@ a.home-org-stat:hover{transform:translateY(-1px);border-color:var(--theme-emeral
 @media (max-width: 480px){
     .home-org-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (min-width: 768px){
+    .home-delivery-month-bar{grid-template-columns:38px minmax(190px,260px) 38px;justify-content:center;gap:.65rem}
+}
+@media (min-width: 900px){
+    .home-org-overview{grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
+    .home-org-stat{padding:.9rem 1.05rem}
+    .home-org-stat__copy strong{font-size:1.25rem}
+}
+@media (min-width: 960px){
+    .home-cal-grid{grid-template-rows:repeat(6,56px);gap:6px}
+    .home-cal-cell{border-radius:12px;font-size:.9rem;gap:4px}
+    .home-cal-badge{font-size:.68rem;padding:2px 7px}
+}
 .home-delivery-today{min-height:24px;padding:0 .52rem;border-radius:999px;border:1px solid var(--theme-emerald-border,var(--ui-color-border,#d5e0d8));background:var(--theme-emerald-soft,var(--ui-color-surface-soft,#eef4f0));color:var(--theme-emerald-a,var(--ui-color-primary,#173d32));font-size:.68rem;font-weight:760;cursor:pointer;line-height:1;flex:0 0 auto}
 :is(html.dark,[data-theme="dark"]) .home-delivery-today{color:var(--theme-accent,#cfe866)}
 .home-delivery-month-bar > button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--ui-color-border,#d5e0d8);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);cursor:pointer;transition:background-color .14s ease,border-color .14s ease}

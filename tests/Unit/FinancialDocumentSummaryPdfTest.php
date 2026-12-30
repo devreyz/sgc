@@ -125,6 +125,55 @@ class FinancialDocumentSummaryPdfTest extends TestCase
         $this->assertStringContainsString('.sg-orders .cm-heading', $css);
         $this->assertStringContainsString('.dossier-page > .ds-head', $css);
         $this->assertStringContainsString('.billing-workspace > header.billing-card', $css);
+        $this->assertStringContainsString('.cm-operation-sheet', $css);
         $this->assertStringNotContainsString('#4f46e5', $pagination);
+    }
+
+    public function test_service_operation_sheets_use_campo_modal_without_heavy_backdrop_blur(): void
+    {
+        $actionDialogs = file_get_contents(resource_path('views/services/_order-action-dialogs.blade.php'));
+        $indexView = file_get_contents(resource_path('views/services/management-index.blade.php'));
+        $overlaysCss = file_get_contents(resource_path('css/campo-overlays.css'));
+        $controlsCss = file_get_contents(resource_path('css/campo-ui-controls.css'));
+        $showView = file_get_contents(resource_path('views/financial-documents/show.blade.php'));
+        $gesturesJs = file_get_contents(resource_path('js/campo-sheet-gestures.js'));
+
+        $this->assertStringContainsString('<x-campo-modal', $actionDialogs);
+        $this->assertStringNotContainsString('<dialog', $actionDialogs);
+        $this->assertStringContainsString('<x-campo-modal', $indexView);
+        $this->assertStringNotContainsString('<dialog', $indexView);
+        $this->assertStringContainsString('window.SgcOverlayManager?.open', $indexView);
+
+        $this->assertStringNotContainsString('backdrop-filter: blur', $overlaysCss);
+        $this->assertStringNotContainsString('backdrop-filter: blur', $controlsCss);
+        $this->assertStringNotContainsString('backdrop-filter: blur', $showView);
+        $this->assertStringNotContainsString('backdrop-filter', $gesturesJs);
+    }
+
+    public function test_desktop_responsiveness_shell_hub_and_portals_are_configured(): void
+    {
+        $layout = file_get_contents(resource_path('views/layouts/campo.blade.php'));
+        $uiKit = file_get_contents(resource_path('css/ui-kit.css'));
+        $portals = file_get_contents(resource_path('css/portals-theme.css'));
+        $services = file_get_contents(resource_path('css/services-management.css'));
+
+        $this->assertStringContainsString('--app-workspace-max: 1360px;', $layout);
+        $this->assertStringContainsString('html[data-sidebar-compact="true"] { --app-sidebar-width: 88px; }', $layout);
+        $this->assertStringContainsString('text-overflow: ellipsis;', $layout);
+        $this->assertStringNotContainsString('max-width: none !important;', $layout);
+        $this->assertStringContainsString('max-width: 1180px;', $uiKit);
+        $this->assertStringContainsString('.campo-home--dashboard .home-quicktile', $uiKit);
+        $this->assertStringContainsString('max-width: 1320px;', $portals);
+        $this->assertStringContainsString('max-width: 1160px;', $portals);
+        $this->assertStringContainsString('max-width: 1060px;', $portals);
+        $this->assertStringContainsString('.delivery-campo .sgc-projects-grid', $portals);
+        $this->assertStringContainsString('grid-template-columns: repeat(2, minmax(0, 1fr));', $services);
+
+        $providerCss = file_get_contents(resource_path('css/services-portal.css'));
+        $financeCss = file_get_contents(resource_path('views/finance/partials/styles.blade.php'));
+        $this->assertStringContainsString('.orders-page .ow-history[data-order-view="cards"] .ow-cards:not([hidden])', $providerCss);
+        $this->assertStringContainsString('max-width: 980px;', $providerCss);
+        $this->assertStringContainsString('--theme-gradient-hero', $financeCss);
+        $this->assertStringContainsString('max-width: 1320px;', $financeCss);
     }
 }

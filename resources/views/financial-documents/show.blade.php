@@ -897,8 +897,6 @@
 
         .finance-dialog::backdrop {
             background: var(--backdrop);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
         }
 
         .finance-dialog[open] {
@@ -925,27 +923,27 @@
             gap: .75rem;
             align-items: center;
             justify-content: space-between;
-            padding: 1.05rem 1.2rem;
+            padding: .95rem 1.15rem;
             border-bottom: 1px solid var(--border);
-            background: var(--hero);
+            background: var(--surface);
         }
 
         .dialog-title {
             display: grid;
             min-width: 0;
-            grid-template-columns: 42px minmax(0, 1fr);
-            gap: .7rem;
+            grid-template-columns: 40px minmax(0, 1fr);
+            gap: .72rem;
             align-items: center;
         }
 
         .dialog-icon {
             display: grid;
-            width: 42px;
-            height: 42px;
+            width: 40px;
+            height: 40px;
             place-items: center;
-            border-radius: 13px;
+            border-radius: 12px;
             background: var(--green-soft);
-            border: 1px solid var(--green-border);
+            border: 0;
             color: var(--green-strong);
             font-size: 1.25rem;
         }
@@ -983,17 +981,17 @@
 
         .dialog-close {
             display: grid;
-            width: 40px;
-            height: 40px;
+            width: 38px;
+            height: 38px;
             place-items: center;
             border: 1px solid var(--border);
             border-radius: 12px;
-            background: var(--surface);
-            color: var(--text-2);
+            background: var(--surface-soft);
+            color: var(--text);
             cursor: pointer;
             font-size: 1.1rem;
             flex: none;
-            transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+            transition: background-color .14s ease, color .14s ease, border-color .14s ease;
         }
 
         .dialog-close:hover {
@@ -1273,10 +1271,10 @@
             .sheet-grip {
                 display: block;
                 width: 42px;
-                height: 4px;
-                margin: .55rem auto -.2rem;
+                height: 4.5px;
+                margin: 9px auto 2px;
                 border-radius: 999px;
-                background: var(--border);
+                background: color-mix(in srgb, var(--muted) 42%, transparent);
             }
 
             .dialog-head {

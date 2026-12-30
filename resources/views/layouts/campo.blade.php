@@ -109,11 +109,12 @@
             --app-radius-lg: 13px;
             --app-radius-xl: 16px;
             --app-content-max: 100%;
+            --app-workspace-max: 1360px;
             --app-header-height: 72px;
             --app-header-rendered-height: var(--app-header-height);
             --app-sticky-gap: .75rem;
             --app-sticky-top: calc(var(--app-header-rendered-height) + var(--app-sticky-gap));
-            --app-sidebar-width: 250px;
+            --app-sidebar-width: 244px;
             --app-mobile-nav-height: 65px;
             --app-mobile-nav-clearance: 18px;
             --app-mobile-nav-max-width: 760px;
@@ -1202,12 +1203,22 @@
         }
 
         .bento-container > :is(main, article, section, .bento-grid, .service-grid,
-            .delivery-simulator, .delivery-dashboard, .svc-create, .svc-dashboard, .fc-show,
+            .delivery-campo, .delivery-simulator, .delivery-dashboard,
+            .services-campo, .svc-create, .svc-dashboard, .orders-page,
+            .service-finance, .expenses-page, .expense-detail, .service-order,
+            .price-portal, .drive-portal, .member-page, .fin-shell, .qv-shell,
+            .campo-invitations, .notify-settings, .col-span-full, .fc-show,
             [class$="-page"], [class*="-page "], [class$="-shell"], [class*="-shell "],
             [class$="-workspace"], [class*="-workspace "]) {
-            width: 100% !important;
-            max-width: none !important;
-            margin-inline: 0;
+            width: 100%;
+            max-width: var(--app-workspace-max, 1360px);
+            margin-inline: auto;
+        }
+
+        @media (max-width: 767px) {
+            .bento-grid > :is([class*="col-span-"], [class*="md:col-span-"], [class*="lg:col-span-"]) {
+                grid-column: 1 / -1;
+            }
         }
 
         .bento-grid {
@@ -2933,6 +2944,10 @@
             box-shadow: none;
         }
         .app-header__content { max-width: none; padding-inline: clamp(15px, 2.1vw, 34px); }
+        @media (min-width: 768px) {
+            .app-header__content { min-height: 68px; padding-block: .65rem; }
+            .app-header__titles { display: grid; gap: 2px; align-content: center; }
+        }
         .app-header__wave { display: none; }
         .app-header__eyebrow { color: var(--app-text-secondary); font-size: .7rem; letter-spacing: .08em; }
         .app-header__eyebrow-dot { background: var(--app-success); border-color: var(--app-surface); box-shadow: none; }
@@ -3102,40 +3117,46 @@
                 color: var(--sgc-on-accent);
                 background: var(--sgc-accent);
             }
-            html[data-sidebar-compact="true"] { --app-sidebar-width: 76px; }
+            html[data-sidebar-compact="true"] { --app-sidebar-width: 88px; }
             .nav-tabs {
                 top: var(--app-header-rendered-height); bottom: 0; left: 0;
                 width: var(--app-sidebar-width); max-width: none;
                 border: 0; border-right: 1px solid var(--sgc-rail-divider);
-                border-radius: 0; box-shadow: none; padding: 25px 13px;
+                border-radius: 0; box-shadow: none; padding: 20px 12px;
                 gap: 4px; backdrop-filter: none;
+                transition: width 180ms cubic-bezier(.22, 1, .36, 1), padding 180ms cubic-bezier(.22, 1, .36, 1);
             }
             .nav-tabs::before { display: block; }
-            .nav-tabs .nav-tab { min-height: 45px; border-radius: 9px; padding: 8px 12px; gap: 10px; }
+            .nav-tabs .nav-tab { min-height: 45px; border-radius: 10px; padding: 8px 12px; gap: 10px; }
             .nav-tabs .app-nav-icon { width: 25px; height: 28px; }
             body.has-app-nav .bento-container {
                 margin-left: var(--app-sidebar-width);
                 margin-right: 0;
-                padding-bottom: 3rem;
+                padding: 1.35rem clamp(1.25rem, 2.6vw, 2.4rem) 3rem;
+                transition: margin-left 180ms cubic-bezier(.22, 1, .36, 1);
             }
-            html[data-sidebar-compact="true"] .nav-tabs { padding: 15px 9px; gap: 5px; overflow: auto; }
+            html[data-sidebar-compact="true"] .nav-tabs { padding: 14px 6px; gap: 5px; overflow-y: auto; overflow-x: hidden; }
             html[data-sidebar-compact="true"] .nav-tabs::before,
             html[data-sidebar-compact="true"] .nav-tabs .nav-tab::after { display: none; }
             html[data-sidebar-compact="true"] .nav-tabs .nav-tab {
-                display: flex; width: 100%; min-width: 0; min-height: 54px;
+                display: flex; width: 100%; min-width: 0; min-height: 56px;
                 flex-direction: column; justify-content: center; align-items: center;
-                gap: 3px; padding: 7px 4px; text-align: center;
+                gap: 4px; padding: 7px 4px; text-align: center;
             }
+            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: none; }
+            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--short { display: block; }
             html[data-sidebar-compact="true"] .nav-tabs .app-nav-label {
-                font-size: .6875rem; line-height: 1.15; white-space: normal;
+                display: block; width: 100%; max-width: 100%;
+                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                font-size: .68rem; line-height: 1.2;
             }
         }
         @media (min-width: 768px) and (max-width: 1199px) {
             .nav-tabs {
                 position: fixed; top: var(--app-header-rendered-height); bottom: 0; left: 0; right: auto;
-                width: 76px; max-width: 76px; height: auto;
+                width: 88px; max-width: 88px; height: auto;
                 display: grid; grid-auto-flow: row; grid-template-columns: 1fr; grid-auto-columns: auto;
-                align-content: start; gap: 5px; padding: 15px 9px;
+                align-content: start; gap: 5px; padding: 14px 6px;
                 border: 0; border-right: 1px solid var(--sgc-rail-divider);
                 border-radius: 0; box-shadow: none; backdrop-filter: none;
                 overflow-y: auto; overflow-x: hidden;
@@ -3143,19 +3164,26 @@
             .nav-tabs::before { display: none; }
             .nav-tabs form { display: block; width: 100%; }
             .nav-tabs .nav-tab {
-                display: flex; width: 100%; min-width: 0; min-height: 54px;
+                display: flex; width: 100%; min-width: 0; min-height: 56px;
                 flex-direction: column; justify-content: center; align-items: center;
-                gap: 3px; padding: 7px 4px; border-radius: 9px;
-                font-size: .6875rem; text-align: center;
+                gap: 4px; padding: 7px 4px; border-radius: 10px;
+                font-size: .68rem; text-align: center;
             }
             .nav-tabs .app-nav-icon { display: grid; place-items: center; width: 26px; height: 26px; }
-            .nav-tabs .app-nav-label { font-size: .6875rem; line-height: 1.15; white-space: normal; }
+            .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: none; }
+            .nav-tabs .nav-tab.has-short-label .app-nav-label--short { display: block; }
+            .nav-tabs .app-nav-label {
+                display: block; width: 100%; max-width: 100%;
+                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                font-size: .68rem; line-height: 1.2;
+            }
             .nav-tabs .nav-tab::after { display: none; }
             /* Itens marcados mobile=false continuam disponíveis no tablet. */
             .nav-tabs .nav-tab-mobile-hidden { display: flex !important; }
             body.has-app-nav .bento-container {
-                margin-left: 86px; margin-right: 10px;
-                width: auto; max-width: none; padding-inline: 12px; padding-bottom: 2rem;
+                margin-left: 88px; margin-right: 0;
+                width: auto; max-width: none;
+                padding: 1.15rem clamp(1rem, 2.2vw, 1.65rem) 2.5rem;
             }
         }
         @media (max-width: 767px) {

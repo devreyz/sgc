@@ -2,9 +2,10 @@
     /* Sinorb Campo + Esmeralda — Portal Financeiro (100% variáveis globais, claro + escuro) */
     .fin-shell {
         width: 100%;
+        max-width: 1320px;
         margin: 0 auto;
         display: grid;
-        gap: 1rem;
+        gap: 1.15rem;
         color: var(--ui-color-text);
     }
     .fin-head {
@@ -15,31 +16,49 @@
         justify-content: space-between;
         gap: 1rem;
         flex-wrap: wrap;
-        padding: 1.15rem 1.3rem;
-        border: 1px solid var(--ui-color-border);
-        border-radius: var(--ui-radius-card, 1.25rem);
-        background: var(--ui-color-surface);
-        box-shadow: var(--ui-shadow-sm);
-    }
-    .fin-head::before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto;
-        height: 3px;
-        background: var(--theme-gradient-accent-bar, var(--ui-color-accent));
+        padding: clamp(1.15rem, 2.6vw, 1.55rem);
+        border: 1px solid rgb(255 255 255 / 0.14);
+        border-radius: var(--ui-radius-hero, 1.45rem);
+        background:
+            radial-gradient(circle at 92% -12%, color-mix(in srgb, var(--theme-accent, #cfe866) 22%, transparent) 0%, transparent 48%),
+            var(--theme-gradient-hero, linear-gradient(135deg, #173d32 0%, #0f2f25 100%));
+        box-shadow: 0 14px 32px rgba(15, 47, 37, 0.16);
+        color: var(--theme-hero-text, #f6faef);
     }
     .fin-head h1 {
         margin: 0;
-        font-size: clamp(1.25rem, 2.2vw, 1.65rem);
-        font-weight: 800;
+        font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+        font-weight: 820;
         letter-spacing: -.03em;
-        line-height: 1.2;
-        color: var(--ui-color-text);
+        line-height: 1.16;
+        color: var(--theme-hero-text, #f6faef);
     }
     .fin-head p {
         margin: .28rem 0 0;
-        color: var(--ui-color-text-secondary);
-        font-size: .85rem;
+        color: color-mix(in srgb, var(--theme-hero-text, #f6faef) 82%, transparent);
+        font-size: .9rem;
+    }
+    .fin-head .fin-btn:not(.fin-btn-primary) {
+        background: rgb(255 255 255 / 0.13);
+        border-color: rgb(255 255 255 / 0.24);
+        color: var(--theme-hero-text, #f6faef);
+    }
+    .fin-head .fin-btn:not(.fin-btn-primary):hover:not(:disabled) {
+        background: rgb(255 255 255 / 0.22);
+        border-color: color-mix(in srgb, var(--theme-accent, #cfe866) 60%, transparent);
+        color: #ffffff;
+    }
+    .fin-head .fin-btn-primary {
+        background: var(--theme-accent, #cfe866);
+        border-color: transparent;
+        color: var(--theme-on-accent, #133126);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+        font-weight: 800;
+    }
+    .fin-head .fin-btn-primary:hover:not(:disabled) {
+        background: var(--theme-accent, #cfe866);
+        color: var(--theme-on-accent, #133126);
+        filter: brightness(1.05);
     }
     .fin-actions {
         display: flex;

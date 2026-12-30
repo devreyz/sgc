@@ -321,63 +321,79 @@
     @foreach($orders as $order)
         @include('services._order-action-dialogs')
         @if($canApprove && $order->execution?->status === 'submitted')
-            <dialog class="cm-dialog sg-dialog" id="approve-{{ $order->id }}" data-back-close aria-labelledby="approve-title-{{ $order->id }}">
-                <form method="post" action="{{ route('services.management.approve', [$tenant->slug, $order]) }}">
+            <x-campo-modal
+                :id="'approve-' . $order->id"
+                title="Validar execução"
+                :subtitle="$order->number"
+                icon="ph-seal-check"
+                variant="sheet"
+                size="md"
+                class="cm-operation-sheet"
+            >
+                <form id="approve-form-{{ $order->id }}" class="cm-sheet-form" method="post" action="{{ route('services.management.approve', [$tenant->slug, $order]) }}">
                     @csrf
                     <input type="hidden" name="operation_key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                    <h3 id="approve-title-{{ $order->id }}">Validar {{ $order->number }}</h3>
                     <input type="hidden" name="lock_version" value="{{ $order->execution->lock_version }}">
                     @include('services._order-review-summary')
-                    <p>A validação conclui a execução e registra os valores a pagar ou receber.</p>
-                    <div class="cm-dialog-actions">
-                        <button class="cm-btn" type="button" data-dialog-close>Voltar</button>
-                        <button class="cm-btn cm-btn-primary" type="submit">Validar execução</button>
-                    </div>
+                    <p class="cm-sheet-note">A validação conclui a execução e registra os valores a pagar ou receber.</p>
                 </form>
-            </dialog>
+                <x-slot:footer>
+                    <button class="cm-btn" type="button" data-campo-modal-close>Voltar</button>
+                    <button class="cm-btn cm-btn-primary" type="submit" form="approve-form-{{ $order->id }}">Validar execução</button>
+                </x-slot:footer>
+            </x-campo-modal>
         @endif
     @endforeach
 
     @if($canEdit)
-        <dialog class="cm-dialog sg-dialog" id="sg-remove" data-back-close aria-labelledby="sg-remove-title">
-            <form method="post">
+        <x-campo-modal
+            id="sg-remove"
+            title="Opções da ordem"
+            subtitle="Selecione a ação desejada"
+            icon="ph-dots-three-circle"
+            variant="sheet"
+            size="md"
+            class="cm-operation-sheet"
+        >
+            <form id="sg-remove-form" class="cm-sheet-form" method="post">
                 @csrf
                 @method('DELETE')
-                <h3 id="sg-remove-title">Opções da ordem <span data-order-number></span></h3>
-                <p data-removal-help></p>
+                <p class="cm-sheet-note">Ordem selecionada: <strong data-order-number></strong>. <span data-removal-help></span></p>
                 <input type="hidden" name="removal_order" value="{{ old('removal_order') }}">
                 @if(old('removal_order') && $errors->any())
                     <ul class="cm-dialog-errors" role="alert">
                         @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                     </ul>
                 @endif
-                <label>Ação
-                    <select name="action">
-                        <option value="cancel" @selected(old('action') === 'cancel')>Anular e manter no histórico</option>
-                        @if(auth()->user()->checkPermissionTo('create_service_order'))
-                            <option value="cancel_replace" @selected(old('action') === 'cancel_replace')>Anular e abrir rascunho para corrigir</option>
-                        @endif
-                        <option value="delete" @selected(old('action') === 'delete')>Excluir da lista e guardar registro</option>
-                        <option value="reopen" @selected(old('action') === 'reopen')>Reabrir para corrigir com o mesmo número</option>
-                        <option value="purge" @selected(old('action') === 'purge')>Excluir definitivamente e liberar número</option>
-                    </select>
-                </label>
-                <label>Motivo
-                    <textarea name="reason" required minlength="5" maxlength="500" rows="3" placeholder="Descreva o motivo">{{ old('reason') }}</textarea>
-                </label>
-                <label data-purge-confirmation hidden>Digite o número da ordem para confirmar
-                    <input type="text" name="confirmation" maxlength="64" autocomplete="off" value="{{ old('confirmation') }}">
-                </label>
-                <label data-purge-notes hidden>
-                    <input type="checkbox" name="delete_generated_notes" value="1" @checked(old('delete_generated_notes', true)) disabled>
-                    Excluir também as notas e vias da OS em rascunho
-                </label>
-                <div class="cm-dialog-actions">
-                    <button class="cm-btn" type="button" data-dialog-close>Voltar</button>
-                    <button class="cm-btn cm-btn-danger" type="submit">Confirmar</button>
+                <div class="sg-fields">
+                    <label class="cm-field-wide">Ação
+                        <select name="action">
+                            <option value="cancel" @selected(old('action') === 'cancel')>Anular e manter no histórico</option>
+                            @if(auth()->user()->checkPermissionTo('create_service_order'))
+                                <option value="cancel_replace" @selected(old('action') === 'cancel_replace')>Anular e abrir rascunho para corrigir</option>
+                            @endif
+                            <option value="delete" @selected(old('action') === 'delete')>Excluir da lista e guardar registro</option>
+                            <option value="reopen" @selected(old('action') === 'reopen')>Reabrir para corrigir com o mesmo número</option>
+                            <option value="purge" @selected(old('action') === 'purge')>Excluir definitivamente e liberar número</option>
+                        </select>
+                    </label>
+                    <label class="cm-field-wide">Motivo
+                        <textarea name="reason" required minlength="5" maxlength="500" rows="3" placeholder="Descreva o motivo">{{ old('reason') }}</textarea>
+                    </label>
+                    <label class="cm-field-wide" data-purge-confirmation hidden>Digite o número da ordem para confirmar
+                        <input type="text" name="confirmation" maxlength="64" autocomplete="off" value="{{ old('confirmation') }}">
+                    </label>
+                    <label class="cm-field-wide cm-purge-check" data-purge-notes hidden>
+                        <input type="checkbox" name="delete_generated_notes" value="1" @checked(old('delete_generated_notes', true)) disabled>
+                        Excluir também as notas e vias da OS em rascunho
+                    </label>
                 </div>
             </form>
-        </dialog>
+            <x-slot:footer>
+                <button class="cm-btn" type="button" data-campo-modal-close>Voltar</button>
+                <button class="cm-btn cm-btn-danger" type="submit" form="sg-remove-form">Confirmar</button>
+            </x-slot:footer>
+        </x-campo-modal>
     @endif
 </div>
 
@@ -386,12 +402,39 @@
     const root = document.querySelector('.cm-page');
     if (!root) return;
 
-    const dialogs = root.querySelectorAll('.cm-dialog');
-    let opener;
-    function openDialog(dialog, button) {
-        if (!dialog || dialog.open) return;
-        opener = button;
-        dialog.showModal();
+    const overlays = root.querySelectorAll('.cm-dialog, .cm-operation-sheet');
+    const openerMap = new WeakMap();
+    const isCampoSheet = el => el?.classList?.contains('campo-overlay');
+
+    function openDialog(el, button) {
+        if (!el) return;
+        if (button) openerMap.set(el, button);
+        if (isCampoSheet(el)) {
+            if (window.SgcOverlayManager?.open) {
+                window.SgcOverlayManager.open(el);
+            } else {
+                el.hidden = false;
+                el.classList.add('is-open');
+                el.setAttribute('aria-hidden', 'false');
+            }
+            return;
+        }
+        if (!el.open && typeof el.showModal === 'function') el.showModal();
+    }
+
+    function closeDialog(el) {
+        if (!el) return;
+        if (isCampoSheet(el)) {
+            if (window.SgcOverlayManager?.close) {
+                window.SgcOverlayManager.close(el);
+            } else {
+                el.classList.remove('is-open');
+                el.setAttribute('aria-hidden', 'true');
+                el.hidden = true;
+            }
+            return;
+        }
+        if (el.open && typeof el.close === 'function') el.close();
     }
 
     root.querySelectorAll('[data-order-dialog]').forEach(button => {
@@ -399,14 +442,22 @@
         button.removeAttribute('aria-expanded');
         button.addEventListener('click', () => openDialog(document.getElementById(button.dataset.orderDialog), button));
     });
-    dialogs.forEach(dialog => {
-        const form = dialog.querySelector('form');
+
+    overlays.forEach(overlay => {
+        const form = overlay.querySelector('form');
+        if (!form) return;
         form.setAttribute('data-sgc-no-navigation-loading', '');
         const status = document.createElement('span');
         status.className = 'cm-submit-status';
         status.setAttribute('role', 'status');
-        dialog.append(status);
+        overlay.append(status);
         let restoreSubmission;
+
+        const linkedButtons = () => [
+            ...form.querySelectorAll('button:not(:disabled)'),
+            ...(form.id ? [...overlay.querySelectorAll(`button[form="${form.id}"]:not(:disabled)`)] : []),
+            ...overlay.querySelectorAll('[data-campo-modal-close]:not(:disabled)'),
+        ].filter((btn, idx, arr) => arr.indexOf(btn) === idx);
 
         form.addEventListener('submit', event => {
             if (restoreSubmission) {
@@ -415,10 +466,11 @@
             }
             if (event.defaultPrevented) return;
 
-            const submitter = event.submitter || form.querySelector('button[type="submit"]');
-            const buttons = [...form.querySelectorAll('button:not(:disabled)')];
+            const submitter = event.submitter
+                || form.querySelector('button[type="submit"]')
+                || (form.id ? overlay.querySelector(`button[type="submit"][form="${form.id}"]`) : null);
+            const buttons = linkedButtons();
             const originalLabel = submitter?.textContent;
-            // Keep the selected intent in the native POST when disabling its button.
             const intent = document.createElement('input');
             intent.type = 'hidden';
             if (event.submitter?.name) {
@@ -432,10 +484,12 @@
                 submitter?.removeAttribute('data-pending');
                 if (submitter) submitter.textContent = originalLabel;
                 form.removeAttribute('aria-busy');
+                overlay.removeAttribute('data-static-backdrop');
                 status.textContent = '';
                 restoreSubmission = undefined;
             };
             form.setAttribute('aria-busy', 'true');
+            overlay.setAttribute('data-static-backdrop', 'true');
             status.textContent = 'Enviando. Aguarde a conclusão da operação.';
             if (submitter) {
                 submitter.setAttribute('data-pending', '');
@@ -443,29 +497,43 @@
             }
             buttons.forEach(button => { button.disabled = true; });
         });
-        window.addEventListener('pageshow', () => restoreSubmission?.());
-        dialog.addEventListener('cancel', event => {
-            if (restoreSubmission) event.preventDefault();
-        });
-        dialog.querySelector('[data-dialog-close]')?.addEventListener('click', () => dialog.close());
-        dialog.addEventListener('click', event => {
-            if (restoreSubmission || event.target !== dialog) return;
-            const bounds = dialog.getBoundingClientRect();
-            if (event.clientX < bounds.left || event.clientX > bounds.right
-                || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
-        });
-        dialog.addEventListener('close', () => opener?.focus({preventScroll: true}));
-    });
-    openDialog(root.querySelector('[data-reopen]'));
 
-    const dialog = document.getElementById('sg-remove');
-    if (dialog) {
-        const form = dialog.querySelector('form');
+        window.addEventListener('pageshow', () => restoreSubmission?.());
+
+        if (!isCampoSheet(overlay)) {
+            overlay.addEventListener('cancel', event => {
+                if (restoreSubmission) event.preventDefault();
+            });
+            overlay.querySelector('[data-dialog-close]')?.addEventListener('click', () => closeDialog(overlay));
+            overlay.addEventListener('click', event => {
+                if (restoreSubmission || event.target !== overlay) return;
+                const bounds = overlay.getBoundingClientRect();
+                if (event.clientX < bounds.left || event.clientX > bounds.right
+                    || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDialog(overlay);
+            });
+            overlay.addEventListener('close', () => openerMap.get(overlay)?.focus({preventScroll: true}));
+        }
+    });
+
+    const reopenTarget = root.querySelector('[data-reopen]');
+    if (reopenTarget) {
+        const triggerReopen = () => openDialog(reopenTarget);
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', triggerReopen, { once: true });
+        } else {
+            triggerReopen();
+        }
+    }
+
+    const removeOverlay = document.getElementById('sg-remove');
+    if (removeOverlay) {
+        const form = removeOverlay.querySelector('form');
         const orderInput = form.elements.removal_order;
         const retryOrder = orderInput.value;
         const requestedOrder = new URLSearchParams(window.location.search).get('order_options');
         const confirmation = form.querySelector('[data-purge-confirmation]');
         const notes = form.querySelector('[data-purge-notes]');
+        const subtitle = removeOverlay.querySelector('.campo-modal-subtitle');
         const descriptions = {
             reopen: 'A ordem volta para edição com o mesmo número. Revise os valores e finalize novamente depois de corrigir.',
             purge: 'Despesas e arquivos serão desvinculados. Pagamentos avulsos serão estornados no Sinorb e manterão o número no histórico. Sem pagamentos, o número será liberado.',
@@ -494,6 +562,7 @@
                 orderInput.value = button.dataset.orderId;
                 form.setAttribute('action', button.dataset.removeUrl);
                 form.querySelector('[data-order-number]').textContent = button.dataset.order;
+                if (subtitle) subtitle.textContent = button.dataset.order;
                 const status = button.dataset.executionStatus;
                 const allowed = status === 'cancelled' ? ['reopen', 'purge']
                     : status === 'validated' ? ['reopen', 'purge', 'cancel', 'cancel_replace']
@@ -504,11 +573,16 @@
                 }
                 if (!restore || !allowed.includes(form.elements.action.value)) form.elements.action.value = allowed[0];
                 showActionInstructions();
-                openDialog(dialog, button);
+                openDialog(removeOverlay, button);
             }
             button.addEventListener('click', () => showRemoval());
-            if (retryOrder === button.dataset.orderId) showRemoval(true);
-            else if (!retryOrder && requestedOrder === button.dataset.orderId) showRemoval();
+            if (retryOrder === button.dataset.orderId) {
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => showRemoval(true), { once: true });
+                else showRemoval(true);
+            } else if (!retryOrder && requestedOrder === button.dataset.orderId) {
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => showRemoval(), { once: true });
+                else showRemoval();
+            }
         });
     }
 })();

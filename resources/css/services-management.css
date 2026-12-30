@@ -30,7 +30,7 @@
 .services-campo > * > header:first-of-type :is(.rp-period,.ag-head-stat) strong{color:var(--ui-color-text);opacity:1}
 .services-campo > * > header:first-of-type :is(.rp-period,.ag-head-stat) small{color:var(--ui-color-text-secondary);opacity:1}
 .services-campo dialog{margin:auto;max-height:90dvh;border-radius:22px;overscroll-behavior:contain;color:var(--ui-color-text);background:var(--ui-color-surface);border:1px solid var(--ui-color-border);box-shadow:var(--ui-shadow-lg)}
-.services-campo dialog::backdrop{background:var(--ui-color-backdrop,var(--ui-color-overlay));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.services-campo dialog::backdrop{background:var(--ui-color-backdrop,var(--ui-color-overlay))}
 .services-campo dialog[open]{animation:services-dialog-enter .18s cubic-bezier(.16,1,.3,1)}
 .services-campo :is(th,td){border-color:var(--ui-color-border)}
 .services-campo th{font-size:0.88rem;font-weight:750}
@@ -776,7 +776,7 @@
 /* Modal de remoção: estilo local com cores coerentes com o tema. */
 .cm-dialog { --cm-panel: var(--ui-color-surface); --cm-ink: var(--ui-color-text); --cm-muted: var(--ui-color-text-secondary); --cm-heading: var(--ui-color-text); --cm-line: var(--ui-color-border); --cm-panel-alt: var(--ui-color-surface-soft); --cm-brand: var(--ui-color-primary); --cm-danger-fg: var(--ui-color-danger-strong, var(--ui-color-danger)); --cm-danger-bg: var(--ui-color-danger-soft); --cm-danger-line: var(--ui-color-danger-border, var(--ui-color-border)); width: min(94vw, 460px); max-height: min(86dvh, 640px); margin: auto; padding: 0; border: 1px solid var(--cm-line); border-radius: 22px; background: var(--cm-panel); color: var(--cm-ink); overflow-y: auto; box-shadow: var(--ui-shadow-lg); }
 [data-theme="dark"] .cm-dialog, .dark .cm-dialog { --cm-panel: var(--ui-color-surface); --cm-ink: var(--ui-color-text); --cm-muted: var(--ui-color-text-secondary); --cm-heading: var(--ui-color-text); --cm-line: var(--ui-color-border); --cm-panel-alt: var(--ui-color-surface-soft); --cm-brand: var(--ui-color-primary); --cm-danger-fg: var(--ui-color-danger-strong, var(--ui-color-danger)); --cm-danger-bg: var(--ui-color-danger-soft); --cm-danger-line: var(--ui-color-danger-border, var(--ui-color-border)); color-scheme: dark; }
-.cm-dialog::backdrop { background: var(--ui-color-backdrop, var(--ui-color-overlay)); backdrop-filter: blur(8px); }
+.cm-dialog::backdrop { background: var(--ui-color-backdrop, var(--ui-color-overlay)); }
 .cm-dialog form { display: grid; gap: 1rem; padding: 1.2rem; }
 .cm-dialog h3 { margin: 0; font-size: 1.05rem; font-weight: 830; color: var(--cm-heading); }
 .cm-dialog p { margin: -.5rem 0 0; color: var(--cm-muted); font-size: 0.88rem; line-height: 1.5; }
@@ -11371,8 +11371,8 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
     .billing-workspace dialog
 )::backdrop {
     background: var(--ui-color-backdrop, rgba(10, 22, 17, .56)) !important;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 :is(
     .cm-dialog,
@@ -11432,5 +11432,173 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
 @media (max-width: 390px) {
     .cm-list[data-order-view="cards"] .cm-order-actions {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* ---------- Campo Operation Sheets (<x-campo-modal variant="sheet">) ---------- */
+.cm-operation-sheet .cm-sheet-form {
+    display: grid;
+    gap: .95rem;
+}
+.cm-operation-sheet .order-details-form {
+    display: grid;
+    gap: .85rem;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+}
+.cm-operation-sheet .order-details-form > p,
+.cm-operation-sheet .cm-sheet-note {
+    margin: 0;
+    color: var(--ui-color-text-secondary);
+    font-size: .88rem;
+    line-height: 1.48;
+}
+.cm-operation-sheet :is(.sg-fields, .order-details-fields) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .82rem .85rem;
+    padding: 0;
+    border: 0;
+}
+.cm-operation-sheet :is(.sg-fields, .order-details-fields) > label {
+    display: grid;
+    gap: .34rem;
+    min-width: 0;
+    color: var(--ui-color-text-secondary);
+    font-size: .84rem;
+    font-weight: 720;
+    line-height: 1.3;
+}
+.cm-operation-sheet :is(.sg-fields, .order-details-fields) > label.wide,
+.cm-operation-sheet :is(.sg-fields, .order-details-fields) > label.cm-field-wide,
+.cm-operation-sheet :is(.sg-fields, .order-details-fields) > .cm-sheet-note {
+    grid-column: 1 / -1;
+}
+.cm-operation-sheet :is(.sg-fields, .order-details-fields) > label.cm-purge-check:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    font-weight: 620;
+    color: var(--ui-color-text);
+}
+.cm-operation-sheet :is(.sg-fields, .order-details-fields) > label small {
+    color: var(--ui-color-text-muted);
+    font-size: .78rem;
+    font-weight: 500;
+}
+.cm-operation-sheet .campo-modal-body :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .58rem .82rem;
+    border: 1px solid var(--ui-color-border-strong, var(--ui-color-border));
+    border-radius: 12px;
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font-size: .95rem;
+    font-weight: 520;
+    box-shadow: none;
+}
+.cm-operation-sheet .campo-modal-body textarea {
+    min-height: 92px;
+    resize: vertical;
+}
+.cm-operation-sheet .campo-modal-body :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):focus {
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 16%, transparent);
+    outline: none;
+}
+.cm-operation-sheet .cm-dialog-errors {
+    margin: 0;
+    padding: .72rem .88rem .72rem 1.75rem;
+    border: 1px solid var(--ui-color-danger-border, var(--ui-color-border));
+    border-radius: 12px;
+    background: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger-strong, var(--ui-color-danger));
+    font-size: .86rem;
+    line-height: 1.45;
+}
+.cm-operation-sheet .campo-modal-foot {
+    gap: .55rem;
+}
+.cm-operation-sheet .campo-modal-foot .cm-btn {
+    min-height: 44px;
+    border-radius: 12px;
+    padding-inline: 1rem;
+    font-size: .9rem;
+    font-weight: 760;
+}
+.cm-operation-sheet .campo-modal-foot .cm-btn-primary {
+    background: var(--theme-gradient-brand, var(--ui-color-primary));
+    border-color: transparent;
+    color: var(--theme-on-emerald, #ffffff);
+    box-shadow: var(--ui-shadow-primary, none);
+}
+.cm-operation-sheet .campo-modal-foot [data-pending] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+}
+.cm-operation-sheet .campo-modal-foot [data-pending]::before {
+    content: "";
+    width: .85rem;
+    height: .85rem;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: cm-spin .7s linear infinite;
+}
+@media (max-width: 560px) {
+    .cm-operation-sheet :is(.sg-fields, .order-details-fields) {
+        grid-template-columns: 1fr;
+    }
+    .cm-operation-sheet .campo-modal-body :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+        font-size: 16px;
+    }
+    .cm-operation-sheet .campo-modal-foot {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cm-operation-sheet .campo-modal-foot .cm-btn {
+        width: 100%;
+    }
+    .cm-operation-sheet .campo-modal-foot .cm-btn-primary,
+    .cm-operation-sheet .campo-modal-foot .cm-btn-danger {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+}
+
+/* ---------- Responsividade Desktop da Gestão de Serviços ---------- */
+@media (min-width: 960px) {
+    .cm-list[data-order-view="cards"] .cm-table tbody {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .95rem;
+        padding: 1rem;
+    }
+    .cm-list[data-order-view="cards"] .cm-table tbody > tr:not(.cm-order) {
+        grid-column: 1 / -1;
+    }
+    .sg-orders .cm-heading {
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 1.25rem;
+    }
+    .sg-orders .cm-toolbar-actions {
+        flex: 0 0 auto;
+        justify-content: flex-end;
+    }
+}
+@media (min-width: 1024px) {
+    .services-campo :is(.rp-header, .ct-head, .pv-head, .pf-head, .sb-head, .cc-head, .sim-head, .sr-head) {
+        gap: 1.25rem;
+    }
+    .services-campo .billing-workspace {
+        gap: 1.15rem;
+    }
+    .dossier-page {
+        gap: 1.1rem;
     }
 }

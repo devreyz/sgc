@@ -132,8 +132,6 @@ html body .delivery-campo .pr-overlay {
     justify-content: flex-end !important;
     padding: 0 !important;
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 html body .pr-overlay[hidden],
 html body .delivery-campo .pr-overlay[hidden] {
@@ -210,16 +208,12 @@ html body .delivery-campo .pr-dialog {
 html body .pr-dialog::backdrop,
 html body .delivery-campo .pr-dialog::backdrop {
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 /* A2. Modais compartilhados de entrega (dist, edit, notes, adjust, report, confirm, select) */
 html body :is(#dm-overlay, #dm-confirm-overlay, #dm-notice-overlay, #em-overlay, #delivery-notes-overlay, #dqa-overlay, .dr-modal, .pd-modal-scope .confirm-overlay, .pd-integrity-overlay, .dist-summary-overlay, .modal-overlay) {
     z-index: 100000 !important;
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 html body :is(.dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .confirm-box, .dist-summary-box, .modal-box, .quota-modal-box) {
     background: var(--ui-color-surface) !important;
@@ -281,8 +275,6 @@ html body .delivery-campo .pam-search-wrap input {
 html body .delivery-campo .pam-modal {
     z-index: 100000 !important;
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 html body .delivery-campo .pam-modal-card {
     margin: auto;
@@ -344,8 +336,6 @@ html body .delivery-campo .plb-dialog {
 }
 html body .delivery-campo .plb-dialog::backdrop {
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 html body .delivery-campo .plb-dialog-head {
     background: var(--ui-color-surface) !important;
@@ -530,8 +520,6 @@ html body .services-campo :is(.cm-dialog, .sg-dialog, .svc-dialog) {
 }
 html body .services-campo :is(.cm-dialog, .sg-dialog, .svc-dialog)::backdrop {
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 html body .services-campo table thead th {
     background: var(--ui-color-table-head, var(--ui-color-surface-soft));
@@ -599,8 +587,6 @@ html body :is(.dossier-dialog, .expense-dialog) {
 }
 html body :is(.dossier-dialog, .expense-dialog)::backdrop {
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 /* ============================================================================
@@ -1169,5 +1155,107 @@ details[open] > summary .sgc-accordion-caret {
     html body :is(.pr-sheet, .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card).is-dragging::before {
         width: 50px;
         background: color-mix(in srgb, var(--ui-color-primary, #173d32) 65%, transparent);
+    }
+}
+
+/* ============================================================================
+ * 09. RESPONSIVIDADE DESKTOP & TABLET GLOBAL DE TODOS OS PORTAIS
+ * ============================================================================ */
+
+/* Segurança global para tabelas e elementos flex/grid em qualquer tela */
+:is(.table-container, .table-wrap, .acc-table-wrap, .fin-table-wrap, .campo-table-scroll, .sg-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.delivery-campo .sgc-projects-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .85rem;
+}
+@media (min-width: 640px) {
+    .delivery-campo .sgc-projects-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    /* Portais operacionais amplos */
+    html body .bento-container > :is(
+        .services-campo,
+        .sg-orders,
+        .cm-page,
+        .dossier-page,
+        .svc-dashboard,
+        .orders-page,
+        .service-finance,
+        .expenses-page,
+        .expense-detail,
+        .service-order,
+        .acc-shell,
+        .fin-shell,
+        .delivery-campo,
+        .delivery-dashboard,
+        .pd-shell,
+        .sgc-page,
+        .price-portal,
+        .drive-portal,
+        .bento-grid,
+        .pdv-history-shell,
+        .ba-shell,
+        .bas-shell,
+        .secretary-workspace,
+        .sec-shell,
+        .se-shell,
+        .qv-shell
+    ) {
+        max-width: 1320px;
+        margin-inline: auto;
+    }
+
+    /* Portal do Membro / Associado e Contribuições */
+    html body .bento-container > :is(
+        .member-page,
+        .associate-dashboard,
+        .contributions-page
+    ) {
+        max-width: 1160px;
+        margin-inline: auto;
+    }
+
+    /* Conta, Perfil, Segurança, Carteirinha, Convites e Notificações */
+    html body .bento-container > :is(
+        .ca-page,
+        .profile-shell,
+        .campo-security,
+        .campo-invitations,
+        .notifications-shell,
+        .notify-settings,
+        .wallet-page
+    ) {
+        max-width: 1060px;
+        margin-inline: auto;
+    }
+
+    .delivery-campo .sgc-projects-grid {
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        gap: 1rem;
+    }
+    .acc-shell {
+        gap: 1.15rem;
+    }
+    .bento-grid {
+        gap: 1rem;
+    }
+    .bento-grid .bento-card {
+        padding: clamp(1rem, 2vw, 1.35rem);
+    }
+    :is(.member-page, .member-home) {
+        gap: 1.15rem;
+    }
+    :is(.price-portal, .drive-portal, .secretary-workspace, .sec-shell, .se-shell, .qv-shell) {
+        min-width: 0;
+        max-width: 100%;
     }
 }

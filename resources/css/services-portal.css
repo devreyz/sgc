@@ -1053,7 +1053,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 
 /* Dialogs: folhas neutras, busca visível, toque e teclado */
 .svc-dialog { position:fixed; width:min(calc(100% - 2rem),520px); max-width:520px; max-height:min(82dvh,760px); margin:auto; padding:0; border:1px solid var(--svc-line); border-radius:16px; overflow:hidden; background:var(--svc-surface); color:var(--svc-ink); box-shadow:0 30px 90px rgba(0,0,0,.22); }
-.svc-dialog::backdrop { background:rgba(11,20,17,.56); backdrop-filter:blur(3px); }
+.svc-dialog::backdrop { background:rgba(11,20,17,.56); }
 .svc-dialog-layout { display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:min(82dvh,760px); overflow:hidden; }
 .svc-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:.9rem; padding:1rem 1.1rem; border-bottom:1px solid var(--svc-line); }
 .svc-dialog-head-copy { min-width:0; }
@@ -6478,4 +6478,38 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 .service-finance .sf-search i {
     flex: 0 0 auto;
     font-size: 1.15rem;
+}
+
+/* ============================================================================
+ * RESPONSIVIDADE DESKTOP & TABLET — PORTAL DO PRESTADOR DE SERVIÇOS
+ * ============================================================================ */
+@media (min-width: 768px) {
+    :is(.svc-dashboard-head, .ow-header) {
+        flex-wrap: wrap;
+        gap: 1rem 1.25rem;
+    }
+    .service-finance .sf-summary {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+}
+@media (min-width: 960px) {
+    .orders-page .ow-history[data-order-view="cards"] .ow-cards:not([hidden]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .95rem;
+    }
+    .service-finance .sf-toolbar {
+        flex-wrap: nowrap;
+        gap: .9rem;
+    }
+}
+@media (min-width: 1024px) {
+    :is(.svc-dashboard, .orders-page, .service-finance, .expenses-page, .expense-detail, .service-order) {
+        max-width: 1320px;
+        margin-inline: auto;
+        gap: 1.15rem;
+    }
+    :is(.svc-create, .service-execution) {
+        max-width: 980px;
+        margin-inline: auto;
+    }
 }
