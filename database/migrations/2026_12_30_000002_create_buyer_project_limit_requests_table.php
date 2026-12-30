@@ -32,8 +32,22 @@ return new class extends Migration
                 $table->text('review_notes')->nullable();
                 $table->timestamps();
 
-                $table->index(['tenant_id', 'status']);
-                $table->index(['sales_project_id', 'organization_id']);
+                $table->index(['tenant_id', 'status'], 'bplr_tenant_status_idx');
+                $table->index(['sales_project_id', 'organization_id'], 'bplr_project_org_idx');
+            });
+        } else {
+            $indexes = collect(Schema::getIndexes('buyer_project_limit_requests'));
+            $hasCols = static fn (array $columns): bool => $indexes->contains(
+                static fn (array $index): bool => ($index['columns'] ?? []) === $columns
+            );
+
+            Schema::table('buyer_project_limit_requests', function (Blueprint $table) use ($hasCols): void {
+                if (! $hasCols(['tenant_id', 'status'])) {
+                    $table->index(['tenant_id', 'status'], 'bplr_tenant_status_idx');
+                }
+                if (! $hasCols(['sales_project_id', 'organization_id'])) {
+                    $table->index(['sales_project_id', 'organization_id'], 'bplr_project_org_idx');
+                }
             });
         }
     }
