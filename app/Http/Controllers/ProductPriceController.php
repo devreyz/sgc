@@ -60,12 +60,11 @@ class ProductPriceController extends Controller
                 ->withQueryString()
             : null;
 
+        $hasItemActive = Schema::hasColumn('price_table_items', 'active');
         $tables = Gate::allows('viewAny', PriceTable::class)
             ? PriceTable::where('tenant_id', $tenant->id)
                 ->withCount('items')
-                ->withAvg('items', 'sale_price')
-                ->withMin('items', 'sale_price')
-                ->withMax('items', 'sale_price')
+                ->when($hasItemActive, fn ($q) => $q->withCount(['items as active_items_count' => fn ($sub) => $sub->where('active', true)]))
                 ->latest()
                 ->paginate(20, pageName: 'tables')
                 ->withQueryString()
@@ -106,16 +105,26 @@ class ProductPriceController extends Controller
             ];
         })->filter(fn ($row) => $row['count'] > 0)->values();
 
+        $activeProductsCount = max(0, (int) ($stats['active_products'] ?? 0));
         $tableComparison = $tables
-            ? collect($tables->items())->map(fn (PriceTable $t) => [
-                'id' => $t->id,
-                'name' => $t->name,
-                'items_count' => (int) ($t->items_count ?? 0),
-                'avg_price' => round((float) ($t->items_avg_sale_price ?? 0), 2),
-                'min_price' => round((float) ($t->items_min_sale_price ?? 0), 2),
-                'max_price' => round((float) ($t->items_max_sale_price ?? 0), 2),
-                'active' => (bool) $t->active,
-            ])->values()
+            ? collect($tables->items())->map(function (PriceTable $t) use ($hasItemActive, $activeProductsCount, $tenant) {
+                $totalItems = (int) ($t->items_count ?? 0);
+                $activeItems = $hasItemActive ? (int) ($t->active_items_count ?? 0) : $totalItems;
+                $inactiveItems = max(0, $totalItems - $activeItems);
+
+                return [
+                    'id' => $t->id,
+                    'name' => $t->name,
+                    'items_count' => $totalItems,
+                    'active_items_count' => $activeItems,
+                    'inactive_items_count' => $inactiveItems,
+                    'coverage_pct' => $activeProductsCount > 0
+                        ? round(min(100, ($activeItems / $activeProductsCount) * 100), 1)
+                        : 0,
+                    'active' => (bool) $t->active,
+                    'is_default' => (int) $tenant->default_price_table_id === (int) $t->id,
+                ];
+            })->values()
             : collect();
 
         $catalogId = old('price_editor') === 'new-product'
@@ -456,16 +465,24 @@ class ProductPriceController extends Controller
     {
         $record = $this->table($tenant, $table);
         Gate::authorize('view', $record);
-        $items = $record->items()->with(['product' => fn ($query) => $query->withTrashed()->with('globalProduct')])->orderBy('id')->paginate(40);
+        $hasActive = Schema::hasColumn('price_table_items', 'active');
+        $items = $record->items()
+            ->with(['product' => fn ($query) => $query->withTrashed()->with('globalProduct')])
+            ->when($hasActive, fn ($q) => $q->orderByDesc('active'))
+            ->orderBy('id')
+            ->paginate(40);
         $sourceResearch = DB::table('price_researches')->where('tenant_id', $tenant->id)->where('price_table_id', $record->id)->first(['id', 'name']);
         $options = Gate::allows('update', $record)
             ? Product::where('tenant_id', $tenant->id)->where('status', true)->with('globalProduct')->orderBy('name')->get(['id', 'name', 'unit', 'icon_key', 'global_product_id'])
             : collect();
+        $totalItems = $record->items()->count();
+        $activeItems = $hasActive ? $record->items()->where('active', true)->count() : $totalItems;
         $tableStats = [
-            'count' => $record->items()->count(),
-            'avg' => (float) ($record->items()->avg('sale_price') ?? 0),
-            'min' => (float) ($record->items()->min('sale_price') ?? 0),
-            'max' => (float) ($record->items()->max('sale_price') ?? 0),
+            'total' => $totalItems,
+            'active' => $activeItems,
+            'inactive' => max(0, $totalItems - $activeItems),
+            'is_default' => (int) $tenant->default_price_table_id === (int) $record->id,
+            'has_active_toggle' => $hasActive,
         ];
 
         return view('product-prices.show', compact('tenant', 'record', 'items', 'options', 'sourceResearch', 'tableStats'));
@@ -481,16 +498,59 @@ class ProductPriceController extends Controller
         $data = $request->validate([
             'product_id' => 'required|integer', 'price' => ['required', 'regex:/^\d{1,6}(?:\.\d{1,4})?$/'],
         ]);
-        DB::transaction(function () use ($tenant, $table, $data) {
+        $hasActive = Schema::hasColumn('price_table_items', 'active');
+        $saved = DB::transaction(function () use ($tenant, $table, $data, $hasActive) {
             $locked = PriceTable::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($table);
             $locked->assertEditable();
             $product = Product::where('tenant_id', $tenant->id)->findOrFail($data['product_id']);
             $item = $locked->items()->withTrashed()->firstOrNew(['product_id' => $product->id]);
             abort_unless($product->status || ($item->exists && ! $item->trashed()), 422);
-            $item->forceFill(['sale_price' => $data['price'], 'deleted_at' => null])->save();
+            $attrs = ['sale_price' => $data['price'], 'deleted_at' => null];
+            if ($hasActive && (! $item->exists || $item->trashed())) {
+                $attrs['active'] = true;
+            }
+            $item->forceFill($attrs)->save();
+
+            return $item;
         });
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'sale_price' => number_format((float) $saved->sale_price, 4, ',', ''),
+                'message' => 'Preço salvo.',
+            ]);
+        }
+
         return back()->with('status', 'Preço salvo.');
+    }
+
+    public function togglePriceItem(Request $request, Tenant $tenant, int $table, int $item)
+    {
+        $record = $this->table($tenant, $table);
+        Gate::authorize('update', $record);
+        abort_unless(Schema::hasColumn('price_table_items', 'active'), 422, 'Execute a atualização do banco de dados para ativar/desativar itens.');
+
+        $active = DB::transaction(function () use ($tenant, $table, $item): bool {
+            $locked = PriceTable::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($table);
+            $locked->assertEditable();
+            $priceItem = $locked->items()->lockForUpdate()->findOrFail($item);
+            $priceItem->active = ! (bool) $priceItem->active;
+            $priceItem->save();
+
+            return (bool) $priceItem->active;
+        });
+
+        $message = $active ? 'Produto ativado na tabela.' : 'Produto desativado na tabela.';
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'active' => $active,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('status', $message);
     }
 
     public function removePrice(Tenant $tenant, int $table, int $item)
@@ -578,7 +638,7 @@ class ProductPriceController extends Controller
         $other = $request->filled('other') ? $this->table($tenant, $request->integer('other')) : null;
         $alternatives = PriceTable::where('tenant_id', $tenant->id)->whereKeyNot($record->id)->orderBy('name')->get(['id', 'name']);
         $rows = collect();
-        $compareStats = ['higher' => 0, 'lower' => 0, 'equal' => 0, 'only_a' => 0, 'only_b' => 0, 'avg_pct' => 0.0];
+        $compareStats = ['higher' => 0, 'lower' => 0, 'equal' => 0, 'only_a' => 0, 'only_b' => 0];
         if ($other) {
             Gate::authorize('view', $other);
             $first = $this->exportItems($record)->keyBy('product_id');
@@ -586,6 +646,7 @@ class ProductPriceController extends Controller
             $rows = $first->keys()->merge($second->keys())->unique()->map(function ($id) use ($first, $second) {
                 $a = $first->get($id);
                 $b = $second->get($id);
+                $product = ($a ?? $b)->product;
                 $compatible = $a && $b && ($a->unit_snapshot ?? $a->product->unit) === ($b->unit_snapshot ?? $b->product->unit);
                 $diff = $compatible ? bcsub($b->sale_price, $a->sale_price, 4) : null;
                 $pct = ($compatible && (float) $a->sale_price > 0)
@@ -593,8 +654,9 @@ class ProductPriceController extends Controller
                     : null;
 
                 return [
-                    'name' => ($a ?? $b)->product->name,
-                    'unit' => ($a ?? $b)->unit_snapshot ?? ($a ?? $b)->product->unit,
+                    'product' => $product,
+                    'name' => $product->name,
+                    'unit' => ($a ?? $b)->unit_snapshot ?? $product->unit,
                     'a' => $a?->sale_price,
                     'b' => $b?->sale_price,
                     'difference' => $diff,
@@ -602,14 +664,12 @@ class ProductPriceController extends Controller
                 ];
             })->sortBy('name')->values();
 
-            $pcts = $rows->pluck('diff_percent')->filter(fn ($v) => $v !== null);
             $compareStats = [
                 'higher' => $rows->filter(fn ($r) => $r['difference'] !== null && (float) $r['difference'] > 0.0001)->count(),
                 'lower' => $rows->filter(fn ($r) => $r['difference'] !== null && (float) $r['difference'] < -0.0001)->count(),
                 'equal' => $rows->filter(fn ($r) => $r['difference'] !== null && abs((float) $r['difference']) <= 0.0001)->count(),
                 'only_a' => $rows->filter(fn ($r) => $r['a'] !== null && $r['b'] === null)->count(),
                 'only_b' => $rows->filter(fn ($r) => $r['a'] === null && $r['b'] !== null)->count(),
-                'avg_pct' => $pcts->isNotEmpty() ? round((float) $pcts->avg(), 1) : 0.0,
             ];
         }
 
@@ -708,10 +768,14 @@ class ProductPriceController extends Controller
         return $this->downloadPdf($tenant, $record, $this->exportRows($items, $overrides), $document);
     }
 
-    private function exportItems(PriceTable $record): \Illuminate\Support\Collection
+    private function exportItems(PriceTable $record, bool $onlyActive = true): \Illuminate\Support\Collection
     {
-        return $record->items()->with(['product' => fn ($query) => $query->withTrashed()])->get()
-            ->filter(fn ($item) => $item->product !== null)->sortBy(fn ($item) => $item->product->name);
+        return $record->items()
+            ->when($onlyActive && Schema::hasColumn('price_table_items', 'active'), fn ($q) => $q->where('active', true))
+            ->with(['product' => fn ($query) => $query->withTrashed()->with('globalProduct')])
+            ->get()
+            ->filter(fn ($item) => $item->product !== null)
+            ->sortBy(fn ($item) => $item->product->name);
     }
 
     private function exportRows(\Illuminate\Support\Collection $items, array $overrides = []): array

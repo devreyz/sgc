@@ -2,6 +2,9 @@
 @section('title', 'Prévia do reajuste')
 @include('product-prices.appearance')
 @section('content')
+@php
+    $bentoNavigation = \App\Support\PortalNavigation::make('product-prices', 'tables', $tenant->slug);
+@endphp
 <div class="price-portal">
     <a class="ui-btn ui-btn--ghost justify-self-start" href="{{ route('product-prices.show', [$tenant, $record]) }}">Voltar à tabela</a>
     <header class="price-hero"><h1>Reajuste de {{ $percentage }}%</h1><p>{{ $record->name }}</p></header>

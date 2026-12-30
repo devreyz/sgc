@@ -31,1744 +31,854 @@
 
 @push('styles')
 <style>
+    /* Sinorb Campo + Esmeralda — Simulador de Entregas e Compartilhamento de Cotas */
     .delivery-simulator {
-        --sim-green:#168a4d;
-        --sim-green-soft:#eaf8ef;
-        --sim-blue:#2563eb;
-        --sim-blue-soft:#eef4ff;
-        --sim-sky:#0284c7;
-        --sim-sky-soft:#edf8fe;
-        --sim-violet:#7c3aed;
-        --sim-violet-soft:#f4f0ff;
-        --sim-amber:#c87408;
-        --sim-amber-soft:#fff7e8;
-        --sim-red:#cf3f3f;
-        --sim-red-soft:#fff0f0;
-        --sim-slate:#64748b;
-        --sim-slate-soft:#f1f5f9;
+        --sim-brand: var(--ui-color-primary, #173c2e);
+        --sim-brand-grad: var(--theme-gradient-brand, #173c2e);
+        --sim-on-brand: var(--theme-on-emerald, #ffffff);
+        --sim-brand-soft: var(--ui-color-primary-soft, #e7f0e7);
+        --sim-hero: var(--theme-gradient-hero, #173c2e);
+        --sim-hero-ink: var(--theme-hero-text, #f6fbf7);
+        --sim-hero-muted: var(--theme-hero-muted, rgba(246, 251, 247, .82));
+        --sim-accent: var(--theme-accent, #c7f464);
+        --sim-on-accent: var(--theme-on-accent, #102a1f);
+        --sim-green: var(--ui-color-success-strong, #177c43);
+        --sim-green-soft: var(--ui-color-success-soft, #edf8f1);
+        --sim-green-border: var(--ui-color-success-border, #cde8d6);
+        --sim-blue: var(--ui-color-info-strong, #1d4ed8);
+        --sim-blue-soft: var(--ui-color-info-soft, #eef4ff);
+        --sim-blue-border: var(--ui-color-info-border, #d4e2f8);
+        --sim-violet: var(--ui-color-violet-strong, #6d28d9);
+        --sim-violet-soft: var(--ui-color-violet-soft, #f5effc);
+        --sim-violet-border: var(--ui-color-violet-border, #e5d8f5);
+        --sim-amber: var(--ui-color-warning-strong, #9a6700);
+        --sim-amber-soft: var(--ui-color-warning-soft, #fff7e8);
+        --sim-amber-border: var(--ui-color-warning-border, #efdcb8);
+        --sim-red: var(--ui-color-danger-strong, #b91c1c);
+        --sim-red-soft: var(--ui-color-danger-soft, #fff1f1);
+        --sim-red-border: var(--ui-color-danger-border, #f1cccc);
+        --sim-text: var(--ui-color-text, #1d2922);
+        --sim-secondary: var(--ui-color-text-secondary, #5a6a60);
+        --sim-muted: var(--ui-color-text-muted, #6f7f75);
+        --sim-border: var(--ui-color-border, #d9e0d7);
+        --sim-border-strong: var(--ui-color-border-strong, #bcc8ba);
+        --sim-surface: var(--ui-color-surface, #fffefb);
+        --sim-soft: var(--ui-color-surface-soft, #f2f4ef);
+        --sim-radius-card: var(--ui-radius-card, 1.25rem);
+        --sim-radius-hero: var(--ui-radius-hero, 1.5rem);
+        --sim-radius-ctrl: var(--ui-radius-control, 12px);
+        --sim-shadow: var(--ui-shadow-sm, 0 4px 16px rgb(18 42 27 / .045));
+        --sim-motion: cubic-bezier(.22, .72, .24, 1);
 
-        --sim-text:var(--color-text,#102018);
-        --sim-secondary:var(--color-text-secondary,#52645a);
-        --sim-muted:var(--color-text-muted,#74857b);
-        --sim-border:var(--color-border,#dce7e0);
-        --sim-border-strong:var(--color-border-strong,#c8d6cd);
-        --sim-surface:var(--color-surface,#fff);
-        --sim-soft:var(--color-surface-soft,#f8faf9);
-
-        display:grid;
-        width:min(100%,1100px);
-        min-width:0;
-        grid-column:1 / -1;
-        gap:.8rem;
-        margin:0 auto;
-        padding-bottom:7.2rem;
-        color:var(--sim-text);
-        font-size:16px;
+        display: grid;
+        grid-column: 1 / -1;
+        width: min(100%, 1080px);
+        max-width: 100%;
+        min-width: 0;
+        gap: clamp(12px, 2vw, 16px);
+        margin: 0 auto;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+        color: var(--sim-text);
     }
 
     .delivery-simulator *,
     .delivery-simulator *::before,
-    .delivery-simulator *::after {
-        box-sizing:border-box;
+    .delivery-simulator *::after,
+    .sim-action-bar *,
+    .sim-share-sheet * {
+        box-sizing: border-box;
     }
 
     .delivery-simulator .ph,
-    .delivery-simulator .ph-duotone {
-        line-height:1;
+    .delivery-simulator .ph-duotone,
+    .sim-action-bar .ph,
+    .sim-share-sheet .ph {
+        line-height: 1;
     }
 
-    /* ======================================================
-       Cabeçalho
-       ====================================================== */
-
-    .sim-header {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr) auto;
-        gap:.75rem;
-        align-items:center;
-        min-height:76px;
-        padding:.7rem .8rem;
-        border:1px solid var(--sim-border);
-        border-radius:16px;
-        background:
-            radial-gradient(circle at 100% 0,rgba(124,58,237,.08),transparent 16rem),
-            linear-gradient(180deg,var(--sim-soft),#fff);
-        box-shadow:0 4px 16px rgba(15,35,24,.04);
-    }
-
-    .sim-back,
-    .sim-icon-button {
-        display:inline-flex;
-        width:46px;
-        height:46px;
-        align-items:center;
-        justify-content:center;
-        border:1px solid var(--sim-border-strong);
-        border-radius:12px;
-        background:var(--ui-color-surface);
-        color:var(--sim-secondary);
-        cursor:pointer;
-        font:inherit;
-        text-decoration:none;
-        transition:.16s ease;
-    }
-
-    .sim-back:hover,
-    .sim-back:focus-visible,
-    .sim-icon-button:hover,
-    .sim-icon-button:focus-visible {
-        border-color:rgba(37,99,235,.24);
-        background:var(--sim-blue-soft);
-        color:var(--sim-blue);
-        outline:none;
-    }
-
-    .sim-back .ph,
-    .sim-icon-button .ph {
-        font-size:1.15rem;
-    }
-
-    .sim-header-copy {
-        min-width:0;
-    }
-
-    .sim-header-copy h1 {
-        margin:0;
-        overflow:hidden;
-        color:var(--sim-text);
-        font-size:1.1rem;
-        font-weight:900;
-        letter-spacing:-.025em;
-        line-height:1.25;
-        text-overflow:ellipsis;
-        white-space:nowrap;
-    }
-
-    .sim-header-copy p {
-        margin:.14rem 0 0;
-        overflow:hidden;
-        color:var(--sim-muted);
-        font-size:.82rem;
-        font-weight:600;
-        text-overflow:ellipsis;
-        white-space:nowrap;
-    }
-
-    /* ======================================================
-       Progresso
-       ====================================================== */
-
-    .sim-steps {
-        display:grid;
-        grid-template-columns:repeat(3,minmax(0,1fr));
-        gap:.5rem;
-        padding:0 .1rem;
-    }
-
-    .sim-step {
-        display:grid;
-        min-width:0;
-        gap:.28rem;
-    }
-
-    .sim-step-bar {
-        height:7px;
-        overflow:hidden;
-        border-radius:999px;
-        background:var(--sim-border);
-    }
-
-    .sim-step-bar > span {
-        display:block;
-        width:0;
-        height:100%;
-        border-radius:inherit;
-        background:linear-gradient(90deg,var(--sim-green),var(--sim-violet));
-        transition:width .2s ease;
-    }
-
-    .sim-step.is-complete .sim-step-bar > span {
-        width:100%;
-    }
-
-    .sim-step-label {
-        overflow:hidden;
-        color:var(--sim-muted);
-        font-size:.74rem;
-        font-weight:700;
-        text-overflow:ellipsis;
-        white-space:nowrap;
-    }
-
-    .sim-step.is-current .sim-step-label {
-        color:var(--sim-text);
-        font-weight:850;
-    }
-
-    /* ======================================================
-       Painéis
-       ====================================================== */
-
-    .sim-panel {
-        min-width:0;
-        overflow:hidden;
-        border:1px solid var(--sim-border);
-        border-radius:16px;
-        background:var(--ui-color-surface);
-        box-shadow:0 4px 16px rgba(15,35,24,.04);
-    }
-
-    .sim-panel[hidden] {
-        display:none !important;
-    }
-
-    .sim-panel-head {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr);
-        gap:.75rem;
-        align-items:start;
-        padding:.9rem 1rem;
-        border-bottom:1px solid var(--sim-border);
-        background:linear-gradient(180deg,var(--sim-soft),#fff);
-    }
-
-    .sim-panel-head-icon {
-        display:inline-flex;
-        width:46px;
-        height:46px;
-        align-items:center;
-        justify-content:center;
-        border-radius:12px;
-        background:var(--sim-violet-soft);
-        color:var(--sim-violet);
-    }
-
-    .sim-panel-head-icon.blue {
-        background:var(--sim-blue-soft);
-        color:var(--sim-blue);
-    }
-
-    .sim-panel-head-icon.green {
-        background:var(--sim-green-soft);
-        color:var(--sim-green);
-    }
-
-    .sim-panel-head-icon .ph-duotone {
-        font-size:1.35rem;
-    }
-
-    .sim-panel-head-copy {
-        min-width:0;
-    }
-
-    .sim-eyebrow {
-        display:block;
-        color:var(--sim-violet);
-        font-size:.7rem;
-        font-weight:900;
-        letter-spacing:.055em;
-        text-transform:uppercase;
-    }
-
-    .sim-panel-head h2 {
-        margin:.12rem 0 0;
-        color:var(--sim-text);
-        font-size:1.1rem;
-        font-weight:900;
-        line-height:1.3;
-    }
-
-    .sim-panel-head p {
-        max-width:760px;
-        margin:.3rem 0 0;
-        color:var(--sim-secondary);
-        font-size:.86rem;
-        line-height:1.55;
-    }
-
-    .sim-panel-body {
-        padding:1rem;
-    }
-
-    /* ======================================================
-       Etapa 1 — Cota financeira
-       ====================================================== */
-
-    .sim-explainer {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr);
-        gap:.65rem;
-        align-items:start;
-        margin-bottom:.8rem;
-        padding:.75rem .8rem;
-        border:1px solid rgba(37,99,235,.12);
-        border-radius:12px;
-        background:var(--sim-blue-soft);
-    }
-
-    .sim-explainer-icon {
-        display:inline-flex;
-        width:38px;
-        height:38px;
-        align-items:center;
-        justify-content:center;
-        border-radius:10px;
-        background:var(--ui-color-surface);
-        color:var(--sim-blue);
-    }
-
-    .sim-explainer strong,
-    .sim-explainer span {
-        display:block;
-    }
-
-    .sim-explainer strong {
-        color:var(--sim-text);
-        font-size:.9rem;
-        font-weight:850;
-    }
-
-    .sim-explainer span {
-        margin-top:.18rem;
-        color:var(--sim-secondary);
-        font-size:.8rem;
-        line-height:1.55;
-    }
-
-    .sim-quota-overview {
-        display:grid;
-        grid-template-columns:minmax(0,1fr) auto;
-        gap:.75rem;
-        align-items:center;
-        margin-bottom:.8rem;
-        padding:.85rem .9rem;
-        border:1px solid rgba(22,138,77,.16);
-        border-left:4px solid var(--sim-green);
-        border-radius:12px;
-        background:linear-gradient(90deg,var(--sim-green-soft),#fff 72%);
-    }
-
-    .sim-quota-overview-copy strong,
-    .sim-quota-overview-copy span {
-        display:block;
-    }
-
-    .sim-quota-overview-copy strong {
-        font-size:.94rem;
-        font-weight:850;
-    }
-
-    .sim-quota-overview-copy span {
-        margin-top:.15rem;
-        color:var(--sim-secondary);
-        font-size:.78rem;
-        line-height:1.45;
-    }
-
-    .sim-quota-overview-value {
-        color:var(--sim-green);
-        font-size:1.2rem;
-        font-weight:950;
-        font-variant-numeric:tabular-nums;
-        white-space:nowrap;
-    }
-
-    .sim-choice-grid {
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:.7rem;
-    }
-
-    .sim-choice {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr) auto;
-        gap:.65rem;
-        align-items:center;
-        min-width:0;
-        min-height:88px;
-        padding:.8rem;
-        border:2px solid var(--sim-border);
-        border-radius:13px;
-        background:var(--ui-color-surface);
-        color:var(--sim-text);
-        cursor:pointer;
-        font:inherit;
-        text-align:left;
-        transition:.15s ease;
-    }
-
-    .sim-choice:hover,
-    .sim-choice:focus-visible {
-        border-color:rgba(124,58,237,.3);
-        outline:none;
-    }
-
-    .sim-choice.is-active {
-        border-color:var(--sim-violet);
-        background:linear-gradient(90deg,var(--sim-violet-soft),#fff 82%);
-        box-shadow:0 0 0 3px rgba(124,58,237,.06);
-    }
-
-    .sim-choice:disabled {
-        cursor:not-allowed;
-        opacity:.5;
-    }
-
-    .sim-choice-icon {
-        display:inline-flex;
-        width:48px;
-        height:48px;
-        align-items:center;
-        justify-content:center;
-        border-radius:12px;
-        background:var(--sim-violet-soft);
-        color:var(--sim-violet);
-    }
-
-    .sim-choice-icon .ph-duotone {
-        font-size:1.35rem;
-    }
-
-    .sim-choice.is-active .sim-choice-icon {
-        background:var(--ui-color-surface);
-    }
-
-    .sim-choice-copy strong,
-    .sim-choice-copy small {
-        display:block;
-    }
-
-    .sim-choice-copy strong {
-        font-size:.92rem;
-        font-weight:850;
-    }
-
-    .sim-choice-copy small {
-        margin-top:.18rem;
-        color:var(--sim-secondary);
-        font-size:.78rem;
-        line-height:1.4;
-    }
-
-    .sim-choice-check {
-        color:var(--sim-violet);
-        font-size:1.35rem;
-    }
-
-    .sim-custom-card {
-        display:grid;
-        grid-template-columns:minmax(0,1fr) minmax(180px,.34fr);
-        gap:.75rem;
-        align-items:end;
-        margin-top:.75rem;
-        padding:.8rem;
-        border:1px solid var(--sim-border);
-        border-radius:12px;
-        background:var(--sim-soft);
-    }
-
-    .sim-custom-card[hidden] {
-        display:none !important;
-    }
-
-    .sim-field {
-        min-width:0;
-    }
-
-    .sim-field label {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:.4rem;
-        margin-bottom:.35rem;
-        color:var(--sim-secondary);
-        font-size:.8rem;
-        font-weight:800;
-    }
-
-    .sim-input,
-    .sim-select,
-    .sim-search {
-        width:100%;
-        min-width:0;
-        min-height:50px;
-        padding:.7rem .8rem;
-        border:1px solid var(--sim-border-strong);
-        border-radius:11px;
-        outline:none;
-        background:var(--ui-color-surface);
-        color:var(--sim-text);
-        font:inherit;
-        font-size:.9rem;
-        transition:border-color .14s ease,box-shadow .14s ease;
-    }
-
-    .sim-input:focus,
-    .sim-select:focus,
-    .sim-search:focus {
-        border-color:var(--sim-violet);
-        box-shadow:0 0 0 4px rgba(124,58,237,.08);
-    }
-
-    .sim-money-input,
-    .sim-quantity-input {
-        font-size:1rem;
-        font-weight:900;
-        font-variant-numeric:tabular-nums;
-    }
-
-    .sim-custom-preview {
-        min-height:50px;
-        padding:.5rem .65rem;
-        border:1px solid var(--sim-border);
-        border-radius:10px;
-        background:var(--ui-color-surface);
-    }
-
-    .sim-custom-preview span,
-    .sim-custom-preview strong {
-        display:block;
-    }
-
-    .sim-custom-preview span {
-        color:var(--sim-muted);
-        font-size:.72rem;
-    }
-
-    .sim-custom-preview strong {
-        margin-top:.08rem;
-        color:var(--sim-violet);
-        font-size:1rem;
-        font-weight:900;
-    }
-
-    .sim-note {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr);
-        gap:.5rem;
-        align-items:start;
-        margin-top:.75rem;
-        padding:.65rem .75rem;
-        border:1px solid rgba(200,116,8,.15);
-        border-radius:11px;
-        background:var(--sim-amber-soft);
-        color:#8a4a06;
-        font-size:.8rem;
-        line-height:1.5;
-    }
-
-    .sim-note[hidden] {
-        display:none !important;
-    }
-
-    .sim-feedback {
-        margin:.6rem 0 0;
-        color:var(--sim-red);
-        font-size:.82rem;
-        font-weight:750;
-    }
-
-    .sim-feedback[hidden] {
-        display:none;
-    }
-
-    /* ======================================================
-       Histórico em JSON — sem imagem persistida
-       ====================================================== */
-
-    .sim-history {
-        margin-top:.9rem;
-        border:1px solid var(--sim-border);
-        border-radius:12px;
-        background:var(--ui-color-surface);
-    }
-
-    .sim-history[hidden] {
-        display:none !important;
-    }
-
-    .sim-history summary {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr) auto;
-        gap:.55rem;
-        align-items:center;
-        min-height:58px;
-        padding:.6rem .7rem;
-        cursor:pointer;
-        list-style:none;
-    }
-
-    .sim-history summary::-webkit-details-marker {
-        display:none;
-    }
-
-    .sim-history-icon {
-        display:inline-flex;
-        width:40px;
-        height:40px;
-        align-items:center;
-        justify-content:center;
-        border-radius:10px;
-        background:var(--sim-slate-soft);
-        color:var(--sim-slate);
-    }
-
-    .sim-history-copy strong,
-    .sim-history-copy span {
-        display:block;
-    }
-
-    .sim-history-copy strong {
-        font-size:.86rem;
-        font-weight:850;
-    }
-
-    .sim-history-copy span {
-        margin-top:.1rem;
-        color:var(--sim-muted);
-        font-size:.74rem;
-    }
-
-    .sim-history-caret {
-        color:var(--sim-muted);
-        transition:transform .14s ease;
-    }
-
-    .sim-history[open] .sim-history-caret {
-        transform:rotate(180deg);
-    }
-
-    .sim-history-body {
-        padding:.65rem;
-        border-top:1px solid var(--sim-border);
-        background:var(--sim-soft);
-    }
-
-    .sim-history-toolbar {
-        display:flex;
-        justify-content:flex-end;
-        margin-bottom:.5rem;
-    }
-
-    .sim-history-list {
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:.5rem;
-    }
-
-    .sim-history-card {
-        display:grid;
-        gap:.45rem;
-        padding:.65rem;
-        border:1px solid var(--sim-border);
-        border-radius:11px;
-        background:var(--ui-color-surface);
-    }
-
-    .sim-history-card-head {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr);
-        gap:.5rem;
-        align-items:center;
-    }
-
-    .sim-history-card-icon {
-        display:inline-flex;
-        width:38px;
-        height:38px;
-        align-items:center;
-        justify-content:center;
-        border-radius:10px;
-        background:var(--sim-violet-soft);
-        color:var(--sim-violet);
-    }
-
-    .sim-history-card strong,
-    .sim-history-card span {
-        display:block;
-    }
-
-    .sim-history-card strong {
-        font-size:.82rem;
-        font-weight:850;
-    }
-
-    .sim-history-card span {
-        margin-top:.08rem;
-        color:var(--sim-muted);
-        font-size:.72rem;
-        line-height:1.4;
-    }
-
-    .sim-history-actions {
-        display:flex;
-        gap:.35rem;
-        flex-wrap:wrap;
-    }
-
-    /* ======================================================
-       Produtos
-       ====================================================== */
-
-    .sim-product-tools {
-        display:grid;
-        grid-template-columns:minmax(0,1fr) auto;
-        gap:.6rem;
-        align-items:center;
-        margin-bottom:.65rem;
-    }
-
-    .sim-search-wrap {
-        position:relative;
-    }
-
-    .sim-search-wrap > .ph {
-        position:absolute;
-        top:50%;
-        left:.8rem;
-        color:var(--sim-muted);
-        font-size:1rem;
-        transform:translateY(-50%);
-        pointer-events:none;
-    }
-
-    .sim-search {
-        padding-left:2.4rem;
-    }
-
-    .sim-segmented {
-        display:inline-grid;
-        grid-template-columns:1fr 1fr;
-        gap:3px;
-        padding:4px;
-        border:1px solid var(--sim-border);
-        border-radius:11px;
-        background:var(--sim-soft);
-    }
-
-    .sim-segmented button {
-        min-height:42px;
-        padding:.5rem .7rem;
-        border:0;
-        border-radius:8px;
-        background:transparent;
-        color:var(--sim-secondary);
-        cursor:pointer;
-        font:inherit;
-        font-size:.8rem;
-        font-weight:800;
-        white-space:nowrap;
-    }
-
-    .sim-segmented button.is-active {
-        background:var(--ui-color-surface);
-        color:var(--sim-violet);
-        box-shadow:0 2px 7px rgba(15,35,24,.06);
-    }
-
-    .sim-selection-status {
-        display:flex;
-        gap:.5rem;
-        align-items:center;
-        justify-content:space-between;
-        margin-bottom:.55rem;
-        color:var(--sim-muted);
-        font-size:.78rem;
-    }
-
-    .sim-selected-count {
-        display:inline-flex;
-        min-height:30px;
-        align-items:center;
-        gap:.3rem;
-        padding:.25rem .5rem;
-        border-radius:999px;
-        background:var(--sim-violet-soft);
-        color:var(--sim-violet);
-        font-weight:850;
-    }
-
-    .sim-selected-fallback {
-        margin-bottom:.7rem;
-        padding:.7rem;
-        border:1px solid var(--sim-border);
-        border-radius:12px;
-        background:var(--sim-soft);
-    }
-
-    .sim-selected-fallback-head {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:.5rem;
-        margin-bottom:.5rem;
-    }
-
-    .sim-selected-fallback-head strong {
-        font-size:.82rem;
-        font-weight:850;
-    }
-
-    .sim-selected-fallback-head span {
-        color:var(--sim-muted);
-        font-size:.72rem;
-    }
-
-    .sim-selected-chips {
-        display:flex;
-        gap:.4rem;
-        flex-wrap:wrap;
-    }
-
-    .sim-selected-chip {
-        display:inline-flex;
-        min-height:38px;
-        align-items:center;
-        gap:.35rem;
-        padding:.35rem .5rem;
-        border:1px solid rgba(124,58,237,.14);
-        border-radius:999px;
-        background:var(--ui-color-surface);
-        color:var(--sim-text);
-        font-size:.78rem;
-        font-weight:780;
-    }
-
-    .sim-selected-chip .ph-package {
-        color:var(--sim-violet);
-    }
-
-    .sim-selected-chip button {
-        display:inline-flex;
-        width:26px;
-        height:26px;
-        align-items:center;
-        justify-content:center;
-        border:0;
-        border-radius:50%;
-        background:var(--sim-red-soft);
-        color:var(--sim-red);
-        cursor:pointer;
-    }
-
-    .sim-selected-empty {
-        color:var(--sim-muted);
-        font-size:.78rem;
-        line-height:1.45;
-    }
-
-    .sim-product-list {
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:.6rem;
-    }
-
-    .sim-product-option {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr) auto;
-        gap:.6rem;
-        align-items:center;
-        min-width:0;
-        min-height:92px;
-        padding:.7rem;
-        border:2px solid var(--sim-border);
-        border-radius:13px;
-        background:var(--ui-color-surface);
-        color:var(--sim-text);
-        cursor:pointer;
-        font:inherit;
-        text-align:left;
-        transition:.15s ease;
-    }
-
-    .sim-product-option:hover,
-    .sim-product-option:focus-visible {
-        border-color:rgba(124,58,237,.28);
-        outline:none;
-    }
-
-    .sim-product-option.is-selected {
-        border-color:var(--sim-violet);
-        background:linear-gradient(90deg,var(--sim-violet-soft),#fff 84%);
-        box-shadow:0 0 0 3px rgba(124,58,237,.05);
-    }
-
-    .sim-product-option-icon {
-        display:inline-flex;
-        width:48px;
-        height:48px;
-        align-items:center;
-        justify-content:center;
-        border-radius:12px;
-        background:var(--sim-green-soft);
-        color:var(--sim-green);
-    }
-
-    .sim-product-option.is-selected .sim-product-option-icon {
-        background:var(--ui-color-surface);
-        color:var(--sim-violet);
-    }
-
-    .sim-product-option-icon .ph-duotone {
-        font-size:1.3rem;
-    }
-
-    .sim-product-option-copy {
-        min-width:0;
-    }
-
-    .sim-product-option-copy strong,
-    .sim-product-option-copy small {
-        display:block;
-    }
-
-    .sim-product-option-copy strong {
-        overflow:hidden;
-        font-size:.92rem;
-        font-weight:850;
-        text-overflow:ellipsis;
-        white-space:nowrap;
-    }
-
-    .sim-product-option-copy small {
-        margin-top:.15rem;
-        color:var(--sim-secondary);
-        font-size:.77rem;
-        line-height:1.4;
-    }
-
-    .sim-product-badges {
-        display:flex;
-        gap:.3rem;
-        flex-wrap:wrap;
-        margin-top:.35rem;
-    }
-
-    .sim-product-badge {
-        display:inline-flex;
-        min-height:23px;
-        align-items:center;
-        padding:.12rem .35rem;
-        border-radius:999px;
-        background:var(--sim-green-soft);
-        color:var(--sim-green);
-        font-size:.68rem;
-        font-weight:820;
-    }
-
-    .sim-product-badge.info {
-        background:var(--sim-blue-soft);
-        color:var(--sim-blue);
-    }
-
-    .sim-product-option-check {
-        color:var(--sim-violet);
-        font-size:1.35rem;
-    }
-
-    .sim-empty {
-        grid-column:1 / -1;
-        padding:1.2rem;
-        border:1px dashed var(--sim-border-strong);
-        border-radius:12px;
-        background:var(--sim-soft);
-        color:var(--sim-muted);
-        font-size:.82rem;
-        line-height:1.5;
-        text-align:center;
-    }
-
-    /* ======================================================
-       Modo de limites — opcional
-       ====================================================== */
-
-    .sim-limit-mode {
-        margin-bottom:.75rem;
-        padding:.75rem;
-        border:1px solid var(--sim-border);
-        border-radius:13px;
-        background:var(--sim-soft);
-    }
-
-    .sim-limit-mode-head strong,
-    .sim-limit-mode-head span {
-        display:block;
-    }
-
-    .sim-limit-mode-head strong {
-        font-size:.9rem;
-        font-weight:900;
-    }
-
-    .sim-limit-mode-head span {
-        margin-top:.16rem;
-        color:var(--sim-secondary);
-        font-size:.78rem;
-        line-height:1.5;
-    }
-
-    .sim-limit-mode-grid {
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:.55rem;
-        margin-top:.6rem;
-    }
-
-    .sim-mode-button {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr) auto;
-        gap:.5rem;
-        align-items:center;
-        min-height:78px;
-        padding:.65rem;
-        border:2px solid var(--sim-border);
-        border-radius:12px;
-        background:var(--ui-color-surface);
-        color:var(--sim-text);
-        cursor:pointer;
-        font:inherit;
-        text-align:left;
-    }
-
-    .sim-mode-button.is-active {
-        border-color:var(--sim-blue);
-        background:linear-gradient(90deg,var(--sim-blue-soft),#fff 84%);
-    }
-
-    .sim-mode-button-icon {
-        display:inline-flex;
-        width:42px;
-        height:42px;
-        align-items:center;
-        justify-content:center;
-        border-radius:11px;
-        background:var(--sim-blue-soft);
-        color:var(--sim-blue);
-    }
-
-    .sim-mode-button strong,
-    .sim-mode-button small {
-        display:block;
-    }
-
-    .sim-mode-button strong {
-        font-size:.86rem;
-        font-weight:850;
-    }
-
-    .sim-mode-button small {
-        margin-top:.12rem;
-        color:var(--sim-secondary);
-        font-size:.74rem;
-        line-height:1.4;
-    }
-
-    .sim-mode-check {
-        color:var(--sim-blue);
-        font-size:1.25rem;
-    }
-
-    /* ======================================================
-       Resumo da simulação
-       ====================================================== */
-
-    .sim-summary {
-        position:sticky;
-        z-index:4;
-        top:calc(var(--app-header-rendered-height,58px) + .4rem);
-        display:grid;
-        grid-template-columns:repeat(3,minmax(0,1fr));
-        gap:.45rem;
-        margin-bottom:.75rem;
-        padding:.55rem;
-        border:1px solid var(--sim-border);
-        border-radius:13px;
-        background:rgba(255,255,255,.97);
-        box-shadow:0 8px 24px rgba(15,35,24,.08);
-        backdrop-filter:blur(12px);
-    }
-
-    .sim-summary-item {
-        min-width:0;
-        padding:.55rem .6rem;
-        border-radius:10px;
-        background:var(--sim-soft);
-    }
-
-    .sim-summary-item span,
-    .sim-summary-item strong {
-        display:block;
-        overflow:hidden;
-        text-overflow:ellipsis;
-        white-space:nowrap;
-    }
-
-    .sim-summary-item span {
-        color:var(--sim-muted);
-        font-size:.72rem;
-        font-weight:700;
-    }
-
-    .sim-summary-item strong {
-        margin-top:.1rem;
-        color:var(--sim-text);
-        font-size:1rem;
-        font-weight:950;
-        font-variant-numeric:tabular-nums;
-    }
-
-    .sim-summary-item.available strong {
-        color:var(--sim-green);
-    }
-
-    .sim-progress {
-        grid-column:1 / -1;
-        height:9px;
-        overflow:hidden;
-        border-radius:999px;
-        background:var(--sim-border);
-    }
-
-    .sim-progress > span {
-        display:block;
-        width:0;
-        height:100%;
-        border-radius:inherit;
-        background:linear-gradient(90deg,var(--sim-violet),var(--sim-green));
-        transition:width .18s ease;
-    }
-
-    .sim-budget-rule {
-        grid-column:1 / -1;
-        display:flex;
-        gap:.35rem;
-        align-items:center;
-        color:var(--sim-secondary);
-        font-size:.74rem;
-        line-height:1.4;
-    }
-
-    .sim-budget-rule .ph {
-        color:var(--sim-green);
-    }
-
-    /* ======================================================
-       Quantidades por produto
-       ====================================================== */
-
-    .sim-allocation-list {
-        display:grid;
-        gap:.7rem;
-    }
-
-    .sim-allocation {
-        overflow:hidden;
-        border:1px solid var(--sim-border);
-        border-left:4px solid var(--sim-violet);
-        border-radius:13px;
-        background:var(--ui-color-surface);
-    }
-
-    .sim-allocation-head {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr) auto;
-        gap:.55rem;
-        align-items:center;
-        min-height:68px;
-        padding:.65rem .75rem;
-        border-bottom:1px solid var(--sim-border);
-        background:linear-gradient(90deg,var(--sim-violet-soft),#fff 76%);
-    }
-
-    .sim-allocation-icon {
-        display:inline-flex;
-        width:42px;
-        height:42px;
-        align-items:center;
-        justify-content:center;
-        border-radius:11px;
-        background:var(--ui-color-surface);
-        color:var(--sim-violet);
-    }
-
-    .sim-allocation-icon .ph-duotone {
-        font-size:1.15rem;
-    }
-
-    .sim-allocation-product {
-        min-width:0;
-    }
-
-    .sim-allocation-product strong,
-    .sim-allocation-product span {
-        display:block;
-        overflow:hidden;
-        text-overflow:ellipsis;
-        white-space:nowrap;
-    }
-
-    .sim-allocation-product strong {
-        font-size:.92rem;
-        font-weight:900;
-    }
-
-    .sim-allocation-product span {
-        margin-top:.12rem;
-        color:var(--sim-secondary);
-        font-size:.76rem;
-    }
-
-    .sim-row-total {
-        color:var(--sim-green);
-        font-size:1rem;
-        font-weight:950;
-        font-variant-numeric:tabular-nums;
-        white-space:nowrap;
-    }
-
-    .sim-allocation-body {
-        display:grid;
-        gap:.7rem;
-        padding:.75rem;
-    }
-
-    .sim-capacity {
-        display:grid;
-        grid-template-columns:auto minmax(0,1fr) auto;
-        gap:.55rem;
-        align-items:center;
-        min-height:66px;
-        padding:.55rem .65rem;
-        border:1px solid rgba(37,99,235,.14);
-        border-radius:11px;
-        background:var(--sim-blue-soft);
-    }
-
-    .sim-capacity-icon {
-        display:inline-flex;
-        width:38px;
-        height:38px;
-        align-items:center;
-        justify-content:center;
-        border-radius:10px;
-        background:var(--ui-color-surface);
-        color:var(--sim-blue);
-    }
-
-    .sim-capacity-copy strong,
-    .sim-capacity-copy span {
-        display:block;
-    }
-
-    .sim-capacity-copy strong {
-        color:var(--sim-blue);
-        font-size:.86rem;
-        font-weight:900;
-    }
-
-    .sim-capacity-copy span {
-        margin-top:.12rem;
-        color:var(--sim-secondary);
-        font-size:.74rem;
-        line-height:1.45;
-    }
-
-    .sim-capacity-value {
-        color:var(--sim-blue);
-        font-size:1.05rem;
-        font-weight:950;
-        font-variant-numeric:tabular-nums;
-        white-space:nowrap;
-    }
-
-    .sim-limit-info {
-        display:flex;
-        gap:.4rem;
-        align-items:flex-start;
-        padding:.5rem .6rem;
-        border:1px solid var(--sim-border);
-        border-radius:10px;
-        background:var(--sim-soft);
-        color:var(--sim-secondary);
-        font-size:.76rem;
-        line-height:1.45;
-    }
-
-    .sim-limit-info .ph {
-        margin-top:.08rem;
-        color:var(--sim-amber);
-    }
-
-    .sim-allocation-grid {
-        display:grid;
-        grid-template-columns:minmax(200px,.9fr) minmax(0,1.1fr);
-        gap:.6rem;
-        align-items:end;
-    }
-
-    .sim-quantity-control {
-        display:grid;
-        grid-template-columns:minmax(0,1fr) 120px;
-        gap:.5rem;
-        align-items:center;
-    }
-
-    .sim-range {
-        width:100%;
-        min-height:38px;
-        accent-color:var(--sim-violet);
-    }
-
-    .sim-allocation-actions {
-        display:flex;
-        gap:.4rem;
-        justify-content:flex-end;
-        flex-wrap:wrap;
-    }
-
-    .sim-small-button {
-        display:inline-flex;
-        min-height:40px;
-        align-items:center;
-        justify-content:center;
-        gap:.28rem;
-        padding:.42rem .62rem;
-        border:1px solid var(--sim-border);
-        border-radius:9px;
-        background:var(--ui-color-surface);
-        color:var(--sim-secondary);
-        cursor:pointer;
-        font:inherit;
-        font-size:.75rem;
-        font-weight:800;
-    }
-
-    .sim-small-button.primary-soft {
-        border-color:rgba(124,58,237,.15);
-        background:var(--sim-violet-soft);
-        color:var(--sim-violet);
-    }
-
-    .sim-small-button.danger {
-        border-color:rgba(207,63,63,.12);
-        background:var(--sim-red-soft);
-        color:var(--sim-red);
-    }
-
-    /* ======================================================
-       Barra fixa — botões visíveis
-       ====================================================== */
-
-    .sim-action-bar {
-        position:fixed;
-        z-index:calc(var(--app-layer-navigation,40) + 1);
-        right:0;
-        bottom:0;
-        left:0;
-        padding:
-            .65rem
-            max(.8rem,env(safe-area-inset-right))
-            calc(.65rem + env(safe-area-inset-bottom))
-            max(.8rem,env(safe-area-inset-left));
-        border-top:1px solid var(--sim-border);
-        background:rgba(255,255,255,.97);
-        box-shadow:0 -10px 30px rgba(18,45,29,.12);
-        backdrop-filter:blur(14px);
-    }
-
-    .sim-action-inner {
-        display:flex;
-        width:min(100%,1100px);
-        gap:.5rem;
-        align-items:center;
-        justify-content:flex-end;
-        margin:0 auto;
-    }
-
-    .sim-button {
-        display:inline-flex;
-        min-height:50px;
-        align-items:center;
-        justify-content:center;
-        gap:.4rem;
-        padding:.65rem .95rem;
-        border:1px solid var(--sim-border);
-        border-radius:11px;
-        background:var(--ui-color-surface);
-        color:var(--sim-text);
-        cursor:pointer;
-        font:inherit;
-        font-size:.84rem;
-        font-weight:850;
-        text-decoration:none;
-        white-space:nowrap;
-        transition:.14s ease;
-    }
-
-    .sim-button.back {
-        margin-right:auto;
-    }
-
-    .sim-button.primary {
-        border-color:var(--sim-violet);
-        background:var(--sim-violet);
-        color:#fff;
-        box-shadow:0 6px 16px rgba(124,58,237,.2);
-    }
-
-    .sim-button.success {
-        border-color:var(--sim-green);
-        background:var(--sim-green);
-        color:#fff;
-        box-shadow:0 6px 16px rgba(22,138,77,.18);
-    }
-
-    .sim-button.share {
-        border-color:var(--sim-blue);
-        background:var(--sim-blue);
-        color:#fff;
-        box-shadow:0 6px 16px rgba(37,99,235,.18);
-    }
-
-    .sim-button:hover:not(:disabled),
-    .sim-button:focus-visible:not(:disabled) {
-        filter:brightness(.98);
-        outline:none;
-        transform:translateY(-1px);
-    }
-
-    .sim-button:disabled {
-        cursor:not-allowed;
-        opacity:.5;
-    }
-
-    .sim-button[hidden] {
-        display:none !important;
-    }
-
-    .sim-share-sheet {
-        position:fixed;
-        z-index:110;
-        inset:0;
-        display:grid;
-        place-items:end center;
-        padding:1rem;
-        background:rgba(15,35,24,.46);
-        backdrop-filter:blur(3px);
-    }
-
-    .sim-share-sheet[hidden] {
-        display:none !important;
-    }
-
-    .sim-share-dialog {
-        width:min(100%,480px);
-        padding:.9rem;
-        border:1px solid var(--sim-border);
-        border-radius:16px;
-        background:var(--ui-color-surface);
-        box-shadow:0 24px 70px rgba(15,35,24,.24);
-    }
-
-    .sim-share-dialog-head {
-        display:grid;
-        grid-template-columns:minmax(0,1fr) auto;
-        gap:.6rem;
-        align-items:start;
-    }
-
-    .sim-share-dialog-head strong,
-    .sim-share-dialog-head span {
-        display:block;
-    }
-
-    .sim-share-dialog-head strong {
-        color:var(--sim-text);
-        font-size:.94rem;
-    }
-
-    .sim-share-dialog-head span {
-        margin-top:.16rem;
-        color:var(--sim-secondary);
-        font-size:.72rem;
-        line-height:1.45;
-    }
-
-    .sim-share-close {
-        display:grid;
-        width:36px;
-        height:36px;
-        place-items:center;
-        border:1px solid var(--sim-border);
-        border-radius:9px;
-        background:var(--ui-color-surface);
-        color:var(--sim-secondary);
-        cursor:pointer;
-    }
-
-    .sim-share-options {
-        display:grid;
-        grid-template-columns:repeat(3,minmax(0,1fr));
-        gap:.55rem;
-        margin-top:.8rem;
-    }
-
-    .sim-share-option {
-        display:grid;
-        min-height:104px;
-        grid-template-columns:auto minmax(0,1fr);
-        gap:.55rem;
-        align-content:center;
-        align-items:center;
-        padding:.7rem;
-        border:1px solid var(--sim-border);
-        border-radius:12px;
-        background:var(--sim-soft);
-        color:var(--sim-text);
-        cursor:pointer;
-        text-align:left;
-    }
-
-    .sim-share-option > i {
-        color:var(--sim-blue);
-        font-size:1.35rem;
-    }
-
-    .sim-share-option strong,
-    .sim-share-option small {
-        display:block;
-    }
-
-    .sim-share-option strong {
-        font-size:.76rem;
-    }
-
-    .sim-share-option small {
-        margin-top:.12rem;
-        color:var(--sim-secondary);
-        font-size:.64rem;
-        line-height:1.35;
-    }
-
-    .sim-toast {
-        position:fixed;
-        z-index:100;
-        right:1rem;
-        bottom:6.3rem;
-        max-width:min(420px,calc(100vw - 2rem));
-        padding:.75rem .85rem;
-        border:1px solid var(--sim-border);
-        border-radius:11px;
-        background:var(--ui-color-surface);
-        color:var(--sim-text);
-        box-shadow:0 14px 32px rgba(15,35,24,.18);
-        font-size:.82rem;
-        font-weight:700;
-        line-height:1.45;
-    }
-
+    .delivery-simulator [hidden],
+    .sim-share-sheet[hidden],
     .sim-toast[hidden] {
-        display:none !important;
+        display: none !important;
     }
 
-    /* ======================================================
-       Responsivo
-       ====================================================== */
-
-    @media(max-width:760px) {
-        .delivery-simulator {
-            width:min(100%,calc(100dvw - 18px));
-        }
-
-        .sim-choice-grid,
-        .sim-product-list,
-        .sim-limit-mode-grid,
-        .sim-allocation-grid {
-            grid-template-columns:1fr;
-        }
-
-        .sim-product-tools {
-            grid-template-columns:1fr;
-        }
-
-        .sim-segmented {
-            width:100%;
-        }
-
-        .sim-history-list {
-            grid-template-columns:1fr;
-        }
+    .delivery-simulator :is(button, a, input, select):focus-visible,
+    .sim-action-bar button:focus-visible,
+    .sim-share-sheet button:focus-visible {
+        outline: 2px solid var(--sim-accent);
+        outline-offset: 2px;
     }
 
-    @media(max-width:540px) {
-        .delivery-simulator {
-            width:min(100%,calc(100dvw - 12px));
-            gap:.62rem;
-            padding-bottom:8rem;
-        }
-
-        .sim-share-sheet {
-            padding:0;
-        }
-
-        .sim-share-dialog {
-            border-right:0;
-            border-bottom:0;
-            border-left:0;
-            border-radius:16px 16px 0 0;
-            padding-bottom:calc(.9rem + env(safe-area-inset-bottom));
-        }
-
-        .sim-share-options {
-            grid-template-columns:1fr;
-        }
-
-        .sim-header {
-            min-height:66px;
-            padding:.55rem;
-        }
-
-        .sim-back,
-        .sim-icon-button {
-            width:44px;
-            height:44px;
-        }
-
-        .sim-header-copy h1 {
-            font-size:1rem;
-        }
-
-        .sim-header-copy p {
-            font-size:.76rem;
-        }
-
-        .sim-step-label {
-            font-size:.68rem;
-        }
-
-        .sim-panel-head {
-            padding:.8rem;
-        }
-
-        .sim-panel-head-icon {
-            width:44px;
-            height:44px;
-        }
-
-        .sim-panel-head h2 {
-            font-size:1rem;
-        }
-
-        .sim-panel-head p {
-            font-size:.82rem;
-        }
-
-        .sim-panel-body {
-            padding:.8rem;
-        }
-
-        .sim-quota-overview {
-            grid-template-columns:1fr;
-            gap:.3rem;
-        }
-
-        .sim-choice {
-            min-height:84px;
-        }
-
-        .sim-custom-card {
-            grid-template-columns:1fr;
-        }
-
-        .sim-selected-fallback {
-            padding:.65rem;
-        }
-
-        .sim-product-option {
-            min-height:88px;
-        }
-
-        .sim-summary {
-            top:calc(var(--app-header-rendered-height,58px) + .2rem);
-            grid-template-columns:1fr 1fr;
-            padding:.45rem;
-        }
-
-        .sim-summary-item.available {
-            grid-column:1 / -1;
-        }
-
-        .sim-summary-item strong {
-            font-size:.95rem;
-        }
-
-        .sim-budget-rule {
-            font-size:.7rem;
-        }
-
-        .sim-capacity {
-            grid-template-columns:auto minmax(0,1fr);
-        }
-
-        .sim-capacity-value {
-            grid-column:2;
-            font-size:1rem;
-        }
-
-        .sim-quantity-control {
-            grid-template-columns:minmax(0,1fr) 110px;
-        }
-
-        .sim-action-bar {
-            padding:
-                .5rem
-                .45rem
-                calc(.5rem + env(safe-area-inset-bottom));
-        }
-
-        .sim-action-inner {
-            gap:.35rem;
-        }
-
-        .sim-button {
-            min-height:52px;
-            padding:.6rem .7rem;
-            font-size:.8rem;
-        }
-
-        .sim-button.back {
-            width:52px;
-            min-width:52px;
-            padding:0;
-            font-size:0;
-        }
-
-        .sim-button.back .ph {
-            font-size:1rem;
-        }
-
-        .sim-button.final-action {
-            flex:1 1 0;
-        }
+    /* Hero Esmeralda */
+    .delivery-simulator .sim-header,
+    .member-page.delivery-simulator .sim-header {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        min-height: 76px;
+        padding: clamp(14px, 2.4vw, 20px);
+        border: 1px solid color-mix(in srgb, var(--sim-accent) 20%, transparent);
+        border-radius: var(--sim-radius-hero);
+        background: var(--sim-hero);
+        color: var(--sim-hero-ink);
+        box-shadow: var(--ui-shadow-primary, 0 12px 28px rgba(15, 42, 31, .14));
+    }
+    .delivery-simulator .sim-header::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 3px;
+        background: var(--theme-gradient-accent-bar, var(--sim-accent));
+        pointer-events: none;
+    }
+    .delivery-simulator .sim-header::after {
+        content: "";
+        position: absolute;
+        right: -54px;
+        top: -66px;
+        z-index: -1;
+        width: 190px;
+        height: 190px;
+        border-radius: 999px;
+        border: 24px solid color-mix(in srgb, var(--sim-hero-ink) 6%, transparent);
+        pointer-events: none;
+    }
+    .delivery-simulator .sim-back,
+    .delivery-simulator .sim-icon-button,
+    .member-page.delivery-simulator .sim-back,
+    .member-page.delivery-simulator .sim-icon-button {
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--theme-hero-pill-border, rgba(255, 255, 255, .22));
+        border-radius: 13px;
+        background: var(--theme-hero-pill-bg, rgba(255, 255, 255, .14));
+        color: var(--sim-hero-ink);
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background .15s ease, transform .15s ease;
+    }
+    .delivery-simulator .sim-back:hover,
+    .delivery-simulator .sim-icon-button:hover {
+        background: color-mix(in srgb, var(--sim-hero-ink) 24%, transparent);
+    }
+    .delivery-simulator .sim-back .ph,
+    .delivery-simulator .sim-icon-button .ph {
+        font-size: 1.2rem;
+    }
+    .delivery-simulator .sim-header-copy { min-width: 0; }
+    .delivery-simulator .sim-header-copy h1 {
+        margin: 0;
+        color: var(--sim-hero-ink);
+        font-size: clamp(1.12rem, 2.6vw, 1.42rem);
+        font-weight: 820;
+        letter-spacing: -.025em;
+        line-height: 1.2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .delivery-simulator .sim-header-copy p {
+        margin: 3px 0 0;
+        color: var(--sim-hero-muted);
+        font-size: .84rem;
+        font-weight: 560;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
-    @media(max-width:390px) {
-        .sim-button.final-action span {
-            font-size:.74rem;
-        }
+    /* Progresso de Etapas */
+    .delivery-simulator .sim-steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--sim-border);
+        border-radius: 16px;
+        background: var(--sim-surface);
+        box-shadow: var(--sim-shadow);
+    }
+    .delivery-simulator .sim-step { display: grid; min-width: 0; gap: 6px; }
+    .delivery-simulator .sim-step-bar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--sim-soft); }
+    .delivery-simulator .sim-step-bar > span {
+        display: block;
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--sim-brand), var(--sim-accent));
+        transition: width .24s var(--sim-motion);
+    }
+    .delivery-simulator .sim-step.is-complete .sim-step-bar > span,
+    .delivery-simulator .sim-step.is-current .sim-step-bar > span { width: 100%; }
+    .delivery-simulator .sim-step-label {
+        overflow: hidden;
+        color: var(--sim-muted);
+        font-size: .78rem;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .delivery-simulator .sim-step.is-current .sim-step-label { color: var(--sim-brand); font-weight: 820; }
+    html[data-theme="dark"] .delivery-simulator .sim-step.is-current .sim-step-label,
+    [data-theme="dark"] .delivery-simulator .sim-step.is-current .sim-step-label { color: var(--sim-accent); }
+
+    /* Painéis com Animação de Transição */
+    .delivery-simulator .sim-panel {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--sim-border);
+        border-radius: var(--sim-radius-card);
+        background: var(--sim-surface);
+        box-shadow: var(--sim-shadow);
+        animation: sim-step-in 220ms var(--sim-motion) both;
+    }
+    @keyframes sim-step-in {
+        from { opacity: 0; transform: translate3d(0, 8px, 0); }
+        to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .delivery-simulator .sim-panel-head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+        padding: clamp(14px, 2.2vw, 18px);
+        border-bottom: 1px solid var(--sim-border);
+        background: var(--sim-surface);
+    }
+    .delivery-simulator .sim-panel-head-icon {
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        background: var(--sim-brand-soft);
+        color: var(--sim-brand);
+    }
+    .delivery-simulator .sim-panel-head-icon.blue { background: var(--sim-blue-soft); color: var(--sim-blue); }
+    .delivery-simulator .sim-panel-head-icon.green { background: var(--sim-green-soft); color: var(--sim-green); }
+    .delivery-simulator .sim-panel-head-icon .ph-duotone { font-size: 1.4rem; }
+    .delivery-simulator .sim-panel-head-copy { min-width: 0; }
+    .delivery-simulator .sim-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        margin-bottom: 2px;
+        color: var(--sim-green);
+        font-size: .72rem;
+        font-weight: 800;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+    .delivery-simulator .sim-panel-head h2 {
+        margin: 0;
+        color: var(--sim-text);
+        font-size: clamp(1rem, 2vw, 1.18rem);
+        font-weight: 820;
+        line-height: 1.2;
+    }
+    .delivery-simulator .sim-panel-head p { margin: 3px 0 0; color: var(--sim-secondary); font-size: .84rem; line-height: 1.38; }
+    .delivery-simulator .sim-panel-body { display: grid; gap: 14px; padding: clamp(14px, 2.2vw, 20px); }
+
+    /* Explicação / Saldo */
+    .delivery-simulator .sim-explainer {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 12px 14px;
+        border: 1px solid var(--sim-border);
+        border-radius: 13px;
+        background: var(--sim-soft);
+        color: var(--sim-secondary);
+        font-size: .84rem;
+        line-height: 1.45;
+    }
+    .delivery-simulator .sim-explainer-icon {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+        border-radius: 10px;
+        background: var(--sim-surface);
+        color: var(--sim-brand);
+        font-size: 1.1rem;
+    }
+    .delivery-simulator .sim-explainer strong { display: block; color: var(--sim-text); font-weight: 780; margin-bottom: 2px; }
+    .delivery-simulator .sim-quota-overview {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 14px 16px;
+        border: 1px solid var(--sim-green-border);
+        border-radius: 15px;
+        background: var(--sim-green-soft);
+    }
+    .delivery-simulator .sim-quota-overview-copy strong { display: block; color: var(--sim-text); font-size: .9rem; font-weight: 780; }
+    .delivery-simulator .sim-quota-overview-copy span { display: block; margin-top: 2px; color: var(--sim-secondary); font-size: .78rem; }
+    .delivery-simulator .sim-quota-overview-value {
+        color: var(--sim-green);
+        font-size: clamp(1.25rem, 3.6vw, 1.65rem);
+        font-weight: 850;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 
-    @media(prefers-reduced-motion:reduce) {
-        .delivery-simulator *,
-        .delivery-simulator *::before,
-        .delivery-simulator *::after {
-            animation-duration:.01ms !important;
-            transition-duration:.01ms !important;
-            scroll-behavior:auto !important;
-        }
+    /* Cards de Escolha (Etapa 1) */
+    .delivery-simulator .sim-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .delivery-simulator .sim-choice {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 11px;
+        align-items: center;
+        min-height: 76px;
+        padding: 13px 14px;
+        border: 1.5px solid var(--sim-border);
+        border-radius: 15px;
+        background: var(--sim-surface);
+        color: var(--sim-text);
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .delivery-simulator .sim-choice:hover { border-color: var(--sim-border-strong); background: var(--sim-soft); }
+    .delivery-simulator .sim-choice.is-active {
+        border-color: var(--sim-brand);
+        background: var(--sim-brand-soft);
+        box-shadow: 0 0 0 1px var(--sim-brand);
+    }
+    .delivery-simulator .sim-choice-icon {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: var(--sim-soft);
+        color: var(--sim-brand);
+        font-size: 1.25rem;
+    }
+    .delivery-simulator .sim-choice.is-active .sim-choice-icon { background: var(--sim-surface); }
+    .delivery-simulator .sim-choice-copy { min-width: 0; }
+    .delivery-simulator .sim-choice-copy strong { display: block; color: var(--sim-text); font-size: .9rem; font-weight: 790; }
+    .delivery-simulator .sim-choice-copy small { display: block; margin-top: 2px; color: var(--sim-secondary); font-size: .78rem; line-height: 1.3; }
+    .delivery-simulator .sim-choice-check { font-size: 1.35rem; color: var(--sim-muted); }
+    .delivery-simulator .sim-choice.is-active .sim-choice-check { color: var(--sim-green); }
+
+    /* Valor customizado & avisos */
+    .delivery-simulator .sim-custom-card {
+        display: grid;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid var(--sim-border);
+        border-radius: 14px;
+        background: var(--sim-soft);
+    }
+    .delivery-simulator .sim-custom-preview {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--sim-border);
+        font-size: .86rem;
+        color: var(--sim-secondary);
+    }
+    .delivery-simulator .sim-custom-preview strong { color: var(--sim-text); font-size: 1.05rem; font-weight: 840; font-variant-numeric: tabular-nums; }
+    .delivery-simulator .sim-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 11px 13px;
+        border: 1px solid var(--sim-amber-border);
+        border-radius: 12px;
+        background: var(--sim-amber-soft);
+        color: var(--sim-amber);
+        font-size: .82rem;
+        line-height: 1.4;
+    }
+    .delivery-simulator .sim-note .ph-duotone { font-size: 1.15rem; flex: 0 0 auto; }
+    .delivery-simulator .sim-feedback {
+        margin: 0;
+        padding: 10px 13px;
+        border: 1px solid var(--sim-red-border);
+        border-radius: 11px;
+        background: var(--sim-red-soft);
+        color: var(--sim-red);
+        font-size: .84rem;
+        font-weight: 700;
+    }
+
+    /* Campos e inputs */
+    .delivery-simulator .sim-field { display: grid; gap: 6px; min-width: 0; }
+    .delivery-simulator .sim-field label { color: var(--sim-text); font-size: .82rem; font-weight: 720; }
+    .delivery-simulator .sim-input,
+    .delivery-simulator .sim-select,
+    .delivery-simulator .sim-search {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+        padding: 10px 13px;
+        border: 1px solid var(--sim-border-strong);
+        border-radius: var(--sim-radius-ctrl);
+        background: var(--sim-surface);
+        color: var(--sim-text);
+        font: inherit;
+        font-size: .95rem;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .delivery-simulator .sim-money-input,
+    .delivery-simulator .sim-quantity-input { font-variant-numeric: tabular-nums; font-weight: 760; }
+    .delivery-simulator .sim-input:focus,
+    .delivery-simulator .sim-select:focus,
+    .delivery-simulator .sim-search:focus {
+        border-color: var(--sim-brand);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--sim-accent) 32%, transparent);
+    }
+
+    /* Histórico salvo no aparelho */
+    .delivery-simulator .sim-history { border: 1px solid var(--sim-border); border-radius: 15px; background: var(--sim-surface); overflow: hidden; }
+    .delivery-simulator .sim-history summary {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        min-height: 54px;
+        padding: 10px 14px;
+        background: var(--sim-soft);
+        cursor: pointer;
+        list-style: none;
+    }
+    .delivery-simulator .sim-history summary::-webkit-details-marker { display: none; }
+    .delivery-simulator .sim-history-icon {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--sim-surface);
+        color: var(--sim-brand);
+        font-size: 1.1rem;
+    }
+    .delivery-simulator .sim-history-copy strong { display: block; font-size: .88rem; color: var(--sim-text); }
+    .delivery-simulator .sim-history-copy span { display: block; font-size: .76rem; color: var(--sim-muted); }
+    .delivery-simulator .sim-history-caret { color: var(--sim-secondary); transition: transform .15s ease; }
+    .delivery-simulator .sim-history[open] .sim-history-caret { transform: rotate(180deg); }
+    .delivery-simulator .sim-history-body { display: grid; gap: 10px; padding: 12px 14px; background: var(--sim-soft); border-top: 1px solid var(--sim-border); }
+    .delivery-simulator .sim-history-toolbar { display: flex; justify-content: flex-end; }
+    .delivery-simulator .sim-history-list { display: grid; gap: 9px; }
+    .delivery-simulator .sim-history-card { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--sim-border); border-radius: 13px; background: var(--sim-surface); }
+    .delivery-simulator .sim-history-card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .delivery-simulator .sim-history-card-icon {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
+        border-radius: 10px;
+        background: var(--sim-brand-soft);
+        color: var(--sim-brand);
+        font-size: 1.1rem;
+    }
+    .delivery-simulator .sim-history-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    /* Etapa 2 — Busca & Produtos */
+    .delivery-simulator .sim-product-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    .delivery-simulator .sim-search-wrap { position: relative; min-width: 0; }
+    .delivery-simulator .sim-search-wrap .ph {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--sim-muted);
+        font-size: 1.1rem;
+        pointer-events: none;
+    }
+    .delivery-simulator .sim-search { padding-left: 40px; }
+    .delivery-simulator .sim-segmented {
+        display: inline-grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid var(--sim-border);
+        border-radius: 12px;
+        background: var(--sim-soft);
+    }
+    .delivery-simulator .sim-segmented button {
+        min-height: 38px;
+        padding: 0 14px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--sim-secondary);
+        font: inherit;
+        font-size: .82rem;
+        font-weight: 740;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .delivery-simulator .sim-segmented button.is-active {
+        background: var(--sim-surface);
+        border-color: var(--sim-border);
+        color: var(--sim-brand);
+        box-shadow: var(--ui-shadow-xs, 0 1px 4px rgb(0 0 0 / .06));
+    }
+    .delivery-simulator .sim-selection-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--sim-secondary); font-size: .82rem; }
+    .delivery-simulator .sim-selected-count { display: inline-flex; align-items: center; gap: 5px; color: var(--sim-green); font-weight: 740; }
+    .delivery-simulator .sim-selected-fallback { padding: 11px 13px; border: 1px solid var(--sim-border); border-radius: 13px; background: var(--sim-soft); }
+    .delivery-simulator .sim-selected-fallback-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: .8rem; color: var(--sim-secondary); }
+    .delivery-simulator .sim-selected-fallback-head strong { color: var(--sim-text); font-weight: 780; }
+    .delivery-simulator .sim-selected-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .delivery-simulator .sim-selected-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 34px;
+        padding: 4px 6px 4px 8px;
+        border: 1px solid var(--sim-border);
+        border-radius: 999px;
+        background: var(--sim-surface);
+        color: var(--sim-text);
+        font-size: .8rem;
+        font-weight: 680;
+    }
+    .delivery-simulator .sim-selected-chip button {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--sim-soft);
+        color: var(--sim-secondary);
+        cursor: pointer;
+    }
+    .delivery-simulator .sim-selected-empty { font-size: .8rem; color: var(--sim-muted); }
+    .delivery-simulator .sim-product-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 9px; }
+    .delivery-simulator .sim-product-option {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 11px;
+        align-items: center;
+        min-height: 76px;
+        padding: 12px;
+        border: 1.5px solid var(--sim-border);
+        border-radius: 14px;
+        background: var(--sim-surface);
+        color: var(--sim-text);
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+    }
+    .delivery-simulator .sim-product-option:hover { border-color: var(--sim-border-strong); background: var(--sim-soft); }
+    .delivery-simulator .sim-product-option.is-selected { border-color: var(--sim-brand); background: var(--sim-brand-soft); }
+    .delivery-simulator .sim-product-option-icon {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: var(--sim-soft);
+        border: 1px solid var(--sim-border);
+        color: var(--sim-green);
+        overflow: hidden;
+    }
+    .delivery-simulator .sim-product-option-copy { min-width: 0; }
+    .delivery-simulator .sim-product-option-copy strong { display: block; color: var(--sim-text); font-size: .9rem; font-weight: 790; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .delivery-simulator .sim-product-option-copy small { display: block; margin-top: 2px; color: var(--sim-secondary); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .delivery-simulator .sim-product-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .delivery-simulator .sim-product-badge { display: inline-flex; align-items: center; min-height: 20px; padding: 2px 7px; border-radius: 999px; background: var(--sim-soft); color: var(--sim-secondary); font-size: .7rem; font-weight: 720; }
+    .delivery-simulator .sim-product-badge.info { background: var(--sim-blue-soft); color: var(--sim-blue); }
+    .delivery-simulator .sim-product-option-check { font-size: 1.35rem; color: var(--sim-muted); }
+    .delivery-simulator .sim-product-option.is-selected .sim-product-option-check { color: var(--sim-green); }
+
+    /* Etapa 3 — Limites, Resumo Sticky (sem blur) & Quantidades */
+    .delivery-simulator .sim-limit-mode { padding: 13px; border: 1px solid var(--sim-border); border-radius: 14px; background: var(--sim-soft); }
+    .delivery-simulator .sim-limit-mode-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+    .delivery-simulator .sim-limit-mode-head strong { font-size: .88rem; color: var(--sim-text); }
+    .delivery-simulator .sim-limit-mode-head > span { font-size: .76rem; color: var(--sim-muted); }
+    .delivery-simulator .sim-limit-mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .delivery-simulator .sim-mode-button {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 9px;
+        align-items: center;
+        min-height: 60px;
+        padding: 10px 12px;
+        border: 1.5px solid var(--sim-border);
+        border-radius: 12px;
+        background: var(--sim-surface);
+        color: var(--sim-text);
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+    }
+    .delivery-simulator .sim-mode-button.is-active { border-color: var(--sim-brand); background: var(--sim-brand-soft); }
+    .delivery-simulator .sim-mode-button-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--sim-soft); color: var(--sim-brand); }
+    .delivery-simulator .sim-mode-button strong { display: block; font-size: .84rem; font-weight: 780; }
+    .delivery-simulator .sim-mode-button small { display: block; margin-top: 1px; font-size: .74rem; color: var(--sim-secondary); }
+    .delivery-simulator .sim-mode-check { font-size: 1.25rem; color: var(--sim-muted); }
+    .delivery-simulator .sim-mode-button.is-active .sim-mode-check { color: var(--sim-green); }
+
+    .delivery-simulator .sim-summary {
+        position: sticky;
+        z-index: 4;
+        top: calc(var(--app-header-rendered-height, 58px) + 6px);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid var(--sim-border-strong);
+        border-radius: 15px;
+        background: var(--sim-surface);
+        box-shadow: 0 8px 20px rgba(15, 35, 24, .09);
+    }
+    .delivery-simulator .sim-summary-item { min-width: 0; padding: 8px 10px; border-radius: 11px; background: var(--sim-soft); }
+    .delivery-simulator .sim-summary-item span { display: block; color: var(--sim-muted); font-size: .74rem; font-weight: 680; }
+    .delivery-simulator .sim-summary-item strong {
+        display: block;
+        margin-top: 2px;
+        color: var(--sim-text);
+        font-size: clamp(.92rem, 2.5vw, 1.12rem);
+        font-weight: 840;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .delivery-simulator .sim-summary-item.available strong { color: var(--sim-green); }
+    .delivery-simulator .sim-progress { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 999px; background: var(--sim-soft); }
+    .delivery-simulator .sim-progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sim-brand), var(--sim-accent)); transition: width .2s ease; }
+    .delivery-simulator .sim-budget-rule { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; color: var(--sim-secondary); font-size: .76rem; }
+    .delivery-simulator .sim-budget-rule .ph { color: var(--sim-green); }
+
+    /* Cards de Alocação */
+    .delivery-simulator .sim-allocation-list { display: grid; gap: 11px; }
+    .delivery-simulator .sim-allocation { overflow: hidden; border: 1px solid var(--sim-border); border-left: 4px solid var(--sim-brand); border-radius: 15px; background: var(--sim-surface); }
+    .delivery-simulator .sim-allocation-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--sim-border); background: var(--sim-soft); }
+    .delivery-simulator .sim-allocation-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: var(--sim-surface); border: 1px solid var(--sim-border); overflow: hidden; }
+    .delivery-simulator .sim-allocation-product { min-width: 0; }
+    .delivery-simulator .sim-allocation-product strong { display: block; color: var(--sim-text); font-size: .92rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .delivery-simulator .sim-allocation-product span { display: block; margin-top: 2px; color: var(--sim-secondary); font-size: .78rem; }
+    .delivery-simulator .sim-row-total { color: var(--sim-green); font-size: 1rem; font-weight: 850; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .delivery-simulator .sim-allocation-body { display: grid; gap: 11px; padding: 13px 14px; }
+    .delivery-simulator .sim-capacity { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--sim-blue-border); border-radius: 12px; background: var(--sim-blue-soft); }
+    .delivery-simulator .sim-capacity-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--sim-surface); color: var(--sim-blue); }
+    .delivery-simulator .sim-capacity-copy strong { display: block; color: var(--sim-blue); font-size: .84rem; font-weight: 780; }
+    .delivery-simulator .sim-capacity-copy span { display: block; margin-top: 1px; color: var(--sim-secondary); font-size: .76rem; line-height: 1.35; }
+    .delivery-simulator .sim-capacity-value { color: var(--sim-blue); font-size: 1rem; font-weight: 840; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .delivery-simulator .sim-limit-info { display: flex; align-items: flex-start; gap: 7px; padding: 9px 11px; border: 1px solid var(--sim-border); border-radius: 10px; background: var(--sim-soft); color: var(--sim-secondary); font-size: .78rem; line-height: 1.38; }
+    .delivery-simulator .sim-limit-info .ph { color: var(--sim-amber); margin-top: 2px; }
+    .delivery-simulator .sim-allocation-grid { display: grid; grid-template-columns: minmax(190px, .85fr) minmax(0, 1.15fr); gap: 11px; align-items: end; }
+    .delivery-simulator .sim-quantity-control { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; }
+    .delivery-simulator .sim-range { width: 100%; min-height: 38px; accent-color: var(--sim-brand); }
+    .delivery-simulator .sim-allocation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .delivery-simulator .sim-small-button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 6px; padding: 0 13px; border: 1px solid var(--sim-border-strong); border-radius: 10px; background: var(--sim-surface); color: var(--sim-text); font: inherit; font-size: .8rem; font-weight: 740; cursor: pointer; }
+    .delivery-simulator .sim-small-button.primary-soft { border-color: var(--sim-green-border); background: var(--sim-green-soft); color: var(--sim-green); }
+    .delivery-simulator .sim-small-button.danger { border-color: var(--sim-red-border); background: var(--sim-red-soft); color: var(--sim-red); }
+    .delivery-simulator .sim-empty { padding: 26px 16px; border: 1px dashed var(--sim-border-strong); border-radius: 14px; background: var(--sim-soft); color: var(--sim-secondary); font-size: .88rem; text-align: center; }
+
+    /* Barra Fixa de Ações (sólida, sem blur) */
+    .sim-action-bar {
+        position: fixed;
+        z-index: calc(var(--app-layer-navigation, 40) + 1);
+        right: 0;
+        bottom: 0;
+        left: 0;
+        padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        border-top: 1px solid var(--ui-color-border, #d9e0d7);
+        background: var(--ui-color-surface, #fffefb);
+        box-shadow: 0 -8px 24px rgba(15, 35, 24, .1);
+    }
+    .sim-action-inner { display: flex; width: min(100%, 1080px); gap: 9px; align-items: center; justify-content: flex-end; margin: 0 auto; }
+    .sim-button {
+        display: inline-flex;
+        min-height: 46px;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 16px;
+        border: 1px solid var(--ui-color-border-strong, #bcc8ba);
+        border-radius: 12px;
+        background: var(--ui-color-surface-soft, #f2f4ef);
+        color: var(--ui-color-text, #1d2922);
+        font: inherit;
+        font-size: .88rem;
+        font-weight: 760;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: filter .15s ease, transform .15s ease;
+    }
+    .sim-button:hover { filter: brightness(.97); }
+    .sim-button.primary,
+    .sim-button.success {
+        border-color: transparent;
+        background: var(--theme-gradient-brand, var(--ui-color-primary, #173c2e));
+        color: var(--theme-on-emerald, #ffffff);
+        box-shadow: var(--ui-shadow-primary, none);
+    }
+    .sim-button.share {
+        border-color: var(--ui-color-success-border, #cde8d6);
+        background: var(--ui-color-success-soft, #edf8f1);
+        color: var(--ui-color-success-strong, #177c43);
+    }
+    .sim-button .ph, .sim-button .ph-duotone { font-size: 1.15rem; }
+
+    /* Bottom Sheet de Compartilhamento (sem blur) */
+    .sim-share-sheet {
+        position: fixed;
+        inset: 0;
+        z-index: 2600;
+        display: grid;
+        align-items: end;
+        justify-items: center;
+        padding: 16px 0 0;
+        background: rgba(11, 27, 21, .56);
+    }
+    .sim-share-dialog {
+        display: grid;
+        gap: 14px;
+        width: min(100%, 520px);
+        padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+        border: 1px solid var(--ui-color-border, #d9e0d7);
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        background: var(--ui-color-surface, #fffefb);
+        box-shadow: 0 -18px 48px rgba(0, 0, 0, .24);
+        animation: sim-sheet-up 220ms cubic-bezier(.22, .72, .24, 1) both;
+    }
+    .sim-share-dialog::before {
+        content: "";
+        width: 42px;
+        height: 4px;
+        margin: 0 auto;
+        border-radius: 999px;
+        background: var(--ui-color-border-strong, #bcc8ba);
+    }
+    @keyframes sim-sheet-up {
+        from { opacity: 0; transform: translate3d(0, 28px, 0); }
+        to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .sim-share-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .sim-share-dialog-head strong { display: block; color: var(--ui-color-text, #1d2922); font-size: 1.02rem; font-weight: 820; }
+    .sim-share-dialog-head span { display: block; margin-top: 2px; color: var(--ui-color-text-secondary, #5a6a60); font-size: .82rem; }
+    .sim-share-close {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 auto;
+        border: 1px solid var(--ui-color-border, #d9e0d7);
+        border-radius: 999px;
+        background: var(--ui-color-surface-soft, #f2f4ef);
+        color: var(--ui-color-text-secondary, #5a6a60);
+        cursor: pointer;
+    }
+    .sim-share-options { display: grid; gap: 9px; }
+    .sim-share-option {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        width: 100%;
+        min-height: 64px;
+        padding: 12px 14px;
+        border: 1px solid var(--ui-color-border, #d9e0d7);
+        border-radius: 15px;
+        background: var(--ui-color-surface-soft, #f2f4ef);
+        color: var(--ui-color-text, #1d2922);
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+    }
+    .sim-share-option:hover { border-color: var(--ui-color-primary, #173c2e); background: var(--ui-color-primary-soft, #e7f0e7); }
+    .sim-share-option > i {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        border-radius: 12px;
+        background: var(--ui-color-surface, #fffefb);
+        color: var(--ui-color-primary, #173c2e);
+        font-size: 1.35rem;
+    }
+    .sim-share-option strong { display: block; font-size: .92rem; font-weight: 790; }
+    .sim-share-option small { display: block; margin-top: 2px; color: var(--ui-color-text-secondary, #5a6a60); font-size: .78rem; }
+
+    /* Toast */
+    .sim-toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+        z-index: 2700;
+        transform: translateX(-50%);
+        max-width: min(92vw, 440px);
+        padding: 11px 16px;
+        border-radius: 12px;
+        background: #173c2e;
+        color: #f6fbf7;
+        font-size: .84rem;
+        font-weight: 700;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+        text-align: center;
+    }
+
+    /* Dark Mode */
+    html[data-theme="dark"] .delivery-simulator :is(.sim-input, .sim-select, .sim-search),
+    [data-theme="dark"] .delivery-simulator :is(.sim-input, .sim-select, .sim-search) { color-scheme: dark; }
+    html[data-theme="dark"] .delivery-simulator .sim-quota-overview-value,
+    [data-theme="dark"] .delivery-simulator .sim-quota-overview-value,
+    html[data-theme="dark"] .delivery-simulator .sim-row-total,
+    [data-theme="dark"] .delivery-simulator .sim-row-total,
+    html[data-theme="dark"] .delivery-simulator .sim-summary-item.available strong,
+    [data-theme="dark"] .delivery-simulator .sim-summary-item.available strong { color: #6ee7b7; }
+    html[data-theme="dark"] .sim-share-option > i,
+    [data-theme="dark"] .sim-share-option > i { color: var(--theme-accent, #c7f464); }
+    html[data-theme="dark"] .sim-share-sheet,
+    [data-theme="dark"] .sim-share-sheet { background: rgba(2, 8, 6, .74); }
+    html[data-theme="dark"] .sim-button.share,
+    [data-theme="dark"] .sim-button.share { color: #6ee7b7; }
+
+    /* Responsive */
+    @media (min-width: 640px) {
+        .sim-share-sheet { align-items: center; padding: 16px; }
+        .sim-share-dialog { border-radius: 22px; border-bottom: 1px solid var(--ui-color-border, #d9e0d7); padding-bottom: 18px; }
+        .sim-share-dialog::before { display: none; }
+    }
+    @media (max-width: 720px) {
+        .delivery-simulator .sim-choice-grid,
+        .delivery-simulator .sim-limit-mode-grid,
+        .delivery-simulator .sim-allocation-grid,
+        .delivery-simulator .sim-product-tools { grid-template-columns: 1fr; }
+        .delivery-simulator .sim-segmented { width: 100%; }
+    }
+    @media (max-width: 520px) {
+        .delivery-simulator .sim-summary { gap: 6px; padding: 10px; }
+        .delivery-simulator .sim-summary-item { padding: 7px 8px; }
+        .delivery-simulator .sim-summary-item span { font-size: .68rem; }
+        .delivery-simulator .sim-summary-item strong { font-size: .88rem; }
+        .delivery-simulator .sim-quantity-control { grid-template-columns: minmax(0, 1fr) 98px; }
+        .sim-action-inner { flex-wrap: nowrap; }
+        .sim-action-inner .sim-button { padding: 0 12px; font-size: .82rem; }
+        .sim-action-inner .final-action { flex: 1 1 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .delivery-simulator *, .sim-share-dialog { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
 </style>
-<style>/* SIMULADOR — VISUAL SIMPLES / PROJECT WORKSPACE */.delivery-simulator{\n --sim-green:#168a4d;--sim-green-soft:#eaf8ef;--sim-blue:#2563eb;--sim-blue-soft:#eef4ff;--sim-sky:#0284c7;--sim-sky-soft:#edf8fe;--sim-violet:#7c3aed;--sim-violet-soft:#f4f0ff;--sim-amber:#c87408;--sim-amber-soft:#fff7e8;--sim-red:#cf3f3f;--sim-red-soft:#fff0f0;--sim-slate:#64748b;--sim-slate-soft:#f1f5f9;\n --sim-text:var(--color-text,#102018);--sim-secondary:var(--color-text-secondary,#52645a);--sim-muted:var(--color-text-muted,#809087);--sim-border:var(--color-border,#dce6df);--sim-border-strong:var(--color-border-strong,#c8d6cd);--sim-surface:var(--color-surface,#fff);--sim-soft:var(--color-surface-soft,#f8faf9);\n width:min(100%,1080px);gap:.72rem}\n.delivery-simulator .sim-header{min-height:68px;padding:.65rem .72rem;border:1px solid var(--sim-border);border-radius:15px;background:linear-gradient(180deg,var(--sim-soft),var(--sim-surface));box-shadow:var(--shadow-sm)}\n.delivery-simulator .sim-back,.delivery-simulator .sim-icon-button{width:40px;height:40px;border-radius:11px;background:var(--ui-color-surface)}\n.delivery-simulator .sim-header-copy h1{font-size:1rem}.delivery-simulator .sim-header-copy p{margin-top:.08rem;font-size:.7rem}\n.delivery-simulator .sim-steps{gap:.4rem;padding:0 .12rem}.delivery-simulator .sim-step{gap:.22rem}.delivery-simulator .sim-step-bar{height:4px;background:var(--sim-border)}.delivery-simulator .sim-step-bar>span{background:var(--sim-green)}\n.delivery-simulator .sim-step-label{font-size:.65rem;font-weight:700}.delivery-simulator .sim-step.is-current .sim-step-label{color:var(--sim-green)}\n.delivery-simulator .sim-panel{border:1px solid var(--sim-border);border-radius:15px;background:var(--ui-color-surface);box-shadow:var(--shadow-sm)}\n.delivery-simulator .sim-panel-head{min-height:64px;padding:.68rem .76rem;gap:.58rem;background:linear-gradient(180deg,var(--sim-soft),var(--sim-surface))}\n.delivery-simulator .sim-panel-head-icon{width:40px;height:40px;border-radius:11px}.delivery-simulator .sim-panel-head-icon:not(.blue):not(.green){background:var(--sim-violet-soft);color:var(--sim-violet)}.delivery-simulator .sim-panel-head-icon.blue{background:var(--sim-blue-soft);color:var(--sim-blue)}.delivery-simulator .sim-panel-head-icon.green{background:var(--sim-green-soft);color:var(--sim-green)}\n.delivery-simulator .sim-eyebrow{display:none}.delivery-simulator .sim-panel-head h2{margin:0;font-size:.95rem;font-weight:840}.delivery-simulator .sim-panel-head p{margin-top:.08rem;font-size:.72rem;line-height:1.4}.delivery-simulator .sim-panel-body{padding:.72rem}\n.delivery-simulator .sim-explainer{display:none!important}\n.delivery-simulator .sim-quota-overview{margin:0 0 .62rem;padding:.6rem .68rem;border:0;border-radius:10px;background:var(--sim-soft)}.delivery-simulator .sim-quota-overview-copy strong{font-size:.72rem}.delivery-simulator .sim-quota-overview-copy span{font-size:.64rem}.delivery-simulator .sim-quota-overview-value{font-size:1rem}\n.delivery-simulator .sim-choice-grid{gap:.5rem}.delivery-simulator .sim-choice{min-height:68px;padding:.58rem;border:1px solid var(--sim-border);border-radius:10px;background:var(--ui-color-surface)}.delivery-simulator .sim-choice.is-active{border-color:color-mix(in srgb,var(--sim-violet) 18%,var(--sim-border));background:var(--sim-violet-soft);box-shadow:none}.delivery-simulator .sim-choice-icon{width:38px;height:38px;border-radius:10px}.delivery-simulator .sim-choice-copy strong{font-size:.75rem}.delivery-simulator .sim-choice-copy small{margin-top:.08rem;font-size:.64rem}\n.delivery-simulator .sim-custom-card{margin-top:.55rem;padding:.58rem;background:var(--sim-soft)}.delivery-simulator .sim-custom-preview{background:transparent}.delivery-simulator .sim-note{margin-top:.5rem;padding:.48rem .55rem;background:var(--sim-amber-soft);color:var(--sim-amber);font-size:.66rem}\n.delivery-simulator .sim-input,.delivery-simulator .sim-select,.delivery-simulator .sim-search{min-height:42px;border:1px solid var(--sim-border-strong);border-radius:9px;font-size:.73rem}.delivery-simulator .sim-input:focus,.delivery-simulator .sim-select:focus,.delivery-simulator .sim-search:focus{border-color:var(--sim-green);box-shadow:0 0 0 3px rgba(22,138,77,.07)}\n.delivery-simulator .sim-selected-fallback{margin:.55rem 0;padding:.48rem .55rem;border:0;border-radius:10px;background:var(--sim-soft)}.delivery-simulator .sim-selected-fallback-head{margin-bottom:.32rem}.delivery-simulator .sim-selected-fallback-head strong{font-size:.68rem}.delivery-simulator .sim-selected-fallback-head span:empty{display:none}.delivery-simulator .sim-selected-chip{min-height:30px;border:1px solid var(--sim-border);background:var(--ui-color-surface);color:var(--sim-secondary);font-size:.65rem}.delivery-simulator .sim-selected-chip>i{color:var(--sim-violet)}\n.delivery-simulator .sim-product-tools{gap:.48rem}.delivery-simulator .sim-segmented{border:1px solid var(--sim-border);background:var(--sim-soft)}.delivery-simulator .sim-segmented button{min-height:36px;font-size:.68rem}.delivery-simulator .sim-segmented button.is-active{color:var(--sim-green)}.delivery-simulator .sim-selection-status{margin:.5rem 0 .3rem;font-size:.65rem}\n.delivery-simulator .sim-product-list{gap:.48rem}.delivery-simulator .sim-product-option{min-height:72px;padding:.56rem;border:1px solid var(--sim-border);border-left:1px solid var(--sim-border);border-radius:10px;background:var(--ui-color-surface)}.delivery-simulator .sim-product-option:hover,.delivery-simulator .sim-product-option:focus-visible{border-color:var(--sim-border-strong)}.delivery-simulator .sim-product-option.is-selected{border-color:color-mix(in srgb,var(--sim-violet) 22%,var(--sim-border));background:var(--sim-violet-soft)}.delivery-simulator .sim-product-option-icon{width:38px;height:38px;background:var(--sim-green-soft);color:var(--sim-green)}.delivery-simulator .sim-product-option.is-selected .sim-product-option-icon{background:var(--ui-color-surface);color:var(--sim-violet)}.delivery-simulator .sim-product-option-copy strong{font-size:.74rem}.delivery-simulator .sim-product-option-copy small{font-size:.63rem}.delivery-simulator .sim-product-badges{margin-top:.16rem}.delivery-simulator .sim-product-badge{display:none}.delivery-simulator .sim-product-badge.info{display:inline-flex;min-height:19px;background:transparent;color:var(--sim-muted);padding:0;font-size:.59rem;font-weight:650}\n.delivery-simulator .sim-limit-mode{margin-bottom:.6rem;padding:.6rem;border:1px solid var(--sim-border);border-radius:10px;background:var(--sim-soft)}.delivery-simulator .sim-limit-mode-head{margin-bottom:.42rem}.delivery-simulator .sim-limit-mode-head strong{font-size:.72rem}.delivery-simulator .sim-limit-mode-head>span{display:none}.delivery-simulator .sim-limit-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;padding:3px;border:1px solid var(--sim-border);border-radius:9px;background:var(--ui-color-surface)}.delivery-simulator .sim-mode-button{min-height:40px;grid-template-columns:minmax(0,1fr) auto;gap:.35rem;padding:.42rem .52rem;border:0;border-radius:7px;background:transparent}.delivery-simulator .sim-mode-button:hover,.delivery-simulator .sim-mode-button:focus-visible,.delivery-simulator .sim-mode-button.is-active{border:0;background:var(--sim-violet-soft);box-shadow:none}.delivery-simulator .sim-mode-button-icon,.delivery-simulator .sim-mode-button small{display:none}.delivery-simulator .sim-mode-button strong{font-size:.69rem}.delivery-simulator .sim-mode-button.is-active strong,.delivery-simulator .sim-mode-button.is-active .sim-mode-check{color:var(--sim-violet)}\n.delivery-simulator .sim-summary{position:sticky;top:calc(var(--app-header-rendered-height,58px) + .3rem);gap:0;margin-bottom:.6rem;padding:.5rem .55rem;border:1px solid var(--sim-border);border-radius:11px;background:rgba(255,255,255,.97);box-shadow:var(--shadow-sm)}.delivery-simulator .sim-summary-item{padding:.28rem .5rem;border-radius:0;background:transparent}.delivery-simulator .sim-summary-item+.sim-summary-item{border-left:1px solid var(--sim-border)}.delivery-simulator .sim-summary-item span{font-size:.62rem}.delivery-simulator .sim-summary-item strong{font-size:.8rem}.delivery-simulator .sim-progress{margin-top:.38rem;height:7px;background:#e5ece7}.delivery-simulator .sim-progress>span{background:linear-gradient(90deg,#4ade80,var(--sim-green))}.delivery-simulator .sim-budget-rule{display:none}\n.delivery-simulator .sim-allocation-list{gap:.52rem}.delivery-simulator .sim-allocation{border:1px solid var(--sim-border);border-left:1px solid var(--sim-border);border-radius:11px;background:var(--ui-color-surface)}.delivery-simulator .sim-allocation-head{min-height:58px;padding:.5rem .58rem;border-bottom:1px solid var(--sim-border);background:linear-gradient(180deg,var(--sim-soft),#fff)}.delivery-simulator .sim-allocation-icon{width:36px;height:36px;background:var(--sim-violet-soft);color:var(--sim-violet)}.delivery-simulator .sim-allocation-product strong{font-size:.75rem}.delivery-simulator .sim-allocation-product span{font-size:.63rem}.delivery-simulator .sim-row-total{font-size:.78rem}.delivery-simulator .sim-allocation-body{gap:.52rem;padding:.58rem}.delivery-simulator .sim-capacity{min-height:auto;padding:.48rem .55rem;border:0;border-radius:9px;background:var(--sim-blue-soft)}.delivery-simulator .sim-capacity-icon{width:32px;height:32px}.delivery-simulator .sim-capacity-copy strong{font-size:.66rem}.delivery-simulator .sim-capacity-copy span{display:none}.delivery-simulator .sim-capacity-value{font-size:.82rem}.delivery-simulator .sim-limit-info{display:none}.delivery-simulator .sim-allocation-grid{gap:.52rem}.delivery-simulator .sim-field label{font-size:.66rem}.delivery-simulator .sim-quantity-control{gap:.45rem}.delivery-simulator .sim-allocation-actions{padding-top:.05rem}.delivery-simulator .sim-small-button{min-height:36px;border-radius:9px;font-size:.65rem}.delivery-simulator .sim-small-button.primary-soft{background:var(--ui-color-surface);color:var(--sim-violet)}.delivery-simulator .sim-small-button.danger{background:var(--ui-color-surface)}\n.delivery-simulator .sim-history{margin-top:.6rem;border:1px solid var(--sim-border)}.delivery-simulator .sim-history summary{min-height:44px}.delivery-simulator .sim-history-body{background:var(--sim-soft)}\n.sim-action-bar{border-top:1px solid var(--sim-border,#dce6df);background:rgba(255,255,255,.97)}.sim-action-inner{width:min(100%,1080px);gap:.4rem}.sim-button{min-height:40px;padding:.46rem .64rem;border:1px solid var(--sim-border-strong,#c8d6cd);border-radius:9px;background:var(--ui-color-surface);color:var(--sim-text,#102018);font-size:.73rem;font-weight:780}.sim-button.primary,.sim-button.success{border-color:var(--color-primary-dark,#15803d);background:linear-gradient(135deg,var(--color-primary,#16a34a),var(--color-primary-dark,#15803d));color:#fff;box-shadow:0 7px 16px rgba(22,163,74,.14)}.sim-button.share{border-color:var(--sim-border-strong,#c8d6cd);background:var(--ui-color-surface);color:var(--sim-blue,#2563eb);box-shadow:none}\n@media(max-width:700px){.delivery-simulator{width:min(100%,calc(100dvw - 16px))}.delivery-simulator .sim-panel-head{min-height:60px;padding:.62rem}.delivery-simulator .sim-panel-body{padding:.62rem}.delivery-simulator .sim-choice-grid,.delivery-simulator .sim-product-list{grid-template-columns:1fr}.delivery-simulator .sim-limit-mode-grid{grid-template-columns:1fr 1fr}.delivery-simulator .sim-allocation-grid{grid-template-columns:1fr}}\n@media(max-width:520px){.delivery-simulator .sim-panel-head-icon{width:36px;height:36px}.delivery-simulator .sim-panel-head h2{font-size:.9rem}.delivery-simulator .sim-panel-head p{font-size:.68rem}.delivery-simulator .sim-summary{padding:.42rem}.delivery-simulator .sim-summary-item{padding:.24rem .32rem}.delivery-simulator .sim-summary-item span{font-size:.57rem}.delivery-simulator .sim-summary-item strong{font-size:.72rem}.delivery-simulator .sim-mode-button{padding:.4rem .35rem}.delivery-simulator .sim-mode-button strong{font-size:.63rem}.delivery-simulator .sim-capacity{grid-template-columns:auto minmax(0,1fr) auto}.sim-action-inner .final-action{flex:1 1 0}}\n</style>
 @endpush
 
 @section('content')
@@ -3091,110 +2201,313 @@
         return recordRows(record).filter(row => row.quantity > EPSILON);
     }
 
+    function drawRoundRect(c, x, y, w, h, r) {
+        const radii = Array.isArray(r) ? r : [r, r, r, r];
+        const [tl, tr, br, bl] = radii.map(v => Math.max(0, Math.min(v, Math.min(w, h) / 2)));
+        c.beginPath();
+        c.moveTo(x + tl, y);
+        c.lineTo(x + w - tr, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + tr);
+        c.lineTo(x + w, y + h - br);
+        c.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+        c.lineTo(x + bl, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - bl);
+        c.lineTo(x, y + tl);
+        c.quadraticCurveTo(x, y, x + tl, y);
+        c.closePath();
+    }
+
+    function wrapCanvasLines(c, text, maxWidth, maxLines = 2) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return [''];
+        const lines = [];
+        let current = '';
+        for (const word of words) {
+            const candidate = current ? `${current} ${word}` : word;
+            if (c.measureText(candidate).width <= maxWidth || !current) {
+                current = candidate;
+            } else {
+                lines.push(current);
+                current = word;
+                if (lines.length === maxLines - 1) break;
+            }
+        }
+        if (current) {
+            if (lines.length === maxLines - 1 && words.length > 0) {
+                let tail = current;
+                const used = lines.join(' ').split(/\s+/).length;
+                const remaining = words.slice(used).join(' ');
+                if (remaining && remaining !== current) tail = remaining;
+                while (tail.length > 3 && c.measureText(tail).width > maxWidth) {
+                    tail = tail.slice(0, -4) + '…';
+                }
+                lines.push(tail);
+            } else {
+                lines.push(current);
+            }
+        }
+        return lines.slice(0, maxLines);
+    }
+
     function canvasForRecord(record) {
         const allRows = shareRows(record);
-        const rows = allRows.slice(0,200);
-        const total = allRows.reduce((sum,row) => sum + row.total,0);
+        const rows = allRows.slice(0, 200);
+        const total = allRows.reduce((sum, row) => sum + row.total, 0);
         const capturedAt = new Date(record.capturedAt || record.createdAt || Date.now());
         const realSnapshot = Boolean(record.isRealQuotaSnapshot);
 
         const scale = 2;
-        const logicalWidth = 900;
-        const logicalHeight = 370 + rows.length * 62 + (allRows.length > 200 ? 34 : 0);
+        const fontFamily = '"Plus Jakarta Sans", "Inter", system-ui, -apple-system, Arial, sans-serif';
+        const logicalWidth = 960;
+        const outerPad = 28;
+        const cardX = outerPad;
+        const cardY = outerPad;
+        const cardW = logicalWidth - outerPad * 2;
+        const heroH = 196;
+        const kpiGap = 14;
+        const kpiY = cardY + heroH + 22;
+        const kpiH = 82;
+        const tableX = cardX + 28;
+        const tableW = cardW - 56;
+        const tableHeaderH = 48;
+        const tableY = kpiY + kpiH + 22;
+
+        // Pre-measure wrapped product rows so long names never clip.
+        const measureCanvas = document.createElement('canvas');
+        const mc = measureCanvas.getContext('2d');
+        mc.font = `700 17px ${fontFamily}`;
+        const rowLayouts = rows.map(row => {
+            const qtyLabel = `${quantity(row.quantity)} ${row.product.unit || 'un'}`;
+            const pillW = Math.max(118, Math.ceil(mc.measureText(qtyLabel).width) + 34);
+            const nameMaxW = tableW - pillW - 56;
+            const lines = wrapCanvasLines(mc, row.product.product_name, nameMaxW, 2);
+            const height = lines.length > 1 ? 76 : 62;
+            return { row, qtyLabel, pillW, lines, height };
+        });
+
+        const tableBodyH = Math.max(64, rowLayouts.reduce((sum, item) => sum + item.height, 0));
+        const footerH = 66;
+        const cardH = heroH + 22 + kpiH + 22 + tableHeaderH + tableBodyH + footerH;
+        const logicalHeight = outerPad * 2 + cardH;
+
         const canvas = document.createElement('canvas');
         canvas.width = logicalWidth * scale;
         canvas.height = logicalHeight * scale;
 
         const c = canvas.getContext('2d');
-        c.scale(scale,scale);
+        c.scale(scale, scale);
+
+        // Fundo alabastro suave Sinorb Campo
+        c.fillStyle = '#eff3ee';
+        c.fillRect(0, 0, logicalWidth, logicalHeight);
+
+        // Sombra e container principal arredondado
+        c.save();
+        c.shadowColor = 'rgba(15, 42, 31, 0.10)';
+        c.shadowBlur = 26;
+        c.shadowOffsetY = 8;
         c.fillStyle = '#ffffff';
-        c.fillRect(0,0,logicalWidth,logicalHeight);
+        drawRoundRect(c, cardX, cardY, cardW, cardH, 24);
+        c.fill();
+        c.restore();
 
-        const gradient = c.createLinearGradient(0,0,logicalWidth,0);
-        gradient.addColorStop(0,'#168a4d');
-        gradient.addColorStop(.5,'#7c3aed');
-        gradient.addColorStop(1,'#2563eb');
-        c.fillStyle = gradient;
-        c.fillRect(0,0,logicalWidth,14);
+        c.strokeStyle = '#d6e0d8';
+        c.lineWidth = 1.25;
+        drawRoundRect(c, cardX, cardY, cardW, cardH, 24);
+        c.stroke();
 
-        c.fillStyle = '#102018';
-        c.font = '700 28px Arial';
-        c.fillText(realSnapshot ? 'Cotas reais disponíveis' : 'Cotas de produtos para entrega',48,60);
+        // Hero Esmeralda recortado no topo do card
+        c.save();
+        drawRoundRect(c, cardX, cardY, cardW, heroH, [24, 24, 0, 0]);
+        c.clip();
 
-        c.fillStyle = '#102018';
-        c.font = '700 21px Arial';
-        c.fillText(String(ASSOCIATE_NAME).slice(0,58),48,96);
+        const heroGrad = c.createLinearGradient(cardX, cardY, cardX + cardW, cardY + heroH);
+        heroGrad.addColorStop(0, '#173c2e');
+        heroGrad.addColorStop(1, '#0f2a20');
+        c.fillStyle = heroGrad;
+        c.fillRect(cardX, cardY, cardW, heroH);
 
-        c.fillStyle = '#52645a';
-        c.font = '16px Arial';
-        c.fillText(String(PROJECT_TITLE).slice(0,72),48,126);
-        c.fillText(`Posição em ${capturedAt.toLocaleString('pt-BR')}`,48,152);
+        // Barra superior lima Campo
+        c.fillStyle = '#c7f464';
+        c.fillRect(cardX, cardY, cardW, 5);
 
-        c.fillStyle = '#f2f7f4';
-        c.fillRect(48,180,804,70);
-
-        c.fillStyle = '#52645a';
-        c.font = '14px Arial';
-        c.fillText('Produtos informados',66,207);
-        c.fillText('Valor estimado',330,207);
-        c.fillText('Referência usada',610,207);
-
-        c.fillStyle = '#102018';
-        c.font = '700 19px Arial';
-        c.fillText(String(allRows.length),66,234);
-        c.fillText(money(total),330,234);
-        c.fillText(realSnapshot ? 'Cotas reais' : (record.useProductLimits ? 'Cotas atuais' : 'Simulação'),610,234);
-
-        c.fillStyle = '#168a4d';
-        c.fillRect(48,274,804,42);
-        c.fillStyle = '#ffffff';
-        c.font = '700 15px Arial';
-        c.fillText('PRODUTO',64,301);
-        c.textAlign = 'right';
-        c.fillText('COTA PARA ENTREGA',836,301);
-        c.textAlign = 'left';
-
-        rows.forEach((row,index) => {
-            const y = 316 + index * 62;
-            if (index % 2 === 0) {
-                c.fillStyle = '#f8fbf9';
-                c.fillRect(48,y,804,62);
-            }
-
-            c.strokeStyle = '#dce7e0';
+        // Anéis decorativos sutis iguais ao Hero do app
+        c.strokeStyle = 'rgba(199, 244, 100, 0.12)';
+        c.lineWidth = 1.2;
+        [70, 108, 146, 184].forEach(radius => {
             c.beginPath();
-            c.moveTo(48,y + 62);
-            c.lineTo(852,y + 62);
+            c.arc(cardX + cardW - 64, cardY + 56, radius, 0, Math.PI * 2);
             c.stroke();
-
-            c.fillStyle = '#102018';
-            c.font = '700 16px Arial';
-            c.fillText(String(row.product.product_name).slice(0,52),64,y + 37);
-
-            c.fillStyle = '#102018';
-            c.font = '700 17px Arial';
-            c.textAlign = 'right';
-            c.fillText(`${quantity(row.quantity)} ${row.product.unit || 'un'}`,836,y + 37);
-            c.textAlign = 'left';
         });
 
-        if (allRows.length > 200) {
-            c.fillStyle = '#52645a';
-            c.font = '14px Arial';
-            c.fillText(`+ ${allRows.length - 200} produto(s) não exibido(s) nesta imagem`,48,logicalHeight - 22);
-        } else {
-            c.fillStyle = realSnapshot || record.useProductLimits ? '#168a4d' : '#7c3aed';
-            c.font = '700 13px Arial';
-            c.fillText(
-                realSnapshot
-                    ? 'Retrato das cotas reais disponíveis na data e hora indicadas acima.'
-                    : (record.useProductLimits
-                        ? 'Valores calculados considerando as cotas atuais do associado.'
-                        : 'Simulação informativa: confirme as cotas atuais antes da entrega.'),
-                48,
-                logicalHeight - 20
-            );
-        }
+        // Eyebrow pill
+        const badgeText = realSnapshot ? 'SINORB · COTAS REAIS' : 'SINORB · COTAS PARA ENTREGA';
+        c.font = `800 11.5px ${fontFamily}`;
+        const badgeW = c.measureText(badgeText).width + 26;
+        c.fillStyle = 'rgba(199, 244, 100, 0.16)';
+        drawRoundRect(c, cardX + 34, cardY + 26, badgeW, 26, 999);
+        c.fill();
+        c.strokeStyle = 'rgba(199, 244, 100, 0.36)';
+        c.lineWidth = 1;
+        c.stroke();
+        c.fillStyle = '#c7f464';
+        c.fillText(badgeText, cardX + 47, cardY + 43.5);
+
+        // Título, Associado, Projeto e Data
+        c.fillStyle = '#f6fbf7';
+        c.font = `800 29px ${fontFamily}`;
+        c.fillText(realSnapshot ? 'Cotas reais disponíveis' : 'Cotas de produtos para entrega', cardX + 34, cardY + 92);
+
+        c.fillStyle = '#d9f99d';
+        c.font = `700 21px ${fontFamily}`;
+        c.fillText(String(ASSOCIATE_NAME || '').slice(0, 62), cardX + 34, cardY + 128);
+
+        c.fillStyle = 'rgba(246, 251, 247, 0.80)';
+        c.font = `500 14.5px ${fontFamily}`;
+        const metaLine = `${String(PROJECT_TITLE || '').slice(0, 56)}  ·  Posição em ${capturedAt.toLocaleString('pt-BR')}`;
+        c.fillText(metaLine, cardX + 34, cardY + 162);
+        c.restore();
+
+        // 3 Cards KPI arredondados
+        const kpiW = (tableW - kpiGap * 2) / 3;
+        const refLabel = realSnapshot ? 'Cotas reais' : (record.useProductLimits ? 'Cotas atuais' : 'Simulação');
+        const kpis = [
+            { label: 'PRODUTOS INFORMADOS', value: String(allRows.length), accent: '#1d2922', dot: null },
+            { label: 'VALOR ESTIMADO', value: money(total), accent: '#173c2e', dot: null },
+            { label: 'REFERÊNCIA USADA', value: refLabel, accent: '#173c2e', dot: realSnapshot || record.useProductLimits ? '#22864c' : '#c38418' },
+        ];
+        kpis.forEach((kpi, i) => {
+            const x = tableX + i * (kpiW + kpiGap);
+            c.fillStyle = '#f5f8f4';
+            drawRoundRect(c, x, kpiY, kpiW, kpiH, 14);
+            c.fill();
+            c.strokeStyle = '#dce5dd';
+            c.lineWidth = 1;
+            c.stroke();
+
+            c.fillStyle = '#607065';
+            c.font = `700 11.5px ${fontFamily}`;
+            c.fillText(kpi.label, x + 18, kpiY + 30);
+
+            let textX = x + 18;
+            if (kpi.dot) {
+                c.fillStyle = kpi.dot;
+                c.beginPath();
+                c.arc(textX + 5, kpiY + 54, 5, 0, Math.PI * 2);
+                c.fill();
+                textX += 18;
+            }
+            c.fillStyle = kpi.accent;
+            c.font = `800 22px ${fontFamily}`;
+            c.fillText(kpi.value, textX, kpiY + 62);
+        });
+
+        // Container da tabela arredondado
+        const totalTableH = tableHeaderH + tableBodyH;
+        c.fillStyle = '#ffffff';
+        drawRoundRect(c, tableX, tableY, tableW, totalTableH, 16);
+        c.fill();
+
+        // Cabeçalho Esmeralda da tabela
+        c.save();
+        drawRoundRect(c, tableX, tableY, tableW, tableHeaderH, [16, 16, 0, 0]);
+        c.clip();
+        c.fillStyle = '#173c2e';
+        c.fillRect(tableX, tableY, tableW, tableHeaderH);
+        c.fillStyle = '#d9f99d';
+        c.font = `800 12.5px ${fontFamily}`;
+        c.fillText('PRODUTO', tableX + 20, tableY + 29);
+        c.textAlign = 'right';
+        c.fillText('COTA PARA ENTREGA', tableX + tableW - 20, tableY + 29);
+        c.textAlign = 'left';
+        c.restore();
+
+        // Linhas da tabela com zebra suave e pílula esmeralda na quantidade
+        let cursorY = tableY + tableHeaderH;
+        rowLayouts.forEach((item, index) => {
+            const isLast = index === rowLayouts.length - 1;
+            c.save();
+            if (isLast) {
+                drawRoundRect(c, tableX, cursorY, tableW, item.height, [0, 0, 16, 16]);
+                c.clip();
+            }
+            c.fillStyle = index % 2 === 1 ? '#f8faf7' : '#ffffff';
+            c.fillRect(tableX, cursorY, tableW, item.height);
+
+            if (!isLast) {
+                c.strokeStyle = '#e6ede7';
+                c.lineWidth = 1;
+                c.beginPath();
+                c.moveTo(tableX + 18, cursorY + item.height);
+                c.lineTo(tableX + tableW - 18, cursorY + item.height);
+                c.stroke();
+            }
+
+            c.fillStyle = '#13261d';
+            c.font = `700 17px ${fontFamily}`;
+            if (item.lines.length === 1) {
+                c.fillText(item.lines[0], tableX + 20, cursorY + item.height / 2 + 6);
+            } else {
+                c.fillText(item.lines[0], tableX + 20, cursorY + 30);
+                c.fillText(item.lines[1], tableX + 20, cursorY + 54);
+            }
+
+            const pillH = 38;
+            const pillX = tableX + tableW - item.pillW - 16;
+            const pillY = cursorY + (item.height - pillH) / 2;
+            c.fillStyle = '#e8f5ec';
+            drawRoundRect(c, pillX, pillY, item.pillW, pillH, 10);
+            c.fill();
+            c.strokeStyle = '#c9e6d2';
+            c.lineWidth = 1;
+            c.stroke();
+
+            c.fillStyle = '#173c2e';
+            c.font = `800 17px ${fontFamily}`;
+            c.textAlign = 'center';
+            c.fillText(item.qtyLabel, pillX + item.pillW / 2, pillY + 25);
+            c.textAlign = 'left';
+            c.restore();
+
+            cursorY += item.height;
+        });
+
+        c.strokeStyle = '#dce5dd';
+        c.lineWidth = 1.2;
+        drawRoundRect(c, tableX, tableY, tableW, totalTableH, 16);
+        c.stroke();
+
+        // Rodapé Sinorb Campo
+        const footY = tableY + totalTableH + 14;
+        c.strokeStyle = '#e6ede7';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(tableX, footY);
+        c.lineTo(tableX + tableW, footY);
+        c.stroke();
+
+        const noteText = allRows.length > 200
+            ? `+ ${allRows.length - 200} produto(s) não exibido(s) nesta imagem`
+            : (realSnapshot
+                ? 'Retrato das cotas reais disponíveis na data e hora indicadas acima.'
+                : (record.useProductLimits
+                    ? 'Valores calculados considerando as cotas atuais do associado.'
+                    : 'Simulação informativa: confirme as cotas atuais antes da entrega.'));
+
+        c.fillStyle = realSnapshot || record.useProductLimits ? '#22864c' : '#c38418';
+        c.beginPath();
+        c.arc(tableX + 6, footY + 28, 4.5, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = '#2d5a45';
+        c.font = `600 13.5px ${fontFamily}`;
+        c.fillText(noteText, tableX + 18, footY + 33);
+
+        c.fillStyle = '#7a8a80';
+        c.font = `700 12.5px ${fontFamily}`;
+        c.textAlign = 'right';
+        c.fillText('Sinorb Campo', tableX + tableW, footY + 33);
+        c.textAlign = 'left';
 
         return canvas;
     }

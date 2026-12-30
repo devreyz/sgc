@@ -88,4 +88,16 @@ class TenantSelectionFlowTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_member_only_redirect_is_wired_in_hub_and_tenant_controllers(): void
+    {
+        $hub = file_get_contents(app_path('Http/Controllers/HubController.php'));
+        $tenantController = file_get_contents(app_path('Http/Controllers/TenantController.php'));
+
+        self::assertStringContainsString("(\$roles[0]['key'] ?? null) === 'member'", $hub);
+        self::assertStringContainsString("route('associate.dashboard'", $hub);
+        self::assertStringContainsString("(\$roles[0]['key'] ?? null) === 'member'", $tenantController);
+        self::assertStringContainsString("route('associate.dashboard'", $tenantController);
+        self::assertStringContainsString("\$this->tenantResolver->setTenant(\$onlyTenant->id)", $tenantController);
+    }
 }

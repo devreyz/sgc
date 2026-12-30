@@ -4,10 +4,9 @@
 @include('product-prices.appearance')
 @section('content')
 @php
+    $bentoNavigation = \App\Support\PortalNavigation::make('product-prices', $activeTab, $tenant->slug);
     $months = \App\Support\BrazilianProductReference::months();
     $currentMonth = (int) now()->month;
-    $maxTableAvg = max(1, (float) $tableComparison->max('avg_price'));
-    $maxTableItems = max(1, (int) $tableComparison->max('items_count'));
     $typeTotal = max(1, (int) $stats['total_products']);
 @endphp
 <div class="price-portal">
@@ -155,15 +154,24 @@
             @endcan
             <ul class="pp-grid">
                 @forelse($tables as $table)
+                    @php
+                        $tTotal = (int) ($table->items_count ?? 0);
+                        $tActive = isset($table->active_items_count) ? (int) $table->active_items_count : $tTotal;
+                        $tInactive = max(0, $tTotal - $tActive);
+                        $tDefault = (int) $tenant->default_price_table_id === (int) $table->id;
+                        $tVigencia = ($table->valid_from || $table->valid_until)
+                            ? ($table->valid_from?->format('d/m/y') ?? '—').' até '.($table->valid_until?->format('d/m/y') ?? 'indet.')
+                            : 'Sem prazo final';
+                    @endphp
                     <li>
                         @can('view', $table)
                             <a class="price-tile" href="{{ route('product-prices.show', [$tenant, $table]) }}" style="text-decoration:none">
                                 <div class="min-w-0">
                                     <strong class="block truncate">{{ $table->name }}</strong>
-                                    <small>{{ $table->items_count }} itens · Média R$ {{ number_format((float) ($table->items_avg_sale_price ?? 0), 2, ',', '.') }}</small>
+                                    <small>{{ $tActive }} {{ $tActive === 1 ? 'item ativo' : 'itens ativos' }}@if($tInactive > 0) · {{ $tInactive }} {{ $tInactive === 1 ? 'desativado' : 'desativados' }}@endif · {{ $tVigencia }}</small>
                                     <div class="pp-badges">
                                         <span class="pp-badge {{ $table->active ? 'is-high' : 'is-medium' }}">{{ $table->superseded_at ? 'Substituída' : ($table->published_at ? 'Publicada' : 'Rascunho') }}</span>
-                                        @if((int) $tenant->default_price_table_id === (int) $table->id)<span class="pp-badge is-high">Padrão</span>@endif
+                                        @if($tDefault)<span class="pp-badge is-high"><i class="ph-fill ph-star" aria-hidden="true"></i> Padrão da organização</span>@endif
                                     </div>
                                 </div>
                                 <i class="ph ph-arrow-right" aria-hidden="true"></i>
@@ -185,8 +193,8 @@
             <section class="price-panel">
                 <div class="pp-panel-head">
                     <div>
-                        <h2><i class="ph-fill ph-chart-bar" aria-hidden="true"></i> Comparativo entre tabelas</h2>
-                        <p>Preço médio unitário cadastrado em cada tabela.</p>
+                        <h2><i class="ph-fill ph-chart-bar" aria-hidden="true"></i> Cobertura de itens ativos por tabela</h2>
+                        <p>Quantos produtos ativos da organização possuem preço ativo em cada tabela.</p>
                     </div>
                 </div>
                 @if($tableComparison->isNotEmpty())
@@ -194,17 +202,17 @@
                         @foreach($tableComparison->take(8) as $t)
                             <div class="pp-bar-row">
                                 <div class="pp-bar-meta">
-                                    <span>{{ $t['name'] }} ({{ $t['items_count'] }} itens)</span>
-                                    <strong>R$ {{ number_format($t['avg_price'], 2, ',', '.') }}</strong>
+                                    <span>{{ $t['name'] }}@if($t['is_default']) · Padrão da org.@endif</span>
+                                    <strong>{{ $t['active_items_count'] }} / {{ $stats['active_products'] }} ({{ number_format($t['coverage_pct'], 0, ',', '.') }}%)</strong>
                                 </div>
                                 <div class="pp-bar-track">
-                                    <span class="pp-bar-fill" style="width:{{ max(4, round(($t['avg_price'] / $maxTableAvg) * 100, 1)) }}%;background:{{ $t['active'] ? 'var(--pp-success)' : 'var(--pp-info)' }}"></span>
+                                    <span class="pp-bar-fill" style="width:{{ max(4, $t['coverage_pct']) }}%;background:{{ $t['is_default'] ? 'var(--pp-success)' : ($t['active'] ? 'var(--pp-info)' : 'var(--pp-warning)') }}"></span>
                                 </div>
                             </div>
                         @endforeach
                     </div>
                 @else
-                    <p class="text-sm" style="color:var(--pp-muted)">Cadastre tabelas com preços para visualizar o comparativo.</p>
+                    <p class="text-sm" style="color:var(--pp-muted)">Cadastre tabelas com preços para acompanhar a cobertura.</p>
                 @endif
             </section>
 

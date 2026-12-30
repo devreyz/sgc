@@ -151,4 +151,66 @@ class AssociateProjectWorkspaceSimulationContractTest extends TestCase
         self::assertStringContainsString("'by_destination'", $controller);
         self::assertStringContainsString('ledger-hero', $projectsView);
     }
+
+    public function test_member_dashboard_widgets_weather_and_campo_simulator_redesign(): void
+    {
+        $dashboard = file_get_contents(resource_path('views/associate/dashboard.blade.php'));
+        $workspace = file_get_contents(resource_path('views/associate/project-workspace.blade.php'));
+        $simulator = file_get_contents(resource_path('views/associate/project-simulator.blade.php'));
+        $servicesHistory = file_get_contents(app_path('Services/AssociateServiceHistory.php'));
+        $weatherRoute = app('router')->getRoutes()->getByName('associate.weather');
+
+        self::assertNotNull($weatherRoute);
+        self::assertSame(['GET', 'HEAD'], $weatherRoute->methods());
+        self::assertStringContainsString('public function recent(Associate $associate', $servicesHistory);
+
+        self::assertStringContainsString('data-member-weather', $dashboard);
+        self::assertStringContainsString('member-weather-dialog', $dashboard);
+        self::assertStringContainsString('Todas as mensalidades estão em dia', $dashboard);
+        self::assertStringContainsString('Serviços utilizados', $dashboard);
+        self::assertStringContainsString('Minha carteirinha', $dashboard);
+        self::assertStringNotContainsString('backdrop-filter', $dashboard);
+
+        self::assertStringContainsString('pw-tab-progress', $workspace);
+        self::assertStringContainsString('pw-panel-enter', $workspace);
+        self::assertStringContainsString('animatePanelEnter(', $workspace);
+
+        self::assertStringContainsString('--theme-gradient-hero', $simulator);
+        self::assertStringContainsString('#173c2e', $simulator);
+        self::assertStringContainsString('#c7f464', $simulator);
+        self::assertStringContainsString('drawRoundRect(', $simulator);
+        self::assertStringNotContainsString('backdrop-filter', $simulator);
+
+        $projects = file_get_contents(resource_path('views/associate/projects.blade.php'));
+        self::assertStringContainsString('projects-filter-card', $projects);
+        self::assertStringContainsString('data-project-status-chip', $projects);
+
+        $campo = file_get_contents(resource_path('views/associate/_campo.blade.php'));
+        $ledger = file_get_contents(resource_path('views/associate/ledger.blade.php'));
+        self::assertStringContainsString('.portal-tab-toolbar > button[type="submit"]', $campo);
+        self::assertStringContainsString('ledger-panel-enter', $campo);
+        self::assertStringContainsString('<span>Mensalidades</span>', $ledger);
+        self::assertStringContainsString('<span>Carteirinha</span>', $ledger);
+    }
+
+    public function test_associate_portal_exposes_delivery_calendar_and_finance_endpoints(): void
+    {
+        foreach ([
+            'associate.activity.deliveries.month',
+            'associate.activity.deliveries.analytics',
+            'associate.activity.deliveries.day',
+            'associate.activity.finances',
+        ] as $routeName) {
+            $route = app('router')->getRoutes()->getByName($routeName);
+            self::assertNotNull($route, "Missing route {$routeName}");
+            self::assertSame(['GET', 'HEAD'], $route->methods());
+        }
+
+        $dashboard = file_get_contents(resource_path('views/associate/dashboard.blade.php'));
+        self::assertStringContainsString('data-hub-delivery-chart', $dashboard);
+        self::assertStringContainsString('home-delivery-day-dialog', $dashboard);
+        self::assertStringContainsString('data-home-finance-url', $dashboard);
+        self::assertStringContainsString('hub-deliveries.js', $dashboard);
+        self::assertStringNotContainsString('home-activity-stack home-activity home-rings', $dashboard);
+    }
 }

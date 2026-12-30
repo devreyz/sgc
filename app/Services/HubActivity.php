@@ -186,9 +186,21 @@ final class HubActivity
 
     public function finances(User $user, Tenant $tenant, bool $member, bool $provider, bool $organization): array
     {
+        return $this->computeFinances($user, $tenant, $member, $provider, $organization, null);
+    }
+
+    public function financesForAssociate(Associate $associate, Tenant $tenant): array
+    {
+        return $this->computeFinances(null, $tenant, true, false, false, (int) $associate->id);
+    }
+
+    private function computeFinances(?User $user, Tenant $tenant, bool $member, bool $provider, bool $organization, ?int $associateId): array
+    {
         $groups = [];
         if ($member) {
-            $associate = Associate::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->first();
+            $associate = $associateId !== null
+                ? Associate::query()->where('tenant_id', $tenant->id)->whereKey($associateId)->first()
+                : Associate::query()->where('tenant_id', $tenant->id)->where('user_id', $user?->id)->first();
             if ($associate) {
                 $summary = app(AssociateFinancialSummaryService::class)->summary($tenant->id, $associate->id);
                 $groups['Entregas'] = [
@@ -197,7 +209,7 @@ final class HubActivity
                 ];
             }
         }
-        if ($provider) {
+        if ($provider && $user) {
             $providerIds = ServiceProvider::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)
                 ->where('status', true)->pluck('id');
             if ($providerIds->isNotEmpty()) {
@@ -600,15 +612,29 @@ final class HubActivity
 
     public function financeMonth(User $user, Tenant $tenant, bool $member, bool $provider, bool $organization, CarbonImmutable $month): array
     {
+        return $this->computeFinanceMonth($user, $tenant, $member, $provider, $organization, $month, null);
+    }
+
+    public function financeMonthForAssociate(Associate $associate, Tenant $tenant, CarbonImmutable $month): array
+    {
+        return $this->computeFinanceMonth(null, $tenant, true, false, false, $month, (int) $associate->id);
+    }
+
+    private function computeFinanceMonth(?User $user, Tenant $tenant, bool $member, bool $provider, bool $organization, CarbonImmutable $month, ?int $associateId): array
+    {
         $start = $month->startOfMonth();
         $end = $start->addMonth();
         $queries = [];
         if ($member) {
             $queries['Entregas'] = AssociateReceiptPayment::query()->where('tenant_id', $tenant->id)
                 ->whereHas('receipt', fn ($query) => $query->where('tenant_id', $tenant->id)
-                    ->whereIn('associate_id', Associate::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->select('id')));
+                    ->when(
+                        $associateId !== null,
+                        fn ($q) => $q->where('associate_id', $associateId),
+                        fn ($q) => $q->whereIn('associate_id', Associate::query()->where('tenant_id', $tenant->id)->where('user_id', $user?->id)->select('id'))
+                    ));
         }
-        if ($provider) {
+        if ($provider && $user) {
             $queries['Serviços'] = DB::table('service_payment_allocations as allocation')
                 ->join('service_payment_events as event', 'event.id', '=', 'allocation.service_payment_event_id')
                 ->join('service_obligations as obligation', 'obligation.id', '=', 'allocation.service_obligation_id')
@@ -644,11 +670,23 @@ final class HubActivity
 
     public function deliveries(User $user, Tenant $tenant, bool $personal, CarbonImmutable $month): array
     {
+        return $this->computeDeliveries($user, $tenant, $personal, $month, null);
+    }
+
+    public function deliveriesForAssociate(Associate $associate, Tenant $tenant, CarbonImmutable $month): array
+    {
+        return $this->computeDeliveries(null, $tenant, true, $month, (int) $associate->id);
+    }
+
+    private function computeDeliveries(?User $user, Tenant $tenant, bool $personal, CarbonImmutable $month, ?int $associateId): array
+    {
         $start = $month->startOfMonth();
         $end = $start->addMonth();
         $today = CarbonImmutable::today('America/Sao_Paulo')->toDateString();
         $query = ProductionDelivery::query()->where('tenant_id', $tenant->id)->whereNull('parent_delivery_id');
-        if ($personal) {
+        if ($associateId !== null) {
+            $query->where('associate_id', $associateId);
+        } elseif ($personal && $user) {
             $query->whereIn('associate_id', Associate::query()->select('id')
                 ->where('tenant_id', $tenant->id)->where('user_id', $user->id));
         }
@@ -705,11 +743,21 @@ final class HubActivity
             'total' => $total,
             'max' => $max,
             'title' => $personal ? 'Minhas entregas' : 'Entregas registradas',
-            'url' => $this->deliveryPortalUrl($user, $tenant, $personal),
+            'url' => $user ? $this->deliveryPortalUrl($user, $tenant, $personal) : route('associate.deliveries', ['tenant' => $tenant->slug]),
         ];
     }
 
     public function deliveryAnalytics(User $user, Tenant $tenant, bool $personal, string $period = '90d'): array
+    {
+        return $this->computeDeliveryAnalytics($user, $tenant, $personal, $period, null);
+    }
+
+    public function deliveryAnalyticsForAssociate(Associate $associate, Tenant $tenant, string $period = '90d'): array
+    {
+        return $this->computeDeliveryAnalytics(null, $tenant, true, $period, (int) $associate->id);
+    }
+
+    private function computeDeliveryAnalytics(?User $user, Tenant $tenant, bool $personal, string $period, ?int $associateId): array
     {
         $today = CarbonImmutable::today('America/Sao_Paulo');
         $start = match ($period) {
@@ -724,7 +772,9 @@ final class HubActivity
             ->where('tenant_id', $tenant->id)
             ->whereNull('parent_delivery_id');
 
-        if ($personal) {
+        if ($associateId !== null) {
+            $base->where('associate_id', $associateId);
+        } elseif ($personal && $user) {
             $base->whereIn('associate_id', Associate::query()->select('id')
                 ->where('tenant_id', $tenant->id)->where('user_id', $user->id));
         }
@@ -850,13 +900,25 @@ final class HubActivity
 
     public function deliveryDay(User $user, Tenant $tenant, bool $personal, string $date): array
     {
+        return $this->computeDeliveryDay($user, $tenant, $personal, $date, null);
+    }
+
+    public function deliveryDayForAssociate(Associate $associate, Tenant $tenant, string $date): array
+    {
+        return $this->computeDeliveryDay(null, $tenant, true, $date, (int) $associate->id);
+    }
+
+    private function computeDeliveryDay(?User $user, Tenant $tenant, bool $personal, string $date, ?int $associateId): array
+    {
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'America/Sao_Paulo');
         $query = ProductionDelivery::query()
             ->where('tenant_id', $tenant->id)
             ->whereNull('parent_delivery_id')
             ->whereDate('delivery_date', $date);
 
-        if ($personal) {
+        if ($associateId !== null) {
+            $query->where('associate_id', $associateId);
+        } elseif ($personal && $user) {
             $query->whereIn('associate_id', Associate::query()->select('id')
                 ->where('tenant_id', $tenant->id)->where('user_id', $user->id));
         }
@@ -940,7 +1002,7 @@ final class HubActivity
             'total_deliveries' => $items->count(),
             'total_quantity' => round((float) $items->sum('quantity'), 3),
             'distinct_products' => $items->pluck('product')->unique()->count(),
-            'portal_url' => $this->deliveryPortalUrl($user, $tenant, $personal),
+            'portal_url' => $user ? $this->deliveryPortalUrl($user, $tenant, $personal) : route('associate.deliveries', ['tenant' => $tenant->slug]),
             'by_status' => $byStatus,
             'items' => $items->all(),
         ];

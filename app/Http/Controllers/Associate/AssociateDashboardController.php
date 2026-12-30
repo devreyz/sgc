@@ -15,10 +15,16 @@ use App\Services\AssociateFinancialSummaryService;
 use App\Services\AssociatePortalActivity;
 use App\Services\AssociateServiceHistory;
 use App\Services\AssociativeContributions;
+use App\Services\HubActivity;
+use App\Services\WeatherService;
 use App\Support\PortalNavigation;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class AssociateDashboardController extends Controller
 {
@@ -126,8 +132,166 @@ class AssociateDashboardController extends Controller
         $hasFullAccess = $account?->status && ($account->isSuperAdmin()
             || array_diff($account->getRolesForTenant($associate->tenant_id), ['associado']) !== []);
         $serviceIncome = app(AssociatePortalActivity::class)->serviceIncome($associate);
+        $recentServices = app(AssociateServiceHistory::class)->recent($associate, 4);
+        $contributionsVisible = $contributions->visibleToMember($associate->tenant_id, $associate->id);
+        $contributionSummary = [
+            'visible' => $contributionsVisible,
+            'pending' => 0,
+            'overdue' => 0,
+            'open_balance_cents' => 0,
+            'paid_count' => 0,
+            'recent_paid' => collect(),
+        ];
+        if ($contributionsVisible && Schema::hasTable('contribution_charges')) {
+            $allCharges = $contributions->memberCharges($associate->tenant_id, $associate->id);
+            $openCharges = (clone $allCharges)->withPaymentStatus('open')->get();
+            $paidQuery = (clone $allCharges)->withPaymentStatus('paid');
+            $contributionSummary = [
+                'visible' => true,
+                'pending' => $monthlyStatus['pending'] ?? $openCharges->count(),
+                'overdue' => $monthlyStatus['overdue'] ?? $openCharges->filter(fn ($charge) => $charge->due_on?->lt(today('America/Sao_Paulo')))->count(),
+                'open_balance_cents' => (int) $openCharges->sum(fn ($charge) => $charge->balanceCents()),
+                'paid_count' => (int) (clone $paidQuery)->count(),
+                'recent_paid' => $paidQuery->limit(2)->get(),
+            ];
+        }
+        $portalTenant = $this->resolvePortalTenant(request(), $associate);
+        $organizationName = $portalTenant?->name;
+        $organizationTimezone = $portalTenant?->timezone ?: config('app.timezone');
+        $weatherUrl = route('associate.weather', ['tenant' => $this->portalTenantSlug()]);
+        $portalViewData = $this->portalViewData('dashboard', $associate);
+        $memberActivity = $portalViewData['memberActivity'];
+        $activityDeliveries = ($portalTenant && ($memberActivity['deliveries'] || $memberActivity['sales']))
+            ? app(HubActivity::class)->deliveriesForAssociate($associate, $portalTenant, CarbonImmutable::today('America/Sao_Paulo'))
+            : null;
+        $hasActivityFinance = $portalTenant !== null && ($memberActivity['sales'] || $memberActivity['ledger']);
+        $canSwitchOrganization = ! $cardLogin
+            && Auth::check()
+            && Auth::user()->tenants()->where('tenants.active', true)->wherePivot('status', true)->count() > 1;
+        $unreadNotifications = 0;
+        if (! $cardLogin && Auth::check() && Schema::hasTable('notifications')) {
+            $unreadNotifications = (int) Auth::user()->unreadNotifications()
+                ->where(function ($query) use ($associate) {
+                    $query->where('data->tenant_id', $associate->tenant_id)
+                        ->orWhereNull('data->tenant_id');
+                })
+                ->count();
+        }
 
-        return view('associate.dashboard', $this->portalViewData('dashboard', $associate) + compact('associate', 'contributionDue', 'monthlyStatus', 'cardLogin', 'account', 'hasFullAccess', 'serviceIncome'));
+        return view('associate.dashboard', $portalViewData + compact(
+            'associate',
+            'contributionDue',
+            'monthlyStatus',
+            'contributionSummary',
+            'cardLogin',
+            'account',
+            'hasFullAccess',
+            'serviceIncome',
+            'recentServices',
+            'organizationName',
+            'organizationTimezone',
+            'weatherUrl',
+            'unreadNotifications',
+            'activityDeliveries',
+            'hasActivityFinance',
+            'canSwitchOrganization'
+        ));
+    }
+
+    public function weather(Request $request, WeatherService $weather): JsonResponse
+    {
+        $associate = $this->currentAssociate();
+        $tenant = $this->resolvePortalTenant($request, $associate);
+        abort_unless($tenant instanceof Tenant && $tenant->active, 403);
+        abort_unless($associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
+
+        $coords = $request->validate([
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lon' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        $lat = isset($coords['lat']) ? (float) $coords['lat'] : null;
+        $lon = isset($coords['lon']) ? (float) $coords['lon'] : null;
+
+        return response()
+            ->json($weather->forecastForTenant($tenant, $lat, $lon))
+            ->header('Cache-Control', 'private, max-age=900');
+    }
+
+    public function deliveryMonth(Request $request, HubActivity $activity): Response
+    {
+        $associate = $this->currentAssociate();
+        $tenant = $this->resolvePortalTenant($request, $associate);
+        abort_unless($tenant instanceof Tenant && $tenant->active && $associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
+
+        $input = $request->validate(['month' => ['required', 'string', 'regex:/\A(?!9999)[1-9]\d{3}-(?:0[1-9]|1[0-2])\z/']]);
+        $month = CarbonImmutable::createFromFormat('!Y-m', $input['month'], 'America/Sao_Paulo');
+
+        return response()
+            ->view('hub.delivery-month', ['month' => $activity->deliveriesForAssociate($associate, $tenant, $month)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function deliveryAnalytics(Request $request, HubActivity $activity): JsonResponse
+    {
+        $associate = $this->currentAssociate();
+        $tenant = $this->resolvePortalTenant($request, $associate);
+        abort_unless($tenant instanceof Tenant && $tenant->active && $associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
+
+        $input = $request->validate([
+            'period' => ['nullable', 'string', 'in:30d,90d,6m,year,all'],
+        ]);
+
+        return response()
+            ->json($activity->deliveryAnalyticsForAssociate($associate, $tenant, $input['period'] ?? '90d'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function deliveryDay(Request $request, HubActivity $activity): JsonResponse
+    {
+        $associate = $this->currentAssociate();
+        $tenant = $this->resolvePortalTenant($request, $associate);
+        abort_unless($tenant instanceof Tenant && $tenant->active && $associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
+
+        $input = $request->validate([
+            'date' => ['required', 'string', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9998-12-31'],
+        ]);
+
+        return response()
+            ->json($activity->deliveryDayForAssociate($associate, $tenant, $input['date']))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function activityFinances(Request $request, HubActivity $activity): Response
+    {
+        $associate = $this->currentAssociate();
+        $tenant = $this->resolvePortalTenant($request, $associate);
+        abort_unless($tenant instanceof Tenant && $tenant->active && $associate && (int) $associate->tenant_id === (int) $tenant->id, 403);
+
+        if ($request->has('month')) {
+            $input = $request->validate(['month' => ['required', 'string', 'regex:/\A(?!9999)[1-9]\d{3}-(?:0[1-9]|1[0-2])\z/']]);
+            $month = CarbonImmutable::createFromFormat('!Y-m', $input['month'], 'America/Sao_Paulo');
+
+            return response()
+                ->view('hub.finance-month', $activity->financeMonthForAssociate($associate, $tenant, $month))
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        return response()->view('hub.finances', [
+            'groups' => $activity->financesForAssociate($associate, $tenant),
+            'month' => $activity->financeMonthForAssociate($associate, $tenant, CarbonImmutable::today('America/Sao_Paulo')),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function resolvePortalTenant(Request $request, ?Associate $associate = null): ?Tenant
+    {
+        $tenant = $request->route('tenant');
+        if ($tenant instanceof Tenant) {
+            return $tenant;
+        }
+        $tenantId = $associate?->tenant_id ?? (int) session('tenant_id');
+
+        return $tenantId > 0 ? Tenant::query()->find($tenantId) : null;
     }
 
     /**

@@ -2,14 +2,17 @@
 @section('title', $research->name)
 @include('product-prices.appearance')
 @section('content')
-@php($approved = json_decode($research->approved_prices ?? '{}', true))
+@php
+    $bentoNavigation = \App\Support\PortalNavigation::make('product-prices', 'studies', $tenant->slug);
+    $approved = json_decode($research->approved_prices ?? '{}', true);
+@endphp
 <div class="price-portal">
     <a class="ui-btn ui-btn--ghost justify-self-start" href="{{ route('price-studies.index', $tenant) }}">Voltar às pesquisas</a>
     <header class="price-hero"><h1>{{ $research->name }}</h1><p>{{ $research->approved_at ? 'Aprovada' : 'Em andamento' }}</p></header>
     @include('product-prices.feedback')
     <div class="flex flex-wrap gap-2">
         @foreach(['pdf' => 'PDF', 'xlsx' => 'Excel', 'csv' => 'CSV'] as $format => $label)
-            <a class="ui-btn ui-btn--soft" href="{{ route('price-studies.export', [$tenant, $research->id, $format]) }}"><i class="ph ph-download-simple"></i> {{ $label }}</a>
+            <a class="ui-btn ui-btn--soft" @if($format === 'pdf') data-sgc-pdf title="Pesquisa — {{ $research->name }}" @else download @endif href="{{ route('price-studies.export', [$tenant, $research->id, $format]) }}"><i class="ph ph-download-simple"></i> {{ $label }}</a>
         @endforeach
     </div>
     @if($research->price_table_id && auth()->user()->can('view_price::table'))

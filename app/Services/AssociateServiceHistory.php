@@ -8,10 +8,56 @@ use App\Models\Associate;
 use App\Models\ServiceOrder;
 use App\Services\Services\ServiceMoney;
 use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Support\Facades\Schema;
 
 final class AssociateServiceHistory
 {
     public function paginate(Associate $associate): Paginator
+    {
+        return $this->baseQuery($associate)
+            ->simplePaginate(15)->through(fn (ServiceOrder $order) => $this->present($order));
+    }
+
+    /**
+     * @return array{orders: list<array<string, mixed>>, total_count: int, open_count: int, due_cents: int}
+     */
+    public function recent(Associate $associate, int $limit = 4): array
+    {
+        if (! Schema::hasTable('service_orders')) {
+            return [
+                'orders' => [],
+                'total_count' => 0,
+                'open_count' => 0,
+                'due_cents' => 0,
+            ];
+        }
+
+        $safeLimit = max(1, min(10, $limit));
+        $query = $this->baseQuery($associate);
+        $totalCount = (clone $query)->count();
+        $recentOrders = (clone $query)->limit(max($safeLimit, 12))->get()
+            ->map(fn (ServiceOrder $order) => $this->present($order));
+
+        $openCount = 0;
+        $dueCents = 0;
+        foreach ($recentOrders as $presented) {
+            if ($presented['is_due']) {
+                $openCount++;
+                $dueCents += (int) ($presented['amounts']['due'] ?? 0);
+            } elseif (in_array($presented['state'], ['Em preparação', 'Agendado', 'Em execução', 'Em conferência'], true)) {
+                $openCount++;
+            }
+        }
+
+        return [
+            'orders' => $recentOrders->take($safeLimit)->values()->all(),
+            'total_count' => $totalCount,
+            'open_count' => $openCount,
+            'due_cents' => $dueCents,
+        ];
+    }
+
+    private function baseQuery(Associate $associate)
     {
         $tenantId = $associate->tenant_id;
 
@@ -29,8 +75,7 @@ final class AssociateServiceHistory
             ])
             ->withSum(['clientPayments as legacy_paid' => fn ($payments) => $payments
                 ->where('tenant_id', $tenantId)->whereIn('status', [ServiceOrderPaymentStatus::BILLED, ServiceOrderPaymentStatus::PAID])], 'amount')
-            ->orderByRaw(ServiceOrder::FIELDWORK_DATE.' DESC')->orderByDesc('id')
-            ->simplePaginate(15)->through(fn (ServiceOrder $order) => $this->present($order));
+            ->orderByRaw(ServiceOrder::FIELDWORK_DATE.' DESC')->orderByDesc('id');
     }
 
     private function present(ServiceOrder $order): array

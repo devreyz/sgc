@@ -3,13 +3,16 @@
 @section('page-title', 'Personalizar pesquisa de preço')
 @include('product-prices.appearance')
 @section('content')
+@php
+    $bentoNavigation = \App\Support\PortalNavigation::make('product-prices', 'tables', $tenant->slug);
+@endphp
 <div class="price-portal">
     <a class="ui-btn ui-btn--ghost justify-self-start" href="{{ route('product-prices.show', [$tenant, $record]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à tabela</a>
     <header class="price-hero">
-        <div><p>{{ $record->name }}</p><h1>Personalizar PDF</h1><p>As alterações desta tela valem apenas para o PDF.</p></div>
+        <div><p>{{ $record->name }}</p><h1>Personalizar PDF</h1><p>As alterações desta tela valem apenas para o PDF. Somente itens ativos na tabela são incluídos.</p></div>
     </header>
     @include('product-prices.feedback')
-    <form class="grid min-w-0 gap-4" method="post" action="{{ route('product-prices.research.download', [$tenant, $record]) }}" data-sgc-no-navigation-loading>
+    <form class="grid min-w-0 gap-4" method="post" target="_blank" action="{{ route('product-prices.research.download', [$tenant, $record]) }}" data-sgc-pdf-form="Lista de preços — {{ $record->name }}" data-sgc-no-navigation-loading>
         @csrf
         <section class="price-panel grid gap-3">
             <h2 class="text-lg font-bold">Cabeçalho do documento</h2>
@@ -26,7 +29,7 @@
             <h2 class="text-lg font-bold">Preços no PDF</h2>
             @forelse($items as $item)
                 <label class="price-paper-row text-sm">
-                    <span class="min-w-0 break-words"><strong><x-campo-product-icon :name="$item->product->name" :size="26" /> {{ $item->product->name }}</strong><br>{{ $item->product->unit }} · R$</span>
+                    <span class="min-w-0 break-words flex items-center gap-2"><x-campo-product-icon :product="$item->product" :size="28" /><span><strong>{{ $item->product->name }}</strong><br><small style="color:var(--pp-muted)">{{ $item->product->unit }} · R$</small></span></span>
                     <input class="ui-input w-full" name="prices[{{ $item->id }}]" inputmode="decimal" value="{{ old('prices.'.$item->id, number_format((float) $item->sale_price, 4, ',', '')) }}" required>
                 </label>
             @empty

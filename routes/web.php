@@ -396,6 +396,21 @@ Route::prefix('{tenant:slug}/notifications')->name('notifications.')->middleware
 Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associate.portal')->group(function () {
     Route::get('/', [AssociateDashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [AssociateDashboardController::class, 'index']);
+    Route::get('/weather', [AssociateDashboardController::class, 'weather'])
+        ->middleware('throttle:60,1,associate-weather')
+        ->name('weather');
+    Route::get('/activity/deliveries/month', [AssociateDashboardController::class, 'deliveryMonth'])
+        ->middleware('throttle:60,1,associate-delivery-month')
+        ->name('activity.deliveries.month');
+    Route::get('/activity/deliveries/analytics', [AssociateDashboardController::class, 'deliveryAnalytics'])
+        ->middleware('throttle:60,1,associate-delivery-analytics')
+        ->name('activity.deliveries.analytics');
+    Route::get('/activity/deliveries/day', [AssociateDashboardController::class, 'deliveryDay'])
+        ->middleware('throttle:60,1,associate-delivery-day')
+        ->name('activity.deliveries.day');
+    Route::get('/activity/finances', [AssociateDashboardController::class, 'activityFinances'])
+        ->middleware('throttle:60,1,associate-finances')
+        ->name('activity.finances');
     Route::get('/data/dashboard', [AssociatePortalDataController::class, 'dashboard'])->name('data.dashboard');
     Route::get('/data/projects', [AssociatePortalDataController::class, 'projects'])->name('data.projects');
     Route::get('/data/deliveries', [AssociatePortalDataController::class, 'deliveries'])->name('data.deliveries');
@@ -447,6 +462,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/tables/{table}/research-pdf', 'research')->whereNumber('table')->name('research');
         Route::post('/tables/{table}/research-pdf', 'downloadResearch')->whereNumber('table')->name('research.download');
         Route::post('/tables/{table}/price', 'savePrice')->whereNumber('table')->name('price');
+        Route::post('/tables/{table}/items/{item}/toggle', 'togglePriceItem')->whereNumber(['table', 'item'])->name('toggle-item');
         Route::delete('/tables/{table}/items/{item}', 'removePrice')->whereNumber(['table', 'item'])->name('remove');
         Route::get('/tables/{table}/export/{format}', 'export')->whereNumber('table')->whereIn('format', ['pdf', 'xlsx', 'csv'])->name('export');
     });

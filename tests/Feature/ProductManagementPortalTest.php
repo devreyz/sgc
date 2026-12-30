@@ -338,6 +338,141 @@ class ProductManagementPortalTest extends TestCase
         }
     }
 
+    public function test_product_prices_navigation_associate_bottom_nav_apk_pdf_and_compare_views(): void
+    {
+        $tenant = (object) ['slug' => 'associacao-teste'];
+
+        // Bottom nav do portal de produtos: 4 itens mobile + Pesquisas no desktop
+        $nav = \App\Support\PortalNavigation::make('product-prices', 'tables', $tenant);
+        $mobileItems = array_values(array_filter($nav['items'], static fn (array $item): bool => ($item['mobile'] ?? true) !== false));
+        self::assertCount(4, $mobileItems);
+        self::assertSame(['products', 'tables', 'analytics', 'catalog'], array_column($mobileItems, 'key'));
+        self::assertCount(5, $nav['items']);
+
+        // Correção da bottom nav do associado (Screenshot 2: não produtor deve ter >= 3 itens visíveis no mobile)
+        $assocNav = \App\Support\PortalNavigation::make('associate', 'dashboard', $tenant, [
+            'projects' => false,
+            'deliveries' => false,
+            'ledger' => false,
+            'contributions' => true,
+        ]);
+        $assocMobile = array_values(array_filter($assocNav['items'], static fn (array $item): bool => ($item['mobile'] ?? true) !== false));
+        self::assertGreaterThanOrEqual(3, count($assocMobile));
+        self::assertSame(['dashboard', 'services', 'contributions'], array_column($assocMobile, 'key'));
+
+        // Views: APK PDF, padrão da organização, sem preço médio e comparação responsiva
+        $indexView = File::get(resource_path('views/product-prices/index.blade.php'));
+        self::assertStringNotContainsString('Preço médio', $indexView);
+        self::assertStringNotContainsString('Média R$', $indexView);
+        self::assertStringContainsString("PortalNavigation::make('product-prices'", $indexView);
+
+        $showView = File::get(resource_path('views/product-prices/show.blade.php'));
+        self::assertStringContainsString('data-sgc-pdf', $showView);
+        self::assertStringContainsString('Definir como padrão da organização', $showView);
+        self::assertStringNotContainsString('Preço médio', $showView);
+        self::assertStringContainsString('data-toggle-item-form', $showView);
+        self::assertStringContainsString('pp-item-card', $showView);
+
+        $researchView = File::get(resource_path('views/product-prices/research.blade.php'));
+        self::assertStringContainsString('data-sgc-pdf-form', $researchView);
+
+        $compareView = File::get(resource_path('views/product-prices/compare.blade.php'));
+        self::assertStringContainsString('pp-compare-mobile', $compareView);
+        self::assertStringContainsString('pp-unit-pill', $compareView);
+        self::assertStringContainsString(':product="$row[\'product\']"', $compareView);
+    }
+
+    public function test_price_table_item_toggle_hides_item_from_pricing_and_exports(): void
+    {
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+
+        Schema::create('tenants', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->unsignedBigInteger('default_price_table_id')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('products', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('global_product_id')->nullable();
+            $table->string('icon_key')->nullable();
+            $table->string('name');
+            $table->string('unit', 10)->default('kg');
+            $table->boolean('status')->default(true);
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        Schema::create('price_tables', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('name');
+            $table->boolean('active')->default(false);
+            $table->boolean('is_pdv_default')->default(false);
+            $table->date('valid_from')->nullable();
+            $table->date('valid_until')->nullable();
+            $table->timestamp('published_at')->nullable();
+            $table->timestamp('superseded_at')->nullable();
+            $table->unsignedBigInteger('predecessor_id')->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->text('notes')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        Schema::create('price_table_items', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('price_table_id');
+            $table->unsignedBigInteger('product_id');
+            $table->decimal('sale_price', 12, 4);
+            $table->decimal('cost_price', 12, 4)->nullable();
+            $table->string('unit_snapshot', 10)->nullable();
+            $table->text('notes')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        Schema::create('activity_log', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id')->nullable();
+            $table->string('log_name')->nullable();
+            $table->text('description');
+            $table->nullableMorphs('subject');
+            $table->string('event')->nullable();
+            $table->nullableMorphs('causer');
+            $table->json('properties')->nullable();
+            $table->uuid('batch_uuid')->nullable();
+            $table->timestamps();
+        });
+
+        (require database_path('migrations/2026_12_30_000004_add_active_to_price_table_items_table.php'))->up();
+        (require database_path('migrations/2026_12_30_000004_add_active_to_price_table_items_table.php'))->up();
+
+        $tenant = Tenant::create(['name' => 'Org Teste', 'slug' => 'org-teste']);
+        $product = Product::forceCreate(['tenant_id' => $tenant->id, 'name' => 'Alface', 'unit' => 'maço', 'status' => true]);
+        $table = \App\Models\PriceTable::create(['tenant_id' => $tenant->id, 'name' => 'Tabela Teste', 'active' => true, 'published_at' => now()]);
+        $item = $table->items()->create(['product_id' => $product->id, 'sale_price' => '4.5000']);
+
+        $pricing = app(\App\Services\PricingService::class);
+        self::assertSame('4.5000', $pricing->resolveTablePrice($product, $table)['sale_price']);
+        self::assertSame(1, $pricing->productsForTable($tenant->id, $table->id)->count());
+
+        Gate::shouldReceive('authorize')->andReturn(Response::allow());
+        $controller = app(ProductPriceController::class);
+        $toggleReq = Request::create('/', 'POST', [], [], [], ['HTTP_ACCEPT' => 'application/json']);
+        $response = $controller->togglePriceItem($toggleReq, $tenant, $table->id, $item->id)->getData(true);
+
+        self::assertTrue($response['ok']);
+        self::assertFalse($response['active']);
+        self::assertSame('inactive_item', $pricing->resolveTablePrice($product, $table)['reason']);
+        self::assertSame(0, $pricing->productsForTable($tenant->id, $table->id)->count());
+
+        // Reativa
+        $response2 = $controller->togglePriceItem($toggleReq, $tenant, $table->id, $item->id)->getData(true);
+        self::assertTrue($response2['active']);
+        self::assertSame('4.5000', $pricing->resolveTablePrice($product, $table)['sale_price']);
+    }
+
     private function setUpGlobalFiscalSchema(): void
     {
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);

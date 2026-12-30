@@ -357,9 +357,49 @@
 
         projectState.page = Math.max(1, Number(query.get("page") || 1));
 
+        const chips = [...form.querySelectorAll("[data-project-status-chip]")];
+        const clearBtn = form.querySelector("[data-project-clear]");
+        const searchClearBtn = form.querySelector("[data-project-search-clear]");
+
+        const syncProjectControls = () => {
+            const currentStatus = form.status.value || "active";
+            const currentSearch = form.search.value.trim();
+            chips.forEach((chip) => {
+                const active = chip.dataset.projectStatusChip === currentStatus;
+                chip.classList.toggle("is-active", active);
+                chip.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+            if (searchClearBtn) {
+                searchClearBtn.hidden = form.search.value === "";
+            }
+            if (clearBtn) {
+                clearBtn.hidden = currentStatus === "active" && currentSearch === "";
+            }
+        };
+
         form.status.value = projectState.status;
 
         form.search.value = projectState.search;
+        syncProjectControls();
+
+        chips.forEach((chip) => {
+            chip.addEventListener("click", () => {
+                const value = chip.dataset.projectStatusChip || "active";
+                form.status.value = value;
+                projectState.status = value;
+                projectState.search = form.search.value.trim();
+                syncProjectControls();
+                projects(1);
+            });
+        });
+
+        searchClearBtn?.addEventListener("click", () => {
+            form.search.value = "";
+            projectState.search = "";
+            syncProjectControls();
+            projects(1);
+            form.search.focus();
+        });
 
         form.addEventListener("submit", (event) => {
             event.preventDefault();
@@ -367,6 +407,7 @@
             projectState.status = form.status.value;
 
             projectState.search = form.search.value.trim();
+            syncProjectControls();
 
             projects(1);
         });
@@ -375,6 +416,7 @@
             projectState.status = form.status.value;
 
             projectState.search = form.search.value.trim();
+            syncProjectControls();
 
             projects(1);
         });
@@ -382,6 +424,7 @@
         let searchTimer;
 
         form.search.addEventListener("input", () => {
+            syncProjectControls();
             clearTimeout(searchTimer);
 
             searchTimer = setTimeout(() => {
@@ -391,7 +434,7 @@
             }, 350);
         });
 
-        form.querySelector("[data-project-clear]")?.addEventListener(
+        clearBtn?.addEventListener(
             "click",
             () => {
                 form.reset();
@@ -401,6 +444,7 @@
                 projectState.status = "active";
 
                 projectState.search = "";
+                syncProjectControls();
 
                 projects(1);
             }
@@ -692,6 +736,9 @@
         const detailBox = root.querySelector("#ledger-chart-detail");
         if (!stage) return;
         if (detailBox) detailBox.hidden = true;
+        stage.classList.remove("ledger-panel-enter");
+        void stage.offsetWidth;
+        stage.classList.add("ledger-panel-enter");
 
         const charts = ledgerState.chartData;
         const hasSales = root.dataset.hasSales === "1";
@@ -813,7 +860,7 @@
         const svgW = Math.max(420, rows.length * 64 + 68);
         const svgH = 220;
         const padL = 56;
-        const padR = 16;
+        const padR = 26;
         const padT = 18;
         const padB = 38;
         const plotW = svgW - padL - padR;
@@ -849,7 +896,7 @@
                 <span><i style="background:${colorB}"></i> ${labelB}</span>
             </div>
             <div class="ledger-svg-scroll">
-                <svg viewBox="0 0 ${svgW} ${svgH}" class="ledger-bar-svg" style="min-width:${Math.min(svgW, 560)}px" role="img" aria-label="Fluxo financeiro mensal">
+                <svg viewBox="0 0 ${svgW} ${svgH}" class="ledger-bar-svg" style="min-width:${Math.min(svgW, 480)}px" role="img" aria-label="Fluxo financeiro mensal">
                     ${gridLines}
                     ${bars}
                 </svg>
@@ -999,14 +1046,16 @@
                 params
             );
 
+            const hasActiveTxFilter = Boolean(ledgerState.start_date || ledgerState.end_date || ledgerState.type);
+            const activePreset = ledgerState.preset || "";
             const toolbar =
                 section === "transactions"
                     ? `<div class="ledger-tx-filters">
                         <div class="ledger-period-chips" role="group" aria-label="Atalhos de período">
-                            <button type="button" class="ledger-chip-btn" data-tx-preset="month">Este mês</button>
-                            <button type="button" class="ledger-chip-btn" data-tx-preset="30d">30 dias</button>
-                            <button type="button" class="ledger-chip-btn" data-tx-preset="90d">90 dias</button>
-                            <button type="button" class="ledger-chip-btn" data-tx-preset="clear">Limpar</button>
+                            <button type="button" class="ledger-chip-btn ${activePreset === "month" ? "is-active" : ""}" aria-pressed="${activePreset === "month"}" data-tx-preset="month">Este mês</button>
+                            <button type="button" class="ledger-chip-btn ${activePreset === "30d" ? "is-active" : ""}" aria-pressed="${activePreset === "30d"}" data-tx-preset="30d">30 dias</button>
+                            <button type="button" class="ledger-chip-btn ${activePreset === "90d" ? "is-active" : ""}" aria-pressed="${activePreset === "90d"}" data-tx-preset="90d">90 dias</button>
+                            <button type="button" class="ledger-chip-btn" data-tx-preset="clear" ${hasActiveTxFilter ? "" : "hidden"}>Limpar</button>
                         </div>
                         <form class="portal-tab-toolbar" id="ledger-transaction-filter">
                             <label>Data inicial<input type="date" name="start_date" value="${esc(ledgerState.start_date)}"></label>
@@ -1025,11 +1074,11 @@
                 .map((item) => ledgerRow(section, item))
                 .join("");
 
-            host.innerHTML = `${toolbar}${
+            host.innerHTML = `<div class="ledger-panel-enter">${toolbar}${
                 rows
                     ? `<div class="ledger-list">${rows}</div>`
                     : '<div class="ledger-empty"><div><i class="ph-duotone ph-receipt-x"></i><strong>Nenhum registro encontrado</strong></div></div>'
-            }${pages(data)}`;
+            }${pages(data)}</div>`;
 
             window.SgcCustomControls?.enhance?.(host);
             bindPages(host, loadLedgerTab);
@@ -1040,20 +1089,24 @@
                     const preset = btn.dataset.txPreset;
                     const today = new Date();
                     if (preset === "clear") {
+                        ledgerState.preset = "";
                         ledgerState.start_date = "";
                         ledgerState.end_date = "";
                         ledgerState.type = "";
                     } else if (preset === "month") {
+                        ledgerState.preset = "month";
                         ledgerState.start_date = toIso(new Date(today.getFullYear(), today.getMonth(), 1));
                         ledgerState.end_date = toIso(today);
                     } else if (preset === "30d") {
                         const start = new Date(today);
                         start.setDate(start.getDate() - 30);
+                        ledgerState.preset = "30d";
                         ledgerState.start_date = toIso(start);
                         ledgerState.end_date = toIso(today);
                     } else if (preset === "90d") {
                         const start = new Date(today);
                         start.setDate(start.getDate() - 90);
+                        ledgerState.preset = "90d";
                         ledgerState.start_date = toIso(start);
                         ledgerState.end_date = toIso(today);
                     }
@@ -1067,6 +1120,7 @@
                 (event) => {
                     event.preventDefault();
                     const form = event.currentTarget;
+                    ledgerState.preset = "";
                     ledgerState.start_date = form.start_date.value;
                     ledgerState.end_date = form.end_date.value;
                     ledgerState.type = form.type?.value || "";

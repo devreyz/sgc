@@ -8933,6 +8933,40 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
 /* ============================================================================
  * SOURCE: resources/views/services/simulations-index.blade.php
  * ============================================================================ */
+/* Contraste Campo + Esmeralda nos headers de simulação de serviços */
+.services-campo .sim-head :is(.sim-head-meta, .sim-head-meta span, .sim-head-meta strong, .sim-head-meta i),
+.services-campo .sr-head :is(.sr-head-meta, .sr-head-meta span, .sr-head-meta strong, .sr-head-meta i) {
+    color: color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 88%, transparent);
+}
+.services-campo .sim-head .sim-head-meta i,
+.services-campo .sr-head .sr-head-meta i {
+    color: var(--theme-accent, #c7f464);
+}
+.services-campo .sim-head .sim-dot,
+.services-campo .sr-head .sr-dot {
+    background: color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 42%, transparent);
+}
+.services-campo .sim-head .sim-head-icon,
+.services-campo .sr-head .sr-head-icon {
+    background: color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 20%, transparent);
+    color: var(--theme-accent, #c7f464);
+}
+.services-campo .sim-head .sim-head-state {
+    background: color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 14%, transparent);
+    border-color: color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 24%, transparent);
+    color: var(--theme-hero-text, #f6fbf7);
+}
+.services-campo .sr-head .sr-head-actions .sr-action {
+    background: color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 16%, transparent);
+    border-color: color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 26%, transparent);
+    color: var(--theme-hero-text, #f6fbf7);
+}
+.services-campo .sr-head .sr-head-actions .sr-action.danger {
+    background: rgba(239, 68, 68, .24);
+    border-color: rgba(252, 165, 165, .42);
+    color: #fee2e2;
+}
 .sim-workspace {
         --sim-green: var(--ui-color-primary);
         --sim-green-soft: var(--ui-color-primary-soft);

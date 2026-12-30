@@ -79,13 +79,13 @@ class PortalNavigation
                 ] : []),
                 ['key' => 'security', 'label' => 'Segurança', 'route' => 'security.index', 'icon' => 'shield-check'],
             ],
-            'associate' => [
-                ['key' => 'dashboard', 'label' => 'Meu painel', 'mobile_label' => 'Painel', 'route' => 'associate.dashboard', 'icon' => 'identification-badge'],
-                ...(($memberActivity['projects'] ?? true) || $active === 'projects' ? [['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open']] : []),
-                ...(($memberActivity['deliveries'] ?? true) || $active === 'deliveries' ? [['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package']] : []),
-                ['key' => 'services', 'label' => 'Serviços', 'route' => 'associate.services', 'icon' => 'briefcase', 'mobile' => $active === 'services'],
-                ...(($memberActivity['contributions'] ?? false) || $active === 'contributions' ? [['key' => 'contributions', 'label' => 'Mensalidades', 'route' => 'contributions.member', 'icon' => 'calendar-check', 'mobile' => $active === 'contributions']] : []),
-                ...(($memberActivity['ledger'] ?? true) || $active === 'ledger' ? [['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet']] : []),
+            'associate' => self::associateItems($active, $memberActivity),
+            'product-prices' => [
+                ['key' => 'products', 'label' => 'Produtos', 'route' => 'product-prices.index', 'parameters' => ['tab' => 'products'], 'icon' => 'package'],
+                ['key' => 'tables', 'label' => 'Tabelas', 'route' => 'product-prices.index', 'parameters' => ['tab' => 'tables'], 'icon' => 'tag'],
+                ['key' => 'analytics', 'label' => 'Análises e safra', 'mobile_label' => 'Safra', 'route' => 'product-prices.index', 'parameters' => ['tab' => 'analytics'], 'icon' => 'chart-bar'],
+                ['key' => 'catalog', 'label' => 'Catálogo Sinorb', 'mobile_label' => 'Catálogo', 'route' => 'product-prices.catalog', 'icon' => 'globe'],
+                ['key' => 'studies', 'label' => 'Pesquisas', 'route' => 'price-studies.index', 'icon' => 'chart-line-up', 'mobile' => false],
             ],
             'delivery' => isset($memberActivity['project_id'])
                 ? [
@@ -202,6 +202,37 @@ class PortalNavigation
                 return $item;
             })->all(),
         ];
+    }
+
+    private static function associateItems(?string $active, ?array $memberActivity): array
+    {
+        $items = [
+            ['key' => 'dashboard', 'label' => 'Meu painel', 'mobile_label' => 'Painel', 'route' => 'associate.dashboard', 'icon' => 'identification-badge'],
+            ...(($memberActivity['projects'] ?? true) || $active === 'projects' ? [['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open']] : []),
+            ...(($memberActivity['deliveries'] ?? true) || $active === 'deliveries' ? [['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package']] : []),
+            ['key' => 'services', 'label' => 'Serviços', 'route' => 'associate.services', 'icon' => 'briefcase'],
+            ...(($memberActivity['contributions'] ?? false) || $active === 'contributions' ? [['key' => 'contributions', 'label' => 'Mensalidades', 'route' => 'contributions.member', 'icon' => 'calendar-check']] : []),
+            ...(($memberActivity['ledger'] ?? true) || $active === 'ledger' ? [['key' => 'ledger', 'label' => 'Extrato', 'route' => 'associate.ledger', 'icon' => 'wallet']] : []),
+        ];
+
+        // Mantém serviços/mensalidades visíveis no mobile quando o associado não é produtor
+        // (evita barra inferior com apenas 1 botão esticado).
+        if (count($items) > 4) {
+            $items = array_map(static function (array $item) use ($active): array {
+                if (in_array($item['key'], ['services', 'contributions'], true)) {
+                    $item['mobile'] = ($active === $item['key']);
+                }
+
+                return $item;
+            }, $items);
+        }
+
+        $mobileCount = count(array_filter($items, static fn (array $item): bool => ($item['mobile'] ?? true) !== false));
+        if ($mobileCount < 3) {
+            $items[] = ['key' => 'profile', 'label' => 'Perfil', 'route' => 'profile.show', 'icon' => 'user-circle'];
+        }
+
+        return $items;
     }
 
     private static function canAccessProviderExpenses(?string $tenantSlug): bool

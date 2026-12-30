@@ -20,8 +20,10 @@ class PriceTablePublication
             }
             $items = $table->items()->lockForUpdate()->get();
             $items->load('product');
-            if ($items->isEmpty() || $items->contains(fn ($item) => bccomp((string) $item->sale_price, '0', 4) <= 0 || ! $item->product || (int) $item->product->tenant_id !== (int) $tenant->id || ($item->unit_snapshot !== null && $item->unit_snapshot !== $item->product->unit))) {
-                throw ValidationException::withMessages(['table' => 'Inclua produtos válidos da organização com preços positivos.']);
+            $hasActive = \Illuminate\Support\Facades\Schema::hasColumn('price_table_items', 'active');
+            $activeItems = $hasActive ? $items->filter(fn ($item) => $item->active !== false) : $items;
+            if ($activeItems->isEmpty() || $activeItems->contains(fn ($item) => bccomp((string) $item->sale_price, '0', 4) <= 0 || ! $item->product || (int) $item->product->tenant_id !== (int) $tenant->id || ($item->unit_snapshot !== null && $item->unit_snapshot !== $item->product->unit))) {
+                throw ValidationException::withMessages(['table' => 'Inclua ao menos um produto ativo da organização com preço positivo.']);
             }
             foreach ($items as $item) {
                 if ($item->unit_snapshot === null) $item->save();

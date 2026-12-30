@@ -2,6 +2,9 @@
 @section('title', 'Pesquisas com cotações')
 @include('product-prices.appearance')
 @section('content')
+@php
+    $bentoNavigation = \App\Support\PortalNavigation::make('product-prices', 'studies', $tenant->slug);
+@endphp
 <div class="price-portal">
     <a class="ui-btn ui-btn--ghost justify-self-start" href="{{ route('product-prices.index', $tenant) }}">Produtos e preços</a>
     <header class="price-hero"><h1>Pesquisas com cotações</h1></header>

@@ -3,6 +3,9 @@
 @section('page-title', 'Catálogo do Sinorb')
 @include('product-prices.appearance')
 @section('content')
+@php
+    $bentoNavigation = \App\Support\PortalNavigation::make('product-prices', 'catalog', $tenant->slug);
+@endphp
 <div class="price-portal">
     <a class="ui-btn ui-btn--ghost justify-self-start" href="{{ route('product-prices.index', $tenant) }}">Voltar a produtos e preços</a>
     <header class="price-hero">

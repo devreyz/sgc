@@ -385,8 +385,50 @@
     line-height: 1;
 }
 .project-workspace .tab.active .tab-count { background: rgba(255, 255, 255, .22); color: var(--pw-on-brand); }
-.project-workspace #aw-content { min-width: 0; scroll-margin-top: 78px; }
+.project-workspace #aw-content {
+    min-width: 0;
+    scroll-margin-top: 78px;
+    transition: opacity 160ms var(--pw-motion), transform 160ms var(--pw-motion);
+}
 .project-workspace #aw-content[aria-busy="true"] { cursor: progress; }
+.project-workspace #aw-content.is-switching {
+    opacity: .62;
+    transform: translate3d(0, 4px, 0);
+}
+.project-workspace .pw-panel-enter {
+    animation: pw-panel-in 240ms var(--pw-motion) both;
+}
+@keyframes pw-panel-in {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.project-workspace .pw-tab-progress {
+    position: fixed;
+    top: var(--app-header-rendered-height, 0px);
+    left: 0;
+    right: 0;
+    z-index: 48;
+    height: 3px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    background: color-mix(in srgb, var(--pw-brand) 16%, transparent);
+    transition: opacity 160ms ease;
+}
+.project-workspace .pw-tab-progress.is-active { opacity: 1; }
+.project-workspace .pw-tab-progress > span {
+    display: block;
+    width: 38%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--pw-brand), var(--pw-accent), var(--pw-brand));
+    animation: pw-progress-slide 1.05s cubic-bezier(.4, 0, .2, 1) infinite;
+    will-change: transform;
+}
+@keyframes pw-progress-slide {
+    0% { transform: translate3d(-110%, 0, 0); }
+    100% { transform: translate3d(360%, 0, 0); }
+}
 
 /* ==================== Shells de Seção ==================== */
 .project-workspace .section-shell {
@@ -911,7 +953,35 @@
 .project-workspace .state-box p { display: block; max-width: 400px; margin: 5px auto 0; color: var(--text2); font-size: 12.5px; line-height: 1.45; }
 .project-workspace .state-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .project-workspace .skeleton-list { display: grid; gap: 9px; }
+.project-workspace .skeleton-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 9px; margin-bottom: 12px; }
 .project-workspace .skeleton { height: 64px; border-radius: 12px; background: var(--soft); overflow: hidden; position: relative; }
+.project-workspace .skeleton.is-kpi { height: 82px; border-radius: 14px; }
+.project-workspace .skeleton.is-bar { height: 42px; border-radius: 11px; }
+.project-workspace .skeleton.is-card { height: 112px; border-radius: 15px; }
+.project-workspace .skeleton-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--pw-brand-soft);
+    color: var(--pw-brand);
+    font-size: 11.5px;
+    font-weight: 760;
+    white-space: nowrap;
+}
+html[data-theme="dark"] .project-workspace .skeleton-status-pill,
+[data-theme="dark"] .project-workspace .skeleton-status-pill { color: var(--pw-accent); }
+.project-workspace .pw-spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: pw-spin .7s linear infinite;
+}
+@keyframes pw-spin { to { transform: rotate(360deg); } }
 .project-workspace .skeleton::after { content: ""; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 65%, transparent), transparent); animation: pw-shimmer 1.3s linear infinite; }
 @keyframes pw-shimmer { from { transform: translateX(-110%); } to { transform: translateX(380%); } }
 
@@ -1036,6 +1106,7 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
 
 @include('associate._campo')
 <main class="project-workspace ui-page member-page" id="associate-workspace" data-has-limits="{{ $hasConfiguredLimits ? '1' : '0' }}">
+    <div class="pw-tab-progress" id="pw-tab-progress" aria-hidden="true"><span></span></div>
     <header class="project-head ui-section status-{{ $projectStatusValue }}" aria-labelledby="workspace-title">
         <div class="pw-hero-top">
             <div class="pw-hero-top-left">
@@ -1258,8 +1329,36 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
         </header>`;
     }
 
-    const loading = () => `<section class="section-shell"><div class="section-body"><div class="skeleton-list">${Array.from({ length: 4 }, () => '<div class="skeleton"></div>').join('')}</div></div></section>`;
-    const loadingList = () => `<div class="skeleton-list">${Array.from({ length: 3 }, () => '<div class="skeleton"></div>').join('')}</div>`;
+    const tabProgress = document.getElementById('pw-tab-progress');
+    const setTabProgress = active => {
+        if (tabProgress) tabProgress.classList.toggle('is-active', Boolean(active));
+    };
+    const animatePanelEnter = el => {
+        if (!el) return;
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        el.classList.remove('pw-panel-enter');
+        void el.offsetWidth;
+        el.classList.add('pw-panel-enter');
+    };
+    const loading = (sectionKey = state.section) => {
+        const s = sections[sectionKey] || sections.summary;
+        const kpiBlock = sectionKey === 'summary' || sectionKey === 'limits'
+            ? '<div class="skeleton-kpis"><div class="skeleton is-kpi"></div><div class="skeleton is-kpi"></div><div class="skeleton is-kpi"></div></div>'
+            : '<div class="skeleton-list" style="margin-bottom:10px"><div class="skeleton is-bar"></div></div>';
+        const cards = sectionKey === 'deliveries' || sectionKey === 'prices'
+            ? '<div class="skeleton-list"><div class="skeleton is-card"></div><div class="skeleton is-card"></div></div>'
+            : '<div class="skeleton-list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
+        return `<section class="section-shell pw-panel-enter" aria-busy="true">
+            <header class="section-head" style="--section-tone:${s.tone};--section-soft:${s.soft}">
+                <div class="section-title"><span class="section-title-icon"><i class="ph-fill ${esc(s.icon)}"></i></span>
+                <div class="section-copy"><h2>${esc(s.title)}</h2><p>${esc(s.subtitle)}</p></div></div>
+                <div class="section-actions"><span class="skeleton-status-pill"><span class="pw-spinner" aria-hidden="true"></span>Carregando…</span></div>
+            </header>
+            <div class="section-body">${kpiBlock}${cards}</div>
+        </section>`;
+    };
+    const loadingList = () => `<div class="skeleton-list pw-panel-enter">${Array.from({ length: 3 }, () => '<div class="skeleton"></div>').join('')}</div>`;
     const empty = (title, text, icon = 'ph-inbox', actionsHtml = '') => `<div class="state-box"><div><span class="state-icon"><i class="ph-fill ${esc(icon)}"></i></span><strong>${esc(title)}</strong><p>${esc(text)}</p>${actionsHtml ? `<div class="state-actions">${actionsHtml}</div>` : ''}</div></div>`;
     const errorBox = message => `<div class="state-box error"><div><span class="state-icon"><i class="ph-fill ph-warning-circle"></i></span><strong>Não foi possível carregar</strong><p>${esc(message)}</p><div class="state-actions"><button class="btn primary" type="button" onclick="awRefresh()"><i class="ph ph-arrows-clockwise"></i>Tentar novamente</button></div></div></div>`;
 
@@ -1380,8 +1479,13 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
         const endpointKey = currentEndpointKey();
         const host = preserveShell ? document.getElementById('aw-results-host') : null;
         root.setAttribute('aria-busy', 'true');
-        if (host) host.innerHTML = loadingList();
-        else root.innerHTML = loading();
+        setTabProgress(true);
+        if (host) {
+            host.innerHTML = loadingList();
+        } else {
+            root.classList.add('is-switching');
+            root.innerHTML = loading(state.section);
+        }
 
         try {
             const data = await api(`${AW_BASE}/data/${endpointKey}?${params(endpointKey)}`);
@@ -1403,14 +1507,23 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
             } else if (endpointKey === 'payments') {
                 renderPayments(data);
             }
+            if (!preserveShell) {
+                animatePanelEnter(root.firstElementChild);
+            } else {
+                animatePanelEnter(document.getElementById('aw-results-host'));
+            }
         } catch (e) {
             if (e.name !== 'AbortError' && !controller.signal.aborted && state.abort === controller) {
                 const targetHost = document.getElementById('aw-results-host');
                 if (preserveShell && targetHost) targetHost.innerHTML = errorBox(e.message);
-                else root.innerHTML = `<section class="section-shell"><div class="section-body">${errorBox(e.message)}</div></section>`;
+                else root.innerHTML = `<section class="section-shell pw-panel-enter"><div class="section-body">${errorBox(e.message)}</div></section>`;
             }
         } finally {
-            if (state.abort === controller) root.setAttribute('aria-busy', 'false');
+            if (state.abort === controller) {
+                root.setAttribute('aria-busy', 'false');
+                root.classList.remove('is-switching');
+                setTabProgress(false);
+            }
         }
     }
 
@@ -1528,6 +1641,7 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
         renderAnalyticsBody();
+        animatePanelEnter(document.getElementById('pw-chart-stage'));
     };
     window.awSelectChartItem = idx => { state.selectedChartIndex = state.selectedChartIndex === idx ? null : idx; renderAnalyticsBody(); };
 

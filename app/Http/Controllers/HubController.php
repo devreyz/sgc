@@ -60,6 +60,13 @@ class HubController extends Controller
         $currentTenant = $state['currentTenant'];
         $roles = $state['roles'];
 
+        if (! $user->isSuperAdmin()
+            && count($roles) === 1
+            && ($roles[0]['key'] ?? null) === 'member'
+            && ! $request->boolean('hub')) {
+            return redirect()->route('associate.dashboard', ['tenant' => $currentTenant->slug]);
+        }
+
         if (count($roles) === 0) {
             $notice = 'Seu usuário não possui painéis atribuídos nesta organização. Contate o administrador para atribuir permissões.';
 
@@ -121,6 +128,13 @@ class HubController extends Controller
         $user = $state['user'];
         $currentTenant = $state['currentTenant'];
         $roles = $state['roles'];
+
+        if (! $user->isSuperAdmin()
+            && count($roles) === 1
+            && ($roles[0]['key'] ?? null) === 'member'
+            && ! $request->boolean('hub')) {
+            return redirect()->route('associate.dashboard', ['tenant' => $currentTenant->slug]);
+        }
 
         if (count($roles) === 0) {
             $notice = 'Seu usuário não possui painéis atribuídos nesta organização. Contate o administrador para atribuir permissões.';

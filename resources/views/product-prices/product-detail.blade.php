@@ -4,6 +4,7 @@
 @include('product-prices.appearance')
 @section('content')
 @php
+    $bentoNavigation = \App\Support\PortalNavigation::make('product-prices', 'products', $tenant->slug);
     $months = \App\Support\BrazilianProductReference::months();
     $currentMonth = (int) now()->month;
     $maxPrice = max(1, (float) $priceComparison->max('price'));

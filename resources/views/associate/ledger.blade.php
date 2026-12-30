@@ -16,21 +16,21 @@
             <div class="ledger-hero-copy">
                 <span class="ledger-hero-eyebrow">Financeiro</span>
                 <h1>Meu extrato</h1>
-                <p>{{ $memberActivity['sales'] ? 'Acompanhe seus recebimentos de vendas, gráficos, comprovantes e movimentações.' : 'Acompanhe suas movimentações na organização.' }}</p>
+                <p>{{ $memberActivity['sales'] ? 'Recebimentos, gráficos, comprovantes e movimentações.' : 'Acompanhe suas movimentações na organização.' }}</p>
             </div>
         </div>
         <div class="ledger-hero-actions">
             @if($memberActivity['contributions'])
                 <a class="ledger-hero-btn" href="{{ route('contributions.member', $portalRoute) }}">
                     <i class="ph ph-hand-coins" aria-hidden="true"></i>
-                    Mensalidades e contribuições
+                    <span>Mensalidades</span>
                 </a>
             @endif
             @auth
                 @if(!empty($portalRoute['tenant']))
                     <a class="ledger-hero-btn" href="{{ route('wallet.show', $portalRoute) }}">
                         <i class="ph ph-identification-card" aria-hidden="true"></i>
-                        Minha carteirinha
+                        <span>Carteirinha</span>
                     </a>
                 @endif
             @endauth

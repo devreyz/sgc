@@ -69,6 +69,9 @@ class PricingService
         }
         $item = $table->items()->where('product_id', $product->id)->first();
         if (! $item) return $this->missing($product, 'missing_item');
+        if (\Illuminate\Support\Facades\Schema::hasColumn('price_table_items', 'active') && $item->active === false) {
+            return $this->missing($product, 'inactive_item');
+        }
         if ($item->unit_snapshot !== null && $item->unit_snapshot !== $product->unit) return $this->missing($product, 'unit_mismatch');
 
         return [
@@ -83,9 +86,14 @@ class PricingService
 
     public function productsForTable(int $tenantId, int $tableId, ?string $date = null): \Illuminate\Database\Eloquent\Builder
     {
-        return Product::query()->join('price_table_items', function ($join) use ($tableId) {
+        $hasActive = \Illuminate\Support\Facades\Schema::hasColumn('price_table_items', 'active');
+
+        return Product::query()->join('price_table_items', function ($join) use ($tableId, $hasActive) {
             $join->on('price_table_items.product_id', '=', 'products.id')
                 ->where('price_table_items.price_table_id', $tableId)->whereNull('price_table_items.deleted_at');
+            if ($hasActive) {
+                $join->where('price_table_items.active', true);
+            }
         })->where('products.tenant_id', $tenantId)->where('products.status', true)
             ->where(fn ($query) => $query->whereNull('price_table_items.unit_snapshot')->orWhereColumn('price_table_items.unit_snapshot', 'products.unit'))
             ->whereExists(function ($query) use ($tenantId, $date) {

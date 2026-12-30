@@ -17,9 +17,25 @@ class TenantController extends Controller
     /**
      * Show tenant selection page.
      */
-    public function select()
+    public function select(Request $request)
     {
         $tenants = $this->tenantResolver->getAvailableTenantModels();
+
+        if (! $request->boolean('switch')
+            && $tenants->count() === 1
+            && \Illuminate\Support\Facades\Schema::hasTable('roles')
+            && \Illuminate\Support\Facades\Schema::hasTable('tenant_user')) {
+            $user = $request->user();
+            $onlyTenant = $tenants->first();
+            if ($user && ! $user->isSuperAdmin() && $onlyTenant instanceof \App\Models\Tenant) {
+                $roles = app(\App\Services\PortalDirectory::class)->forUser($user, $onlyTenant);
+                if (count($roles) === 1 && ($roles[0]['key'] ?? null) === 'member') {
+                    $this->tenantResolver->setTenant($onlyTenant->id);
+
+                    return redirect()->route('associate.dashboard', ['tenant' => $onlyTenant->slug]);
+                }
+            }
+        }
 
         return view('tenant.select', [
             'tenants' => $tenants,

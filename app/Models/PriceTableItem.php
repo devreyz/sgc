@@ -39,6 +39,7 @@ class PriceTableItem extends Model
         'product_id',
         'sale_price',
         'cost_price',
+        'active',
         'notes',
         'unit_snapshot',
     ];
@@ -48,13 +49,14 @@ class PriceTableItem extends Model
         return [
             'sale_price'  => 'decimal:4',
             'cost_price'  => 'decimal:4',
+            'active'      => 'boolean',
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('price_tables')
-            ->logOnly(['price_table_id', 'product_id', 'sale_price', 'cost_price', 'notes', 'deleted_at'])
+            ->logOnly(['price_table_id', 'product_id', 'sale_price', 'cost_price', 'active', 'notes', 'deleted_at'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 
