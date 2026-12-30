@@ -173,7 +173,13 @@
             backdrop.id = 'sgc-ui-backdrop';
             backdrop.className = 'sgc-ui-backdrop';
             backdrop.hidden = true;
-            backdrop.addEventListener('click', () => closeActivePopover({ restoreFocus: true }));
+            backdrop.addEventListener('click', () => {
+                if (window.SgcKeyboard?.mobile?.visible) {
+                    window.SgcKeyboard.handleBack?.();
+                    return;
+                }
+                closeActivePopover({ restoreFocus: true });
+            });
         }
         if (mountTarget && backdrop.parentElement !== mountTarget) {
             mountTarget.append(backdrop);
@@ -529,6 +535,7 @@
 
     document.addEventListener('pointerdown', (event) => {
         if (!activePopover) return;
+        if (event.target?.closest?.('.sgc-kb-root')) return;
         if (activePopover.contains(event.target) || activeTrigger?.contains(event.target)) return;
         closeActivePopover({ restoreFocus: false });
     });

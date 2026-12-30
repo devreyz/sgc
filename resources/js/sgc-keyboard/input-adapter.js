@@ -351,8 +351,8 @@ export class InputAdapter {
         this.clearOverlayContext();
         if (!el) return { inOverlay: false, container: null };
 
-        const knownOverlaySelector = 'dialog[open], [role="dialog"], [role="alertdialog"], .modal-overlay, .pr-overlay, .pam-modal, #dm-overlay, #em-overlay, #delivery-notes-overlay, #dqa-overlay, .dr-modal, .dist-summary-overlay';
-        const knownSheetSelector = '.modal-box, .pr-sheet, .pam-modal-card, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box';
+        const knownOverlaySelector = 'dialog[open], [role="dialog"], [role="alertdialog"], .campo-overlay, .sgc-ui-popover.is-sheet, .modal-overlay, .pr-overlay, .pam-modal, #dm-overlay, #em-overlay, #delivery-notes-overlay, #dqa-overlay, .dr-modal, .dist-summary-overlay';
+        const knownSheetSelector = '.campo-modal-card, .campo-sheet, .modal-box, .pr-sheet, .pam-modal-card, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box';
 
         let overlay = typeof el.closest === 'function' ? el.closest(knownOverlaySelector) : null;
         let sheet = typeof el.closest === 'function' ? el.closest(knownSheetSelector) : null;

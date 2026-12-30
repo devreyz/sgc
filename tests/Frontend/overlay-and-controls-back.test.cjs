@@ -619,3 +619,55 @@ test('overlay-back lets SgcKeyboard absorb popstate without closing the underlyi
     assert.equal(kbOpen, false);
     assert.equal(dialog.hasAttribute('open'), true);
 });
+
+test('custom select ignores pointerdown inside SGC Keyboard and backdrop closes only keyboard first', () => {
+    const env = createFakeDOM({ mobile: true });
+    let kbVisible = true;
+    let kbClosedCount = 0;
+
+    env.window.SgcKeyboard = {
+        mobile: { get visible() { return kbVisible; } },
+        handleBack: () => {
+            if (!kbVisible) return false;
+            kbVisible = false;
+            kbClosedCount += 1;
+            return true;
+        },
+    };
+
+    const select = env.document.createElement('select');
+    const opt1 = env.document.createElement('option');
+    opt1.value = 'a';
+    opt1.textContent = 'Opção A';
+    select.append(opt1);
+    env.document.body.append(select);
+
+    const kbRoot = env.document.createElement('section');
+    kbRoot.className = 'sgc-kb-root sgc-kb-mobile';
+    const kbKey = env.document.createElement('button');
+    kbRoot.append(kbKey);
+    env.document.body.append(kbRoot);
+
+    vm.runInNewContext(controlsScript, env.context);
+
+    const trigger = env.document.querySelector('.sgc-select-trigger');
+    assert.ok(trigger);
+    trigger.click();
+    assert.equal(env.window.SgcCustomControls.isOpen(), true);
+
+    // Tapping a key inside .sgc-kb-root must NOT close the custom select
+    env.document.dispatchEvent(new env.FakeEvent('pointerdown', { target: kbKey, bubbles: true }));
+    assert.equal(env.window.SgcCustomControls.isOpen(), true);
+
+    // Tapping the backdrop while keyboard is open closes ONLY the keyboard
+    const backdrop = env.document.getElementById('sgc-ui-backdrop');
+    assert.ok(backdrop);
+    backdrop.click();
+    assert.equal(kbClosedCount, 1);
+    assert.equal(kbVisible, false);
+    assert.equal(env.window.SgcCustomControls.isOpen(), true);
+
+    // Tapping the backdrop again (with keyboard closed) closes the select
+    backdrop.click();
+    assert.equal(env.window.SgcCustomControls.isOpen(), false);
+});

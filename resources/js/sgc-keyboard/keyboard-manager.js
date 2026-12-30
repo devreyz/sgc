@@ -124,6 +124,13 @@ export class KeyboardManager {
         });
 
         this._buildReturnPill();
+        this._isolateKeyboardSurface(this.mobile.root);
+        this._isolateKeyboardSurface(this.mobile.keyPopup);
+        this._isolateKeyboardSurface(this.mobile.accentPopup);
+        this._isolateKeyboardSurface(this.desktop.suggestEl);
+        this._isolateKeyboardSurface(this.desktop.calcWin);
+        this._isolateKeyboardSurface(this.desktop.calcFab);
+        this._isolateKeyboardSurface(this.returnPill);
         this._bindGlobalEvents();
         if (typeof ResizeObserver !== 'undefined') {
             this._kbResizeObserver = new ResizeObserver(() => this._syncKeyboardViewportState());
@@ -131,6 +138,16 @@ export class KeyboardManager {
         }
         this._syncInputArming();
         this._syncMenuLabel();
+    }
+
+    _isolateKeyboardSurface(el) {
+        if (!el || typeof el.addEventListener !== 'function') return;
+        const events = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'];
+        events.forEach((type) => {
+            el.addEventListener(type, (event) => {
+                event.stopPropagation();
+            });
+        });
     }
 
     _syncKeyboardViewportState() {
@@ -214,7 +231,10 @@ export class KeyboardManager {
         if (this.contextManager.isSupported(target)) return false;
         if (this._isInteractiveOutsideTarget(target)) return false;
 
-        this._closeMobile(true);
+        const isOverlayBackdrop = typeof target?.matches === 'function' && target.matches(
+            'dialog[open], .campo-overlay, .modal-overlay, .pr-overlay, .pam-modal, #dm-overlay, #em-overlay, #delivery-notes-overlay, #dqa-overlay, .dr-modal, .dist-summary-overlay, .sgc-ui-backdrop, [data-sgc-kb-overlay="1"]'
+        );
+        this._closeMobile(true, { suppressGhostClick: isOverlayBackdrop });
         return true;
     }
 

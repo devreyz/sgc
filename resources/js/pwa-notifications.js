@@ -1,6 +1,11 @@
 import { PushNotifications } from '@capacitor/push-notifications';
 import '../css/foreground-notifications.css';
 import { activateWithDefaultSound, playSound } from './notification-sounds';
+import {
+    clearNotificationPromptSnooze,
+    isNotificationPromptCoolingDown,
+    snoozeNotificationPrompt,
+} from './notification-prompt-cooldown';
 
 const config = window.SgcPwaConfig || {};
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -259,10 +264,12 @@ async function registerNativePush() {
 function canOfferPermissionOnEntry() {
     if (permissionDialog?.dataset.pushPermissionEntry !== 'true') return false;
     try {
-        return sessionStorage.getItem(permissionDismissedKey) !== config.nativePushBindingScope;
-    } catch {
-        return true;
-    }
+        if (sessionStorage.getItem(permissionDismissedKey) === config.nativePushBindingScope) return false;
+    } catch {}
+    try {
+        if (isNotificationPromptCoolingDown(localStorage, config.nativePushBindingScope)) return false;
+    } catch {}
+    return true;
 }
 
 function showPermissionPrompt({ enable, disable, blocked = false, description, errorMessage, manual = false } = {}) {
@@ -281,10 +288,14 @@ function showPermissionPrompt({ enable, disable, blocked = false, description, e
     activate.disabled = false;
     later.textContent = manual ? 'Fechar' : 'Agora não';
     later.disabled = false;
+    let activated = false;
     later.onclick = () => permissionDialog.close();
     permissionDialog.oncancel = event => { if (later.disabled) event.preventDefault(); };
     permissionDialog.onclose = () => {
         try { sessionStorage.setItem(permissionDismissedKey, config.nativePushBindingScope); } catch {}
+        if (!manual && !activated) {
+            try { snoozeNotificationPrompt(localStorage, config.nativePushBindingScope); } catch {}
+        }
     };
     activate.onclick = async () => {
         activate.disabled = true;
@@ -292,7 +303,11 @@ function showPermissionPrompt({ enable, disable, blocked = false, description, e
         feedback.hidden = true;
         try {
             if (disable) await disable();
-            else await activateWithDefaultSound(enable);
+            else {
+                await activateWithDefaultSound(enable);
+                activated = true;
+                try { clearNotificationPromptSnooze(localStorage, config.nativePushBindingScope); } catch {}
+            }
             permissionDialog.close();
         } catch (error) {
             activate.disabled = false;

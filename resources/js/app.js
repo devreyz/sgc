@@ -2,6 +2,7 @@ import "./bootstrap";
 import "./pwa-notifications";
 import "./mobile-filter-drawer";
 import "./campo-ui-controls";
+import "./campo-overlay-manager";
 import "./sgc-keyboard";
 import { Passkeys } from '@laravel/passkeys';
 import { documentText, documentFilename } from './document-text';

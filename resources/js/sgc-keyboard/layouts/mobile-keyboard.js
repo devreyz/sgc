@@ -32,6 +32,19 @@ const ACCENT_MAP = {
     n: ['ñ'],
 };
 
+export const KB_ICONS = {
+    shift: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2 4.3 12.6h4.4v6.7a1 1 0 0 0 1 1h4.6a1 1 0 0 0 1-1v-6.7h4.4L12 4.2Z"/></svg>',
+    shiftActive: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2 4.3 12.6h4.4v6.7a1 1 0 0 0 1 1h4.6a1 1 0 0 0 1-1v-6.7h4.4L12 4.2Z"/></svg>',
+    caps: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 4.3 11.4h4.4v5.1a1 1 0 0 0 1 1h4.6a1 1 0 0 0 1-1v-5.1h4.4L12 3.2Z"/><rect x="6.5" y="19.6" width="11" height="2.4" rx="1.2" stroke="none"/></svg>',
+    backspace: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.1 5.5h10.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.1a2 2 0 0 1-1.5-.68L2.9 12.5a.8.8 0 0 1 0-1l4.7-5.32a2 2 0 0 1 1.5-.68Z"/><path d="m12.2 9.4 5.2 5.2m0-5.2-5.2 5.2"/></svg>',
+    cursorLeft: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.8 6-6 6 6 6"/></svg>',
+    cursorRight: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.2 6 6 6-6 6"/></svg>',
+    enter: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 6.5v5a2 2 0 0 1-2 2H5.2"/><path d="m9.4 9.3-4.4 4.2 4.4 4.2"/></svg>',
+    check: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.6 4.7 4.7L19 7.8"/></svg>',
+    search: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.2 4.2"/></svg>',
+    keyboard: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="13" rx="2.4"/><path d="M6.8 9.8h.01M10.2 9.8h.01M13.6 9.8h.01M17 9.8h.01M7.6 14.2h8.8"/></svg>',
+};
+
 /**
  * Helper puro exportado para testes automatizados.
  * Garante que campos de texto nunca ofereçam calculadora e campos numéricos
@@ -196,8 +209,8 @@ export class MobileKeyboard {
         this.topActions = document.createElement('div');
         this.topActions.className = 'sgc-kb-actions';
         this.topActions.innerHTML = `
-            <button type="button" class="sgc-kb-icon-btn" data-action="native" title="Usar teclado do sistema" aria-label="Usar teclado do sistema"><i class="ph ph-keyboard" aria-hidden="true"></i></button>
-            <button type="button" class="sgc-kb-icon-btn is-done" data-action="done" title="Concluir" aria-label="Concluir"><i class="ph ph-check" aria-hidden="true"></i></button>
+            <button type="button" class="sgc-kb-icon-btn" data-action="native" title="Usar teclado do sistema" aria-label="Usar teclado do sistema">${KB_ICONS.keyboard}</button>
+            <button type="button" class="sgc-kb-icon-btn is-done" data-action="done" title="Concluir" aria-label="Concluir">${KB_ICONS.check}</button>
         `;
 
         this.topActions.querySelectorAll('button').forEach((btn) => {
@@ -516,11 +529,15 @@ export class MobileKeyboard {
         this.holdInterval = null;
     }
 
-    _makeKey(label, { className = '', onPress, ariaLabel = null, repeat = false, popup = false, accents = null, kind = 'key' } = {}) {
+    _makeKey(label, { className = '', onPress, ariaLabel = null, repeat = false, popup = false, accents = null, kind = 'key', icon = null } = {}) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `sgc-kb-key ${className} ${accents?.length ? 'has-accents' : ''}`.trim();
-        btn.textContent = label;
+        if (icon) {
+            btn.innerHTML = label ? `${icon}<span>${label}</span>` : icon;
+        } else {
+            btn.textContent = label;
+        }
         if (ariaLabel) btn.setAttribute('aria-label', ariaLabel);
 
         let longPressTriggered = false;
@@ -637,7 +654,9 @@ export class MobileKeyboard {
             row.className = `sgc-kb-row is-row-${rowIdx}`;
 
             if (rowIdx === 2 && this.layer === 'alpha') {
-                row.append(this._makeKey(this.caps ? '⇪' : '⇧', {
+                const shiftIcon = this.caps ? KB_ICONS.caps : (this.shift ? KB_ICONS.shiftActive : KB_ICONS.shift);
+                row.append(this._makeKey('', {
+                    icon: shiftIcon,
                     className: `is-fn is-shift ${(this.shift || this.caps) ? 'is-active' : ''}`,
                     ariaLabel: this.caps ? 'Caps Lock ativo' : 'Maiúsculas',
                     kind: 'fn',
@@ -670,7 +689,8 @@ export class MobileKeyboard {
             });
 
             if (rowIdx === 2) {
-                row.append(this._makeKey('⌫', {
+                row.append(this._makeKey('', {
+                    icon: KB_ICONS.backspace,
                     className: 'is-fn is-backspace',
                     ariaLabel: 'Apagar',
                     repeat: true,
@@ -683,8 +703,11 @@ export class MobileKeyboard {
         });
 
         // Linha inferior limpa e contextual
-        const enterLabel = ctx.tag === 'TEXTAREA' ? '↵' : (ctx.type === 'search' ? 'Buscar' : '✓');
-        const enterAria = ctx.tag === 'TEXTAREA' ? 'Nova linha' : (ctx.type === 'search' ? 'Buscar' : 'Confirmar');
+        const isTextarea = ctx.tag === 'TEXTAREA';
+        const isSearch = ctx.type === 'search';
+        const enterLabel = isSearch ? 'Buscar' : '';
+        const enterIcon = isTextarea ? KB_ICONS.enter : (isSearch ? KB_ICONS.search : KB_ICONS.check);
+        const enterAria = isTextarea ? 'Nova linha' : (isSearch ? 'Buscar' : 'Confirmar');
 
         const bottom = document.createElement('div');
         bottom.className = 'sgc-kb-row is-bottom';
@@ -697,11 +720,11 @@ export class MobileKeyboard {
                     this._renderText();
                 },
             }),
-            this._makeKey('←', { className: 'is-fn is-cursor', ariaLabel: 'Cursor à esquerda', repeat: true, kind: 'fn', onPress: () => this.onMoveCursor?.(-1) }),
+            this._makeKey('', { icon: KB_ICONS.cursorLeft, className: 'is-fn is-cursor', ariaLabel: 'Cursor à esquerda', repeat: true, kind: 'fn', onPress: () => this.onMoveCursor?.(-1) }),
             this._makeKey('espaço', { className: 'is-space', onPress: () => this.onInsertText?.(' ') }),
-            this._makeKey('→', { className: 'is-fn is-cursor', ariaLabel: 'Cursor à direita', repeat: true, kind: 'fn', onPress: () => this.onMoveCursor?.(1) }),
+            this._makeKey('', { icon: KB_ICONS.cursorRight, className: 'is-fn is-cursor', ariaLabel: 'Cursor à direita', repeat: true, kind: 'fn', onPress: () => this.onMoveCursor?.(1) }),
             this._makeKey(',', { className: 'is-fn', popup: true, onPress: () => this.onInsertText?.(',') }),
-            this._makeKey(enterLabel, { className: `is-enter ${ctx.type === 'search' ? 'is-enter-text' : ''}`, ariaLabel: enterAria, kind: 'done', onPress: () => this.onEnter?.() })
+            this._makeKey(enterLabel, { icon: enterIcon, className: `is-enter ${isSearch ? 'is-enter-text' : ''}`, ariaLabel: enterAria, kind: 'done', onPress: () => this.onEnter?.() })
         );
         wrap.append(bottom);
 
@@ -799,7 +822,7 @@ export class MobileKeyboard {
             { l: '7', popup: true, fn: () => this.onInsertText?.('7') },
             { l: '8', popup: true, fn: () => this.onInsertText?.('8') },
             { l: '9', popup: true, fn: () => this.onInsertText?.('9') },
-            { l: '⌫', c: 'is-fn', aria: 'Apagar', repeat: true, kind: 'fn', fn: () => this.onBackspace?.() },
+            { l: '', icon: KB_ICONS.backspace, c: 'is-fn is-backspace', aria: 'Apagar', repeat: true, kind: 'fn', fn: () => this.onBackspace?.() },
             { l: '4', popup: true, fn: () => this.onInsertText?.('4') },
             { l: '5', popup: true, fn: () => this.onInsertText?.('5') },
             { l: '6', popup: true, fn: () => this.onInsertText?.('6') },
@@ -811,11 +834,12 @@ export class MobileKeyboard {
             { l: 'C', c: 'is-fn', aria: 'Limpar', kind: 'fn', fn: () => this.onClear?.() },
             { l: '0', popup: true, fn: () => this.onInsertText?.('0') },
             { l: ctx.decimals > 0 ? ',' : '00', c: ctx.decimals > 0 ? '' : 'is-fn', popup: ctx.decimals > 0, fn: () => this.onInsertText?.(ctx.decimals > 0 ? ',' : '00') },
-            { l: '✓', c: 'is-enter', aria: 'Confirmar', kind: 'done', fn: () => this.onClose?.(true) },
+            { l: '', icon: KB_ICONS.check, c: 'is-enter', aria: 'Confirmar', kind: 'done', fn: () => this.onClose?.(true) },
         ];
 
         padKeys.forEach((def) => {
             grid.append(this._makeKey(def.l, {
+                icon: def.icon || null,
                 className: def.c || '',
                 ariaLabel: def.aria || null,
                 repeat: Boolean(def.repeat),
