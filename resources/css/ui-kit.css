@@ -1782,25 +1782,92 @@ html[data-theme='dark'] .home-activity-tabs button[aria-selected='true'] {
     font-variant-numeric: tabular-nums;
 }
 
+[data-weather-dialog-body] {
+    display: grid;
+    gap: 1rem;
+}
+
+.home-weather-hourly {
+    display: flex;
+    gap: .5rem;
+    overflow-x: auto;
+    padding-bottom: .25rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.home-weather-hourly::-webkit-scrollbar {
+    display: none;
+}
+
+.home-weather-hour {
+    flex: 0 0 64px;
+    display: grid;
+    justify-items: center;
+    gap: .24rem;
+    padding: .58rem .35rem;
+    border-radius: 12px;
+    border: 1px solid var(--ui-color-border);
+    background: var(--ui-color-surface-soft);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-weather-hour small {
+    font-size: .7rem;
+    font-weight: 700;
+    color: var(--ui-color-text-secondary);
+}
+
+.home-weather-hour i {
+    font-size: 1.32rem;
+    color: var(--ui-color-primary);
+}
+
+html[data-theme='dark'] .home-weather-hour i {
+    color: var(--theme-accent);
+}
+
+.home-weather-hour strong {
+    font-size: .88rem;
+    font-weight: 800;
+    color: var(--ui-color-text);
+}
+
+.home-weather-hour__rain {
+    font-size: .66rem;
+    font-weight: 700;
+    color: var(--ui-color-info-strong, #2563eb);
+}
+
 .home-weather-days {
     display: grid;
-    gap: .45rem;
+    gap: .62rem;
 }
 
 .home-weather-day {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
     align-items: center;
     gap: .7rem;
-    padding: .65rem .8rem;
+    padding: .72rem .85rem;
     border-radius: 12px;
     border: 1px solid var(--ui-color-border);
     background: var(--ui-color-surface-soft);
 }
 
 .home-weather-day > i {
+    width: 28px;
+    text-align: center;
     font-size: 1.4rem;
     color: var(--ui-color-primary);
+}
+
+.home-weather-source {
+    margin: .1rem 0 0;
+    text-align: center;
+    font-size: .72rem;
+    color: var(--ui-color-text-muted);
 }
 
 html[data-theme='dark'] .home-weather-day > i {

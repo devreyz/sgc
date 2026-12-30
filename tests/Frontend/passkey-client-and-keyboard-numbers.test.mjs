@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { NUMBER_ROW } from '../../resources/js/sgc-keyboard/layouts/mobile-keyboard.js';
+import { KB_ICONS, NUMBER_ROW } from '../../resources/js/sgc-keyboard/layouts/mobile-keyboard.js';
 import {
     PASSKEY_SUGGESTION_COOLDOWN_MS,
     hasDevicePasskeyEnrolled,
@@ -24,6 +24,8 @@ function memoryStorage() {
 
 test('NUMBER_ROW provides digits 1 through 0 above QWERTY', () => {
     assert.deepEqual(NUMBER_ROW, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
+    assert.ok(KB_ICONS.hideKeyboard && KB_ICONS.hideKeyboard.includes('<svg'));
+    assert.ok(KB_ICONS.search && KB_ICONS.search.includes('<svg'));
 });
 
 test('shouldShowHomePasskeySuggestion respects support, enrollment, and 3-day snooze', () => {

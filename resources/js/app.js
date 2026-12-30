@@ -602,6 +602,10 @@ async function renderPdfPages(viewer, state, preserveScroll = false) {
     }
 }
 
+function currentAppTheme() {
+    return document.documentElement?.dataset?.theme === 'dark' ? 'dark' : 'light';
+}
+
 window.SgcDocuments = {
     async openPdf(blob, fileName, title = 'Documento Sinorb', options = {}) {
         const native = window.Capacitor?.Plugins?.NativeDocument;
@@ -612,6 +616,7 @@ window.SgcDocuments = {
                     base64: await base64FromBlob(blob), fileName, title: resolvedTitle,
                     relativePath: options.relativePath || defaultDocumentPath(resolvedTitle),
                     origin: options.origin || '',
+                    theme: options.theme || currentAppTheme(),
                 });
             } catch (error) {
                 hideNavigationLoading();
@@ -640,7 +645,7 @@ window.SgcDocuments = {
     async openFileManager() {
         const native = window.Capacitor?.Plugins?.NativeDocument;
         if (native?.openFileManager) {
-            await native.openFileManager();
+            await native.openFileManager({ theme: currentAppTheme() });
             return true;
         }
         if (isSgcAndroidApp()) {

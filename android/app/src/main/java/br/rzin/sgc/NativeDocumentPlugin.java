@@ -24,6 +24,13 @@ public class NativeDocumentPlugin extends Plugin {
     private static final int MAX_DOCUMENT_BYTES = 35 * 1024 * 1024;
 
     @PluginMethod
+    public void setThemePreference(PluginCall call) {
+        String theme = call.getString("theme", "system");
+        CampoNativeTheme.savePreference(getContext(), theme);
+        call.resolve();
+    }
+
+    @PluginMethod
     public void openPdf(PluginCall call) {
         byte[] bytes = decode(call);
         if (bytes == null) return;
@@ -34,11 +41,19 @@ public class NativeDocumentPlugin extends Plugin {
             File pdf = new File(directory, safeFileName(call.getString("fileName", "documento-sgc.pdf")));
             try (FileOutputStream output = new FileOutputStream(pdf, false)) { output.write(bytes); }
 
+            String theme = call.getString("theme", "");
+            if (theme != null && !theme.isBlank()) {
+                CampoNativeTheme.savePreference(getContext(), theme);
+            }
+
             Intent intent = new Intent(getContext(), PdfViewerActivity.class);
             intent.putExtra(PdfViewerActivity.EXTRA_FILE_PATH, pdf.getAbsolutePath());
             intent.putExtra(PdfViewerActivity.EXTRA_TITLE, call.getString("title", "Documento Sinorb"));
             intent.putExtra(PdfViewerActivity.EXTRA_RELATIVE_PATH, safeRelativePath(call.getString("relativePath", "Documentos")));
             intent.putExtra(PdfViewerActivity.EXTRA_ORIGIN, call.getString("origin", ""));
+            if (theme != null && !theme.isBlank()) {
+                intent.putExtra(CampoNativeTheme.EXTRA_THEME, theme);
+            }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
             call.resolve();
@@ -79,7 +94,14 @@ public class NativeDocumentPlugin extends Plugin {
 
     @PluginMethod
     public void openFileManager(PluginCall call) {
+        String theme = call.getString("theme", "");
+        if (theme != null && !theme.isBlank()) {
+            CampoNativeTheme.savePreference(getContext(), theme);
+        }
         Intent intent = new Intent(getContext(), DownloadedFilesActivity.class);
+        if (theme != null && !theme.isBlank()) {
+            intent.putExtra(CampoNativeTheme.EXTRA_THEME, theme);
+        }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivity(intent);
         call.resolve();

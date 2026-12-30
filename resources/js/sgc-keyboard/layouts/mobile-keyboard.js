@@ -46,6 +46,7 @@ export const KB_ICONS = {
     check: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.6 4.7 4.7L19 7.8"/></svg>',
     search: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.2 4.2"/></svg>',
     keyboard: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="13" rx="2.4"/><path d="M6.8 9.8h.01M10.2 9.8h.01M13.6 9.8h.01M17 9.8h.01M7.6 14.2h8.8"/></svg>',
+    hideKeyboard: '<svg class="sgc-kb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="2.2"/><path d="M7 7.8h.01M10.3 7.8h.01M13.7 7.8h.01M17 7.8h.01M8.2 11.4h7.6"/><path d="m9 18.2 3 2.8 3-2.8"/></svg>',
 };
 
 /**
@@ -229,7 +230,7 @@ export class MobileKeyboard {
         this.topActions.className = 'sgc-kb-actions';
         this.topActions.innerHTML = `
             <button type="button" class="sgc-kb-icon-btn" data-action="native" title="Usar teclado do sistema" aria-label="Usar teclado do sistema">${KB_ICONS.keyboard}</button>
-            <button type="button" class="sgc-kb-icon-btn is-done" data-action="done" title="Concluir" aria-label="Concluir">${KB_ICONS.check}</button>
+            <button type="button" class="sgc-kb-icon-btn is-hide" data-action="done" title="Ocultar teclado" aria-label="Ocultar teclado">${KB_ICONS.hideKeyboard}</button>
         `;
 
         this.topActions.querySelectorAll('button').forEach((btn) => {
@@ -736,10 +737,10 @@ export class MobileKeyboard {
             wrap.append(row);
         });
 
-        // Linha inferior limpa e contextual
+        // Linha inferior limpa e contextual (sem texto truncado no botão Buscar)
         const isTextarea = ctx.tag === 'TEXTAREA';
         const isSearch = ctx.type === 'search';
-        const enterLabel = isSearch ? 'Buscar' : '';
+        const enterLabel = '';
         const enterIcon = isTextarea ? KB_ICONS.enter : (isSearch ? KB_ICONS.search : KB_ICONS.check);
         const enterAria = isTextarea ? 'Nova linha' : (isSearch ? 'Buscar' : 'Confirmar');
 
@@ -759,7 +760,7 @@ export class MobileKeyboard {
             this._makeKey('espaço', { className: 'is-space', commitMode: 'immediate', onPress: () => this.onInsertText?.(' ') }),
             this._makeKey('', { icon: KB_ICONS.cursorRight, className: 'is-fn is-cursor', ariaLabel: 'Cursor à direita', repeat: true, kind: 'fn', onPress: () => this.onMoveCursor?.(1) }),
             this._makeKey(',', { className: 'is-fn', popup: true, commitMode: 'immediate', onPress: () => this.onInsertText?.(',') }),
-            this._makeKey(enterLabel, { icon: enterIcon, className: `is-enter ${isSearch ? 'is-enter-text' : ''}`, ariaLabel: enterAria, kind: 'done', commitMode: 'release', onPress: () => this.onEnter?.() })
+            this._makeKey(enterLabel, { icon: enterIcon, className: 'is-enter', ariaLabel: enterAria, kind: 'done', commitMode: 'release', onPress: () => this.onEnter?.() })
         );
         wrap.append(bottom);
 

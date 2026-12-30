@@ -134,6 +134,7 @@ class PortalNavigationTest extends TestCase
     {
         $this->assertSame('Céu limpo', \App\Services\WeatherService::describeWmoCode(0, true)['label']);
         $this->assertSame('Noite limpa', \App\Services\WeatherService::describeWmoCode(0, false)['label']);
+        $this->assertSame('ph-cloud-rain', \App\Services\WeatherService::describeWmoCode(51)['icon']);
         $this->assertSame('Chuva', \App\Services\WeatherService::describeWmoCode(61)['label']);
         $this->assertSame('Tempestade', \App\Services\WeatherService::describeWmoCode(95)['label']);
     }

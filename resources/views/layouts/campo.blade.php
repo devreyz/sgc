@@ -3023,6 +3023,12 @@
             box-shadow: none;
         }
         .nav-tabs .nav-tab.active .app-nav-icon { color: var(--theme-accent); background: transparent; box-shadow: none; transform: none; }
+        .nav-tabs .nav-tab.active .app-nav-label,
+        .nav-tabs .nav-tab[data-nav-key="register"].active .app-nav-label,
+        .nav-tabs .nav-tab[data-nav-key="create"].active .app-nav-label {
+            color: inherit;
+            font-weight: 740;
+        }
         .nav-tabs .nav-tab.active::after { background: transparent; box-shadow: none; }
         .nav-tabs .nav-tab[data-nav-key="register"], .nav-tabs .nav-tab[data-nav-key="create"] {
             background: transparent; color: var(--sgc-rail-muted); border-color: transparent; margin: 0;
@@ -4073,6 +4079,9 @@
                     icon.className = 'ph ' + (isDark ? 'ph-sun' : 'ph-moon');
                 });
                 if (meta) meta.content = isDark ? '#151a20' : '#173c2e';
+                try {
+                    window.Capacitor?.Plugins?.NativeDocument?.setThemePreference?.({ theme: isDark ? 'dark' : 'light' });
+                } catch (error) {}
                 const manifest = document.querySelector('link[rel="manifest"]');
                 if (manifest) manifest.href = isDark ? '/manifest-dark.json?v=campo' : '/manifest.json?v=campo';
             }

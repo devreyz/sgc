@@ -1023,12 +1023,83 @@
             --red: #ffa8a4; --red-soft: #472d2d;
             --violet: #d4baff; --violet-soft: #392e4b;
         }
-        .topbar { padding: .65rem .8rem; margin-bottom: .7rem; border-radius: 15px; background: #173c2e; color: #f6faef; }
+        .topbar {
+            padding: .72rem .9rem;
+            margin-bottom: .85rem;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #173d32 0%, #0f2f25 100%);
+            border: 1px solid rgba(255, 255, 255, .1);
+            box-shadow: 0 10px 24px rgba(15, 47, 37, .16);
+            color: #f6faef;
+        }
         .topbar .brand, .topbar .reference-top { color: inherit; }
-        .topbar .brand i { color: #cfe866; }
-        .topbar .receipt-theme { min-width: 38px; min-height: 38px; border: 1px solid #ffffff45; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+        .topbar .brand i { color: #cfe866; font-size: 1.15rem; }
+        .topbar .reference-top {
+            padding: .24rem .6rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .12);
+            font-size: .68rem;
+            letter-spacing: .04em;
+        }
+        .topbar .receipt-theme {
+            display: inline-grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border: 1px solid rgba(255, 255, 255, .28);
+            border-radius: 11px;
+            background: rgba(255, 255, 255, .1);
+            color: #f6faef;
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: background-color .14s ease, border-color .14s ease;
+        }
+        .topbar .receipt-theme:hover {
+            background: rgba(255, 255, 255, .18);
+            border-color: rgba(207, 232, 102, .55);
+        }
+        .document {
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            box-shadow: 0 16px 40px rgba(15, 47, 37, .08);
+        }
+        .hero {
+            background: linear-gradient(135deg, #f3f7ee 0%, #e7f1e6 100%);
+            border-bottom: 1px solid var(--border);
+        }
+        html[data-theme="dark"] .hero {
+            background: linear-gradient(135deg, #1b3127 0%, #14241e 100%);
+        }
+        .document-print-action {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: .55rem;
+            padding: .75rem 1.1rem;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-soft);
+        }
+        .document-print-action .btn {
+            flex: 1 1 150px;
+            min-height: 42px;
+            border-radius: 12px;
+            font-size: .78rem;
+            font-weight: 760;
+        }
+        .btn.is-emerald {
+            border-color: transparent;
+            background: linear-gradient(135deg, #173d32 0%, #1f5c46 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 14px rgba(23, 61, 50, .18);
+        }
+        html[data-theme="dark"] .btn.is-emerald {
+            background: linear-gradient(135deg, #256e54 0%, #1d5743 100%);
+        }
         .dialog-head { background: var(--hero); }
         .btn.primary { border-color: transparent; background: #cfe866; color: #173c2e; }
+        .btn.primary:hover { background: #d9f172; }
     </style>
     @include('partials.campo-lume')
 </head>
@@ -1046,7 +1117,7 @@
                     {{ $documentView['reference'] }}
                 </span>
             @endif
-            <button class="receipt-theme" type="button" data-public-theme-toggle aria-label="Alternar tema" title="Alternar tema"><i class="ph-fill ph-half-moon" aria-hidden="true"></i></button>
+            <button class="receipt-theme" type="button" data-public-theme-toggle aria-label="Alternar tema" title="Alternar tema"><i class="ph-fill ph-moon" data-theme-icon aria-hidden="true"></i></button>
         </header>
 
         @if(!$documentView)
@@ -1156,7 +1227,15 @@
                 @endif
 
                 @if($documentView['can_view_details'])
-                    <div class="document-print-action" style="display:flex;justify-content:flex-end;padding:.55rem .9rem;border-bottom:1px solid var(--border)">
+                    <div class="document-print-action">
+                        <button
+                            class="btn is-emerald"
+                            type="button"
+                            data-open-pdf-document
+                            data-pdf-url="{{ route('financial-documents.pdf', $documentView['action_identity']->public_id) }}"
+                            data-pdf-title="Comprovante {{ $documentView['reference'] }}"
+                            data-pdf-filename="comprovante-{{ \Illuminate\Support\Str::slug($documentView['reference']) }}.pdf"
+                        ><i class="ph-fill ph-file-pdf" aria-hidden="true"></i> Abrir em PDF</button>
                         <button
                             class="btn"
                             type="button"
@@ -1164,7 +1243,7 @@
                             data-pdf-url="{{ route('financial-documents.pdf', $documentView['action_identity']->public_id) }}"
                             data-pdf-title="Comprovante {{ $documentView['reference'] }}"
                             data-pdf-filename="comprovante-{{ \Illuminate\Support\Str::slug($documentView['reference']) }}.pdf"
-                        ><i class="ph-fill ph-printer"></i> Imprimir cobrança</button>
+                        ><i class="ph-fill ph-printer" aria-hidden="true"></i> Imprimir cobrança</button>
                     </div>
                     <section
                         class="summary"
@@ -2008,56 +2087,67 @@
                 input.value ||= uuid();
             });
 
-        const printButton = document.querySelector('[data-print-document]');
-        printButton?.addEventListener('click', async () => {
-            const pdfUrl = printButton.dataset.pdfUrl;
-            const title = printButton.dataset.pdfTitle || 'Comprovante Sinorb';
-            const fileName = printButton.dataset.pdfFilename || 'comprovante.pdf';
+        const openDocumentPdf = async (button, { fallbackToPrint = false } = {}) => {
+            const pdfUrl = button.dataset.pdfUrl;
+            const title = button.dataset.pdfTitle || 'Comprovante Sinorb';
+            const fileName = button.dataset.pdfFilename || 'comprovante.pdf';
+            const activeTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
             const nativeDoc = window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.NativeDocument : null;
             const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
-            if (pdfUrl && (nativeDoc?.openPdf || isMobile)) {
-                const originalHtml = printButton.innerHTML;
-                printButton.disabled = true;
-                printButton.textContent = 'Gerando PDF…';
-                try {
-                    const response = await fetch(pdfUrl, { credentials: 'same-origin', cache: 'no-store' });
-                    if (!response.ok) throw new Error('Não foi possível gerar o PDF.');
-                    const blob = await response.blob();
-                    if (nativeDoc?.openPdf) {
-                        const base64 = await new Promise((resolve, reject) => {
-                            const reader = new FileReader();
-                            reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
-                            reader.onerror = () => reject(reader.error || new Error('Falha ao ler PDF.'));
-                            reader.readAsDataURL(blob);
-                        });
-                        await nativeDoc.openPdf({
-                            base64,
-                            fileName,
-                            title,
-                            relativePath: 'Comprovantes/Verificacao',
-                            origin: 'financial-document',
-                        });
-                    } else {
-                        const blobUrl = URL.createObjectURL(blob);
-                        window.open(blobUrl, '_blank', 'noopener');
-                        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-                    }
-                    return;
-                } catch (error) {
-                    if (!nativeDoc?.openPdf) {
-                        window.print();
-                        return;
-                    }
-                    alert(error?.message || 'Não foi possível abrir o PDF da cobrança.');
-                    return;
-                } finally {
-                    printButton.disabled = false;
-                    printButton.innerHTML = originalHtml;
-                }
+            if (!pdfUrl) {
+                if (fallbackToPrint) window.print();
+                return;
             }
-            window.print();
-        });
+            if (fallbackToPrint && !nativeDoc?.openPdf && !isMobile) {
+                window.print();
+                return;
+            }
+
+            const originalHtml = button.innerHTML;
+            button.disabled = true;
+            button.textContent = 'Abrindo PDF…';
+            try {
+                const response = await fetch(pdfUrl, { credentials: 'same-origin', cache: 'no-store' });
+                if (!response.ok) throw new Error('Não foi possível gerar o PDF.');
+                const blob = await response.blob();
+                if (nativeDoc?.openPdf) {
+                    const base64 = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+                        reader.onerror = () => reject(reader.error || new Error('Falha ao ler PDF.'));
+                        reader.readAsDataURL(blob);
+                    });
+                    await nativeDoc.openPdf({
+                        base64,
+                        fileName,
+                        title,
+                        relativePath: 'Comprovantes/Verificacao',
+                        origin: 'financial-document',
+                        theme: activeTheme,
+                    });
+                } else {
+                    const blobUrl = URL.createObjectURL(blob);
+                    window.open(blobUrl, '_blank', 'noopener');
+                    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+                }
+            } catch (error) {
+                if (fallbackToPrint && !nativeDoc?.openPdf) {
+                    window.print();
+                    return;
+                }
+                alert(error?.message || 'Não foi possível abrir o PDF do comprovante.');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = originalHtml;
+            }
+        };
+
+        const openPdfButton = document.querySelector('[data-open-pdf-document]');
+        openPdfButton?.addEventListener('click', () => openDocumentPdf(openPdfButton, { fallbackToPrint: false }));
+
+        const printButton = document.querySelector('[data-print-document]');
+        printButton?.addEventListener('click', () => openDocumentPdf(printButton, { fallbackToPrint: true }));
 
         const dialogs = [
             ...document.querySelectorAll(

@@ -1058,6 +1058,20 @@ a.home-org-stat:hover{transform:translateY(-1px);border-color:var(--theme-emeral
                 </div>
             </div>`).join('');
 
+        const hourlyHtml = (data.hourly || []).length
+            ? `<div class="home-weather-hourly" aria-label="Próximas horas">${data.hourly.map((hour, idx) => `
+                <div class="home-weather-hour">
+                    <small>${idx === 0 ? 'Agora' : esc(hour.time)}</small>
+                    <i class="ph-duotone ${esc(hour.icon)}" aria-hidden="true"></i>
+                    <strong>${hour.temp}°</strong>
+                    ${hour.rain_prob > 0 ? `<span class="home-weather-hour__rain">${hour.rain_prob}%</span>` : '<span class="home-weather-hour__rain" style="opacity:.35">—</span>'}
+                </div>`).join('')}</div>`
+            : '';
+
+        const sourceHtml = data.source
+            ? `<p class="home-weather-source">Fonte: ${esc(data.source)}</p>`
+            : '';
+
         if (bodyEl) {
             bodyEl.innerHTML = `
                 <div class="home-weather-current">
@@ -1069,7 +1083,9 @@ a.home-org-stat:hover{transform:translateY(-1px);border-color:var(--theme-emeral
                     <div><small>Umidade</small><strong>${data.current.humidity}%</strong></div>
                     <div><small>Vento</small><strong>${data.current.wind_kmh} km/h</strong></div>
                 </div>
-                <div class="home-weather-days">${daysHtml}</div>`;
+                ${hourlyHtml}
+                <div class="home-weather-days">${daysHtml}</div>
+                ${sourceHtml}`;
         }
     };
 

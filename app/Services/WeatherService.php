@@ -30,7 +30,7 @@ final class WeatherService
             ],
             $code === 3 => ['label' => 'Nublado', 'icon' => 'ph-cloud'],
             in_array($code, [45, 48], true) => ['label' => 'Neblina', 'icon' => 'ph-cloud-fog'],
-            in_array($code, [51, 53, 55, 56, 57], true) => ['label' => 'Garoa', 'icon' => 'ph-cloud-drizzle'],
+            in_array($code, [51, 53, 55, 56, 57], true) => ['label' => 'Garoa', 'icon' => 'ph-cloud-rain'],
             in_array($code, [61, 63, 65, 66, 67, 80, 81, 82], true) => ['label' => 'Chuva', 'icon' => 'ph-cloud-rain'],
             in_array($code, [71, 73, 75, 77, 85, 86], true) => ['label' => 'Granizo / Frio', 'icon' => 'ph-cloud-snow'],
             in_array($code, [95, 96, 99], true) => ['label' => 'Tempestade', 'icon' => 'ph-cloud-lightning'],
@@ -85,7 +85,7 @@ final class WeatherService
             $locationLabel = $location['city'].($location['state'] ? ', '.$location['state'] : '');
         }
 
-        $cacheKey = sprintf('sgc.weather.v1.%s.%s.%s', $lat, $lon, $tz);
+        $cacheKey = sprintf('sgc.weather.v2.%s.%s.%s', $lat, $lon, $tz);
 
         return Cache::remember($cacheKey, now()->addMinutes(30), function () use ($lat, $lon, $tz, $locationLabel) {
             try {
@@ -95,7 +95,8 @@ final class WeatherService
                         'latitude' => $lat,
                         'longitude' => $lon,
                         'current' => 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day',
-                        'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+                        'hourly' => 'temperature_2m,precipitation_probability,weather_code',
+                        'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
                         'timezone' => $tz,
                         'forecast_days' => 5,
                     ]);
@@ -107,18 +108,30 @@ final class WeatherService
                 $data = $response->json();
                 $current = $data['current'] ?? null;
                 $daily = $data['daily'] ?? null;
+                $hourlyRaw = $data['hourly'] ?? null;
                 if (! is_array($current) || ! isset($current['temperature_2m'])) {
                     return ['available' => false, 'location' => $locationLabel];
                 }
 
+                $nowLocal = CarbonImmutable::now($tz);
                 $isDay = ((int) ($current['is_day'] ?? 1)) === 1;
                 $currentDesc = self::describeWmoCode((int) ($current['weather_code'] ?? 0), $isDay);
 
                 $days = [];
                 $dates = $daily['time'] ?? [];
+                $lightRainCodes = [51, 53, 55, 56, 57, 61, 80];
                 foreach ($dates as $idx => $dateStr) {
                     $dayDate = CarbonImmutable::createFromFormat('!Y-m-d', $dateStr, $tz);
-                    $dayDesc = self::describeWmoCode((int) ($daily['weather_code'][$idx] ?? 0), true);
+                    $wmo = (int) ($daily['weather_code'][$idx] ?? 0);
+                    $rainProb = (int) round((float) ($daily['precipitation_probability_max'][$idx] ?? 0));
+                    $precipSum = (float) ($daily['precipitation_sum'][$idx] ?? 0);
+
+                    if (in_array($wmo, $lightRainCodes, true) && $rainProb < 25 && $precipSum < 0.8) {
+                        $dayDesc = ['label' => 'Parcialmente nublado', 'icon' => 'ph-cloud-sun'];
+                    } else {
+                        $dayDesc = self::describeWmoCode($wmo, true);
+                    }
+
                     $days[] = [
                         'date' => $dateStr,
                         'label' => $idx === 0
@@ -129,16 +142,44 @@ final class WeatherService
                         'short_date' => $dayDate->format('d/m'),
                         'temp_max' => (int) round((float) ($daily['temperature_2m_max'][$idx] ?? 0)),
                         'temp_min' => (int) round((float) ($daily['temperature_2m_min'][$idx] ?? 0)),
-                        'rain_prob' => (int) round((float) ($daily['precipitation_probability_max'][$idx] ?? 0)),
+                        'rain_prob' => $rainProb,
                         'condition' => $dayDesc['label'],
                         'icon' => $dayDesc['icon'],
                     ];
                 }
 
+                $hourly = [];
+                $hourTimes = $hourlyRaw['time'] ?? [];
+                $currentHourKey = $nowLocal->format('Y-m-d\TH:00');
+                foreach ($hourTimes as $idx => $timeStr) {
+                    if ($timeStr < $currentHourKey) {
+                        continue;
+                    }
+                    $hCode = (int) ($hourlyRaw['weather_code'][$idx] ?? 0);
+                    $hProb = (int) round((float) ($hourlyRaw['precipitation_probability'][$idx] ?? 0));
+                    $hHour = (int) substr($timeStr, 11, 2);
+                    $hIsDay = $hHour >= 6 && $hHour < 19;
+                    $hDesc = self::describeWmoCode($hCode, $hIsDay);
+                    if (in_array($hCode, $lightRainCodes, true) && $hProb < 20) {
+                        $hDesc = ['label' => $hIsDay ? 'Parcialmente nublado' : 'Noite nublada', 'icon' => $hIsDay ? 'ph-cloud-sun' : 'ph-cloud-moon'];
+                    }
+                    $hourly[] = [
+                        'time' => substr($timeStr, 11, 5),
+                        'temp' => (int) round((float) ($hourlyRaw['temperature_2m'][$idx] ?? 0)),
+                        'rain_prob' => $hProb,
+                        'condition' => $hDesc['label'],
+                        'icon' => $hDesc['icon'],
+                    ];
+                    if (count($hourly) >= 8) {
+                        break;
+                    }
+                }
+
                 return [
                     'available' => true,
                     'location' => $locationLabel,
-                    'updated_at' => now($tz)->format('H:i'),
+                    'source' => 'Open-Meteo · ECMWF / GFS',
+                    'updated_at' => $nowLocal->format('H:i'),
                     'current' => [
                         'temp' => (int) round((float) $current['temperature_2m']),
                         'feels_like' => (int) round((float) ($current['apparent_temperature'] ?? $current['temperature_2m'])),
@@ -151,6 +192,7 @@ final class WeatherService
                         'condition' => $currentDesc['label'],
                         'icon' => $currentDesc['icon'],
                     ],
+                    'hourly' => $hourly,
                     'daily' => $days,
                 ];
             } catch (\Throwable) {

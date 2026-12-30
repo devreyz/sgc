@@ -16,19 +16,29 @@
             applyTheme('light');
         }
 
+        const syncIcons = () => {
+            const dark = root.dataset.theme === 'dark';
+            document.querySelectorAll('[data-public-theme-toggle]').forEach((button) => {
+                button.setAttribute('aria-pressed', String(dark));
+                button.setAttribute('aria-label', dark ? 'Ativar tema claro' : 'Ativar tema escuro');
+                button.setAttribute('title', dark ? 'Ativar tema claro' : 'Ativar tema escuro');
+                const icon = button.querySelector('[data-theme-icon]');
+                if (icon) {
+                    icon.className = 'ph-fill ' + (dark ? 'ph-sun' : 'ph-moon');
+                }
+            });
+        };
+
         document.addEventListener('click', (event) => {
             if (!event.target.closest('[data-public-theme-toggle]')) return;
             applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
             try { localStorage.setItem('sgc-campo-theme', root.dataset.theme); } catch {}
-            document.querySelectorAll('[data-public-theme-toggle]').forEach((button) => {
-                button.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-            });
+            syncIcons();
+            try {
+                window.Capacitor?.Plugins?.NativeDocument?.setThemePreference?.({ theme: root.dataset.theme });
+            } catch {}
         });
 
-        document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('[data-public-theme-toggle]').forEach((button) => {
-                button.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-            });
-        });
+        document.addEventListener('DOMContentLoaded', syncIcons);
     })();
 </script>

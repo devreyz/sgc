@@ -3,8 +3,6 @@ package br.rzin.sgc;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.res.Configuration;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -23,7 +21,6 @@ import android.widget.Toast;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import java.text.SimpleDateFormat;
@@ -37,17 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class DownloadedFilesActivity extends Activity {
-    private static final int COLOR_PRIMARY = Color.rgb(23, 60, 46);
-    private static final int COLOR_PRIMARY_DARK = Color.rgb(20, 37, 30);
-    private static final int COLOR_ACCENT = Color.rgb(217, 241, 114);
-
-    private int colorCanvas;
-    private int colorSurface;
-    private int colorSoft;
-    private int colorBorder;
-    private int colorText;
-    private int colorMuted;
-    private int colorDanger;
+    private CampoNativeTheme theme;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("pt", "BR"));
@@ -64,20 +51,17 @@ public class DownloadedFilesActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        resolveThemeColors();
-
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(COLOR_PRIMARY_DARK);
-        getWindow().setNavigationBarColor(colorCanvas);
+        theme = CampoNativeTheme.resolve(this, getIntent());
+        theme.applySystemBars(this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(colorCanvas);
+        root.setBackgroundColor(theme.canvas);
 
-        // Header
+        // Header Sinorb Campo
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setBackgroundColor(COLOR_PRIMARY);
+        header.setBackgroundColor(theme.headerBg);
         header.setPadding(dp(18), dp(14), dp(18), dp(14));
         header.setElevation(dp(3));
 
@@ -89,16 +73,16 @@ public class DownloadedFilesActivity extends Activity {
         titles.setOrientation(LinearLayout.VERTICAL);
 
         TextView heading = new TextView(this);
-        heading.setText("Meus arquivos SGC");
-        heading.setTextSize(19);
+        heading.setText("Meus arquivos Sinorb");
+        heading.setTextSize(18.5f);
         heading.setTypeface(null, Typeface.BOLD);
-        heading.setTextColor(Color.WHITE);
+        heading.setTextColor(theme.headerText);
         titles.addView(heading);
 
         summaryLabel = new TextView(this);
         summaryLabel.setText("Carregando arquivos salvos…");
         summaryLabel.setTextSize(12.5f);
-        summaryLabel.setTextColor(Color.rgb(218, 236, 224));
+        summaryLabel.setTextColor(theme.headerMuted);
         summaryLabel.setPadding(0, dp(2), 0, 0);
         titles.addView(summaryLabel);
 
@@ -116,18 +100,18 @@ public class DownloadedFilesActivity extends Activity {
 
         header.addView(topRow);
 
-        // Search input
+        // Campo de busca
         EditText searchInput = new EditText(this);
         searchInput.setHint("Buscar por nome ou pasta…");
-        searchInput.setHintTextColor(Color.rgb(185, 210, 194));
-        searchInput.setTextColor(Color.WHITE);
+        searchInput.setHintTextColor(theme.headerMuted);
+        searchInput.setTextColor(theme.headerText);
         searchInput.setTextSize(14);
         searchInput.setSingleLine(true);
         searchInput.setPadding(dp(14), dp(10), dp(14), dp(10));
         GradientDrawable searchBg = new GradientDrawable();
-        searchBg.setColor(Color.rgb(31, 74, 57));
+        searchBg.setColor(theme.headerButtonBg);
         searchBg.setCornerRadius(dp(12));
-        searchBg.setStroke(dp(1), Color.rgb(79, 120, 99));
+        searchBg.setStroke(dp(1), theme.headerButtonBorder);
         searchInput.setBackground(searchBg);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         searchParams.topMargin = dp(12);
@@ -143,10 +127,10 @@ public class DownloadedFilesActivity extends Activity {
 
         root.addView(header);
 
-        // Category chips
+        // Chips de categoria
         HorizontalScrollView chipScroll = new HorizontalScrollView(this);
         chipScroll.setHorizontalScrollBarEnabled(false);
-        chipScroll.setBackgroundColor(colorSurface);
+        chipScroll.setBackgroundColor(theme.surface);
         chipsContainer = new LinearLayout(this);
         chipsContainer.setOrientation(LinearLayout.HORIZONTAL);
         chipsContainer.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -154,7 +138,7 @@ public class DownloadedFilesActivity extends Activity {
         root.addView(chipScroll);
 
         View divider = new View(this);
-        divider.setBackgroundColor(colorBorder);
+        divider.setBackgroundColor(theme.border);
         root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
         loadingBar = new ProgressBar(this);
@@ -183,38 +167,17 @@ public class DownloadedFilesActivity extends Activity {
         reloadFiles();
     }
 
-    private void resolveThemeColors() {
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        if (dark) {
-            colorCanvas = Color.rgb(17, 22, 20);
-            colorSurface = Color.rgb(26, 34, 30);
-            colorSoft = Color.rgb(34, 46, 40);
-            colorBorder = Color.rgb(52, 71, 61);
-            colorText = Color.rgb(239, 245, 237);
-            colorMuted = Color.rgb(168, 186, 174);
-            colorDanger = Color.rgb(248, 113, 113);
-        } else {
-            colorCanvas = Color.rgb(244, 244, 239);
-            colorSurface = Color.rgb(255, 254, 251);
-            colorSoft = Color.rgb(238, 244, 240);
-            colorBorder = Color.rgb(217, 224, 215);
-            colorText = Color.rgb(22, 48, 36);
-            colorMuted = Color.rgb(88, 107, 96);
-            colorDanger = Color.rgb(185, 28, 28);
-        }
-    }
-
     private TextView headerButton(String label, boolean accent) {
         TextView btn = new TextView(this);
         btn.setText(label);
         btn.setTextSize(12.5f);
         btn.setTypeface(null, Typeface.BOLD);
-        btn.setTextColor(accent ? COLOR_PRIMARY : Color.WHITE);
+        btn.setTextColor(accent ? theme.onAccent : theme.headerText);
         btn.setPadding(dp(12), dp(8), dp(12), dp(8));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(10));
-        bg.setColor(accent ? COLOR_ACCENT : Color.rgb(31, 74, 57));
-        bg.setStroke(dp(1), accent ? COLOR_ACCENT : Color.rgb(90, 128, 107));
+        bg.setColor(accent ? theme.accent : theme.headerButtonBg);
+        bg.setStroke(dp(1), accent ? theme.accent : theme.headerButtonBorder);
         btn.setBackground(bg);
         btn.setClickable(true);
         btn.setFocusable(true);
@@ -263,12 +226,12 @@ public class DownloadedFilesActivity extends Activity {
             chip.setText(label);
             chip.setTextSize(12.5f);
             chip.setTypeface(null, Typeface.BOLD);
-            chip.setTextColor(active ? Color.WHITE : colorText);
-            chip.setPadding(dp(12), dp(7), dp(12), dp(7));
+            chip.setTextColor(active ? theme.primaryText : theme.textSecondary);
+            chip.setPadding(dp(13), dp(7), dp(13), dp(7));
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(999));
-            bg.setColor(active ? COLOR_PRIMARY : colorSoft);
-            bg.setStroke(dp(1), active ? COLOR_PRIMARY : colorBorder);
+            bg.setColor(active ? theme.primary : theme.surfaceSoft);
+            bg.setStroke(dp(1), active ? theme.primary : theme.border);
             chip.setBackground(bg);
             chip.setClickable(true);
             chip.setFocusable(true);
@@ -301,16 +264,16 @@ public class DownloadedFilesActivity extends Activity {
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(24), dp(40), dp(24), dp(40));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(colorSurface);
-            bg.setCornerRadius(dp(16));
-            bg.setStroke(dp(1), colorBorder);
+            bg.setColor(theme.surface);
+            bg.setCornerRadius(dp(18));
+            bg.setStroke(dp(1), theme.border);
             empty.setBackground(bg);
 
             TextView title = new TextView(this);
             title.setText(allItems.isEmpty() ? "Nenhum arquivo baixado ainda" : "Nenhum arquivo encontrado");
             title.setTextSize(16);
             title.setTypeface(null, Typeface.BOLD);
-            title.setTextColor(colorText);
+            title.setTextColor(theme.text);
             empty.addView(title);
 
             TextView desc = new TextView(this);
@@ -318,7 +281,7 @@ public class DownloadedFilesActivity extends Activity {
                 ? "Quando você baixar relatórios, comprovantes ou PDFs no Sinorb, eles aparecerão aqui organizados por pasta."
                 : "Tente limpar a busca ou selecionar outra categoria.");
             desc.setTextSize(13.5f);
-            desc.setTextColor(colorMuted);
+            desc.setTextColor(theme.textMuted);
             desc.setGravity(Gravity.CENTER);
             desc.setPadding(0, dp(6), 0, 0);
             empty.addView(desc);
@@ -330,10 +293,10 @@ public class DownloadedFilesActivity extends Activity {
         for (Map.Entry<String, List<DownloadedFilesStore.DownloadedItem>> group : byFolder.entrySet()) {
             TextView folderHeader = new TextView(this);
             folderHeader.setText(DownloadedFilesStore.formatFolderLabel(group.getKey()));
-            folderHeader.setTextSize(13);
+            folderHeader.setTextSize(12.5f);
             folderHeader.setTypeface(null, Typeface.BOLD);
-            folderHeader.setTextColor(colorMuted);
-            folderHeader.setPadding(dp(4), dp(12), dp(4), dp(6));
+            folderHeader.setTextColor(theme.textMuted);
+            folderHeader.setPadding(dp(4), dp(14), dp(4), dp(7));
             listContainer.addView(folderHeader);
 
             for (DownloadedFilesStore.DownloadedItem item : group.getValue()) {
@@ -345,15 +308,15 @@ public class DownloadedFilesActivity extends Activity {
     private View buildFileCard(DownloadedFilesStore.DownloadedItem item) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setPadding(dp(14), dp(13), dp(14), dp(13));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(colorSurface);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), colorBorder);
+        bg.setColor(theme.surface);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), theme.border);
         card.setBackground(bg);
 
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.bottomMargin = dp(8);
+        cardParams.bottomMargin = dp(10);
         card.setLayoutParams(cardParams);
 
         LinearLayout top = new LinearLayout(this);
@@ -365,14 +328,14 @@ public class DownloadedFilesActivity extends Activity {
         badge.setText(isPdf ? "PDF" : "ARQ");
         badge.setTextSize(11);
         badge.setTypeface(null, Typeface.BOLD);
-        badge.setTextColor(Color.WHITE);
+        badge.setTextColor(isPdf ? theme.pdfBadgeText : theme.primaryText);
         badge.setGravity(Gravity.CENTER);
         GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setCornerRadius(dp(8));
-        badgeBg.setColor(isPdf ? Color.rgb(185, 28, 28) : COLOR_PRIMARY);
+        badgeBg.setCornerRadius(dp(10));
+        badgeBg.setColor(isPdf ? theme.pdfBadgeBg : theme.primary);
         badge.setBackground(badgeBg);
-        badge.setMinWidth(dp(42));
-        badge.setPadding(dp(8), dp(10), dp(8), dp(10));
+        badge.setMinWidth(dp(44));
+        badge.setPadding(dp(8), dp(11), dp(8), dp(11));
         LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         badgeParams.setMarginEnd(dp(12));
         top.addView(badge, badgeParams);
@@ -384,14 +347,14 @@ public class DownloadedFilesActivity extends Activity {
         nameView.setText(item.displayName());
         nameView.setTextSize(14.5f);
         nameView.setTypeface(null, Typeface.BOLD);
-        nameView.setTextColor(colorText);
+        nameView.setTextColor(theme.text);
         meta.addView(nameView);
 
         String dateText = item.dateModifiedSec() > 0 ? dateFormat.format(new Date(item.dateModifiedSec() * 1000L)) : "";
         TextView details = new TextView(this);
         details.setText(DownloadedFilesStore.formatSize(item.sizeBytes()) + (dateText.isEmpty() ? "" : " · " + dateText));
         details.setTextSize(12);
-        details.setTextColor(colorMuted);
+        details.setTextColor(theme.textMuted);
         details.setPadding(0, dp(2), 0, 0);
         meta.addView(details);
 
@@ -400,7 +363,7 @@ public class DownloadedFilesActivity extends Activity {
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setPadding(0, dp(10), 0, 0);
+        actions.setPadding(0, dp(11), 0, 0);
 
         TextView openBtn = cardAction("Abrir", true, false);
         openBtn.setOnClickListener(v -> openItem(item));
@@ -429,12 +392,12 @@ public class DownloadedFilesActivity extends Activity {
         btn.setText(label);
         btn.setTextSize(12);
         btn.setTypeface(null, Typeface.BOLD);
-        btn.setTextColor(primary ? Color.WHITE : (danger ? colorDanger : colorText));
-        btn.setPadding(dp(12), dp(7), dp(12), dp(7));
+        btn.setTextColor(primary ? theme.primaryText : (danger ? theme.danger : theme.textSecondary));
+        btn.setPadding(dp(13), dp(8), dp(13), dp(8));
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(9));
-        bg.setColor(primary ? COLOR_PRIMARY : colorSoft);
-        bg.setStroke(dp(1), primary ? COLOR_PRIMARY : colorBorder);
+        bg.setCornerRadius(dp(10));
+        bg.setColor(primary ? theme.primary : (danger ? theme.dangerSoft : theme.surfaceSoft));
+        bg.setStroke(dp(1), primary ? theme.primary : (danger ? theme.dangerBorder : theme.border));
         btn.setBackground(bg);
         btn.setClickable(true);
         btn.setFocusable(true);
@@ -448,6 +411,7 @@ public class DownloadedFilesActivity extends Activity {
             intent.putExtra(PdfViewerActivity.EXTRA_FILE_NAME, item.fileName());
             intent.putExtra(PdfViewerActivity.EXTRA_TITLE, item.displayName());
             intent.putExtra(PdfViewerActivity.EXTRA_RELATIVE_PATH, item.relativeFolder());
+            intent.putExtra(CampoNativeTheme.EXTRA_THEME, theme.name);
             startActivity(intent);
             return;
         }

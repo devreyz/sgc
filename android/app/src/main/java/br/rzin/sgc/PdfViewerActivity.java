@@ -2,27 +2,31 @@ package br.rzin.sgc;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.pdf.PdfRenderer;
-import android.content.ContentValues;
-import android.os.Build;
-import android.provider.MediaStore;
 import android.os.Bundle;
-import android.os.ParcelFileDescriptor;
 import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintDocumentInfo;
 import android.print.PrintManager;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.HorizontalScrollView;
 import android.widget.TextView;
+
+import androidx.appcompat.widget.AppCompatImageView;
+import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -33,13 +37,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import androidx.core.content.FileProvider;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.appcompat.widget.AppCompatImageView;
-
 public class PdfViewerActivity extends Activity {
     static final String EXTRA_FILE_PATH = "file_path";
     static final String EXTRA_CONTENT_URI = "content_uri";
@@ -47,11 +44,8 @@ public class PdfViewerActivity extends Activity {
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_RELATIVE_PATH = "relative_path";
     static final String EXTRA_ORIGIN = "origin";
-    private static final int COLOR_PRIMARY = Color.rgb(23, 60, 46);
-    private static final int COLOR_PRIMARY_DARK = Color.rgb(20, 37, 30);
-    private static final int COLOR_SURFACE = Color.rgb(250, 253, 251);
-    private int colorCanvas = Color.rgb(244, 244, 239);
-    private int colorSecondary = Color.rgb(83, 104, 92);
+
+    private CampoNativeTheme theme;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private LinearLayout pages;
     private ProgressBar progress;
@@ -66,39 +60,123 @@ public class PdfViewerActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        boolean dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        if (dark) { colorCanvas = Color.rgb(17, 20, 24); colorSecondary = Color.rgb(175, 186, 198); }
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(COLOR_PRIMARY_DARK);
-        getWindow().setNavigationBarColor(colorCanvas);
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(colorCanvas);
-        LinearLayout header = new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL); header.setPadding(dp(20), dp(12), dp(20), dp(12)); header.setBackgroundColor(COLOR_PRIMARY); header.setElevation(dp(3));
-        TextView title = new TextView(this); title.setText(getIntent().getStringExtra(EXTRA_TITLE)); title.setTextSize(18); title.setTypeface(null, Typeface.BOLD); title.setTextColor(Color.WHITE); title.setSingleLine(false); title.setEllipsize(null);
-        header.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        theme = CampoNativeTheme.resolve(this, getIntent());
+        theme.applySystemBars(this);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(theme.canvas);
+
+        // Cabeçalho Sinorb Campo — todos os botões visíveis sem rolagem horizontal
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(16), dp(12), dp(16), dp(12));
+        header.setBackgroundColor(theme.headerBg);
+        header.setElevation(dp(3));
+
+        // Linha 1: Título + Botão Fechar
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout titleWrap = new LinearLayout(this);
+        titleWrap.setOrientation(LinearLayout.VERTICAL);
+
+        TextView title = new TextView(this);
+        String rawTitle = getIntent().getStringExtra(EXTRA_TITLE);
+        title.setText(rawTitle == null || rawTitle.isBlank() ? "Documento Sinorb" : rawTitle);
+        title.setTextSize(17);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(theme.headerText);
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        titleWrap.addView(title);
 
         if ("google_drive".equals(getIntent().getStringExtra(EXTRA_ORIGIN))) {
-            LinearLayout origin = new LinearLayout(this); origin.setGravity(Gravity.CENTER_VERTICAL); origin.setPadding(0, dp(7), 0, 0);
-            AppCompatImageView driveIcon = new AppCompatImageView(this); driveIcon.setImageResource(R.drawable.ic_google_drive); driveIcon.setContentDescription("Google Drive");
-            origin.addView(driveIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
-            TextView originLabel = new TextView(this); originLabel.setText("Disponível no Google Drive"); originLabel.setTextSize(12); originLabel.setTextColor(Color.rgb(223, 241, 229)); originLabel.setPadding(dp(6), 0, 0, 0);
+            LinearLayout origin = new LinearLayout(this);
+            origin.setGravity(Gravity.CENTER_VERTICAL);
+            origin.setPadding(0, dp(4), 0, 0);
+            AppCompatImageView driveIcon = new AppCompatImageView(this);
+            driveIcon.setImageResource(R.drawable.ic_google_drive);
+            driveIcon.setContentDescription("Google Drive");
+            origin.addView(driveIcon, new LinearLayout.LayoutParams(dp(15), dp(15)));
+            TextView originLabel = new TextView(this);
+            originLabel.setText("Disponível no Google Drive");
+            originLabel.setTextSize(11.5f);
+            originLabel.setTextColor(theme.headerMuted);
+            originLabel.setPadding(dp(6), 0, 0, 0);
             origin.addView(originLabel);
-            header.addView(origin);
+            titleWrap.addView(origin);
         }
-        HorizontalScrollView actionScroll = new HorizontalScrollView(this); actionScroll.setHorizontalScrollBarEnabled(false); actionScroll.setFillViewport(true);
-        LinearLayout actions = new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); actions.setPadding(0, dp(12), 0, 0);
-        LinearLayout download = action("Baixar", R.drawable.ic_pdf_download, false); download.setOnClickListener(v -> saveCopy()); actions.addView(download);
-        LinearLayout share = action("Compartilhar", R.drawable.ic_pdf_share, false); share.setOnClickListener(v -> sharePdf()); actions.addView(share);
-        LinearLayout print = action("Imprimir", R.drawable.ic_pdf_print, false); print.setOnClickListener(v -> printPdf()); actions.addView(print);
-        LinearLayout files = action("Arquivos", R.drawable.ic_pdf_download, false); files.setOnClickListener(v -> startActivity(new Intent(this, DownloadedFilesActivity.class))); actions.addView(files);
-        LinearLayout close = action("Fechar", R.drawable.ic_pdf_close, true); close.setOnClickListener(v -> finish()); actions.addView(close);
-        actionScroll.addView(actions, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        header.addView(actionScroll);
+
+        LinearLayout.LayoutParams titleWrapParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        titleWrapParams.setMarginEnd(dp(10));
+        topRow.addView(titleWrap, titleWrapParams);
+
+        LinearLayout closeBtn = new LinearLayout(this);
+        closeBtn.setGravity(Gravity.CENTER);
+        closeBtn.setClickable(true);
+        closeBtn.setFocusable(true);
+        closeBtn.setContentDescription("Fechar visualizador");
+        GradientDrawable closeBg = new GradientDrawable();
+        closeBg.setCornerRadius(dp(11));
+        closeBg.setColor(theme.accent);
+        closeBtn.setBackground(closeBg);
+        AppCompatImageView closeIcon = new AppCompatImageView(this);
+        closeIcon.setImageResource(R.drawable.ic_pdf_close);
+        closeIcon.setImageTintList(ColorStateList.valueOf(theme.onAccent));
+        closeBtn.addView(closeIcon, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        closeBtn.setOnClickListener(v -> finish());
+        topRow.addView(closeBtn, new LinearLayout.LayoutParams(dp(38), dp(38)));
+
+        header.addView(topRow);
+
+        // Linha 2: 4 ações iguais ocupando 100% da largura (sem scroll)
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        actionsParams.topMargin = dp(10);
+
+        LinearLayout download = actionButton("Baixar", R.drawable.ic_pdf_download, true);
+        download.setOnClickListener(v -> saveCopy());
+        actions.addView(download);
+
+        LinearLayout share = actionButton("Enviar", R.drawable.ic_pdf_share, true);
+        share.setOnClickListener(v -> sharePdf());
+        actions.addView(share);
+
+        LinearLayout print = actionButton("Imprimir", R.drawable.ic_pdf_print, true);
+        print.setOnClickListener(v -> printPdf());
+        actions.addView(print);
+
+        LinearLayout files = actionButton("Arquivos", R.drawable.ic_pdf_download, false);
+        files.setOnClickListener(v -> {
+            Intent intent = new Intent(this, DownloadedFilesActivity.class);
+            intent.putExtra(CampoNativeTheme.EXTRA_THEME, theme.name);
+            startActivity(intent);
+        });
+        actions.addView(files);
+
+        header.addView(actions, actionsParams);
         root.addView(header);
-        progress = new ProgressBar(this); LinearLayout.LayoutParams loading = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); loading.gravity = Gravity.CENTER; loading.topMargin = 36; root.addView(progress, loading);
-        basePageWidth = Math.max(getResources().getDisplayMetrics().widthPixels - dp(28), dp(280));
+
+        progress = new ProgressBar(this);
+        LinearLayout.LayoutParams loading = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        loading.gravity = Gravity.CENTER;
+        loading.topMargin = 36;
+        root.addView(progress, loading);
+
+        basePageWidth = Math.max(getResources().getDisplayMetrics().widthPixels - dp(24), dp(280));
         baseContentWidth = getResources().getDisplayMetrics().widthPixels;
         viewport = new PdfScrollView(this);
-        pages = new LinearLayout(this); pages.setOrientation(LinearLayout.VERTICAL); pages.setGravity(Gravity.CENTER_HORIZONTAL); pages.setPadding(0, dp(12), 0, dp(32));
+        pages = new LinearLayout(this);
+        pages.setOrientation(LinearLayout.VERTICAL);
+        pages.setGravity(Gravity.CENTER_HORIZONTAL);
+        pages.setPadding(0, dp(10), 0, dp(32));
         viewport.addView(pages, new PdfScrollView.LayoutParams(baseContentWidth, ViewGroup.LayoutParams.WRAP_CONTENT));
         viewport.setOnScrollChangeListener((view, x, y, oldX, oldY) -> {
             renderHandler.removeCallbacks(renderNearby);
@@ -110,13 +188,15 @@ public class PdfViewerActivity extends Activity {
         });
         root.addView(viewport, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
+
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
             Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            header.setPadding(dp(20), bars.top + dp(10), dp(20), dp(12));
+            header.setPadding(dp(16), bars.top + dp(10), dp(16), dp(12));
             view.setPadding(0, 0, 0, bars.bottom);
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(root);
+
         pdfPath = getIntent().getStringExtra(EXTRA_FILE_PATH);
         String contentUriStr = getIntent().getStringExtra(EXTRA_CONTENT_URI);
         if ((pdfPath == null || pdfPath.isBlank()) && contentUriStr != null && !contentUriStr.isBlank()) {
@@ -135,7 +215,7 @@ public class PdfViewerActivity extends Activity {
                         progress.setVisibility(android.view.View.GONE);
                         TextView err = new TextView(this);
                         err.setText("Não foi possível abrir este PDF.");
-                        err.setTextColor(Color.rgb(185, 28, 28));
+                        err.setTextColor(theme.danger);
                         err.setPadding(24, 36, 24, 24);
                         pages.addView(err);
                     });
@@ -146,13 +226,41 @@ public class PdfViewerActivity extends Activity {
         }
     }
 
-    private LinearLayout action(String label, int icon, boolean emphasized) {
-        LinearLayout button = new LinearLayout(this); button.setGravity(Gravity.CENTER); button.setOrientation(LinearLayout.HORIZONTAL); button.setClickable(true); button.setFocusable(true); button.setContentDescription(label); button.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable background = new GradientDrawable(); background.setCornerRadius(dp(12)); background.setColor(emphasized ? Color.rgb(217, 241, 114) : Color.rgb(32, 60, 45)); background.setStroke(dp(1), emphasized ? Color.rgb(217, 241, 114) : Color.rgb(103, 132, 113)); button.setBackground(background);
-        AppCompatImageView image = new AppCompatImageView(this); image.setImageResource(icon); image.setImageTintList(android.content.res.ColorStateList.valueOf(emphasized ? COLOR_PRIMARY : Color.WHITE));
+    private LinearLayout actionButton(String label, int icon, boolean withEndMargin) {
+        LinearLayout button = new LinearLayout(this);
+        button.setGravity(Gravity.CENTER);
+        button.setOrientation(LinearLayout.VERTICAL);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setContentDescription(label);
+        button.setPadding(dp(4), dp(8), dp(4), dp(8));
+
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(dp(12));
+        background.setColor(theme.headerButtonBg);
+        background.setStroke(dp(1), theme.headerButtonBorder);
+        button.setBackground(background);
+
+        AppCompatImageView image = new AppCompatImageView(this);
+        image.setImageResource(icon);
+        image.setImageTintList(ColorStateList.valueOf(theme.headerText));
         button.addView(image, new LinearLayout.LayoutParams(dp(18), dp(18)));
-        TextView text = new TextView(this); text.setText(label); text.setTextSize(12); text.setTypeface(null, Typeface.BOLD); text.setTextColor(emphasized ? COLOR_PRIMARY : Color.WHITE); text.setPadding(dp(6), 0, 0, 0); button.addView(text);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); params.setMargins(0, 0, dp(8), 0); button.setLayoutParams(params);
+
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextSize(11);
+        text.setTypeface(null, Typeface.BOLD);
+        text.setTextColor(theme.headerText);
+        text.setSingleLine(true);
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        text.setPadding(0, dp(4), 0, 0);
+        button.addView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (withEndMargin) {
+            params.setMarginEnd(dp(6));
+        }
+        button.setLayoutParams(params);
         return button;
     }
 
@@ -236,16 +344,38 @@ public class PdfViewerActivity extends Activity {
                     pages.post(renderNearby);
                 });
             } catch (Exception exception) {
-                runOnUiThread(() -> { TextView error = new TextView(this); error.setText("Não foi possível abrir este PDF."); error.setTextColor(Color.rgb(185, 28, 28)); error.setPadding(24, 36, 24, 24); pages.addView(error); });
-            } finally { runOnUiThread(() -> progress.setVisibility(android.view.View.GONE)); }
+                runOnUiThread(() -> {
+                    TextView error = new TextView(this);
+                    error.setText("Não foi possível abrir este PDF.");
+                    error.setTextColor(theme.danger);
+                    error.setPadding(24, 36, 24, 24);
+                    pages.addView(error);
+                });
+            } finally {
+                runOnUiThread(() -> progress.setVisibility(android.view.View.GONE));
+            }
         });
     }
 
     private void addPage(PageSize size) {
         int number = size.pageIndex + 1;
-        TextView label = new TextView(this); label.setText("Página " + number); label.setTextSize(12); label.setTypeface(null, Typeface.BOLD); label.setPadding(dp(6), dp(14), dp(6), dp(7)); label.setTextColor(colorSecondary); pages.addView(label);
-        AppCompatImageView view = new AppCompatImageView(this); view.setContentDescription("Página " + number); view.setScaleType(android.widget.ImageView.ScaleType.FIT_XY); view.setBackgroundColor(Color.WHITE); view.setElevation(dp(1)); view.setTag(size); pages.addView(view, new LinearLayout.LayoutParams(basePageWidth, size.height));
+        TextView label = new TextView(this);
+        label.setText("Página " + number);
+        label.setTextSize(12);
+        label.setTypeface(null, Typeface.BOLD);
+        label.setPadding(dp(6), dp(14), dp(6), dp(7));
+        label.setTextColor(theme.textMuted);
+        pages.addView(label);
+
+        AppCompatImageView view = new AppCompatImageView(this);
+        view.setContentDescription("Página " + number);
+        view.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+        view.setBackgroundColor(Color.WHITE);
+        view.setElevation(dp(1));
+        view.setTag(size);
+        pages.addView(view, new LinearLayout.LayoutParams(basePageWidth, size.height));
     }
+
     private static final class PageSize {
         final int pageIndex;
         final int height;
@@ -253,30 +383,46 @@ public class PdfViewerActivity extends Activity {
         Bitmap bitmap;
         PageSize(int pageIndex, int height, int qualityWidth) { this.pageIndex = pageIndex; this.height = height; this.qualityWidth = qualityWidth; }
     }
+
     private record PageTarget(AppCompatImageView view, PageSize size, int width) {}
     private File pdfFile() { return new File(pdfPath); }
+
     private void sharePdf() {
         try {
             android.net.Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", pdfFile());
-            Intent share = new Intent(Intent.ACTION_SEND); share.setType("application/pdf"); share.putExtra(Intent.EXTRA_STREAM, uri); share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("application/pdf");
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(share, "Compartilhar PDF"));
-        } catch (Exception error) { android.widget.Toast.makeText(this, "Não foi possível compartilhar o PDF.", android.widget.Toast.LENGTH_LONG).show(); }
+        } catch (Exception error) {
+            android.widget.Toast.makeText(this, "Não foi possível compartilhar o PDF.", android.widget.Toast.LENGTH_LONG).show();
+        }
     }
+
     private void printPdf() {
         PrintManager manager = (PrintManager) getSystemService(PRINT_SERVICE);
-        if (manager == null) { android.widget.Toast.makeText(this, "Impressão não disponível.", android.widget.Toast.LENGTH_LONG).show(); return; }
+        if (manager == null) {
+            android.widget.Toast.makeText(this, "Impressão não disponível.", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         manager.print(getIntent().getStringExtra(EXTRA_TITLE), new PrintDocumentAdapter() {
             @Override public void onLayout(PrintAttributes oldAttrs, PrintAttributes newAttrs, CancellationSignal signal, LayoutResultCallback callback, Bundle extras) {
                 callback.onLayoutFinished(new PrintDocumentInfo.Builder(pdfFile().getName()).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(), true);
             }
             @Override public void onWrite(android.print.PageRange[] pages, ParcelFileDescriptor destination, CancellationSignal signal, WriteResultCallback callback) {
                 try (FileInputStream input = new FileInputStream(pdfFile()); OutputStream output = new ParcelFileDescriptor.AutoCloseOutputStream(destination)) {
-                    byte[] buffer = new byte[8192]; int count; while ((count = input.read(buffer)) > 0 && !signal.isCanceled()) output.write(buffer, 0, count);
-                    if (signal.isCanceled()) callback.onWriteCancelled(); else callback.onWriteFinished(new android.print.PageRange[]{android.print.PageRange.ALL_PAGES});
-                } catch (Exception error) { callback.onWriteFailed("Não foi possível preparar o PDF para impressão."); }
+                    byte[] buffer = new byte[8192]; int count;
+                    while ((count = input.read(buffer)) > 0 && !signal.isCanceled()) output.write(buffer, 0, count);
+                    if (signal.isCanceled()) callback.onWriteCancelled();
+                    else callback.onWriteFinished(new android.print.PageRange[]{android.print.PageRange.ALL_PAGES});
+                } catch (Exception error) {
+                    callback.onWriteFailed("Não foi possível preparar o PDF para impressão.");
+                }
             }
         }, new PrintAttributes.Builder().build());
     }
+
     private void saveCopy() {
         String path = pdfPath;
         if (path == null || path.isBlank()) {
@@ -300,6 +446,7 @@ public class PdfViewerActivity extends Activity {
             android.widget.Toast.makeText(this, "Não foi possível salvar o PDF.", android.widget.Toast.LENGTH_LONG).show();
         }
     }
+
     @Override protected void onDestroy() {
         qualityGeneration.incrementAndGet();
         renderHandler.removeCallbacksAndMessages(null);
