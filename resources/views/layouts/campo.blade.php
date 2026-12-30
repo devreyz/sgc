@@ -4087,6 +4087,68 @@
     </script>
     @auth
         @include('auth._app-identity')
+        @if(\App\Services\IdentityConfirmation::current(request()) || auth()->user()?->recentlyAuthenticated())
+            <script>
+                (() => {
+                    const cap = window.Capacitor;
+                    const native = cap?.isNativePlatform?.() && cap?.getPlatform?.() === 'android'
+                        ? cap.Plugins?.NativeAuth : null;
+                    if (!native?.deviceLockStatus || !native?.deviceLockEnroll) return;
+
+                    const userId = @json((string) auth()->id());
+                    const registerUrl = @json(route('identity.device-lock.register'));
+                    const cacheKey = `sgc.device_lock.registered.v1:${userId}`;
+                    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+                    const syncDeviceLock = async () => {
+                        try {
+                            const status = await native.deviceLockStatus({ userId });
+                            if (!status?.available) return;
+                            let keyId = status.keyId || '';
+                            let publicKeySpki = '';
+                            let deviceName = status.deviceName || '';
+                            if (!status.enrolled || !keyId) {
+                                const enrolled = await native.deviceLockEnroll({ userId });
+                                keyId = enrolled?.keyId || '';
+                                publicKeySpki = enrolled?.publicKeySpki || '';
+                                deviceName = enrolled?.deviceName || deviceName;
+                            } else {
+                                if (localStorage.getItem(cacheKey) === keyId) return;
+                                const exported = await native.deviceLockEnroll({ userId });
+                                keyId = exported?.keyId || keyId;
+                                publicKeySpki = exported?.publicKeySpki || '';
+                                deviceName = exported?.deviceName || deviceName;
+                            }
+                            if (!keyId || !publicKeySpki) return;
+                            if (localStorage.getItem(cacheKey) === keyId) return;
+
+                            const response = await fetch(registerUrl, {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                globalLoader: false,
+                                headers: {
+                                    Accept: 'application/json',
+                                    'Content-Type': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'X-CSRF-TOKEN': csrf(),
+                                },
+                                body: JSON.stringify({
+                                    key_id: keyId,
+                                    public_key_spki: publicKeySpki,
+                                    device_name: deviceName,
+                                }),
+                            });
+                            if (response.ok) {
+                                localStorage.setItem(cacheKey, keyId);
+                            }
+                        } catch {}
+                    };
+
+                    if ('requestIdleCallback' in window) window.requestIdleCallback(syncDeviceLock, { timeout: 2500 });
+                    else setTimeout(syncDeviceLock, 800);
+                })();
+            </script>
+        @endif
         <script>
             try {
                 const user = @json((string) auth()->id());

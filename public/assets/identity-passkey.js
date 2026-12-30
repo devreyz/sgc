@@ -1,4 +1,6 @@
 (() => {
+    const deviceLockBtn = document.getElementById('identity-device-lock');
+    const noPasskeyHint = document.querySelector('[data-no-passkey-hint]');
     const button = document.getElementById('identity-passkey');
     const google = document.getElementById('identity-google');
     const yahoo = document.querySelector('a.campo-auth-option[href*="yahoo"]');
@@ -12,6 +14,7 @@
     const currentUserId = optionsGroup?.dataset?.userId || 'guest';
     const DEVICE_ENROLLED_KEY = `sgc.passkey.device.enrolled.v1:${currentUserId}`;
     const DEVICE_MISSING_KEY = `sgc.passkey.device.missing.v1:${currentUserId}`;
+    const DEVICE_LOCK_CACHE_KEY = `sgc.device_lock.registered.v1:${currentUserId}`;
     if (!status) return;
 
     function markDeviceEnrolled() {
@@ -47,6 +50,9 @@
     let pending = false;
     let autoStarted = false;
     let attemptedPasskey = false;
+    let deviceLockProbeDone = false;
+    let deviceLockAvailable = false;
+    let enrolledDeviceKeyId = '';
     let nativePluginLocked = readRecentNativeLock();
     let activeAttemptId = 0;
     let activeAbortController = null;
@@ -161,7 +167,7 @@
         if (optionsGroup) {
             optionsGroup.dataset.busy = busy ? 'true' : 'false';
         }
-        [button, google].forEach(element => {
+        [deviceLockBtn, button, google].forEach(element => {
             if (!element) return;
             const isTarget = busy && element === activeElement;
             element.classList.toggle('is-loading', isTarget);
@@ -314,6 +320,18 @@
                         ? 'Uma tentativa anterior ficou presa no aplicativo. Toque em Confirmar com Yahoo abaixo para entrar agora, ou feche e abra o aplicativo novamente.'
                         : 'Uma tentativa anterior ficou presa no aplicativo. Feche e abra o aplicativo novamente para continuar.'),
                 type: 'error',
+            };
+        }
+        if (code === 'DEVICE_LOCK_LOCKED_OUT') {
+            return {
+                message: 'Muitas tentativas na biometria do aparelho. Use outro método ou tente novamente mais tarde.',
+                type: 'error',
+            };
+        }
+        if (code === 'DEVICE_LOCK_NOT_ENROLLED' || code === 'DEVICE_LOCK_KEY_INVALIDATED') {
+            return {
+                message: 'O desbloqueio rápido deste aparelho precisa ser reativado. Confirme com outro método acima.',
+                type: 'info',
             };
         }
         if (code === 'PLAY_SERVICES_UNAVAILABLE' || code === 'CREDENTIAL_MANAGER_UNAVAILABLE') {
@@ -536,7 +554,107 @@
         }, { trigger: google });
     });
 
+    function hideDeviceLockAndPromoteFallback() {
+        deviceLockAvailable = false;
+        enrolledDeviceKeyId = '';
+        if (deviceLockBtn) {
+            deviceLockBtn.hidden = true;
+            deviceLockBtn.classList.remove('is-primary');
+        }
+        try { localStorage.removeItem(DEVICE_LOCK_CACHE_KEY); } catch {}
+        const fallback = button || google || yahoo;
+        fallback?.classList.add('is-primary');
+    }
+
+    function deviceLock() {
+        window.clearTimeout(autoStartTimer);
+        if (!deviceLockBtn || !enrolledDeviceKeyId) return;
+        attemptedPasskey = true;
+        return confirm(async attemptId => {
+            const native = nativeAuth();
+            if (!native?.deviceLockSign) {
+                throw new Error('O desbloqueio nativo não está disponível neste aparelho.');
+            }
+            passkeyStage('preparing', 'Preparando a biometria ou PIN do aparelho…', 'Confirmando identidade');
+            const challengeRes = await submit(
+                deviceLockBtn.dataset.challenge,
+                { key_id: enrolledDeviceKeyId },
+                { 'X-SGC-Platform': 'android' },
+            ).catch(async err => {
+                if (errorCodeOf(err) === 'DEVICE_LOCK_NOT_ENROLLED') {
+                    hideDeviceLockAndPromoteFallback();
+                    try { await native.deviceLockReset?.({ userId: currentUserId }); } catch {}
+                }
+                throw err;
+            });
+            if (attemptId !== activeAttemptId) return null;
+            if (!challengeRes?.payload) {
+                throw new Error('Não foi possível iniciar a confirmação neste aparelho.');
+            }
+            passkeyStage('waiting', 'Toque no sensor biométrico ou informe o PIN da tela.');
+            const signed = await native.deviceLockSign({
+                userId: currentUserId,
+                payload: challengeRes.payload,
+                title: 'Confirmar identidade',
+                subtitle: 'Use sua biometria ou PIN do aparelho para continuar no Sinorb',
+            }).catch(async err => {
+                const code = errorCodeOf(err);
+                if (code === 'DEVICE_LOCK_KEY_INVALIDATED' || code === 'DEVICE_LOCK_NOT_ENROLLED') {
+                    hideDeviceLockAndPromoteFallback();
+                    try { await native.deviceLockReset?.({ userId: currentUserId }); } catch {}
+                }
+                throw err;
+            });
+            if (attemptId !== activeAttemptId) return null;
+            if (!signed?.signature || !signed?.keyId) {
+                throw new Error('Não foi possível ler a assinatura do aparelho.');
+            }
+            passkeyStage('validating', 'Validando sua confirmação com segurança…');
+            return submit(
+                deviceLockBtn.dataset.verify,
+                { key_id: signed.keyId, signature: signed.signature },
+                { 'X-SGC-Platform': 'android' },
+            );
+        }, { withPasskey: true, trigger: deviceLockBtn });
+    }
+
+    async function initDeviceLock() {
+        const native = nativeAuth();
+        if (
+            !deviceLockBtn
+            || deviceLockBtn.dataset.hasServerKey !== 'true'
+            || !native?.deviceLockStatus
+            || !native?.deviceLockSign
+        ) {
+            deviceLockProbeDone = true;
+            startAutomaticPasskey();
+            return;
+        }
+        try {
+            const info = await native.deviceLockStatus({ userId: currentUserId });
+            if (info?.available && info?.enrolled && info?.keyId) {
+                deviceLockAvailable = true;
+                enrolledDeviceKeyId = info.keyId;
+                [button, google, yahoo].forEach(el => el?.classList.remove('is-primary'));
+                deviceLockBtn.hidden = false;
+                deviceLockBtn.classList.add('is-primary');
+                if (noPasskeyHint) noPasskeyHint.hidden = true;
+                deviceLockProbeDone = true;
+                if (deviceLockBtn.dataset.autoStart !== 'false' && !pending && !attemptedPasskey && !nativePluginLocked) {
+                    autoStarted = true;
+                    autoStartTimer = window.setTimeout(() => {
+                        if (!attemptedPasskey && !pending && !nativePluginLocked) deviceLock();
+                    }, AUTO_START_DELAY_MS);
+                }
+                return;
+            }
+        } catch {}
+        deviceLockProbeDone = true;
+        startAutomaticPasskey();
+    }
+
     button?.addEventListener('click', passkey);
+    deviceLockBtn?.addEventListener('click', deviceLock);
 
     // Garante estado limpo ao restaurar a página pelo histórico / BFCache.
     window.addEventListener('pageshow', event => {
@@ -566,6 +684,7 @@
     }
 
     function startAutomaticPasskey() {
+        if (!deviceLockProbeDone || deviceLockAvailable) return;
         if (autoStarted || attemptedPasskey || pending || nativePluginLocked || !button) return;
         if (button.dataset.autoStart === 'false') return;
         if (isDeviceMarkedMissing() && (google || yahoo)) {
@@ -582,5 +701,5 @@
 
     window.addEventListener('sgc:passkeys-ready', startAutomaticPasskey, { once: true });
     window.addEventListener('load', startAutomaticPasskey, { once: true });
-    startAutomaticPasskey();
+    initDeviceLock();
 })();

@@ -7,6 +7,7 @@ use App\Models\Passkey;
 use App\Models\TenantUser;
 use App\Support\PasskeyName;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class SecurityController extends Controller
 {
@@ -16,6 +17,9 @@ class SecurityController extends Controller
             ->where('user_id', $request->user()->id)
             ->latest()
             ->get();
+        $deviceLocks = Schema::hasTable('device_biometric_keys')
+            ? $request->user()->deviceBiometricKeys()->active()->latest('last_used_at')->latest('id')->get()
+            : collect();
         $oauthAccounts = $request->user()->oauthAccounts()->orderBy('provider')->get();
 
         $recentlyAuthenticated = $request->user()->recentlyAuthenticated();
@@ -34,6 +38,7 @@ class SecurityController extends Controller
         return view('auth.security', compact(
             'passkeys',
             'activePasskeys',
+            'deviceLocks',
             'oauthAccounts',
             'recentlyAuthenticated',
             'suggestedPasskeyName',

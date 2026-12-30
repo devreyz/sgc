@@ -25,6 +25,22 @@
         </p>
     @endif
     <div class="campo-auth-options" role="group" aria-label="Métodos de confirmação" data-user-id="{{ $userId }}">
+        <button
+            type="button"
+            class="campo-auth-option"
+            id="identity-device-lock"
+            data-challenge="{{ route('identity.device-lock.challenge') }}"
+            data-verify="{{ route('identity.device-lock.verify') }}"
+            data-has-server-key="{{ ($hasDeviceLock ?? false) ? 'true' : 'false' }}"
+            data-auto-start="{{ session('error') ? 'false' : 'true' }}"
+            hidden
+        >
+            <span class="campo-auth-option-icon" aria-hidden="true">
+                <svg class="identity-option-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2"/></svg>
+                <span class="identity-option-spinner"></span>
+            </span>
+            <span><strong>Desbloquear com biometria ou PIN</strong><small>Digital, rosto ou senha da tela deste aparelho</small></span>
+        </button>
         @if($hasPasskey)
             <button
                 type="button"
@@ -58,12 +74,12 @@
                 <span><strong>Confirmar com Yahoo</strong><small>Usar conta Yahoo vinculada</small></span>
             </a>
         @endif
-        @if(!$hasPasskey && !$hasGoogle && !$hasYahoo)
+        @if(!$hasPasskey && !$hasGoogle && !$hasYahoo && !($hasDeviceLock ?? false))
             <p class="campo-auth-notice">Esta conta não tem um método de confirmação vinculado.</p>
         @endif
     </div>
     @if(!$hasPasskey && ($hasGoogle || $hasYahoo))
-        <p class="campo-auth-notice is-info" role="status">
+        <p class="campo-auth-notice is-info" data-no-passkey-hint role="status">
             Você ainda não tem uma passkey cadastrada. Confirme com outro método acima e depois ative o acesso rápido por biometria em Segurança e acesso.
         </p>
     @endif
@@ -71,7 +87,7 @@
         <span class="identity-status-dot" aria-hidden="true"></span>
         <span id="identity-status-text"></span>
     </p>
-    @if($hasPasskey)
+    @if($hasPasskey || ($hasDeviceLock ?? false))
         <dialog id="identity-passkey-progress" class="identity-passkey-progress" data-state="preparing" aria-labelledby="identity-progress-title"
             aria-describedby="identity-progress-message">
             <div class="identity-progress-content">
@@ -112,5 +128,5 @@
     <link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}?v=4">
 @endpush
 @push('scripts')
-    @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=6" defer></script>@endif
+    @if($hasPasskey || $hasGoogle || ($hasDeviceLock ?? false))<script src="{{ asset('assets/identity-passkey.js') }}?v=7" defer></script>@endif
 @endpush

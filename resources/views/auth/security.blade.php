@@ -239,6 +239,57 @@
         </div>
     </section>
 
+    @if(($deviceLocks ?? collect())->isNotEmpty())
+        <section class="ca-card">
+            <header class="ca-card-head">
+                <div class="ca-card-heading">
+                    <span class="ca-card-icon" aria-hidden="true">
+                        <i class="ph-duotone ph-device-mobile"></i>
+                    </span>
+                    <div>
+                        <h2>Desbloqueio rápido no app (Biometria / PIN)</h2>
+                        <p>Aparelhos Android que confirmam sua identidade com digital, rosto ou PIN da tela, sem precisar de passkey.</p>
+                    </div>
+                </div>
+            </header>
+
+            <div class="ca-card-body">
+                <div class="ca-list">
+                    @foreach($deviceLocks as $deviceLock)
+                        <article class="ca-row">
+                            <span class="ca-row-icon" aria-hidden="true">
+                                <i class="ph-duotone ph-fingerprint"></i>
+                            </span>
+                            <div class="ca-row-copy">
+                                <div class="ca-row-title">
+                                    <strong>{{ $deviceLock->device_name ?: 'Dispositivo Android' }}</strong>
+                                    <span class="ca-badge">
+                                        <i class="ph-fill ph-check-circle" aria-hidden="true"></i>
+                                        Ativo
+                                    </span>
+                                </div>
+                                <div class="ca-row-meta">
+                                    <span><i class="ph ph-clock" aria-hidden="true"></i> Último uso: {{ $deviceLock->last_used_at?->format('d/m/Y H:i') ?? 'ainda não usado' }}</span>
+                                    <span><i class="ph ph-calendar-blank" aria-hidden="true"></i> Ativado em {{ $deviceLock->created_at?->format('d/m/Y H:i') ?? '—' }}</span>
+                                </div>
+                            </div>
+                            <div class="ca-row-actions">
+                                <form method="POST" action="{{ route('security.device-locks.destroy', $deviceLock) }}" onsubmit="return confirm('Remover o desbloqueio rápido deste aparelho?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="ca-btn ca-btn--sm ca-btn--danger">
+                                        <i class="ph ph-trash" aria-hidden="true"></i>
+                                        Remover
+                                    </button>
+                                </form>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     <section class="ca-card">
         <header class="ca-card-head">
             <div class="ca-card-heading">

@@ -310,6 +310,14 @@ Route::middleware('auth')->group(function () {
         ->middleware(['auth.failures:google_native', 'throttle:google-native'])->name('identity.google.native.verify');
     Route::post('/identity/lock', [\App\Http\Controllers\Auth\IdentityConfirmationController::class, 'lock'])
         ->middleware('throttle:10,1,identity-lock:')->name('identity.lock');
+    Route::post('/identity/device-lock/register', [\App\Http\Controllers\Auth\DeviceBiometricLockController::class, 'register'])
+        ->middleware('throttle:15,1,identity-device-lock-register:')->name('identity.device-lock.register');
+    Route::post('/identity/device-lock/challenge', [\App\Http\Controllers\Auth\DeviceBiometricLockController::class, 'challenge'])
+        ->middleware('throttle:20,1,identity-device-lock-challenge:')->name('identity.device-lock.challenge');
+    Route::post('/identity/device-lock/verify', [\App\Http\Controllers\Auth\DeviceBiometricLockController::class, 'verify'])
+        ->middleware('throttle:15,1,identity-device-lock-verify:')->name('identity.device-lock.verify');
+    Route::delete('/security/device-locks/{deviceBiometricKey}', [\App\Http\Controllers\Auth\DeviceBiometricLockController::class, 'destroy'])
+        ->middleware('throttle:15,1,security-device-lock-delete:')->name('security.device-locks.destroy');
     Route::get('/identity/yahoo', [YahooAuthController::class, 'confirm'])
         ->middleware('throttle:10,1,identity-yahoo:')->name('identity.yahoo');
     Route::get('/financial-receipts/{financialReceipt}/print', [FinancialReceiptController::class, 'print'])

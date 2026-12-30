@@ -1,14 +1,24 @@
 package br.rzin.sgc;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.os.CancellationSignal;
 import android.os.Build;
 import android.os.SystemClock;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
+import android.security.keystore.KeyProperties;
+import android.security.keystore.UserNotAuthenticatedException;
+import android.util.Base64;
 
 import androidx.annotation.NonNull;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.CreateCredentialResponse;
 import androidx.credentials.CreatePublicKeyCredentialRequest;
@@ -43,6 +53,17 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.messaging.FirebaseMessaging;
 
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.UnrecoverableKeyException;
+import java.security.spec.ECGenParameterSpec;
+
 @CapacitorPlugin(name = "NativeAuth")
 public class NativeAuthPlugin extends Plugin {
     private static final long DOUBLE_TAP_GUARD_MS = 900L;
@@ -57,7 +78,311 @@ public class NativeAuthPlugin extends Plugin {
     private enum PendingOperation {
         GOOGLE,
         PASSKEY,
-        PASSKEY_CREATE
+        PASSKEY_CREATE,
+        DEVICE_LOCK
+    }
+
+    private static final String ANDROID_KEYSTORE = "AndroidKeyStore";
+    private static final int DEVICE_LOCK_AUTH_VALIDITY_SECONDS = 10;
+
+    @PluginMethod
+    public void deviceLockStatus(PluginCall call) {
+        String userId = call.getString("userId", "").trim();
+        JSObject result = new JSObject();
+        boolean available = isDeviceLockAvailable();
+        result.put("available", available);
+        result.put("deviceName", friendlyDeviceName());
+
+        if (userId.isEmpty() || !available) {
+            result.put("enrolled", false);
+            result.put("keyId", "");
+            call.resolve(result);
+            return;
+        }
+
+        try {
+            KeyStore keyStore = loadAndroidKeyStore();
+            String alias = deviceLockAlias(userId);
+            if (!keyStore.containsAlias(alias)) {
+                result.put("enrolled", false);
+                result.put("keyId", "");
+                call.resolve(result);
+                return;
+            }
+            java.security.cert.Certificate cert = keyStore.getCertificate(alias);
+            PublicKey pub = cert == null ? null : cert.getPublicKey();
+            if (pub == null) {
+                result.put("enrolled", false);
+                result.put("keyId", "");
+                call.resolve(result);
+                return;
+            }
+            result.put("enrolled", true);
+            result.put("keyId", computeKeyId(pub.getEncoded()));
+            call.resolve(result);
+        } catch (Exception exception) {
+            result.put("enrolled", false);
+            result.put("keyId", "");
+            call.resolve(result);
+        }
+    }
+
+    @PluginMethod
+    public void deviceLockEnroll(PluginCall call) {
+        String userId = call.getString("userId", "").trim();
+        boolean force = Boolean.TRUE.equals(call.getBoolean("force", false));
+        if (userId.isEmpty()) {
+            reject(call, "INVALID_USER", "Usuário inválido para ativar o desbloqueio do aparelho.");
+            return;
+        }
+        if (!isDeviceLockAvailable()) {
+            reject(call, "DEVICE_LOCK_UNAVAILABLE", "Configure um bloqueio de tela ou biometria neste aparelho primeiro.");
+            return;
+        }
+
+        try {
+            KeyStore keyStore = loadAndroidKeyStore();
+            String alias = deviceLockAlias(userId);
+            if (force && keyStore.containsAlias(alias)) {
+                keyStore.deleteEntry(alias);
+            }
+
+            PublicKey publicKey = null;
+            if (keyStore.containsAlias(alias)) {
+                java.security.cert.Certificate existingCert = keyStore.getCertificate(alias);
+                publicKey = existingCert == null ? null : existingCert.getPublicKey();
+            }
+
+            if (publicKey == null) {
+                KeyPairGenerator generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEYSTORE);
+                KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
+                    alias,
+                    KeyProperties.PURPOSE_SIGN
+                )
+                    .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+                    .setDigests(KeyProperties.DIGEST_SHA256)
+                    .setUserAuthenticationRequired(true);
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    builder.setUserAuthenticationParameters(
+                        DEVICE_LOCK_AUTH_VALIDITY_SECONDS,
+                        KeyProperties.AUTH_BIOMETRIC_STRONG | KeyProperties.AUTH_DEVICE_CREDENTIAL
+                    );
+                    builder.setInvalidatedByBiometricEnrollment(false);
+                } else {
+                    builder.setUserAuthenticationValidityDurationSeconds(DEVICE_LOCK_AUTH_VALIDITY_SECONDS);
+                }
+
+                generator.initialize(builder.build());
+                KeyPair pair = generator.generateKeyPair();
+                publicKey = pair.getPublic();
+            }
+
+            byte[] spkiDer = publicKey.getEncoded();
+            JSObject result = new JSObject();
+            result.put("keyId", computeKeyId(spkiDer));
+            result.put("publicKeySpki", Base64.encodeToString(spkiDer, Base64.NO_WRAP));
+            result.put("deviceName", friendlyDeviceName());
+            call.resolve(result);
+        } catch (Exception exception) {
+            reject(call, "DEVICE_LOCK_ENROLL_FAILED", "Não foi possível ativar o desbloqueio seguro neste aparelho.");
+        }
+    }
+
+    @PluginMethod
+    public synchronized void deviceLockSign(PluginCall call) {
+        if (!prepareForNewOperation(call, "Uma confirmação de identidade já está em andamento.")) {
+            return;
+        }
+
+        String userId = call.getString("userId", "").trim();
+        String payload = call.getString("payload", "");
+        String title = call.getString("title", "Confirmar identidade").trim();
+        String subtitle = call.getString("subtitle", "Use sua biometria ou PIN do aparelho para continuar no Sinorb").trim();
+
+        if (userId.isEmpty() || payload.isEmpty() || payload.length() > 1024) {
+            reject(call, "INVALID_CHALLENGE", "Desafio inválido para confirmação.");
+            return;
+        }
+        if (!isDeviceLockAvailable()) {
+            reject(call, "DEVICE_LOCK_UNAVAILABLE", "Bloqueio de tela ou biometria indisponível neste aparelho.");
+            return;
+        }
+
+        Activity rawActivity = getActivity();
+        if (!(rawActivity instanceof FragmentActivity activity)) {
+            reject(call, "DEVICE_LOCK_UNAVAILABLE", "Tela indisponível para confirmar identidade.");
+            return;
+        }
+
+        String alias = deviceLockAlias(userId);
+        final String keyId;
+        try {
+            KeyStore keyStore = loadAndroidKeyStore();
+            if (!keyStore.containsAlias(alias)) {
+                reject(call, "DEVICE_LOCK_NOT_ENROLLED", "Desbloqueio rápido não está ativo neste aparelho.");
+                return;
+            }
+            java.security.cert.Certificate cert = keyStore.getCertificate(alias);
+            PublicKey pub = cert == null ? null : cert.getPublicKey();
+            if (pub == null) {
+                reject(call, "DEVICE_LOCK_NOT_ENROLLED", "Desbloqueio rápido não está ativo neste aparelho.");
+                return;
+            }
+            keyId = computeKeyId(pub.getEncoded());
+        } catch (Exception exception) {
+            reject(call, "DEVICE_LOCK_FAILED", "Não foi possível acessar a chave de segurança do aparelho.");
+            return;
+        }
+
+        final long operationId = beginOperation(call, PendingOperation.DEVICE_LOCK);
+        final byte[] payloadBytes = payload.getBytes(StandardCharsets.UTF_8);
+
+        activity.runOnUiThread(() -> {
+            try {
+                BiometricPrompt prompt = new BiometricPrompt(
+                    activity,
+                    ContextCompat.getMainExecutor(activity),
+                    new BiometricPrompt.AuthenticationCallback() {
+                        @Override
+                        public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult authResult) {
+                            PluginCall pending = takePendingCall(operationId);
+                            if (pending == null) {
+                                return;
+                            }
+                            try {
+                                KeyStore ks = loadAndroidKeyStore();
+                                PrivateKey privateKey = (PrivateKey) ks.getKey(alias, null);
+                                if (privateKey == null) {
+                                    deleteKeystoreAlias(alias);
+                                    reject(pending, "DEVICE_LOCK_KEY_INVALIDATED", "Chave do aparelho indisponível. Confirme com outro método.");
+                                    return;
+                                }
+                                Signature signer = Signature.getInstance("SHA256withECDSA");
+                                signer.initSign(privateKey);
+                                signer.update(payloadBytes);
+                                byte[] signatureDer = signer.sign();
+
+                                JSObject result = new JSObject();
+                                result.put("keyId", keyId);
+                                result.put("signature", Base64.encodeToString(signatureDer, Base64.NO_WRAP));
+                                pending.resolve(result);
+                            } catch (KeyPermanentlyInvalidatedException | UserNotAuthenticatedException | UnrecoverableKeyException keyException) {
+                                deleteKeystoreAlias(alias);
+                                reject(pending, "DEVICE_LOCK_KEY_INVALIDATED", "A biometria deste aparelho mudou. Confirme com outro método para reativar.");
+                            } catch (Exception signException) {
+                                reject(pending, "DEVICE_LOCK_FAILED", "Não foi possível assinar a confirmação de identidade.");
+                            }
+                        }
+
+                        @Override
+                        public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                            PluginCall pending = takePendingCall(operationId);
+                            if (pending == null) {
+                                return;
+                            }
+                            if (errorCode == BiometricPrompt.ERROR_USER_CANCELED
+                                || errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                                || errorCode == BiometricPrompt.ERROR_CANCELED) {
+                                reject(pending, "SIGN_IN_CANCELLED", "Confirmação cancelada.");
+                            } else if (errorCode == BiometricPrompt.ERROR_LOCKOUT
+                                || errorCode == BiometricPrompt.ERROR_LOCKOUT_PERMANENT) {
+                                reject(pending, "DEVICE_LOCK_LOCKED_OUT", "Muitas tentativas. Use outro método ou tente mais tarde.");
+                            } else {
+                                reject(pending, "DEVICE_LOCK_FAILED", "Não foi possível confirmar sua identidade.");
+                            }
+                        }
+                    }
+                );
+
+                BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(title.isEmpty() ? "Confirmar identidade" : title)
+                    .setSubtitle(subtitle.isEmpty() ? "Use sua biometria ou PIN do aparelho para continuar no Sinorb" : subtitle)
+                    .setAllowedAuthenticators(allowedDeviceLockAuthenticators())
+                    .build();
+
+                prompt.authenticate(promptInfo);
+            } catch (Exception exception) {
+                PluginCall pending = takePendingCall(operationId);
+                if (pending != null) {
+                    reject(pending, "DEVICE_LOCK_FAILED", "Não foi possível abrir a confirmação biométrica.");
+                }
+            }
+        });
+    }
+
+    @PluginMethod
+    public void deviceLockReset(PluginCall call) {
+        String userId = call.getString("userId", "").trim();
+        if (!userId.isEmpty()) {
+            deleteKeystoreAlias(deviceLockAlias(userId));
+        }
+        JSObject result = new JSObject();
+        result.put("reset", true);
+        call.resolve(result);
+    }
+
+    private KeyStore loadAndroidKeyStore() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance(ANDROID_KEYSTORE);
+        keyStore.load(null);
+        return keyStore;
+    }
+
+    private void deleteKeystoreAlias(String alias) {
+        try {
+            KeyStore ks = loadAndroidKeyStore();
+            if (ks.containsAlias(alias)) {
+                ks.deleteEntry(alias);
+            }
+        } catch (Exception ignored) {
+            // Melhor esforço ao limpar chave invalidada.
+        }
+    }
+
+    private String deviceLockAlias(String userId) {
+        String safe = userId.replaceAll("[^a-zA-Z0-9_-]", "");
+        return "sgc_device_lock_v1_u" + safe;
+    }
+
+    private int allowedDeviceLockAuthenticators() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        }
+        return BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+    }
+
+    private boolean isDeviceLockAvailable() {
+        Context context = getContext();
+        if (context == null) {
+            return false;
+        }
+        KeyguardManager keyguard = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+        if (keyguard == null || !keyguard.isDeviceSecure()) {
+            return false;
+        }
+        return BiometricManager.from(context).canAuthenticate(allowedDeviceLockAuthenticators())
+            == BiometricManager.BIOMETRIC_SUCCESS;
+    }
+
+    private String computeKeyId(byte[] spkiDer) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(spkiDer);
+        StringBuilder hex = new StringBuilder(32);
+        for (int i = 0; i < 16 && i < digest.length; i++) {
+            hex.append(String.format("%02x", digest[i]));
+        }
+        return hex.toString();
+    }
+
+    private String friendlyDeviceName() {
+        String manufacturer = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+        String model = Build.MODEL == null ? "" : Build.MODEL.trim();
+        String combined = (manufacturer.isEmpty() || model.toLowerCase().startsWith(manufacturer.toLowerCase()))
+            ? model
+            : manufacturer + " " + model;
+        if (combined.isEmpty()) {
+            combined = "Dispositivo Android";
+        }
+        return combined.length() > 100 ? combined.substring(0, 100) : combined;
     }
 
     @PluginMethod

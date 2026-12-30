@@ -193,6 +193,11 @@ class User extends Authenticatable implements FilamentUser, PasskeyUser
         return $this->hasMany(PushDevice::class);
     }
 
+    public function deviceBiometricKeys(): HasMany
+    {
+        return $this->hasMany(DeviceBiometricKey::class);
+    }
+
     public function getPasskeyUserHandle(): string
     {
         $encoded = trim((string) $this->webauthn_user_handle);
