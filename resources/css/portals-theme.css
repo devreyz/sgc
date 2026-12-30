@@ -1129,3 +1129,45 @@ details[open] > summary .sgc-accordion-caret {
         padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
     }
 }
+
+/* Bottom sheets mobile ergonômicos com indicador visual de arraste */
+@media (max-width: 640px) {
+    html body .pr-overlay,
+    html body .delivery-campo .pr-overlay {
+        align-items: flex-end !important;
+        justify-content: center !important;
+    }
+
+    html body .pr-sheet,
+    html body .delivery-campo .pr-sheet {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 92dvh !important;
+        border-left: 0 !important;
+        border-bottom: 0 !important;
+        border-radius: 26px 26px 0 0 !important;
+        box-shadow: 0 -16px 48px rgba(9, 26, 20, 0.24) !important;
+    }
+
+    html body :is(.pr-sheet, .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card) {
+        position: relative;
+        will-change: transform;
+    }
+
+    html body :is(.pr-sheet, .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card)::before {
+        content: "";
+        display: block;
+        width: 42px;
+        height: 4.5px;
+        border-radius: 999px;
+        margin: 10px auto 2px;
+        flex: 0 0 auto;
+        background: color-mix(in srgb, var(--ui-color-text-muted, #4f6459) 38%, transparent);
+        transition: background-color 0.16s ease, width 0.16s ease;
+    }
+
+    html body :is(.pr-sheet, .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card).is-dragging::before {
+        width: 50px;
+        background: color-mix(in srgb, var(--ui-color-primary, #173d32) 65%, transparent);
+    }
+}

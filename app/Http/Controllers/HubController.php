@@ -28,52 +28,36 @@ class HubController extends Controller
             return view('welcome');
         }
 
-        $user = Auth::user();
+        $state = $this->resolveHubState($request);
+        if ($state instanceof Response || ! is_array($state)) {
+            return $state;
+        }
 
-        // Verificar se usuário tem tenants antes de mostrar hub
-        $userTenants = $user->tenants()->where('tenants.active', true)->wherePivot('status', true)->get();
+        if ($state['status'] === 'select') {
+            return view('tenant.select', [
+                'tenants' => $state['userTenants'],
+                'user' => $state['user'],
+            ])->with(array_filter(['warning' => $state['warning'] ?? null]));
+        }
 
-        // Superadministradores são globais e não precisam pertencer a um tenant.
-        if ($userTenants->isEmpty()) {
-            if (! $user->isSuperAdmin()) {
-                session()->forget(['tenant_id', 'tenant_slug']);
-            }
+        if ($state['status'] === 'empty_tenants') {
             $response = view('hub', [
-                'user' => $user,
+                'user' => $state['user'],
                 'roles' => [],
                 'tenants' => collect(),
                 'currentTenant' => null,
                 'unreadNotifications' => 0,
             ]);
 
-            return $user->isSuperAdmin()
+            return $state['user']->isSuperAdmin()
                 ? $response
                 : $response->with('error', 'Você não está vinculado a nenhuma organização. Contate o administrador.');
         }
 
-        // Se não há tenant na sessão, mostrar seleção de tenant
-        if (! session('tenant_id')) {
-            return view('tenant.select', [
-                'tenants' => $userTenants,
-                'user' => $user,
-            ]);
-        }
+        $user = $state['user'];
+        $currentTenant = $state['currentTenant'];
+        $roles = $state['roles'];
 
-        // Verificar se o tenant da sessão ainda é válido para o usuário
-        $currentTenantId = session('tenant_id');
-        if (! $userTenants->contains('id', $currentTenantId)) {
-            session()->forget(['tenant_id', 'tenant_slug']);
-
-            return view('tenant.select', [
-                'tenants' => $userTenants,
-                'user' => $user,
-            ])->with('warning', 'Você não tem mais acesso à organização anterior. Selecione outra.');
-        }
-
-        $currentTenant = $userTenants->firstWhere('id', $currentTenantId);
-        $roles = app(PortalDirectory::class)->forUser($user, $currentTenant);
-
-        // Se não tem nenhuma role conhecida, mostrar hub com mensagem em vez de redirecionar
         if (count($roles) === 0) {
             $notice = 'Seu usuário não possui painéis atribuídos nesta organização. Contate o administrador para atribuir permissões.';
 
@@ -91,6 +75,84 @@ class HubController extends Controller
             : null;
 
         return view('hub', compact('roles', 'user', 'currentTenant', 'activity', 'deliveries', 'showBillingTotals'));
+    }
+
+    public function tools(Request $request)
+    {
+        $state = $this->resolveHubState($request);
+        if ($state['status'] === 'select') {
+            return view('tenant.select', [
+                'tenants' => $state['userTenants'],
+                'user' => $state['user'],
+            ])->with(array_filter(['warning' => $state['warning'] ?? null]));
+        }
+
+        if ($state['status'] === 'empty_tenants') {
+            $response = view('hub-tools', [
+                'user' => $state['user'],
+                'roles' => [],
+                'tenants' => collect(),
+                'currentTenant' => null,
+                'unreadNotifications' => 0,
+            ]);
+
+            return $state['user']->isSuperAdmin()
+                ? $response
+                : $response->with('error', 'Você não está vinculado a nenhuma organização. Contate o administrador.');
+        }
+
+        $user = $state['user'];
+        $currentTenant = $state['currentTenant'];
+        $roles = $state['roles'];
+
+        if (count($roles) === 0) {
+            $notice = 'Seu usuário não possui painéis atribuídos nesta organização. Contate o administrador para atribuir permissões.';
+
+            return view('hub-tools', compact('roles', 'user', 'currentTenant'))->with('error', $notice);
+        }
+
+        return view('hub-tools', compact('roles', 'user', 'currentTenant'));
+    }
+
+    private function resolveHubState(Request $request): array
+    {
+        $user = Auth::user();
+        $userTenants = $user->tenants()->where('tenants.active', true)->wherePivot('status', true)->get();
+
+        // Superadministradores são globais e não precisam pertencer a um tenant.
+        if ($userTenants->isEmpty()) {
+            if (! $user->isSuperAdmin()) {
+                session()->forget(['tenant_id', 'tenant_slug']);
+            }
+
+            return ['status' => 'empty_tenants', 'user' => $user];
+        }
+
+        if (! session('tenant_id')) {
+            return ['status' => 'select', 'user' => $user, 'userTenants' => $userTenants];
+        }
+
+        $currentTenantId = session('tenant_id');
+        if (! $userTenants->contains('id', $currentTenantId)) {
+            session()->forget(['tenant_id', 'tenant_slug']);
+
+            return [
+                'status' => 'select',
+                'user' => $user,
+                'userTenants' => $userTenants,
+                'warning' => 'Você não tem mais acesso à organização anterior. Selecione outra.',
+            ];
+        }
+
+        $currentTenant = $userTenants->firstWhere('id', $currentTenantId);
+        $roles = app(PortalDirectory::class)->forUser($user, $currentTenant);
+
+        return [
+            'status' => 'ready',
+            'user' => $user,
+            'currentTenant' => $currentTenant,
+            'roles' => $roles,
+        ];
     }
 
     public function deliveryMonth(Request $request, int $tenant, HubActivity $activity): Response

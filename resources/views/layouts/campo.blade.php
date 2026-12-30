@@ -3006,6 +3006,63 @@
         .notification-header-link .notification-count { background: var(--app-danger); color: var(--app-surface); border-color: var(--app-surface); box-shadow: none; }
         .sgc-theme-toggle { flex: 0 0 41px; }
 
+        .app-header--home .app-header__content { min-height: 58px; gap: .6rem; }
+        .app-org-switcher {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            min-width: 0;
+            max-width: 100%;
+            min-height: 40px;
+            padding: .35rem .72rem .35rem .65rem;
+            border: 1px solid var(--app-border);
+            border-radius: 12px;
+            background: var(--app-surface-soft);
+            color: var(--app-text);
+            font: inherit;
+            font-size: .86rem;
+            font-weight: 760;
+            line-height: 1.2;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+        .app-org-switcher:hover,
+        .app-org-switcher:focus-visible {
+            border-color: var(--app-border-strong);
+            background: var(--app-surface-muted);
+            color: var(--app-text);
+        }
+        .app-org-switcher__name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .app-org-switcher__caret {
+            flex: 0 0 auto;
+            font-size: .92rem;
+            color: var(--app-text-secondary);
+            transition: transform 160ms ease;
+        }
+        .app-org-switcher[aria-expanded="true"] .app-org-switcher__caret {
+            transform: rotate(180deg);
+        }
+        .app-header--home .app-header__actions { gap: 0; }
+        .app-header--home .notification-header-link {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+        }
+        .app-org-dialog-list {
+            display: grid;
+            gap: .5rem;
+        }
+        .app-org-dialog-list .tenant-switch-form {
+            margin: 0;
+        }
+
         .nav-tabs { background: var(--sgc-rail); color: var(--sgc-rail-text); }
         .nav-tabs::before { display: none; color: var(--sgc-rail-muted) !important; content: "ÁREAS DE TRABALHO" !important; }
         .nav-tabs .nav-tab { color: var(--sgc-rail-muted); border-color: transparent; font-size: .79rem; font-weight: 680; }
@@ -3403,6 +3460,49 @@
     </div>
     @hasSection('app-header')
         @yield('app-header')
+    @elseif($__env->hasSection('home-minimal-header'))
+    <header class="app-header app-header--home">
+        <div class="app-header__content">
+            <div class="app-header__left">
+                @if($hasBentoNavigation)
+                    <button class="app-header-action app-sidebar-toggle" type="button" id="app-sidebar-toggle" aria-controls="app-portal-navigation" aria-pressed="false" aria-label="Navegação compacta" title="Navegação compacta">
+                        <i class="ph ph-sidebar-simple" aria-hidden="true"></i>
+                    </button>
+                @endif
+                @if($authenticatedUser && ! $memberCard && $tenants->isNotEmpty())
+                    <button
+                        type="button"
+                        class="app-org-switcher"
+                        id="orgSwitcherToggle"
+                        aria-haspopup="dialog"
+                        aria-controls="orgSwitcherDialog"
+                        aria-expanded="false"
+                        title="Trocar organização"
+                    >
+                        <span class="app-header__eyebrow-dot" aria-hidden="true"></span>
+                        <span class="app-org-switcher__name">{{ $currentTenant?->name ?? config('brand.name') }}</span>
+                        <i class="ph ph-caret-down app-org-switcher__caret" aria-hidden="true"></i>
+                    </button>
+                @else
+                    <a href="{{ route('tenant.select') }}" class="app-org-switcher" title="Ver organizações">
+                        <span class="app-header__eyebrow-dot" aria-hidden="true"></span>
+                        <span class="app-org-switcher__name">{{ $currentTenant?->name ?? config('brand.name') }}</span>
+                        <i class="ph ph-caret-down app-org-switcher__caret" aria-hidden="true"></i>
+                    </a>
+                @endif
+            </div>
+
+            <div class="app-header__actions">
+                @if($currentTenantSlug && (! $memberCard || $memberNotices))
+                    <a href="{{ route('notifications.index', ['tenant' => $currentTenantSlug]) }}" class="app-header-action notification-header-link" aria-label="Notificacoes" title="Notificacoes">
+                        <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
+                        <span class="notification-count" data-notification-count hidden>0</span>
+                    </a>
+                @endif
+            </div>
+        </div>
+        @yield('campo-tools')
+    </header>
     @elseif(! $__env->hasSection('hide-app-header'))
     <header class="app-header">
         <div class="app-header__content">
@@ -3432,10 +3532,6 @@
                         <img src="{{ asset('assets/dot/orb.svg') }}" width="36" height="36" alt="">
                     </button>
                 @endif
-                <button type="button" class="app-header-action sgc-theme-toggle" data-sgc-theme-toggle
-                    aria-label="Ativar tema escuro" title="Alternar tema claro ou escuro" aria-pressed="false">
-                    <i class="ph ph-moon" data-sgc-theme-icon aria-hidden="true"></i>
-                </button>
                 @if($currentTenantSlug && (! $memberCard || $memberNotices))
                     <a href="{{ route('notifications.index', ['tenant' => $currentTenantSlug]) }}" class="app-header-action notification-header-link" aria-label="Notificacoes" title="Notificacoes">
                         <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
@@ -3760,6 +3856,27 @@
                         ></i>
                     </a>
                     @endif
+
+                    <button
+                        type="button"
+                        class="user-menu-item"
+                        data-sgc-theme-toggle
+                        aria-label="Ativar tema escuro"
+                        aria-pressed="false"
+                    >
+                        <span class="user-menu-icon tone-primary" aria-hidden="true">
+                            <i class="ph ph-moon" data-sgc-theme-icon></i>
+                        </span>
+
+                        <span class="user-menu-text">
+                            <h4>Modo escuro</h4>
+                            <p data-sgc-theme-state>Desativado</p>
+                        </span>
+                        <i
+                            class="ph ph-caret-right user-menu-arrow"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
                 </div>
             </section>
         @endif
@@ -3793,6 +3910,66 @@
         </form>
     </footer>
     </aside>
+
+    @if($authenticatedUser && ! $memberCard && $tenants->isNotEmpty())
+        <dialog class="ca-dialog" id="orgSwitcherDialog" aria-labelledby="org-switcher-title">
+            <div class="ca-dialog-panel">
+                <header class="ca-dialog-head">
+                    <span class="ca-dialog-icon" aria-hidden="true">
+                        <i class="ph-duotone ph-buildings"></i>
+                    </span>
+                    <div>
+                        <h2 id="org-switcher-title">Trocar organização</h2>
+                        <p>Escolha em qual organização deseja trabalhar agora.</p>
+                    </div>
+                    <button type="button" class="ca-dialog-close" data-back-close id="orgSwitcherClose" aria-label="Fechar">
+                        <i class="ph ph-x" aria-hidden="true"></i>
+                    </button>
+                </header>
+                <div class="ca-dialog-body">
+                    <div class="app-org-dialog-list">
+                        @foreach($tenants as $tenantItem)
+                            @php($isActiveTenant = $currentTenantSlug === $tenantItem->slug)
+                            <form
+                                action="{{ url('/tenant/switch') }}"
+                                method="POST"
+                                class="tenant-switch-form"
+                                data-tenant-slug="{{ $tenantItem->slug }}"
+                            >
+                                @csrf
+                                <input type="hidden" name="tenant_id" value="{{ $tenantItem->id }}">
+                                <button
+                                    type="submit"
+                                    class="tenant-switch-button {{ $isActiveTenant ? 'active' : '' }}"
+                                    @if($isActiveTenant) aria-current="true" @endif
+                                >
+                                    <span class="tenant-icon" aria-hidden="true">
+                                        <i class="ph-duotone ph-buildings"></i>
+                                    </span>
+                                    <span class="tenant-copy">
+                                        <strong>{{ $tenantItem->name }}</strong>
+                                        <span>{{ $isActiveTenant ? 'Organização atual' : $tenantItem->slug }}</span>
+                                    </span>
+                                    @if($isActiveTenant)
+                                        <i class="ph ph-check tenant-check" aria-label="Organização atual"></i>
+                                    @else
+                                        <i class="ph ph-caret-right user-menu-arrow" aria-hidden="true"></i>
+                                    @endif
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                </div>
+                <footer class="ca-dialog-actions">
+                    <a href="{{ route('tenant.select') }}" class="ca-btn ca-btn--secondary">
+                        <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
+                        Ver organizações
+                    </a>
+                    <button type="button" class="ca-btn" id="orgSwitcherCancel">Fechar</button>
+                </footer>
+            </div>
+        </dialog>
+    @endif
 
     @if($hasBentoNavigation)
         <div id="app-portal-navigation" class="app-nav-layer {{ $hasActiveBentoNavigation ? 'has-active-item' : 'has-no-active-item' }}" aria-label="Navegação principal do portal">
@@ -3933,6 +4110,30 @@
             });
             menuOverlay?.addEventListener('click', () => setMenuState(false));
 
+            const orgSwitcherToggle = document.getElementById('orgSwitcherToggle');
+            const orgSwitcherDialog = document.getElementById('orgSwitcherDialog');
+            const orgSwitcherClose = document.getElementById('orgSwitcherClose');
+            const orgSwitcherCancel = document.getElementById('orgSwitcherCancel');
+            if (orgSwitcherToggle && orgSwitcherDialog) {
+                const syncOrgExpanded = () => orgSwitcherToggle.setAttribute('aria-expanded', String(Boolean(orgSwitcherDialog.open)));
+                orgSwitcherToggle.addEventListener('click', () => {
+                    if (orgSwitcherDialog.open) return;
+                    if (typeof orgSwitcherDialog.showModal === 'function') orgSwitcherDialog.showModal();
+                    else orgSwitcherDialog.setAttribute('open', '');
+                    syncOrgExpanded();
+                });
+                const closeOrgDialog = () => {
+                    if (orgSwitcherDialog.open) orgSwitcherDialog.close();
+                    syncOrgExpanded();
+                };
+                orgSwitcherClose?.addEventListener('click', closeOrgDialog);
+                orgSwitcherCancel?.addEventListener('click', closeOrgDialog);
+                orgSwitcherDialog.addEventListener('click', (event) => {
+                    if (event.target === orgSwitcherDialog) closeOrgDialog();
+                });
+                orgSwitcherDialog.addEventListener('close', syncOrgExpanded);
+            }
+
             document.addEventListener('keydown', (event) => {
                 if (event.key === 'Escape') setMenuState(false);
             });
@@ -4039,9 +4240,21 @@
                 const isDark = root.dataset.theme === 'dark';
                 controls.forEach(button => {
                     button.setAttribute('aria-pressed', String(isDark));
+                    if (button.getAttribute('role') === 'switch') {
+                        button.setAttribute('aria-checked', String(isDark));
+                    }
+                    button.classList.toggle('is-dark', isDark);
                     button.setAttribute('aria-label', isDark ? 'Ativar tema claro' : 'Ativar tema escuro');
                     const icon = button.querySelector('[data-sgc-theme-icon]');
                     if (icon) icon.className = 'ph ' + (isDark ? 'ph-sun' : 'ph-moon');
+                    const state = button.querySelector('[data-sgc-theme-state]');
+                    if (state) state.textContent = isDark ? 'Ativado' : 'Desativado';
+                });
+                document.querySelectorAll('[data-sgc-theme-state]').forEach(node => {
+                    node.textContent = isDark ? 'Ativado' : 'Desativado';
+                });
+                document.querySelectorAll('[data-sgc-theme-icon]').forEach(icon => {
+                    icon.className = 'ph ' + (isDark ? 'ph-sun' : 'ph-moon');
                 });
                 if (meta) meta.content = isDark ? '#151a20' : '#173c2e';
                 const manifest = document.querySelector('link[rel="manifest"]');

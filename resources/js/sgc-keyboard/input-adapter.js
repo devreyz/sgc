@@ -153,8 +153,15 @@ export class InputAdapter {
         }
 
         const { start, end } = this.getCursor(el);
-        const next = val.slice(0, start) + chunk + val.slice(end);
-        this.setValue(el, next, { cursorPos: start + chunk.length });
+        const maxLen = Number(el.maxLength);
+        let nextChunk = chunk;
+        if (Number.isFinite(maxLen) && maxLen > 0) {
+            const remaining = Math.max(0, maxLen - (val.length - Math.max(0, end - start)));
+            if (remaining <= 0) return;
+            if (nextChunk.length > remaining) nextChunk = nextChunk.slice(0, remaining);
+        }
+        const next = val.slice(0, start) + nextChunk + val.slice(end);
+        this.setValue(el, next, { cursorPos: start + nextChunk.length });
     }
 
     hasPendingDecimal(el) {

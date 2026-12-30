@@ -44,7 +44,7 @@ export class KeyboardManager {
         this._closeWatcher = null;
         this._suppressGhostClickUntil = 0;
         this._lastKeyboardInteractAt = 0;
-        this._closeWatcher = null;
+        this._suggestRefreshQueued = false;
 
         const callbacks = {
             storage: this.storage,
@@ -63,33 +63,33 @@ export class KeyboardManager {
                     ? { maxDecimals: this.activeContext.decimals, allowNegative: this.activeContext.allowNegative }
                     : undefined;
                 this.adapter.insertText(this.activeContext.element, txt, opts);
-                this._refreshSuggestions();
+                this._scheduleSuggestionsRefresh();
             },
             onToggleSign: () => {
                 if (!this.activeContext || !this.activeContext.allowNegative) return;
                 this.adapter.toggleSign(this.activeContext.element);
-                this._refreshSuggestions();
+                this._scheduleSuggestionsRefresh();
             },
             onBackspace: () => {
                 if (!this.activeContext) return;
                 this.adapter.backspace(this.activeContext.element);
-                this._refreshSuggestions();
+                this._scheduleSuggestionsRefresh();
             },
             onMoveCursor: (delta) => {
                 if (!this.activeContext) return;
                 this.adapter.moveCursor(this.activeContext.element, delta);
-                this._refreshSuggestions();
+                this._scheduleSuggestionsRefresh();
             },
             onSetValue: (val, opts) => {
                 const target = this.activeContext || this.lastValidContext;
                 if (!target) return;
                 this.adapter.setValue(target.element, val, opts);
-                this._refreshSuggestions();
+                this._scheduleSuggestionsRefresh();
             },
             onClear: () => {
                 if (!this.activeContext) return;
                 this.adapter.setValue(this.activeContext.element, '', { dispatchChange: true });
-                this._refreshSuggestions();
+                this._scheduleSuggestionsRefresh();
             },
             onEnter: () => this._handleEnter(),
             onUseNative: () => this._switchToNativeTemporarily(),
@@ -631,7 +631,18 @@ export class KeyboardManager {
 
     _onInput(event) {
         if (!this.activeContext || event.target !== this.activeContext.element) return;
-        this._refreshSuggestions();
+        this._scheduleSuggestionsRefresh();
+    }
+
+    _scheduleSuggestionsRefresh() {
+        if (this._suggestRefreshQueued) return;
+        this._suggestRefreshQueued = true;
+        const flush = () => {
+            this._suggestRefreshQueued = false;
+            this._refreshSuggestions();
+        };
+        if (typeof queueMicrotask === 'function') queueMicrotask(flush);
+        else Promise.resolve().then(flush);
     }
 
     _onKeyDown(event) {

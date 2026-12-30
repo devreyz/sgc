@@ -23,8 +23,10 @@ class PortalNavigationTest extends TestCase
         $this->assertSame(route('provider.financial', ['tenant' => $tenant]), $provider['tools']['url']);
         $this->assertSame(route('provider.orders', ['tenant' => $tenant]), $provider['workspace']['url']);
         $this->assertSame(route('associate.deliveries', ['tenant' => $tenant]), $member['workspace']['url']);
-        $this->assertSame('#home-tools', $member['directory']['url']);
+        $this->assertSame(route('hub.tools'), $member['directory']['url']);
         $this->assertSame(route('profile.show', ['tenant' => $tenant]), $member['profile']['url']);
+        $toolsNav = PortalNavigation::hub($tenant, ['key' => 'member', 'url' => '/member'], null, 'directory');
+        $this->assertSame('directory', $toolsNav['active']);
         $delivery = collect(PortalNavigation::hub($tenant, ['key' => 'delivery', 'url' => '/delivery'])['items'])->keyBy('key');
         $this->assertSame(route('delivery.projects-list', ['tenant' => $tenant]), $delivery['tools']['url']);
         foreach ([PortalNavigation::hub(null, null), PortalNavigation::hub($tenant, null)] as $navigation) {
@@ -65,19 +67,31 @@ class PortalNavigationTest extends TestCase
         ]);
 
         $hub->assertSee('data-portal-nav="hub"', false);
-        $hub->assertSee('<header class="app-header">', false);
+        $hub->assertSee('<header class="app-header app-header--home">', false);
+        $hub->assertSee('class="app-org-switcher"', false);
+        $hub->assertSee('notification-header-link', false);
+        $hub->assertDontSee('class="campo-home-icon"', false);
+        $hub->assertDontSee('id="userMenuToggle"', false);
+        $hub->assertDontSee('id="lumeDock"', false);
+        $hub->assertDontSee('class="app-header-action sgc-theme-toggle"', false);
         $hub->assertDontSee('campo-night__field', false);
-        $hub->assertSee('class="campo-home-icon"', false);
-        // The night scene also renders without an authenticated assistant.
         $hub->assertDontSee('id="dotVoice"', false);
-        $hub->assertSee('id="userMenuToggle"', false)->assertSee('notification-header-link', false);
+        // Hero compacto sem botões redundantes internos
+        $hub->assertDontSee('class="home-switch-org"', false);
+        $hub->assertSee('Pergunte ao Lume');
+        // Acesso rápido com grade fixa de 4 itens e link para aba Ferramentas
+        $hub->assertSee('class="home-quickgrid"', false);
+        $hub->assertSee('href="'.route('hub.tools').'"', false);
+        $hub->assertDontSee('Deslize para ver mais');
+        $hub->assertSee('data-home-quick-portal data-portal-key="member"', false);
+        // Catálogo completo removido da Home
+        $hub->assertDontSee('data-home-portal-group', false);
+        $hub->assertDontSee('id="home-tool-search"', false);
+        // Painel operacional presente logo abaixo
+        $hub->assertSee('data-home-activity', false);
         $hub->assertSee('data-home-finance-url="'.route('hub.finances', $tenant->id).'"', false)
             ->assertSee('id="home-tab-finance"', false)->assertDontSee('data-hub-finances>', false)
             ->assertDontSee('data-nav-key="security"', false)->assertDontSee('data-nav-key="notices"', false);
-        $hub->assertSee('data-home-quick-portal data-portal-key="member"', false);
-        $hub->assertSee('data-home-portal-group data-home-area="work"', false);
-        $hub->assertDontSee('data-home-portal-group data-home-area="delivery"', false);
-        $hub->assertDontSee('data-home-portal-group data-home-area="money"', false);
         $hub->assertSee('href="'.route('associate.deliveries', $parameters).'"', false);
         $hub->assertDontSee('href="'.route('provider.orders', $parameters).'"', false);
         $hub->assertDontSee('href="#hub-screen-', false);
@@ -87,6 +101,66 @@ class PortalNavigationTest extends TestCase
             ->assertDontSee('id="home-notifications-title"', false);
         $hub->assertSee('data-finance-placeholder', false)->assertDontSee('data-month-skeleton', false);
         $hub->assertDontSee('data-home-quick-description', false);
+    }
+
+    public function test_hub_tools_view_renders_full_directory_and_search(): void
+    {
+        $this->withoutVite();
+        $tenant = new Tenant(['name' => 'Organização Teste', 'slug' => 'organizacao-principal']);
+        $tenant->id = 1;
+        $parameters = ['tenant' => $tenant->slug];
+        $user = new class(['name' => 'Pessoa Teste']) extends User
+        {
+            public function getTenantName(?int $tenantId = null): string
+            {
+                return 'Pessoa Teste';
+            }
+        };
+
+        $view = $this->view('hub-tools', [
+            'user' => $user->setRelation('roles', collect()),
+            'currentTenant' => $tenant,
+            'roles' => [[
+                'key' => 'member',
+                'name' => 'Membro',
+                'description' => 'Projetos e entregas',
+                'icon' => 'users',
+                'url' => route('associate.dashboard', $parameters),
+            ]],
+        ]);
+
+        $view->assertSee('data-portal-nav="hub"', false);
+        $view->assertSee('id="home-tool-search"', false);
+        $view->assertSee('data-home-area-filter="all"', false);
+        $view->assertSee('data-home-portal-group data-home-area="work"', false);
+        $view->assertDontSee('data-home-portal-group data-home-area="delivery"', false);
+        $view->assertSee('data-sgc-native-files', false);
+    }
+
+    public function test_profile_view_renders_dark_mode_toggle(): void
+    {
+        $this->withoutVite();
+        $tenant = new Tenant(['name' => 'Organização Teste', 'slug' => 'organizacao-principal']);
+        $tenant->id = 1;
+        $user = new class(['name' => 'Pessoa Teste', 'email' => 'pessoa@example.test']) extends User
+        {
+            public function getTenantName(?int $tenantId = null): string
+            {
+                return 'Pessoa Teste';
+            }
+        };
+
+        $view = $this->view('profile.show', [
+            'user' => $user,
+            'tenant' => $tenant,
+            'tenants' => collect([$tenant]),
+        ]);
+
+        $view->assertSee('Preferências do aplicativo');
+        $view->assertSee('Modo escuro');
+        $view->assertSee('data-sgc-theme-toggle', false);
+        $view->assertSee('role="switch"', false);
+        $view->assertSee('data-sgc-theme-state', false);
     }
 
     public function test_it_builds_tenant_aware_delivery_navigation(): void

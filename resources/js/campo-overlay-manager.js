@@ -8,8 +8,11 @@
  *    enquanto o teclado virtual estiver aberto (1º toque fecha apenas o teclado).
  * 4. Gerenciar abertura/fechamento declarativo para o componente <x-campo-modal>.
  */
+import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js';
+
 (() => {
     if (window.SgcOverlayManager) return;
+    installSheetGestures();
 
     const OVERLAY_SELECTOR = [
         'dialog[open]:not(.sgc-kb-prefs-dialog)',
@@ -98,6 +101,10 @@
         const target = event.target;
         // Permite interação e rolagem dentro do SGC Keyboard (sugestões, gadgets, etc.)
         if (target?.closest?.('.sgc-kb-root')) return;
+        if (isDraggingSheet()) {
+            if (event.cancelable) event.preventDefault();
+            return;
+        }
 
         const list = openOverlays();
         const top = list.at(-1);

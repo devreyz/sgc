@@ -143,6 +143,7 @@ Route::get('/storage/{path}', function (string $path) {
 
 // Home route - mostra welcome ou hub se logado
 Route::get('/', [HubController::class, 'index'])->middleware('public.headers')->name('home');
+Route::get('/hub/ferramentas', [HubController::class, 'tools'])->middleware('auth')->name('hub.tools');
 Route::get('/hub/deliveries/{tenant}', [HubController::class, 'deliveryMonth'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-delivery-month'])->name('hub.deliveries.month');
 Route::get('/hub/deliveries/{tenant}/analytics', [HubController::class, 'deliveryAnalytics'])->whereNumber('tenant')

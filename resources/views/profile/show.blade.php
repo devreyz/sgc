@@ -217,6 +217,100 @@
                 </a>
             </footer>
         </section>
+
+        <section class="ca-card ca-prefs-card" aria-labelledby="profile-prefs-title">
+            <header class="ca-card-head">
+                <div class="ca-card-heading">
+                    <span class="ca-card-icon" aria-hidden="true">
+                        <i class="ph-duotone ph-sliders-horizontal"></i>
+                    </span>
+                    <div>
+                        <h2 id="profile-prefs-title">Preferências do aplicativo</h2>
+                        <p>Aparência, teclado, arquivos e sessão.</p>
+                    </div>
+                </div>
+            </header>
+
+            <div class="ca-card-body">
+                <div class="ca-pref-list">
+                    <div class="ca-pref-row">
+                        <span class="ca-detail-icon" aria-hidden="true">
+                            <i class="ph ph-moon" data-sgc-theme-icon></i>
+                        </span>
+                        <div class="ca-pref-copy">
+                            <strong>Modo escuro</strong>
+                            <span>Alterna entre a aparência clara e escura do Sinorb.</span>
+                            <small class="ca-pref-state" data-sgc-theme-state>Desativado</small>
+                        </div>
+                        <button
+                            type="button"
+                            role="switch"
+                            class="ca-theme-switch"
+                            data-sgc-theme-toggle
+                            aria-checked="false"
+                            aria-pressed="false"
+                            aria-label="Ativar tema escuro"
+                        >
+                            <span class="ca-theme-switch__thumb" aria-hidden="true"></span>
+                        </button>
+                    </div>
+
+                    @if(config('sgc_keyboard.enabled'))
+                        <button type="button" class="ca-pref-row is-action" data-sgc-keyboard-prefs-toggle>
+                            <span class="ca-detail-icon" aria-hidden="true">
+                                <i class="ph-duotone ph-keyboard"></i>
+                            </span>
+                            <div class="ca-pref-copy">
+                                <strong>Teclado inteligente SGC</strong>
+                                <span data-sgc-keyboard-mode-label>Automático · Sugestões e calculadora</span>
+                            </div>
+                            <i class="ph ph-caret-right ca-pref-arrow" aria-hidden="true"></i>
+                        </button>
+                    @endif
+
+                    <button type="button" class="ca-pref-row is-action" data-sgc-native-files hidden>
+                        <span class="ca-detail-icon" aria-hidden="true">
+                            <i class="ph-duotone ph-folder-open"></i>
+                        </span>
+                        <div class="ca-pref-copy">
+                            <strong>Meus arquivos baixados</strong>
+                            <span>Relatórios, comprovantes e PDFs salvos no aparelho.</span>
+                        </div>
+                        <i class="ph ph-caret-right ca-pref-arrow" aria-hidden="true"></i>
+                    </button>
+
+                    <a href="{{ route('tenant.select') }}" class="ca-pref-row is-action">
+                        <span class="ca-detail-icon" aria-hidden="true">
+                            <i class="ph-duotone ph-arrows-left-right"></i>
+                        </span>
+                        <div class="ca-pref-copy">
+                            <strong>Trocar organização</strong>
+                            <span>Alternar entre as organizações vinculadas à sua conta.</span>
+                        </div>
+                        <i class="ph ph-caret-right ca-pref-arrow" aria-hidden="true"></i>
+                    </a>
+
+                    <form
+                        action="{{ route('logout') }}"
+                        method="POST"
+                        class="ca-pref-logout"
+                        onsubmit="try { localStorage.setItem('sgc-provider-offline-signed-out', '1') } catch {}"
+                    >
+                        @csrf
+                        <button type="submit" class="ca-pref-row is-action is-danger">
+                            <span class="ca-detail-icon is-danger" aria-hidden="true">
+                                <i class="ph-duotone ph-sign-out"></i>
+                            </span>
+                            <div class="ca-pref-copy">
+                                <strong>Sair</strong>
+                                <span>Encerrar esta sessão neste dispositivo.</span>
+                            </div>
+                            <i class="ph ph-caret-right ca-pref-arrow" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
 

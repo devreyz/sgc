@@ -374,6 +374,7 @@
     overflow: hidden;
     margin: 0 auto;
     padding-top: 0.08rem;
+    touch-action: none;
 }
 
 .sgc-kb-text-pad {
@@ -381,6 +382,7 @@
     flex-direction: column;
     gap: 0.48rem;
     width: 100%;
+    touch-action: none;
 }
 
 .sgc-kb-accent-row {
@@ -396,6 +398,7 @@
     gap: 0.24rem;
     width: 100%;
     max-width: 100%;
+    touch-action: none;
 }
 
 .sgc-kb-row.is-row-1 {
@@ -422,6 +425,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    touch-action: none;
     transition: background-color 0.07s ease, border-color 0.07s ease, transform 0.06s ease;
 }
 
@@ -682,6 +686,7 @@
     gap: 0.42rem;
     width: 100%;
     max-width: 100%;
+    touch-action: none;
 }
 
 /* Destaque discreto do campo ativo com readonly gerenciado pelo SGC Keyboard */
@@ -690,8 +695,8 @@
 }
 
 [data-sgc-kb-active="1"] {
-    outline: 2px solid var(--ui-color-primary, #173d32) !important;
-    outline-offset: 1px;
+    outline: 2px solid color-mix(in srgb, var(--ui-color-primary, #173d32) 78%, transparent) !important;
+    outline-offset: 0;
 }
 
 /* ==================== SHEETS & MODAIS ACIMA DO TECLADO ==================== */
@@ -753,7 +758,32 @@ html.sgc-kb-open body :is(
     padding-bottom: 0.6rem !important;
 }
 
-html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog):not(.acc-qr-scanner-dialog) {
+/* Wrapper dialogs transparentes (.ca-dialog, .home-day-dialog): nunca recebem borda ou fundo */
+html.sgc-kb-open dialog[open]:is(.ca-dialog, .home-day-dialog) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 12px calc(var(--sgc-kb-height, 0px) + 12px) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    place-items: center !important;
+}
+
+html.sgc-kb-open dialog[open]:is(.ca-dialog, .home-day-dialog) :is(.ca-dialog-panel, .home-day-panel) {
+    max-height: calc(100dvh - var(--sgc-kb-height, 0px) - max(12px, env(safe-area-inset-top, 12px)) - 24px) !important;
+    border-radius: 24px !important;
+    border: 1px solid var(--ui-color-border, #d5e0d8) !important;
+}
+
+/* Card dialogs diretos (sem wrapper transparente) */
+html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog):not(.acc-qr-scanner-dialog):not(.ca-dialog):not(.home-day-dialog) {
     position: fixed !important;
     inset: max(10px, env(safe-area-inset-top, 10px)) 10px calc(var(--sgc-kb-height, 0px) + 10px) 10px !important;
     margin: auto !important;
@@ -761,9 +791,17 @@ html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog):not(.acc-qr-scanner-dial
     max-width: calc(100vw - 20px) !important;
     height: fit-content !important;
     max-height: calc(100dvh - var(--sgc-kb-height, 0px) - max(10px, env(safe-area-inset-top, 10px)) - 20px) !important;
-    border-radius: 18px !important;
-    border-bottom: 1px solid var(--ui-color-border, #d5e0d8) !important;
+    border-radius: 22px !important;
+    border: 1px solid var(--ui-color-border, #d5e0d8) !important;
+    box-shadow: 0 24px 60px rgba(9, 26, 20, 0.28) !important;
     overflow: auto !important;
+}
+
+:is(html.dark, [data-theme="dark"]) html.sgc-kb-open dialog[open]:is(.ca-dialog, .home-day-dialog) :is(.ca-dialog-panel, .home-day-panel),
+html.sgc-kb-open:is(.dark, [data-theme="dark"]) dialog[open]:is(.ca-dialog, .home-day-dialog) :is(.ca-dialog-panel, .home-day-panel),
+html.sgc-kb-open:is(.dark, [data-theme="dark"]) dialog[open]:not(.sgc-kb-prefs-dialog):not(.acc-qr-scanner-dialog):not(.ca-dialog):not(.home-day-dialog) {
+    border-color: var(--ui-color-border, #284237) !important;
+    box-shadow: 0 26px 68px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 
 html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog) .billing-dialog-shell {
@@ -939,6 +977,7 @@ html.sgc-kb-open dialog[open]:not(.sgc-kb-prefs-dialog) .billing-dialog-shell {
     max-height: min(46vh, 360px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    touch-action: pan-y;
 }
 
 .sgc-kb-calc {

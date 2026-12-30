@@ -18,6 +18,16 @@
  */
 (() => {
     if (window.SgcCustomControls) return;
+
+    const sheetGestures = () => window.SgcSheetGestures || {
+        evaluateSheetDragDismiss: ({ deltaY = 0, velocityY = 0, sheetHeight = 400 } = {}) => {
+            if (!Number.isFinite(deltaY) || deltaY <= 0) return false;
+            const threshold = Math.min(120, Math.max(68, (sheetHeight || 400) * 0.24));
+            return deltaY >= threshold || (deltaY >= 28 && velocityY >= 0.55);
+        },
+        computeSheetDragOffset: (rawDy = 0) => (rawDy >= 0 ? rawDy : -Math.min(18, Math.pow(Math.abs(rawDy), 0.58))),
+        computeBackdropFade: (deltaY = 0, sheetHeight = 400) => Math.max(0.25, Math.min(1, 1 - (Math.max(0, deltaY) / ((sheetHeight || 400) * 0.9)) * 0.75)),
+    };
     if (document.body?.classList.contains('fi-body')) return;
 
     const MONTH_NAMES = [
@@ -243,25 +253,44 @@
         row.append(titleEl, closeBtn);
         head.append(handleWrap, row);
 
-        // Gesto swipe-down no cabeçalho do sheet mobile
+        // Gesto swipe-down no cabeçalho do sheet mobile (com flick por velocidade e rubber-band)
         let startY = null;
+        let lastY = 0;
+        let lastTime = 0;
+        let velocityY = 0;
         let currentDy = 0;
         let dragTarget = null;
         let pointerId = null;
 
+        const clearBackdropStyle = () => {
+            const backdrop = document.getElementById('sgc-ui-backdrop');
+            if (backdrop) {
+                backdrop.style.transition = '';
+                backdrop.style.opacity = '';
+            }
+        };
+
         const resetDrag = () => {
-            if (dragTarget) {
-                dragTarget.style.transition = 'transform .18s ease';
-                dragTarget.style.transform = '';
-                const el = dragTarget;
+            const el = dragTarget;
+            if (el) {
+                el.classList.remove('is-dragging');
+                el.style.transition = 'transform .22s cubic-bezier(.22, 1, .36, 1)';
+                el.style.transform = '';
+                const backdrop = document.getElementById('sgc-ui-backdrop');
+                if (backdrop) {
+                    backdrop.style.transition = 'opacity .2s ease';
+                    backdrop.style.opacity = '';
+                }
                 setTimeout(() => {
                     if (el.isConnected && el.style.transform === '') {
                         el.style.transition = '';
                     }
-                }, 200);
+                    clearBackdropStyle();
+                }, 230);
             }
             startY = null;
             currentDy = 0;
+            velocityY = 0;
             dragTarget = null;
             pointerId = null;
         };
@@ -272,37 +301,68 @@
             const popover = head.closest('.sgc-ui-popover.is-sheet');
             if (!popover) return;
             startY = event.clientY;
+            lastY = event.clientY;
+            lastTime = performance.now();
+            velocityY = 0;
             currentDy = 0;
             dragTarget = popover;
             pointerId = event.pointerId;
+            popover.classList.add('is-dragging');
             popover.style.transition = 'none';
+            const backdrop = document.getElementById('sgc-ui-backdrop');
+            if (backdrop) backdrop.style.transition = 'none';
             try { head.setPointerCapture(event.pointerId); } catch (_) {}
         });
 
         head.addEventListener('pointermove', (event) => {
             if (startY === null || event.pointerId !== pointerId || !dragTarget) return;
-            const dy = Math.max(0, event.clientY - startY);
-            currentDy = dy;
-            dragTarget.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
+            const now = performance.now();
+            const dt = Math.max(8, now - lastTime);
+            velocityY = (event.clientY - lastY) / dt;
+            lastY = event.clientY;
+            lastTime = now;
+
+            const rawDy = event.clientY - startY;
+            currentDy = rawDy;
+            const gestures = sheetGestures();
+            const offset = gestures.computeSheetDragOffset(rawDy);
+            dragTarget.style.transform = `translateY(${offset}px)`;
+
+            const backdrop = document.getElementById('sgc-ui-backdrop');
+            if (backdrop) {
+                const h = dragTarget.offsetHeight || window.innerHeight * 0.6;
+                backdrop.style.opacity = String(gestures.computeBackdropFade(offset, h));
+            }
         });
 
         const finishDrag = (event) => {
             if (startY === null || (event && event.pointerId !== pointerId)) return;
-            const shouldClose = currentDy >= 56;
             const el = dragTarget;
+            const height = el?.offsetHeight || window.innerHeight * 0.6;
+            const shouldClose = sheetGestures().evaluateSheetDragDismiss({ deltaY: currentDy, velocityY, sheetHeight: height });
             if (pointerId !== null) {
                 try { head.releasePointerCapture(pointerId); } catch (_) {}
             }
-            if (shouldClose) {
+            if (shouldClose && el) {
                 startY = null;
                 currentDy = 0;
+                velocityY = 0;
                 dragTarget = null;
                 pointerId = null;
-                if (el) {
+                el.classList.remove('is-dragging');
+                el.style.transition = 'transform .18s cubic-bezier(.4, 0, 1, 1)';
+                el.style.transform = `translateY(${Math.max(height, 260)}px)`;
+                const backdrop = document.getElementById('sgc-ui-backdrop');
+                if (backdrop) {
+                    backdrop.style.transition = 'opacity .18s ease';
+                    backdrop.style.opacity = '0';
+                }
+                setTimeout(() => {
                     el.style.transition = '';
                     el.style.transform = '';
-                }
-                onClose();
+                    clearBackdropStyle();
+                    onClose();
+                }, 175);
             } else {
                 resetDrag();
             }

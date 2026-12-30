@@ -1559,3 +1559,268 @@ html[data-theme='dark'] .home-activity-tabs button[aria-selected='true'] {
     .home-lume-bar :is(button, a) { font-size: .76rem; padding-inline: .75rem; flex: 1 1 auto; }
     .home-welcome p { font-size: .7rem; }
 }
+
+/* ==========================================================================
+   Refatoração Home Enxuta (.campo-home--dashboard) e Aba Ferramentas
+   ========================================================================== */
+
+.campo-home--dashboard {
+    gap: .82rem;
+    max-width: 980px;
+}
+
+.home-feature--compact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .65rem;
+    padding: .92rem 1.05rem;
+    border-radius: 20px;
+    --home-ring-size: 4.8rem;
+}
+
+.home-feature--compact .home-welcome {
+    display: grid;
+    gap: .15rem;
+}
+
+.home-feature--compact h2 {
+    font-size: clamp(1.22rem, 2.8vw, 1.5rem);
+    line-height: 1.12;
+}
+
+.home-feature--compact .home-welcome-date {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--theme-hero-muted);
+    font-size: .78rem;
+    font-weight: 560;
+}
+
+.home-feature--compact .home-welcome-date::first-letter {
+    text-transform: uppercase;
+}
+
+.home-feature--compact .home-welcome-date i {
+    color: var(--theme-accent);
+    font-size: .92rem;
+}
+
+.home-feature--compact .home-lume-bar {
+    grid-column: auto;
+    width: 100%;
+}
+
+.home-feature--compact .home-lume-cta {
+    width: 100%;
+    min-height: 44px;
+    padding: .55rem 1rem;
+    border: 0;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #103526;
+    font-size: .88rem;
+    font-weight: 780;
+    box-shadow: 0 6px 18px rgb(0 0 0 / .16);
+    transition: transform .14s ease, box-shadow .14s ease, background-color .14s ease;
+}
+
+.home-feature--compact .home-lume-cta i {
+    color: #165b42;
+    font-size: 1.1rem;
+}
+
+.home-feature--compact .home-lume-cta:hover {
+    background: #f4f9f5;
+    transform: translateY(-1px);
+}
+
+html[data-theme='dark'] .home-feature--compact .home-lume-cta {
+    background: #f1f7f2;
+    color: #0e2e21;
+}
+
+@media (min-width: 640px) {
+    .home-feature--compact {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        padding: 1.05rem 1.35rem;
+    }
+
+    .home-feature--compact .home-lume-bar {
+        width: auto;
+    }
+
+    .home-feature--compact .home-lume-cta {
+        width: auto;
+        min-width: 210px;
+    }
+}
+
+/* Grade fixa de 4 atalhos no Acesso rápido */
+.home-quickgrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .5rem;
+    min-width: 0;
+}
+
+.home-quicktile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-width: 0;
+    min-height: 76px;
+    padding: .62rem .32rem;
+    border: 1px solid var(--home-border);
+    border-radius: 16px;
+    background: var(--home-surface);
+    color: var(--home-text);
+    text-align: center;
+    box-shadow: var(--ui-shadow-xs);
+    transition: border-color .16s ease, background-color .16s ease, transform .14s ease;
+}
+
+.home-quicktile:hover {
+    border-color: var(--home-primary-border);
+    background: var(--home-primary-soft);
+    transform: translateY(-1px);
+}
+
+.home-quicktile__icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--home-primary-soft);
+    color: var(--home-primary);
+    font-size: 1.2rem;
+    flex: 0 0 auto;
+}
+
+.home-quicktile strong {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+@media (max-width: 329px) {
+    .home-quickgrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 640px) {
+    .home-quickgrid {
+        gap: .65rem;
+    }
+
+    .home-quicktile {
+        min-height: 86px;
+        padding: .75rem .55rem;
+    }
+
+    .home-quicktile__icon {
+        width: 40px;
+        height: 40px;
+        font-size: 1.32rem;
+    }
+
+    .home-quicktile strong {
+        font-size: .8rem;
+    }
+}
+
+/* Painel operacional promovido na Home */
+.campo-home--dashboard .home-activity-stack {
+    grid-area: auto;
+    padding: .85rem;
+    gap: .65rem;
+}
+
+.campo-home--dashboard .home-activity-tabs button {
+    min-height: 36px;
+    font-size: .78rem;
+}
+
+.home-activity-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .85rem;
+    padding: 1rem 1.1rem;
+}
+
+.home-activity-empty__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--home-primary-soft);
+    color: var(--home-primary);
+    font-size: 1.35rem;
+    flex: 0 0 auto;
+}
+
+.home-activity-empty > div {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.home-activity-empty strong {
+    display: block;
+    font-size: .95rem;
+    font-weight: 780;
+    color: var(--home-text);
+}
+
+/* Aba dedicada Ferramentas */
+.home-tools-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(260px, .8fr);
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+    align-items: start;
+}
+
+.home-native-files-card {
+    --area-tone: var(--theme-emerald-a);
+    --area-soft: var(--theme-emerald-soft);
+    --area-border: var(--theme-emerald-border);
+
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: .78rem;
+    width: 100%;
+    min-height: 70px;
+    margin-top: .85rem;
+    padding: .75rem .88rem;
+    border: 1px solid var(--home-primary-border);
+    border-radius: 16px;
+    background: var(--home-surface);
+    color: var(--home-text);
+    text-align: left;
+    box-shadow: var(--ui-shadow-xs);
+}
+
+.home-native-files-card:hover {
+    background: var(--home-primary-soft);
+}
+
+@media (max-width: 900px) {
+    .home-tools-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

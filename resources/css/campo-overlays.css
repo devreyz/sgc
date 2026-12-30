@@ -79,12 +79,12 @@ body.sgc-scroll-locked {
     max-height: min(88dvh, calc(100dvh - 28px));
     background: var(--ui-color-surface, #ffffff);
     color: var(--ui-color-text, #13251d);
-    border: 1px solid var(--ui-color-border, #d5e0d8);
-    border-radius: 22px;
-    box-shadow: 0 24px 60px rgba(10, 28, 21, 0.26);
+    border: 1px solid color-mix(in srgb, var(--ui-color-border-strong, #b8cabd) 72%, transparent);
+    border-radius: 24px;
+    box-shadow: 0 24px 60px -12px rgba(9, 26, 20, 0.28), 0 4px 16px rgba(9, 26, 20, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.65);
     overflow: hidden;
     transform: translateY(14px) scale(0.985);
-    transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .campo-overlay.is-open .campo-modal-card {
@@ -97,15 +97,23 @@ body.sgc-scroll-locked {
 .campo-modal-card.is-xl { max-width: 920px; }
 
 .campo-sheet {
-    border-radius: 24px 24px 0 0;
+    border-radius: 26px 26px 0 0;
+    border-bottom: 0;
     max-height: min(90dvh, calc(100dvh - 18px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    transform: translateY(24px);
+    transform: translateY(28px);
+}
+
+.campo-sheet.is-dragging {
+    will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 @media (min-width: 641px) {
     .campo-sheet {
-        border-radius: 22px;
+        border-radius: 24px;
+        border-bottom: 1px solid color-mix(in srgb, var(--ui-color-border-strong, #b8cabd) 72%, transparent);
         max-height: min(88dvh, calc(100dvh - 40px));
         padding-bottom: 0;
         transform: translateY(14px) scale(0.985);
@@ -113,12 +121,33 @@ body.sgc-scroll-locked {
 }
 
 .campo-modal-grip {
-    width: 40px;
-    height: 4px;
-    border-radius: 999px;
-    margin: 10px auto 2px;
-    background: color-mix(in srgb, var(--ui-color-text-muted, #4f6459) 34%, transparent);
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    background: transparent;
+    touch-action: none;
+    cursor: grab;
     flex: 0 0 auto;
+}
+
+.campo-modal-grip::before {
+    content: "";
+    width: 42px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ui-color-text-muted, #4f6459) 36%, transparent);
+    transition: background-color 0.16s ease, width 0.16s ease;
+}
+
+.campo-sheet.is-dragging .campo-modal-grip {
+    cursor: grabbing;
+}
+
+.campo-sheet.is-dragging .campo-modal-grip::before {
+    width: 50px;
+    background: color-mix(in srgb, var(--ui-color-primary, #173d32) 60%, transparent);
 }
 
 @media (min-width: 641px) {
@@ -224,7 +253,7 @@ body.sgc-scroll-locked {
 :is(html.dark, [data-theme="dark"]) .campo-modal-card {
     background: var(--ui-color-surface, #14241e);
     border-color: var(--ui-color-border, #284237);
-    box-shadow: 0 26px 68px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Ajuste automático quando o SGC Keyboard estiver aberto */
