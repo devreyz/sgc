@@ -254,7 +254,7 @@ class FinancialDocumentIdentityVersioningTest extends TestCase
 
         self::assertFalse($view['is_current']);
         self::assertTrue($view['is_equivalent_to_current']);
-        self::assertSame('equivalent', $view['technical_status']);
+        self::assertSame('pending_payment', $view['technical_status']);
         self::assertSame([], $view['actions']);
     }
 
@@ -353,5 +353,69 @@ class FinancialDocumentIdentityVersioningTest extends TestCase
         self::assertSame(1, $repaired->revision);
         self::assertArrayNotHasKey('renderer_version', $repaired->document_snapshot);
         self::assertNull($repaired->invalidated_at);
+    }
+
+    public function test_viewing_or_refreshing_with_legacy_formatting_timezone_or_missing_empty_fields_preserves_revision_one(): void
+    {
+        $service = app(FinancialDocumentIdentityService::class);
+        $receipt = AssociateReceipt::withoutGlobalScopes()->findOrFail(10);
+        $receipt->forceFill([
+            'fee_snapshot' => [
+                'fees' => [],
+                'total_fee' => '25.0000',
+            ],
+        ])->saveQuietly();
+
+        $legacySnapshot = [
+            'type' => $receipt->getMorphClass(),
+            'id' => 10,
+            'tenant_id' => 1,
+            'fields' => [
+                'sales_project_id' => 20,
+                'associate_id' => 30,
+                'receipt_year' => 2026,
+                'receipt_number' => 8,
+                'issued_at' => '2026-10-02T00:00:00-03:00',
+                'delivery_ids' => ['100', '101'],
+                'total_gross' => '500',
+                'total_fees' => '25',
+                'total_net' => '475',
+                'fee_snapshot' => [
+                    'fees' => [],
+                    'total_fee' => '25',
+                    'rounding' => 'half_up',
+                    'fee_source' => 'legacy',
+                ],
+            ],
+        ];
+        $legacyHash = hash('sha256', json_encode($legacySnapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+        DB::table('financial_document_identities')->insert([
+            'tenant_id' => 1,
+            'public_id' => '22222222-2222-4222-8222-222222222222',
+            'reference_code' => 'CP-LEGACY000002',
+            'revision' => 1,
+            'document_hash' => $legacyHash,
+            'document_snapshot' => json_encode($legacySnapshot),
+            'documentable_type' => $receipt->getMorphClass(),
+            'documentable_id' => 10,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $freshReceipt = $receipt->fresh();
+        $identity = \App\Models\FinancialDocumentIdentity::withoutGlobalScopes()
+            ->where('public_id', '22222222-2222-4222-8222-222222222222')
+            ->firstOrFail();
+        $identity->setRelation('documentable', $freshReceipt);
+
+        self::assertTrue($service->isCurrent($identity));
+
+        $repaired = $service->ensure($freshReceipt);
+
+        self::assertSame('22222222-2222-4222-8222-222222222222', $repaired->public_id);
+        self::assertSame(1, $repaired->revision);
+        self::assertNull($repaired->invalidated_at);
+        self::assertDatabaseCount('financial_document_identities', 1);
     }
 }

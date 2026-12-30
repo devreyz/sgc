@@ -153,7 +153,7 @@ public class PdfViewerActivity extends Activity {
         print.setOnClickListener(v -> printPdf());
         actions.addView(print);
 
-        LinearLayout files = actionButton("Arquivos", R.drawable.ic_pdf_download, false);
+        LinearLayout files = actionButton("Arquivos", R.drawable.ic_pdf_folder, false);
         files.setOnClickListener(v -> {
             Intent intent = new Intent(this, DownloadedFilesActivity.class);
             intent.putExtra(CampoNativeTheme.EXTRA_THEME, theme.name);

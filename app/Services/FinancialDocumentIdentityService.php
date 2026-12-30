@@ -70,6 +70,7 @@ class FinancialDocumentIdentityService
             // o UUID/QR e atualiza o hash no lugar.
             if ($current && (
                 $this->sameMaterialSnapshot($current->document_snapshot, $snapshot)
+                || $this->sameEssentialSnapshot($current->document_snapshot, $snapshot)
                 || $this->isUnfrozenShellSnapshot($current->document_snapshot, $snapshot)
             )) {
                 $current->forceFill([
@@ -113,7 +114,8 @@ class FinancialDocumentIdentityService
         $snapshot = $this->snapshot($identity->documentable);
 
         return hash_equals($identity->document_hash, $this->hash($snapshot))
-            || $this->sameMaterialSnapshot($identity->document_snapshot, $snapshot);
+            || $this->sameMaterialSnapshot($identity->document_snapshot, $snapshot)
+            || $this->sameEssentialSnapshot($identity->document_snapshot, $snapshot);
     }
 
     /**
@@ -474,6 +476,16 @@ class FinancialDocumentIdentityService
                     $snapshot['fields']['report_annotations'],
                     $snapshot['fields']['report_annotations_position'],
                 );
+            }
+
+            // Campos somente de data podem ter sido gravados com offsets distintos
+            // (ex.: UTC vs America/Sao_Paulo) para o mesmo dia de calendário.
+            foreach (['issued_at', 'from_date', 'to_date', 'received_on', 'due_date'] as $dateField) {
+                $rawDate = $snapshot['fields'][$dateField] ?? null;
+                if (is_string($rawDate)
+                    && preg_match('/^(\d{4}-\d{2}-\d{2})T00:00:00(?:[+-]\d{2}:\d{2}|Z)?$/', $rawDate, $matches)) {
+                    $snapshot['fields'][$dateField] = $matches[1];
+                }
             }
         }
 

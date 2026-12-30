@@ -2183,7 +2183,7 @@
                 <div class="pr-section-head">
                     <div>
                         <h3>Histórico de comprovantes</h3>
-                        <p>Consulte as distribuições, atualize ou gere uma nova via.</p>
+                        <p>Consulte as distribuições, visualize o PDF ou atualize o visual sem alterar a validação.</p>
                     </div>
                     <button class="pr-btn" type="button" data-inspect-distributions="all"><i class="ph-fill ph-list-magnifying-glass"></i> Todas as distribuições</button>
                 </div>
@@ -2311,7 +2311,7 @@
         page: 1, lastPage: 1, filter: 'all', timer: null, busy: false,
         associateId: null, associateName: '', check: null, receiptId: null, distributions: [],
         inspectionRows: [], inspectionRequest: 0,
-        preferenceTimer: null, preferencePromise: null,
+        preferenceTimer: null, preferencePromise: null, printPreferencesDirty: false,
         confirmResolver: null,
         confirmDecision: null,
     };
@@ -2827,6 +2827,7 @@
         $('pr-hide-issued-date').checked = Boolean(presentation.hide_issued_date);
         $('pr-hide-generation-timestamp').checked = Boolean(presentation.hide_generation_timestamp);
         $('pr-hide-verification-qr').checked = Boolean(presentation.hide_verification_qr);
+        state.printPreferencesDirty = false;
         updatePresentationFields();
     }
 
@@ -2868,6 +2869,7 @@
             const data = await request;
             if (state.check) state.check.print_preferences = data.print_preferences;
             if (state.preferencePromise === request) {
+                state.printPreferencesDirty = false;
                 status.classList.add('saved');
                 status.textContent = 'Configuração salva para todos os comprovantes deste projeto.';
             }
@@ -2880,6 +2882,16 @@
         } finally {
             if (state.preferencePromise === request) state.preferencePromise = null;
         }
+    }
+
+    async function flushPrintPreferencesIfNeeded() {
+        if (state.printPreferencesDirty) {
+            return savePrintPreferences(false);
+        }
+        if (state.preferencePromise) {
+            await state.preferencePromise;
+        }
+        return null;
     }
 
     function schedulePrintPreferenceSave() {
@@ -3012,12 +3024,14 @@
         state.busy = true;
         button.disabled = true;
         try {
-            await savePrintPreferences(false);
+            await flushPrintPreferencesIfNeeded();
             const data = await json(url, { method:'POST' });
             toast(data.message);
-            await openReceiptPdf(data.reprint_url, `Comprovante · ${root.dataset.projectTitle}`, 'O comprovante foi atualizado, mas não foi possível abrir a nova via.');
+            window.SgcNavigation?.show('Atualizando documento', 'Aplicando o layout atual do PDF');
+            await openReceiptPdf(data.reprint_url, `Comprovante · ${root.dataset.projectTitle}`, 'O comprovante foi atualizado, mas não foi possível abrir o PDF atualizado.');
             await openModal(state.associateId, state.associateName);
         } catch (error) {
+            window.SgcNavigation?.hide();
             toast(error.message, 'error');
         } finally {
             state.busy = false;
@@ -3174,6 +3188,7 @@
     });
     $('pr-print-settings')?.addEventListener('change', event => {
         if (event.target.classList.contains('pr-column') || event.target.id === 'pr-table-scale' || event.target.matches('[data-receipt-presentation]')) {
+            state.printPreferencesDirty = true;
             updatePresentationFields();
             schedulePrintPreferenceSave();
         }
@@ -3183,7 +3198,7 @@
         if (preview) {
             preview.disabled = true;
             window.SgcNavigation?.show('Abrindo documento', 'Buscando o comprovante');
-            savePrintPreferences(false)
+            flushPrintPreferencesIfNeeded()
                 .then(async () => {
                     await openReceiptPdf(preview.dataset.previewUrl, `Comprovante · ${root.dataset.projectTitle}`);
                 })
@@ -3203,8 +3218,8 @@
         const reprint = event.target.closest('[data-reprint-url]');
         if (reprint) {
             reprint.disabled = true;
-            window.SgcNavigation?.show('Abrindo documento', 'Preparando a segunda via');
-            savePrintPreferences(false)
+            window.SgcNavigation?.show('Abrindo documento', 'Preparando o comprovante');
+            flushPrintPreferencesIfNeeded()
                 .then(async () => {
                     await openReceiptPdf(reprint.dataset.reprintUrl, `Comprovante · ${root.dataset.projectTitle}`);
                 })

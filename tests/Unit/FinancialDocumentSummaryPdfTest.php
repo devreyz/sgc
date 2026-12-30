@@ -96,10 +96,24 @@ class FinancialDocumentSummaryPdfTest extends TestCase
         $this->assertStringContainsString('000412', $html);
         $this->assertStringContainsString('PIX', $html);
         $this->assertStringContainsString('Verificação digital de autenticidade', $html);
+        $this->assertStringNotContainsString('Progresso de liquidação', $html);
+        $this->assertStringNotContainsString('Montante do documento', $html);
+        $this->assertStringNotContainsString('Identificação e origem', $html);
 
         $output = Pdf::loadHTML($html)->setPaper('a4')->setOption(['isRemoteEnabled' => false])->output();
         $this->assertStringStartsWith('%PDF-', $output);
         $this->assertGreaterThan(1500, strlen($output));
+    }
+
+    public function test_android_pdf_viewer_uses_distinct_folder_icon_for_files_button(): void
+    {
+        $folderIconPath = base_path('android/app/src/main/res/drawable/ic_pdf_folder.xml');
+        $viewerPath = base_path('android/app/src/main/java/br/rzin/sgc/PdfViewerActivity.java');
+
+        $this->assertFileExists($folderIconPath);
+        $viewerSource = file_get_contents($viewerPath);
+        $this->assertStringContainsString('actionButton("Arquivos", R.drawable.ic_pdf_folder, false)', $viewerSource);
+        $this->assertStringNotContainsString('actionButton("Arquivos", R.drawable.ic_pdf_download, false)', $viewerSource);
     }
 
     public function test_show_view_contains_campo_bottom_sheets_and_pdf_actions(): void

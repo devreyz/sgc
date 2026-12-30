@@ -6,29 +6,35 @@
 
     $tone = (string) ($documentView['tone'] ?? 'neutral');
     $toneColors = match ($tone) {
-        'success' => ['bg' => '#E6F5EC', 'fg' => '#125438', 'border' => '#B3DEC5'],
-        'warning' => ['bg' => '#FEF5E3', 'fg' => '#8F4206', 'border' => '#F3D291'],
-        'danger' => ['bg' => '#FDECEC', 'fg' => '#991B1B', 'border' => '#F5C2C2'],
+        'success' => ['bg' => '#E8F3EC', 'fg' => '#14532D', 'border' => '#B8D8C3'],
+        'warning' => ['bg' => '#FDF4E3', 'fg' => '#92400E', 'border' => '#EBD09B'],
+        'danger' => ['bg' => '#FDECEC', 'fg' => '#991B1B', 'border' => '#F0BEBE'],
         'info' => ['bg' => '#EAF2FE', 'fg' => '#1E40AF', 'border' => '#BDD4FA'],
-        default => ['bg' => '#EEF2F0', 'fg' => '#3D5248', 'border' => '#CFDAD3'],
+        default => ['bg' => '#F1F4F2', 'fg' => '#3B4B43', 'border' => '#D4DDD8'],
     };
 
-    $tenantName = $tenant?->name ?: 'Sinorb';
-    $tenantInitials = collect(preg_split('/\s+/u', trim($tenantName)) ?: [])
+    $tenantName = trim((string) ($tenant?->name ?: 'Sinorb'));
+    $legalName = trim((string) ($tenant?->legal_name ?? ''));
+    $showLegalName = $legalName !== ''
+        && ! \Illuminate\Support\Str::contains(mb_strtolower($legalName), mb_strtolower($tenantName));
+
+    $tenantInitials = collect(preg_split('/\s+/u', $tenantName) ?: [])
         ->filter()
         ->take(2)
         ->map(fn ($part) => \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($part, 0, 1)))
         ->implode('') ?: 'SN';
 
-    $locationParts = array_filter([
-        trim(implode(', ', array_filter([$tenant?->address, $tenant?->address_number]))),
-        $tenant?->neighborhood,
-        trim(implode(' - ', array_filter([$tenant?->city, $tenant?->state]))),
-    ]);
-    $contactParts = array_filter([
+    $cityState = trim(implode(' - ', array_filter([$tenant?->city, $tenant?->state])));
+    $metaLine1 = array_filter([
         $tenant?->cnpj ? 'CNPJ '.$tenant->cnpj : null,
+        $cityState !== '' ? $cityState : null,
         $tenant?->phone ?: $tenant?->mobile,
-        $tenant?->email,
+    ]);
+    $addressLine = trim(implode(', ', array_filter([$tenant?->address, $tenant?->address_number])));
+    $metaLine2 = array_filter([
+        $addressLine !== '' ? $addressLine : null,
+        $tenant?->neighborhood ?: null,
+        $tenant?->email ?: null,
     ]);
 
     $payments = collect($documentView['payments'] ?? []);
@@ -60,9 +66,9 @@
 
     $checkStatusMeta = static function (?string $status): array {
         return match ($status) {
-            'delivered' => ['label' => 'Entregue', 'bg' => '#E6F5EC', 'fg' => '#125438', 'border' => '#B3DEC5'],
-            'cancelled' => ['label' => 'Cancelado', 'bg' => '#FDECEC', 'fg' => '#991B1B', 'border' => '#F5C2C2'],
-            default => ['label' => 'Emitido (aguardando entrega)', 'bg' => '#FEF5E3', 'fg' => '#8F4206', 'border' => '#F3D291'],
+            'delivered' => ['label' => 'Entregue', 'bg' => '#E8F3EC', 'fg' => '#14532D', 'border' => '#B8D8C3'],
+            'cancelled' => ['label' => 'Cancelado', 'bg' => '#FDECEC', 'fg' => '#991B1B', 'border' => '#F0BEBE'],
+            default => ['label' => 'Emitido (aguardando entrega)', 'bg' => '#FDF4E3', 'fg' => '#92400E', 'border' => '#EBD09B'],
         };
     };
 
@@ -78,7 +84,7 @@
     <title>Comprovante {{ $documentView['reference'] }}</title>
     <style>
         @page {
-            margin: 12mm 13mm 17mm 13mm;
+            margin: 12mm 13mm 15mm 13mm;
         }
         * {
             box-sizing: border-box;
@@ -87,9 +93,9 @@
             margin: 0;
             padding: 0;
             font-family: DejaVu Sans, sans-serif;
-            font-size: 9.2px;
-            line-height: 1.42;
-            color: #162920;
+            font-size: 8.6px;
+            line-height: 1.38;
+            color: #18221D;
             background: #FFFFFF;
         }
         table {
@@ -99,256 +105,111 @@
             width: 100%;
         }
 
-        /* Barra assinatura institucional (clean editorial, economia de tinta) */
-        .top-rule {
-            width: 100%;
-            margin-bottom: 12px;
-        }
-        .top-rule td.emerald {
-            width: 78%;
-            height: 4px;
-            background: #123D2B;
-        }
-        .top-rule td.lime {
-            width: 22%;
-            height: 4px;
-            background: #C6F075;
-        }
-
-        /* Cabeçalho Editorial Limpo */
+        /* Cabeçalho sóbrio */
         .doc-header {
             width: 100%;
-            padding-bottom: 12px;
-            margin-bottom: 13px;
-            border-bottom: 1.5px solid #123D2B;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1.5px solid #173C2E;
         }
         .doc-header td {
             vertical-align: middle;
         }
         .logo-frame {
-            width: 48px;
-            height: 48px;
-            border: 1px solid #CFDAD3;
-            border-radius: 7px;
+            width: 38px;
+            height: 38px;
+            border: 1px solid #D4DDD8;
+            border-radius: 4px;
             background: #FFFFFF;
             text-align: center;
             vertical-align: middle;
-            padding: 3px;
+            padding: 2px;
         }
         .logo-frame img {
-            max-width: 40px;
-            max-height: 40px;
+            max-width: 32px;
+            max-height: 32px;
             display: block;
             margin: 0 auto;
         }
         .logo-monogram {
-            width: 48px;
-            height: 48px;
-            border-radius: 7px;
-            background: #123D2B;
-            color: #C6F075;
-            font-size: 16px;
+            width: 38px;
+            height: 38px;
+            border-radius: 4px;
+            background: #173C2E;
+            color: #FFFFFF;
+            font-size: 13px;
             font-weight: bold;
             text-align: center;
             vertical-align: middle;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.4px;
         }
         .org-name {
-            font-size: 13.5px;
+            font-size: 11.5px;
             font-weight: bold;
-            color: #0F2D20;
-            margin: 0 0 2px 0;
-            line-height: 1.22;
+            color: #173C2E;
+            margin: 0 0 1px 0;
+            line-height: 1.2;
         }
         .org-sub {
-            font-size: 7.7px;
-            color: #4D6558;
-            line-height: 1.4;
+            font-size: 7.1px;
+            color: #5A6760;
+            line-height: 1.35;
         }
-        .doc-eyebrow {
-            display: inline-block;
-            background: #E8F3EC;
-            color: #123D2B;
-            border: 1px solid #C2DACB;
-            border-radius: 3px;
-            padding: 2px 7px;
-            font-size: 6.9px;
+        .doc-label {
+            font-size: 6.5px;
             font-weight: bold;
-            letter-spacing: 0.85px;
+            letter-spacing: 0.75px;
             text-transform: uppercase;
-            margin-bottom: 4px;
+            color: #5A6760;
+            margin-bottom: 1px;
         }
         .doc-number {
-            font-size: 18px;
+            font-size: 15px;
             font-weight: bold;
-            color: #0F2D20;
-            line-height: 1.12;
+            color: #18221D;
+            line-height: 1.15;
             margin: 0;
         }
-        .doc-meta-line {
-            font-size: 7.8px;
-            color: #546C60;
-            margin-top: 2px;
+        .doc-issued {
+            font-size: 7.1px;
+            color: #5A6760;
+            margin-top: 1px;
+            margin-bottom: 3px;
+        }
+        .status-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-size: 6.9px;
+            font-weight: bold;
+            letter-spacing: 0.1px;
         }
 
         /* Aviso apenas para versões realmente obsoletas */
         .notice-danger {
             width: 100%;
-            border-radius: 6px;
-            padding: 8px 11px;
-            margin-bottom: 12px;
-            font-size: 8.1px;
-            line-height: 1.4;
+            padding: 6px 9px;
+            margin-bottom: 10px;
+            font-size: 7.6px;
+            line-height: 1.35;
             background: #FDECEC;
-            border: 1px solid #F3BDBD;
-            border-left: 3.5px solid #B91C1C;
+            border: 1px solid #F0BEBE;
+            border-left: 3px solid #991B1B;
             color: #7F1D1D;
         }
 
-        /* Resumo Financeiro Unificado */
-        .ledger-box {
-            width: 100%;
-            border: 1px solid #C6D8CC;
-            border-radius: 7px;
-            overflow: hidden;
-            margin-bottom: 14px;
-            page-break-inside: avoid;
-        }
-        .ledger-box-head {
-            width: 100%;
-            background: #F3F8F5;
-            border-bottom: 1px solid #D5E2DA;
-            padding: 7px 12px;
-        }
-        .ledger-kind {
-            font-size: 8.6px;
-            font-weight: bold;
-            color: #123D2B;
-        }
-        .status-pill {
-            display: inline-block;
-            padding: 3px 9px;
-            border-radius: 4px;
-            font-size: 7.8px;
-            font-weight: bold;
-            letter-spacing: 0.15px;
-        }
-        .ledger-kpis {
-            width: 100%;
-            background: #FFFFFF;
-        }
-        .ledger-kpis td {
-            width: 33.33%;
-            padding: 11px 13px;
-            border-right: 1px solid #E1EBE4;
-            vertical-align: top;
-        }
-        .ledger-kpis td.last {
-            border-right: none;
-        }
-        .ledger-kpis td.tint-paid {
-            background: #F7FBF8;
-        }
-        .ledger-kpis td.tint-open {
-            background: #FFFCF4;
-        }
-        .kpi-label {
-            font-size: 7px;
-            font-weight: bold;
-            color: #5C7467;
-            text-transform: uppercase;
-            letter-spacing: 0.55px;
-            margin-bottom: 3px;
-        }
-        .kpi-value {
-            font-size: 15px;
-            font-weight: bold;
-            color: #0F2D20;
-            line-height: 1.18;
-        }
-        .kpi-sub {
-            font-size: 7px;
-            color: #6B8276;
-            margin-top: 2px;
-        }
-        .ledger-progress {
-            width: 100%;
-            background: #F7FAF8;
-            border-top: 1px solid #E1EBE4;
-            padding: 7px 13px;
-        }
-        .progress-label {
-            font-size: 7.3px;
-            color: #466053;
-            font-weight: bold;
-        }
-        .progress-track {
-            width: 100%;
-            height: 5px;
-            background: #DBE6DF;
-            border-radius: 3px;
-            margin-top: 4px;
-            overflow: hidden;
-        }
-        .progress-fill {
-            height: 5px;
-            border-radius: 3px;
-        }
-
-        /* Seções */
-        .section {
-            margin-bottom: 13px;
-            page-break-inside: avoid;
-        }
-        .section-head {
-            width: 100%;
-            margin-bottom: 6px;
-            padding-bottom: 4px;
-            border-bottom: 1px solid #CBDAD0;
-        }
-        .section-head td {
-            vertical-align: middle;
-        }
-        .section-accent {
-            display: inline-block;
-            width: 3px;
-            height: 10px;
-            background: #123D2B;
-            vertical-align: middle;
-            margin-right: 6px;
-            border-radius: 2px;
-        }
-        .section-head span.title {
-            font-size: 8.6px;
-            font-weight: bold;
-            color: #123D2B;
-            text-transform: uppercase;
-            letter-spacing: 0.65px;
-            vertical-align: middle;
-        }
-        .section-count {
-            display: inline-block;
-            padding: 1.5px 6px;
-            border-radius: 3px;
-            background: #EEF4F0;
-            border: 1px solid #D5E2DA;
-            color: #466053;
-            font-size: 7px;
-            font-weight: bold;
-        }
-
-        /* Grid de Metadados */
+        /* Identificação compacta (sem repetir cabeçalho) */
         .meta-grid {
             width: 100%;
-            border: 1px solid #D5E2DA;
-            border-radius: 6px;
-            overflow: hidden;
+            border: 1px solid #D4DDD8;
+            margin-bottom: 10px;
+            page-break-inside: avoid;
         }
         .meta-grid td {
             width: 50%;
-            padding: 7.5px 11px;
-            border-bottom: 1px solid #E6EEE9;
-            border-right: 1px solid #E6EEE9;
+            padding: 5px 8px;
+            border-bottom: 1px solid #E5EAE7;
+            border-right: 1px solid #E5EAE7;
             vertical-align: top;
             background: #FFFFFF;
         }
@@ -359,46 +220,105 @@
             border-bottom: none;
         }
         .meta-label {
-            font-size: 6.8px;
+            font-size: 6.3px;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #637B6E;
-            margin-bottom: 2px;
+            letter-spacing: 0.45px;
+            color: #5A6760;
+            margin-bottom: 1px;
         }
         .meta-val {
-            font-size: 9.2px;
+            font-size: 8.5px;
             font-weight: bold;
-            color: #12281D;
+            color: #18221D;
         }
 
-        /* Tabelas de Cheques e Pagamentos */
-        .data-table {
+        /* Resumo financeiro compacto */
+        .summary-table {
             width: 100%;
-            border: 1px solid #D5E2DA;
-            border-radius: 6px;
-            overflow: hidden;
+            border: 1px solid #D4DDD8;
+            margin-bottom: 10px;
+            page-break-inside: avoid;
         }
-        .data-table thead th {
-            background: #EFF5F1;
-            color: #123D2B;
-            font-size: 7.1px;
+        .summary-table th {
+            width: 33.33%;
+            background: #F7F9F8;
+            color: #5A6760;
+            font-size: 6.4px;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            padding: 6.5px 9px;
             text-align: left;
-            border-bottom: 1px solid #C8D9CE;
+            padding: 4.5px 10px;
+            border-bottom: 1px solid #D4DDD8;
+            border-right: 1px solid #E5EAE7;
+        }
+        .summary-table th.last,
+        .summary-table td.last {
+            border-right: none;
+        }
+        .summary-table td {
+            width: 33.33%;
+            padding: 7px 10px;
+            border-right: 1px solid #E5EAE7;
+            vertical-align: baseline;
+            background: #FFFFFF;
+        }
+        .kpi-value {
+            font-size: 13px;
+            font-weight: bold;
+            color: #18221D;
+            line-height: 1.15;
+        }
+        .kpi-inline-note {
+            font-size: 6.9px;
+            font-weight: normal;
+            color: #5A6760;
+            margin-left: 4px;
+            white-space: nowrap;
+        }
+
+        /* Seções editoriais compactas */
+        .section {
+            margin-bottom: 10px;
+            page-break-inside: avoid;
+        }
+        .section-title {
+            font-size: 7px;
+            font-weight: bold;
+            color: #173C2E;
+            text-transform: uppercase;
+            letter-spacing: 0.65px;
+            padding-bottom: 3px;
+            margin: 0 0 5px 0;
+            border-bottom: 1px solid #D4DDD8;
+        }
+
+        /* Tabelas de cheques e liquidações */
+        .data-table {
+            width: 100%;
+            border: 1px solid #D4DDD8;
+        }
+        .data-table thead th {
+            background: #F4F6F5;
+            color: #3B4B43;
+            font-size: 6.6px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 5px 7px;
+            text-align: left;
+            border-bottom: 1px solid #D4DDD8;
         }
         .data-table tbody td {
-            padding: 7px 9px;
-            font-size: 8.4px;
-            color: #1A3025;
-            border-bottom: 1px solid #E7EFEA;
+            padding: 5px 7px;
+            font-size: 7.9px;
+            color: #18221D;
+            border-bottom: 1px solid #E5EAE7;
             vertical-align: top;
         }
         .data-table tbody tr.alt td {
-            background: #F9FCFA;
+            background: #FAFBFA;
         }
         .data-table tbody tr.last td {
             border-bottom: none;
@@ -410,102 +330,82 @@
         }
         .pill-sm {
             display: inline-block;
-            padding: 2px 6px;
+            padding: 1.5px 5px;
             border-radius: 3px;
-            font-size: 7px;
+            font-size: 6.5px;
             font-weight: bold;
         }
-        .empty-box {
-            width: 100%;
-            border: 1px dashed #C7D7CD;
-            background: #F9FCFA;
-            border-radius: 6px;
-            padding: 10px 12px;
-            color: #546B60;
-            font-size: 8.1px;
-            text-align: center;
+        .empty-line {
+            padding: 5px 0;
+            font-size: 7.9px;
+            color: #5A6760;
         }
-        .pending-check-box {
+        .pending-check-note {
             width: 100%;
-            background: #FFF9EC;
-            border: 1px solid #F2D294;
-            border-left: 3.5px solid #B45309;
-            border-radius: 5px;
-            padding: 8px 11px;
-            margin-bottom: 8px;
-            font-size: 8.1px;
-            color: #6B3E07;
-        }
-        .pending-check-box strong {
-            color: #4A2903;
+            background: #FDF8EE;
+            border: 1px solid #EBD09B;
+            border-left: 3px solid #92400E;
+            padding: 5px 8px;
+            margin-bottom: 6px;
+            font-size: 7.5px;
+            color: #6B3A0B;
+            line-height: 1.35;
         }
 
-        /* Bloco QR / Autenticidade */
-        .auth-card {
+        /* Faixa compacta de verificação digital */
+        .auth-strip {
             width: 100%;
-            background: #F5F9F6;
-            border: 1px solid #C8D9CE;
-            border-radius: 7px;
-            padding: 11px 13px;
+            background: #F8FAF9;
+            border: 1px solid #D4DDD8;
             margin-top: 10px;
             page-break-inside: avoid;
         }
-        .auth-card td {
+        .auth-strip td {
+            padding: 7px 9px;
             vertical-align: middle;
         }
         .qr-frame {
-            width: 94px;
-            height: 94px;
+            width: 68px;
+            height: 68px;
             background: #FFFFFF;
-            border: 1px solid #C8D9CE;
-            border-radius: 6px;
-            padding: 5px;
+            border: 1px solid #D4DDD8;
+            padding: 2px;
             text-align: center;
         }
         .qr-frame img {
-            width: 82px;
-            height: 82px;
+            width: 62px;
+            height: 62px;
             display: block;
             margin: 0 auto;
         }
         .auth-title {
-            font-size: 9.4px;
+            font-size: 8px;
             font-weight: bold;
-            color: #123D2B;
-            margin-bottom: 3px;
-        }
-        .auth-desc {
-            font-size: 7.8px;
-            color: #455D51;
-            line-height: 1.42;
-            margin-bottom: 5px;
+            color: #173C2E;
+            margin-bottom: 2px;
         }
         .auth-url {
             font-family: DejaVu Sans Mono, monospace;
-            font-size: 6.9px;
-            color: #1E4433;
-            background: #FFFFFF;
-            border: 1px solid #D4E2D9;
-            border-radius: 3px;
-            padding: 4px 6px;
+            font-size: 6.6px;
+            color: #2B4238;
             word-break: break-all;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
         }
         .auth-meta {
-            font-size: 7.1px;
-            color: #5C7367;
+            font-size: 6.8px;
+            color: #5A6760;
         }
 
         /* Rodapé fixo */
         .footer {
             position: fixed;
-            bottom: -10.5mm;
+            bottom: -9mm;
             left: 0;
             right: 0;
-            border-top: 1px solid #D3E0D7;
-            padding-top: 4px;
-            font-size: 6.9px;
-            color: #63786D;
+            border-top: 1px solid #E5EAE7;
+            padding-top: 3px;
+            font-size: 6.7px;
+            color: #6B7771;
         }
         .footer table {
             width: 100%;
@@ -520,9 +420,7 @@
         <table>
             <tr>
                 <td>
-                    <strong>{{ $tenantName }}</strong>
-                    @if($tenant?->cnpj) · CNPJ {{ $tenant->cnpj }}@endif
-                    · Documento emitido eletronicamente pelo Sinorb
+                    <strong>{{ $tenantName }}</strong>@if($tenant?->cnpj) · CNPJ {{ $tenant->cnpj }}@endif
                 </td>
                 <td class="right">
                     Ref.: {{ $documentView['reference'] }} · {{ $generatedAt->format('d/m/Y H:i') }}
@@ -532,19 +430,12 @@
     </div>
 
     <div class="sheet">
-        <table class="top-rule">
-            <tr>
-                <td class="emerald"></td>
-                <td class="lime"></td>
-            </tr>
-        </table>
-
-        {{-- CABEÇALHO EDITORIAL --}}
+        {{-- CABEÇALHO SÓBRIO --}}
         <table class="doc-header">
             <tr>
-                <td style="width: 58px; padding-right: 12px;">
+                <td style="width: 46px; padding-right: 9px;">
                     @if(!empty($logoDataUri))
-                        <table style="width: 48px; height: 48px;">
+                        <table style="width: 38px; height: 38px;">
                             <tr>
                                 <td class="logo-frame">
                                     <img src="{{ $logoDataUri }}" alt="{{ $tenantName }}">
@@ -552,32 +443,40 @@
                             </tr>
                         </table>
                     @else
-                        <table style="width: 48px; height: 48px;">
+                        <table style="width: 38px; height: 38px;">
                             <tr>
                                 <td class="logo-monogram">{{ $tenantInitials }}</td>
                             </tr>
                         </table>
                     @endif
                 </td>
-                <td style="padding-right: 14px;">
+                <td style="padding-right: 12px;">
                     <div class="org-name">{{ $tenantName }}</div>
-                    <div class="org-sub">
-                        @if($tenant?->legal_name && $tenant->legal_name !== $tenantName)
-                            {{ $tenant->legal_name }}<br>
-                        @endif
-                        @if(!empty($contactParts))
-                            {{ implode(' · ', $contactParts) }}<br>
-                        @endif
-                        @if(!empty($locationParts))
-                            {{ implode(' · ', $locationParts) }}
-                        @endif
-                    </div>
+                    @if($showLegalName || !empty($metaLine1) || !empty($metaLine2))
+                        <div class="org-sub">
+                            @if($showLegalName)
+                                {{ $legalName }}<br>
+                            @endif
+                            @if(!empty($metaLine1))
+                                {{ implode(' · ', $metaLine1) }}
+                            @endif
+                            @if(!empty($metaLine1) && !empty($metaLine2))<br>@endif
+                            @if(!empty($metaLine2))
+                                {{ implode(' · ', $metaLine2) }}
+                            @endif
+                        </div>
+                    @endif
                 </td>
-                <td style="width: 178px; text-align: right;">
-                    <div class="doc-eyebrow">Comprovante financeiro</div>
-                    <div class="doc-number">{{ $documentView['number'] }}</div>
-                    <div class="doc-meta-line">Cód. {{ $documentView['reference'] }}</div>
-                    <div class="doc-meta-line">Emissão: {{ $issuedLabel }}</div>
+                <td style="width: 175px; text-align: right;">
+                    <div class="doc-label">Comprovante financeiro</div>
+                    <div class="doc-number">{{ $documentView['number'] ?: '—' }}</div>
+                    <div class="doc-issued">Emissão: {{ $issuedLabel }}</div>
+                    <span
+                        class="status-pill"
+                        style="background: {{ $toneColors['bg'] }}; color: {{ $toneColors['fg'] }}; border: 1px solid {{ $toneColors['border'] }};"
+                    >
+                        {{ $documentView['human_status'] }}
+                    </span>
                 </td>
             </tr>
         </table>
@@ -585,123 +484,70 @@
         {{-- AVISO APENAS SE VERSÃO REALMENTE SUBSTITUÍDA --}}
         @if($isObsolete)
             <div class="notice-danger">
-                <strong>Atenção — versão substituída.</strong>
-                Esta cópia pertence à revisão {{ $documentView['revision'] }} e não representa o documento vigente.
-                {{ $documentView['invalidation_reason'] }}
+                <strong>Versão substituída (rev. {{ $documentView['revision'] }}).</strong>
+                Esta cópia não representa o documento vigente. {{ $documentView['invalidation_reason'] }}
             </div>
         @endif
 
-        {{-- RESUMO FINANCEIRO UNIFICADO --}}
-        <div class="ledger-box">
-            <table class="ledger-box-head">
-                <tr>
-                    <td style="vertical-align: middle;">
-                        <span class="ledger-kind">{{ $documentView['kind'] }}</span>
-                    </td>
-                    <td style="text-align: right; vertical-align: middle;">
-                        <span
-                            class="status-pill"
-                            style="background: {{ $toneColors['bg'] }}; color: {{ $toneColors['fg'] }}; border: 1px solid {{ $toneColors['border'] }};"
-                        >
-                            {{ $documentView['human_status'] }}
-                        </span>
-                    </td>
-                </tr>
-            </table>
-            <table class="ledger-kpis">
-                <tr>
-                    <td>
-                        <div class="kpi-label">Valor total</div>
-                        <div class="kpi-value">R$ {{ number_format($total, 2, ',', '.') }}</div>
-                        <div class="kpi-sub">Montante do documento</div>
-                    </td>
-                    <td class="tint-paid">
-                        <div class="kpi-label">Valor liquidado</div>
-                        <div class="kpi-value" style="color: #146338;">R$ {{ number_format($paid, 2, ',', '.') }}</div>
-                        <div class="kpi-sub">{{ $pct }}% do total quitado</div>
-                    </td>
-                    <td class="last {{ $balance > 0 ? 'tint-open' : 'tint-paid' }}">
-                        <div class="kpi-label">{{ $balance > 0 ? 'Saldo em aberto' : 'Saldo quitado' }}</div>
-                        <div class="kpi-value" style="color: {{ $balance > 0 ? '#9A4408' : '#146338' }};">R$ {{ number_format($balance, 2, ',', '.') }}</div>
-                        <div class="kpi-sub">{{ $balance > 0 ? 'Pendente de liquidação' : 'Nenhuma pendência financeira' }}</div>
-                    </td>
-                </tr>
-            </table>
-            <div class="ledger-progress">
-                <table style="width: 100%;">
-                    <tr>
-                        <td class="progress-label">Progresso de liquidação</td>
-                        <td class="progress-label" style="text-align: right; color: {{ $pct >= 100 ? '#146338' : '#123D2B' }};">{{ $pct }}% liquidado</td>
-                    </tr>
-                </table>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width: {{ $pct }}%; background: {{ $pct >= 100 ? '#15803D' : ($pct > 0 ? '#2E8B57' : '#CBDAD0') }};"></div>
-                </div>
-            </div>
-        </div>
+        {{-- IDENTIFICAÇÃO COMPACTA --}}
+        <table class="meta-grid">
+            <tr>
+                <td>
+                    <div class="meta-label">Favorecido / Parte</div>
+                    <div class="meta-val">{{ $documentView['party'] ?: '—' }}</div>
+                </td>
+                <td class="last-col">
+                    <div class="meta-label">Tipo de documento</div>
+                    <div class="meta-val">{{ $documentView['kind'] ?: '—' }}</div>
+                </td>
+            </tr>
+            <tr class="last-row">
+                <td>
+                    <div class="meta-label">Origem / Projeto</div>
+                    <div class="meta-val">{{ $documentView['project'] ?: '—' }}</div>
+                </td>
+                <td class="last-col">
+                    <div class="meta-label">Código de referência</div>
+                    <div class="meta-val">{{ $documentView['reference'] }}</div>
+                </td>
+            </tr>
+        </table>
 
-        {{-- DADOS DO DOCUMENTO --}}
-        <div class="section">
-            <table class="section-head">
+        {{-- RESUMO FINANCEIRO COMPACTO --}}
+        <table class="summary-table">
+            <thead>
                 <tr>
-                    <td><span class="section-accent"></span><span class="title">Dados do documento</span></td>
-                    <td style="text-align: right;"><span style="font-size: 7.2px; color: #5E7569;">Identificação e origem</span></td>
+                    <th>Valor total</th>
+                    <th>Valor liquidado</th>
+                    <th class="last">{{ $balance > 0 ? 'Saldo em aberto' : 'Saldo quitado' }}</th>
                 </tr>
-            </table>
-            <table class="meta-grid">
-                <tr>
-                    <td>
-                        <div class="meta-label">Parte relacionada</div>
-                        <div class="meta-val">{{ $documentView['party'] ?: '—' }}</div>
-                    </td>
-                    <td class="last-col">
-                        <div class="meta-label">Tipo de documento</div>
-                        <div class="meta-val">{{ $documentView['kind'] ?: '—' }}</div>
-                    </td>
-                </tr>
+            </thead>
+            <tbody>
                 <tr>
                     <td>
-                        <div class="meta-label">Origem / Projeto</div>
-                        <div class="meta-val">{{ $documentView['project'] ?: '—' }}</div>
+                        <span class="kpi-value">R$ {{ number_format($total, 2, ',', '.') }}</span>
                     </td>
-                    <td class="last-col">
-                        <div class="meta-label">Data de emissão</div>
-                        <div class="meta-val">{{ $issuedLabel }}</div>
-                    </td>
-                </tr>
-                <tr class="last-row">
                     <td>
-                        <div class="meta-label">Número do documento</div>
-                        <div class="meta-val">{{ $documentView['number'] ?: '—' }}</div>
+                        <span class="kpi-value" style="color: #14532D;">R$ {{ number_format($paid, 2, ',', '.') }}</span>
+                        <span class="kpi-inline-note">{{ $pct }}% liquidado</span>
                     </td>
-                    <td class="last-col">
-                        <div class="meta-label">Código de referência</div>
-                        <div class="meta-val">{{ $documentView['reference'] }}</div>
+                    <td class="last">
+                        <span class="kpi-value" style="color: {{ $balance > 0 ? '#9A3412' : '#14532D' }};">R$ {{ number_format($balance, 2, ',', '.') }}</span>
                     </td>
                 </tr>
-            </table>
-        </div>
+            </tbody>
+        </table>
 
-        {{-- CHEQUES (CONDICIONAL) --}}
+        {{-- CHEQUES VINCULADOS (CONDICIONAL) --}}
         @if($checks->isNotEmpty() || $pendingCheck)
             <div class="section">
-                <table class="section-head">
-                    <tr>
-                        <td><span class="section-accent"></span><span class="title">Cheques vinculados</span></td>
-                        <td style="text-align: right;"><span class="section-count">{{ $checks->count() }} {{ $checks->count() === 1 ? 'registro' : 'registros' }}</span></td>
-                    </tr>
-                </table>
+                <div class="section-title">Cheques vinculados</div>
 
                 @if($pendingCheck)
-                    <div class="pending-check-box">
+                    <div class="pending-check-note">
                         <strong>Cheque pendente de entrega:</strong>
-                        Nº <strong>{{ $pendingCheck->check_number }}</strong>
-                        @if($pendingCheck->bank_name) · Banco {{ $pendingCheck->bank_name }}@endif
-                        · Valor: <strong>R$ {{ number_format((float) $pendingCheck->amount, 2, ',', '.') }}</strong>
-                        @if($pendingCheck->expected_delivery_date)
-                            · Previsão de entrega: {{ \Carbon\Carbon::parse($pendingCheck->expected_delivery_date)->format('d/m/Y') }}
-                        @endif
-                        <br>A liquidação só é confirmada após o registro de entrega do cheque.
+                        Nº {{ $pendingCheck->check_number }}@if($pendingCheck->bank_name) · Banco {{ $pendingCheck->bank_name }}@endif
+                        · Valor: R$ {{ number_format((float) $pendingCheck->amount, 2, ',', '.') }}@if($pendingCheck->expected_delivery_date) · Previsão: {{ \Carbon\Carbon::parse($pendingCheck->expected_delivery_date)->format('d/m/Y') }}@endif
                     </div>
                 @endif
 
@@ -709,11 +555,11 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width: 18%;">Nº Cheque</th>
-                                <th style="width: 24%;">Banco / Conta</th>
-                                <th style="width: 24%;">Situação</th>
-                                <th style="width: 18%;">Data</th>
-                                <th style="width: 16%; text-align: right;">Valor</th>
+                                <th style="width: 17%;">Nº Cheque</th>
+                                <th style="width: 26%;">Banco / Conta</th>
+                                <th style="width: 25%;">Situação</th>
+                                <th style="width: 15%;">Data</th>
+                                <th style="width: 17%; text-align: right;">Valor</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -726,10 +572,7 @@
                                 <tr class="{{ $idx % 2 === 1 ? 'alt' : '' }} {{ $loop->last ? 'last' : '' }}">
                                     <td><strong>{{ $check->check_number ?: '—' }}</strong></td>
                                     <td>
-                                        {{ $check->bank_name ?: '—' }}
-                                        @if(!empty($check->account_reference))
-                                            <div style="font-size: 7.2px; color: #5C7267;">{{ $check->account_reference }}</div>
-                                        @endif
+                                        {{ $check->bank_name ?: '—' }}@if(!empty($check->account_reference))<span style="color: #5A6760;"> · {{ $check->account_reference }}</span>@endif
                                     </td>
                                     <td>
                                         <span class="pill-sm" style="background: {{ $cMeta['bg'] }}; color: {{ $cMeta['fg'] }}; border: 1px solid {{ $cMeta['border'] }};">
@@ -746,23 +589,18 @@
             </div>
         @endif
 
-        {{-- HISTÓRICO DE LIQUIDAÇÕES / PAGAMENTOS --}}
+        {{-- LIQUIDAÇÕES --}}
         <div class="section">
-            <table class="section-head">
-                <tr>
-                    <td><span class="section-accent"></span><span class="title">Histórico de liquidações</span></td>
-                    <td style="text-align: right;"><span class="section-count">{{ $payments->count() }} {{ $payments->count() === 1 ? 'pagamento' : 'pagamentos' }}</span></td>
-                </tr>
-            </table>
+            <div class="section-title">Liquidações</div>
 
             @if($payments->isNotEmpty())
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th style="width: 15%;">Data</th>
-                            <th style="width: 24%;">Forma de pagamento</th>
-                            <th style="width: 41%;">Documento / Observação</th>
-                            <th style="width: 20%; text-align: right;">Valor</th>
+                            <th style="width: 14%;">Data</th>
+                            <th style="width: 22%;">Forma</th>
+                            <th style="width: 46%;">Documento / Observação</th>
+                            <th style="width: 18%; text-align: right;">Valor</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -781,37 +619,30 @@
                             <tr class="{{ $idx % 2 === 1 ? 'alt' : '' }} {{ $loop->last ? 'last' : '' }}">
                                 <td>{{ $pDateLabel }}</td>
                                 <td><strong>{{ $resolveMethod($payment) }}</strong></td>
-                                <td style="color: #41584C;">{{ !empty($pDetails) ? implode(' · ', $pDetails) : '—' }}</td>
-                                <td class="num" style="color: #146338;">R$ {{ number_format((float) $payment->amount, 2, ',', '.') }}</td>
+                                <td style="color: #415048;">{{ !empty($pDetails) ? implode(' · ', $pDetails) : '—' }}</td>
+                                <td class="num" style="color: #14532D;">R$ {{ number_format((float) $payment->amount, 2, ',', '.') }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             @else
-                <div class="empty-box">
-                    Nenhuma liquidação registrada até o momento.
-                </div>
+                <div class="empty-line">Nenhuma liquidação registrada até o momento.</div>
             @endif
         </div>
 
-        {{-- AUTENTICIDADE DIGITAL & QR CODE --}}
-        <table class="auth-card">
+        {{-- VERIFICAÇÃO DIGITAL --}}
+        <table class="auth-strip">
             <tr>
-                <td style="width: 106px; padding-right: 12px;">
+                <td style="width: 78px; padding-right: 4px;">
                     <div class="qr-frame">
                         <img src="{{ $qrDataUri }}" alt="QR Code de verificação">
                     </div>
                 </td>
                 <td>
                     <div class="auth-title">Verificação digital de autenticidade</div>
-                    <div class="auth-desc">
-                        Aponte a câmera do celular para o QR Code ao lado ou acesse o endereço abaixo para consultar a situação atualizada e confirmar a autenticidade deste comprovante no Sinorb.
-                    </div>
                     <div class="auth-url">{{ $verificationUrl }}</div>
                     <div class="auth-meta">
-                        Referência: <strong>{{ $documentView['reference'] }}</strong>
-                        @if($isObsolete) · Revisão <strong>{{ $documentView['revision'] }}</strong>@endif
-                        · Emitido em <strong>{{ $generatedAt->format('d/m/Y \à\s H:i') }}</strong>
+                        Ref.: <strong>{{ $documentView['reference'] }}</strong>@if($isObsolete) · Rev. {{ $documentView['revision'] }}@endif · Gerado em {{ $generatedAt->format('d/m/Y H:i') }}
                     </div>
                 </td>
             </tr>

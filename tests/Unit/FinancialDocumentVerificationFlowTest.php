@@ -79,10 +79,11 @@ class FinancialDocumentVerificationFlowTest extends TestCase
 
         $this->assertSame(['POST'], $refresh->methods());
         $this->assertContains('throttle.operations:10,1', $refresh->gatherMiddleware());
-        $this->assertStringContainsString(
-            'data-refresh-document',
-            file_get_contents(resource_path('views/delivery/project-producers.blade.php')),
-        );
+        $producersView = file_get_contents(resource_path('views/delivery/project-producers.blade.php'));
+        $this->assertStringContainsString('data-refresh-document', $producersView);
+        $this->assertStringNotContainsString('Preparando a segunda via', $producersView);
+        $this->assertStringContainsString('Preparando o comprovante', $producersView);
+        $this->assertStringContainsString('flushPrintPreferencesIfNeeded', $producersView);
         $this->assertStringContainsString(
             '->ensure(',
             file_get_contents(resource_path('views/pdf/partials/financial-document-qr.blade.php')),
