@@ -1,5 +1,7 @@
 import "./bootstrap";
+import "../css/pwa-auto-update.css";
 import "./pwa-notifications";
+import "./pwa-auto-update";
 import "./mobile-filter-drawer";
 import "./campo-ui-controls";
 import "./campo-overlay-manager";

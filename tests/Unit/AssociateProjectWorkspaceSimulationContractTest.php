@@ -123,4 +123,25 @@ class AssociateProjectWorkspaceSimulationContractTest extends TestCase
         self::assertStringContainsString('.app-nav-layer.has-no-active-item', $layout);
         self::assertStringContainsString('body.has-active-app-nav .bento-container', $layout);
     }
+
+    public function test_workspace_campo_redesign_includes_hero_stats_and_interactive_charts(): void
+    {
+        $view = file_get_contents(resource_path('views/associate/project-workspace.blade.php'));
+        $controller = file_get_contents(app_path('Http/Controllers/Associate/AssociateProjectPortalController.php'));
+        $projectsView = file_get_contents(resource_path('views/associate/projects.blade.php'));
+
+        self::assertStringContainsString('pw-hero-highlights', $view);
+        self::assertStringContainsString('pw-chart-stage', $view);
+        self::assertStringContainsString("awSetChartMode('monthly')", $view);
+        self::assertStringContainsString("awSetChartMode('products')", $view);
+        self::assertStringContainsString("awSetChartMode('destinations')", $view);
+        self::assertStringContainsString('pw-donut-svg', $view);
+        self::assertStringContainsString('awLimitsFilter', $view);
+        self::assertStringNotContainsString('backdrop-filter: blur', $view);
+        self::assertStringContainsString('summaryAnalytics(', $controller);
+        self::assertStringContainsString("'by_month'", $controller);
+        self::assertStringContainsString("'by_product'", $controller);
+        self::assertStringContainsString("'by_destination'", $controller);
+        self::assertStringContainsString('ledger-hero', $projectsView);
+    }
 }

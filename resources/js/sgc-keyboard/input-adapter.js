@@ -20,6 +20,43 @@ function supportsSelection(el) {
     return ['text', 'search', 'url', 'tel', 'password'].includes(type);
 }
 
+/**
+ * Calcula o scrollTop ideal para deixar o campo em foco posicionado
+ * ~80px abaixo do header fixo, sem ficar escondido atrás do teclado virtual.
+ * Retorna null quando o campo já está bem posicionado (evita micro-jitter).
+ */
+export function computeKeyboardTargetScroll({
+    currentScrollTop = 0,
+    elementTop = 0,
+    elementBottom = 0,
+    viewportHeight = 800,
+    keyboardHeight = 310,
+    headerBottom = 0,
+    offsetBelowHeader = 80,
+    forceAlign = false,
+} = {}) {
+    const safeHeader = Math.max(0, Number(headerBottom) || 0);
+    const safeKb = Math.max(0, Number(keyboardHeight) || 0);
+    const safeOffset = Math.max(12, Number(offsetBelowHeader) || 80);
+    const visibleBottom = Math.max(safeHeader + 48, viewportHeight - safeKb - 16);
+    const elementHeight = Math.max(0, elementBottom - elementTop);
+
+    let desiredTop = safeHeader + safeOffset;
+    if (desiredTop + elementHeight > visibleBottom) {
+        desiredTop = Math.max(safeHeader + 12, visibleBottom - elementHeight);
+    }
+
+    const needsScroll = forceAlign
+        ? Math.abs(elementTop - desiredTop) > 12
+        : (elementTop < safeHeader + 16 || elementBottom > visibleBottom || elementTop > desiredTop + 48);
+
+    if (!needsScroll) return null;
+
+    const target = Math.max(0, Math.round(currentScrollTop + (elementTop - desiredTop)));
+    if (Math.abs(target - currentScrollTop) <= 4) return null;
+    return target;
+}
+
 export class InputAdapter {
     constructor() {
         this.armedElements = new Set();
@@ -420,15 +457,75 @@ export class InputAdapter {
         }
     }
 
-    ensureVisible(el, keyboardHeight = 310) {
+    _getHeaderBottom() {
+        if (typeof document === 'undefined' || typeof window === 'undefined') return 0;
+        const header = document.querySelector?.('.app-header, .topbar');
+        if (header && typeof header.getBoundingClientRect === 'function') {
+            const rect = header.getBoundingClientRect();
+            if (rect.height > 0 && rect.bottom > 0 && rect.top <= 4) {
+                return Math.ceil(rect.bottom);
+            }
+        }
+        try {
+            const raw = window.getComputedStyle?.(document.documentElement)?.getPropertyValue('--app-header-rendered-height');
+            const parsed = parseFloat(raw);
+            if (Number.isFinite(parsed) && parsed > 0) return Math.ceil(parsed);
+        } catch {}
+        return 0;
+    }
+
+    _findOverlayScrollContainer(el, boundary) {
+        if (!el || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return null;
+        const preferred = typeof el.closest === 'function'
+            ? el.closest('.campo-modal-body, .dialog-body, .modal-body, .pr-sheet-body, .dm-body, .em-body')
+            : null;
+        if (preferred && (!boundary || boundary.contains(preferred)) && preferred.scrollHeight > preferred.clientHeight + 2) {
+            return preferred;
+        }
+        let cur = el.parentElement;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            try {
+                const cs = window.getComputedStyle(cur);
+                if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && cur.scrollHeight > cur.clientHeight + 2) {
+                    return cur;
+                }
+            } catch {}
+            if (cur === boundary) break;
+            cur = cur.parentElement;
+        }
+        return null;
+    }
+
+    ensureVisible(el, keyboardHeight = 310, options = {}) {
         if (!el || !el.isConnected) return;
-        const { inOverlay } = this.attachOverlayContext(el);
+        const { reason = 'open', offsetBelowHeader = 80 } = options || {};
+        const forceAlign = reason === 'open';
+        const { inOverlay, container: overlayContainer } = this.attachOverlayContext(el);
 
         if (inOverlay) {
             this.clearPadding(false);
+            const scrollBox = this._findOverlayScrollContainer(el, overlayContainer);
             requestAnimationFrame(() => {
                 try {
-                    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    if (scrollBox) {
+                        const boxRect = scrollBox.getBoundingClientRect();
+                        const elRect = el.getBoundingClientRect();
+                        const relTop = elRect.top - boxRect.top;
+                        const desiredOffset = Math.min(36, Math.max(12, Math.round(boxRect.height * 0.14)));
+                        const needsScroll = forceAlign
+                            ? Math.abs(relTop - desiredOffset) > 12
+                            : (relTop < 8 || elRect.bottom > boxRect.bottom - 12 || relTop > desiredOffset + 48);
+                        if (needsScroll) {
+                            const nextTop = Math.max(0, Math.round(scrollBox.scrollTop + relTop - desiredOffset));
+                            if (typeof scrollBox.scrollTo === 'function') {
+                                scrollBox.scrollTo({ top: nextTop, behavior: 'smooth' });
+                            } else {
+                                scrollBox.scrollTop = nextTop;
+                            }
+                        }
+                    } else {
+                        el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                    }
                 } catch {}
             });
             return;
@@ -442,14 +539,31 @@ export class InputAdapter {
             this.paddedContainer = container;
             this.previousPadding = container.style.paddingBottom || '';
         }
-        container.style.paddingBottom = `${Math.max(240, keyboardHeight + 28)}px`;
+        const viewportHeight = window.innerHeight || document.documentElement?.clientHeight || 800;
+        container.style.paddingBottom = `${Math.max(320, keyboardHeight + Math.round(viewportHeight * 0.45))}px`;
 
         requestAnimationFrame(() => {
             try {
+                if (!el.isConnected) return;
                 const rect = el.getBoundingClientRect();
-                const visibleBottom = window.innerHeight - keyboardHeight - 16;
-                if (rect.bottom > visibleBottom || rect.top < 72) {
-                    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                const currentScrollTop = window.scrollY || document.documentElement?.scrollTop || 0;
+                const headerBottom = this._getHeaderBottom();
+                const targetTop = computeKeyboardTargetScroll({
+                    currentScrollTop,
+                    elementTop: rect.top,
+                    elementBottom: rect.bottom,
+                    viewportHeight,
+                    keyboardHeight,
+                    headerBottom,
+                    offsetBelowHeader,
+                    forceAlign,
+                });
+                if (targetTop !== null) {
+                    if (typeof window.scrollTo === 'function') {
+                        window.scrollTo({ top: targetTop, behavior: 'smooth' });
+                    } else {
+                        document.documentElement.scrollTop = targetTop;
+                    }
                 }
             } catch {}
         });

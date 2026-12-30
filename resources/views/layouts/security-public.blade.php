@@ -10,6 +10,8 @@
     >
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="app-version" content="{{ config('app.version') }}">
+    <meta name="app-build" content="{{ \App\Support\AppBuildVersion::current() }}">
     <meta name="referrer" content="@yield('referrer-policy', 'no-referrer')">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="theme-color" content="#173c2e">

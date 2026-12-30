@@ -13,6 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="app-version" content="{{ config('app.version') }}">
+    <meta name="app-build" content="{{ \App\Support\AppBuildVersion::current() }}">
     <meta name="theme-color" content="#173c2e">
     <link rel="manifest" href="/manifest.json?v=campo">
     <script>
@@ -4057,11 +4058,18 @@
     </script>
 
     <?php
-        $sgcPwaConfig = auth()->check() ? [
-            'nativePushStoreUrl' => route('notifications.push.devices.store'),
-            'nativePushDestroyUrl' => route('notifications.push.devices.destroy'),
-            'nativePushBindingScope' => hash_hmac('sha256', auth()->id().'|'.request()->session()->getId(), (string) config('app.key')),
-        ] : [];
+        $sgcBuildId = \App\Support\AppBuildVersion::current();
+        $sgcPwaConfig = [
+            'versionUrl' => route('app.version'),
+            'buildId' => $sgcBuildId,
+        ];
+        if (auth()->check()) {
+            $sgcPwaConfig += [
+                'nativePushStoreUrl' => route('notifications.push.devices.store'),
+                'nativePushDestroyUrl' => route('notifications.push.devices.destroy'),
+                'nativePushBindingScope' => hash_hmac('sha256', auth()->id().'|'.request()->session()->getId(), (string) config('app.key')),
+            ];
+        }
         if ($hasPushPermissionControls && \App\Support\BrowserPush::configured()) {
             $sgcPwaConfig += [
                 'browserPushStatusUrl' => route('notifications.push.browser.status'),

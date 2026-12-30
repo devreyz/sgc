@@ -63,32 +63,38 @@ export class KeyboardManager {
                     ? { maxDecimals: this.activeContext.decimals, allowNegative: this.activeContext.allowNegative }
                     : undefined;
                 this.adapter.insertText(this.activeContext.element, txt, opts);
+                this._keepActiveInputInView('typing');
                 this._scheduleSuggestionsRefresh();
             },
             onToggleSign: () => {
                 if (!this.activeContext || !this.activeContext.allowNegative) return;
                 this.adapter.toggleSign(this.activeContext.element);
+                this._keepActiveInputInView('typing');
                 this._scheduleSuggestionsRefresh();
             },
             onBackspace: () => {
                 if (!this.activeContext) return;
                 this.adapter.backspace(this.activeContext.element);
+                this._keepActiveInputInView('typing');
                 this._scheduleSuggestionsRefresh();
             },
             onMoveCursor: (delta) => {
                 if (!this.activeContext) return;
                 this.adapter.moveCursor(this.activeContext.element, delta);
+                this._keepActiveInputInView('typing');
                 this._scheduleSuggestionsRefresh();
             },
             onSetValue: (val, opts) => {
                 const target = this.activeContext || this.lastValidContext;
                 if (!target) return;
                 this.adapter.setValue(target.element, val, opts);
+                this._keepActiveInputInView('typing');
                 this._scheduleSuggestionsRefresh();
             },
             onClear: () => {
                 if (!this.activeContext) return;
                 this.adapter.setValue(this.activeContext.element, '', { dispatchChange: true });
+                this._keepActiveInputInView('typing');
                 this._scheduleSuggestionsRefresh();
             },
             onEnter: () => this._handleEnter(),
@@ -275,6 +281,17 @@ export class KeyboardManager {
         }
     }
 
+    _keepActiveInputInView(reason = 'typing') {
+        if (!this.mobile?.visible || !this.activeContext?.element?.isConnected) return;
+        const now = Date.now();
+        if (reason === 'typing' && now - (this._lastScrollEnsureAt || 0) < 140) return;
+        this._lastScrollEnsureAt = now;
+        this.adapter.ensureVisible(this.activeContext.element, this.mobile.getHeight(), {
+            reason,
+            offsetBelowHeader: 80,
+        });
+    }
+
     _openMobile(ctx) {
         this._hideReturnPill();
         this.adapter.armElement(ctx.element);
@@ -285,7 +302,7 @@ export class KeyboardManager {
         this.mobile.open(ctx);
         this._attachCloseWatcher();
         this._syncKeyboardViewportState();
-        this.adapter.ensureVisible(ctx.element, this.mobile.getHeight());
+        this._keepActiveInputInView('open');
         this._refreshSuggestions();
     }
 
@@ -712,6 +729,7 @@ export class KeyboardManager {
             this.storage.learn(item.value, ctx.entityContext, { sensitive: false });
         }
         ctx.element.focus?.({ preventScroll: true });
+        this._keepActiveInputInView('typing');
         this._refreshSuggestions();
     }
 
@@ -731,6 +749,7 @@ export class KeyboardManager {
         const el = ctx.element;
         if (ctx.tag === 'TEXTAREA') {
             this.adapter.insertText(el, '\n');
+            this._keepActiveInputInView('typing');
             return;
         }
         const enterHint = String(el?.getAttribute?.('enterkeyhint') || '').toLowerCase();

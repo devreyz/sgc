@@ -510,11 +510,7 @@ else {
     navigator.serviceWorker?.addEventListener('message', event => {
         if (event.data?.type === 'SGC_NOTIFICATION') refreshUnreadCount();
     });
-    checkAppUpdate();
-    window.addEventListener('online', checkAppUpdate);
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) checkAppUpdate();
-    });
-    setInterval(checkAppUpdate, 10 * 60 * 1000);
+    // A verificação e aplicação automática de novas versões é gerenciada por ./pwa-auto-update.js.
+    registration().catch(() => {});
 }
 refreshUnreadCount();

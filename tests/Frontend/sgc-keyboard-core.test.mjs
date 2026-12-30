@@ -31,7 +31,7 @@ import {
     applySuggestion,
 } from '../../resources/js/sgc-keyboard/autocomplete-engine.js';
 
-import { InputAdapter } from '../../resources/js/sgc-keyboard/input-adapter.js';
+import { InputAdapter, computeKeyboardTargetScroll } from '../../resources/js/sgc-keyboard/input-adapter.js';
 import { ContextManager } from '../../resources/js/sgc-keyboard/context-manager.js';
 import { SuggestionEngine } from '../../resources/js/sgc-keyboard/suggestion-engine.js';
 import { ShortcutManager } from '../../resources/js/sgc-keyboard/shortcut-manager.js';
@@ -915,4 +915,59 @@ test('KeyboardManager _onFocusOut does not close keyboard right after a keyboard
         globalThis.document = prevDocument;
         globalThis.setTimeout = prevSetTimeout;
     }
+});
+
+test('computeKeyboardTargetScroll aligns input ~80px below header without jitter', () => {
+    // Ao abrir com input abaixo na tela: deve rolar para deixá-lo em headerBottom (64) + 80 = 144px
+    const onOpen = computeKeyboardTargetScroll({
+        currentScrollTop: 200,
+        elementTop: 520,
+        elementBottom: 568,
+        viewportHeight: 844,
+        keyboardHeight: 320,
+        headerBottom: 64,
+        offsetBelowHeader: 80,
+        forceAlign: true,
+    });
+    assert.equal(onOpen, 576); // 200 + (520 - 144)
+
+    // Já na faixa ideal durante digitação: retorna null para evitar jitter
+    const alreadyGood = computeKeyboardTargetScroll({
+        currentScrollTop: 576,
+        elementTop: 150,
+        elementBottom: 198,
+        viewportHeight: 844,
+        keyboardHeight: 320,
+        headerBottom: 64,
+        offsetBelowHeader: 80,
+        forceAlign: false,
+    });
+    assert.equal(alreadyGood, null);
+
+    // Usuário rolou para longe e voltou a digitar: re-alinha para ~80px abaixo do header
+    const afterDrift = computeKeyboardTargetScroll({
+        currentScrollTop: 300,
+        elementTop: 420,
+        elementBottom: 468,
+        viewportHeight: 844,
+        keyboardHeight: 320,
+        headerBottom: 64,
+        offsetBelowHeader: 80,
+        forceAlign: false,
+    });
+    assert.equal(afterDrift, 576);
+
+    // Tela baixa / landscape: faz clamp para não deixar o input atrás do teclado
+    const shortViewport = computeKeyboardTargetScroll({
+        currentScrollTop: 100,
+        elementTop: 310,
+        elementBottom: 358,
+        viewportHeight: 412,
+        keyboardHeight: 220,
+        headerBottom: 56,
+        offsetBelowHeader: 80,
+        forceAlign: true,
+    });
+    // visibleBottom = 412 - 220 - 16 = 176 -> desiredTop = max(68, 176 - 48) = 128
+    assert.equal(shortViewport, 282); // 100 + (310 - 128)
 });

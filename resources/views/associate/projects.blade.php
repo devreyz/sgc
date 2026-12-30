@@ -8,7 +8,28 @@
 
 @section('content')
 <main class="member-page ui-page" data-associate-page="projects">
-    @include('associate._heading', ['headingTitle' => 'Meus projetos', 'headingIcon' => 'ph-folder-open', 'headingDescription' => 'Consulte os limites, preços e registros de cada projeto.'])
+    <header class="ledger-hero">
+        <div class="ledger-hero-main">
+            <span class="ledger-hero-icon" aria-hidden="true">
+                <i class="ph-duotone ph-folder-open"></i>
+            </span>
+            <div class="ledger-hero-copy">
+                <span class="ledger-hero-eyebrow">Projetos de venda</span>
+                <h1>Meus projetos</h1>
+                <p>Consulte seus limites, gráficos, entregas, preços e comprovantes em cada projeto.</p>
+            </div>
+        </div>
+        <div class="ledger-hero-actions">
+            <a class="ledger-hero-btn" href="{{ route('associate.deliveries', $portalRoute) }}">
+                <i class="ph ph-package" aria-hidden="true"></i>
+                Minhas entregas
+            </a>
+            <a class="ledger-hero-btn" href="{{ route('associate.ledger', $portalRoute) }}">
+                <i class="ph ph-wallet" aria-hidden="true"></i>
+                Meu extrato
+            </a>
+        </div>
+    </header>
     <form class="member-panel member-filter" data-project-filters method="GET" action="{{ route('associate.projects', $portalRoute) }}">
         <label>Buscar projeto<input type="search" name="search" maxlength="80" placeholder="Nome do projeto ou cliente"></label>
         <label>Situação

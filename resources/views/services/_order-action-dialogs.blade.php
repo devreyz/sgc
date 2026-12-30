@@ -4,7 +4,9 @@
     $retry = (int) old('row_order') === (int) $order->id && $errors->any();
 @endphp
 @if($canEdit && \App\Services\Services\ServiceOrderDetails::editable($order))
-    @php($detailsReopen = (int) old('details_order') === (int) $order->id && $errors->any())
+    @php
+        $detailsReopen = (int) old('details_order') === (int) $order->id && $errors->any();
+    @endphp
     <x-campo-modal
         :id="'details-' . $order->id"
         title="Editar detalhes"

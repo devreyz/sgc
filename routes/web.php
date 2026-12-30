@@ -242,6 +242,10 @@ Route::get('/offline', function () {
     return view('offline');
 })->name('offline');
 
+Route::get('/app/version', \App\Http\Controllers\AppVersionController::class)
+    ->middleware('throttle:120,1')
+    ->name('app.version');
+
 // Google OAuth Routes
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])

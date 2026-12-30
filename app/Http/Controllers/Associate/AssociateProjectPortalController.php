@@ -187,6 +187,8 @@ class AssociateProjectPortalController extends Controller
                 'period' => trim(($project->start_date?->format('d/m/Y') ?? '').' - '.($project->end_date?->format('d/m/Y') ?? ''), ' -'),
                 'payment_forecast' => $project->member_payment_forecast_date?->format('d/m/Y'),
                 'payment_forecast_note' => $project->member_payment_forecast_note,
+                'customer_name' => $base['customer_name'] ?? null,
+                'customer_count' => (int) ($base['customer_count'] ?? 0),
             ],
             'total_gross' => $financial['total_gross'],
             'total_fees' => $financial['total_fees'],
@@ -198,6 +200,116 @@ class AssociateProjectPortalController extends Controller
             'paid' => $financial['paid'],
             'receivable' => $financial['receivable'],
             'unbilled' => $financial['unbilled'],
+            'analytics' => $this->summaryAnalytics($project, $associate, $base),
+        ];
+    }
+
+    private function summaryAnalytics(SalesProject $project, Associate $associate, array $base): array
+    {
+        $distributions = ProductionDelivery::query()
+            ->where('tenant_id', $project->tenant_id)
+            ->where('sales_project_id', $project->id)
+            ->where('associate_id', $associate->id)
+            ->whereNotNull('parent_delivery_id')
+            ->where('status', DeliveryStatus::APPROVED->value)
+            ->with(['product:id,name,unit', 'customer:id,name,trade_name'])
+            ->orderBy('delivery_date')
+            ->get();
+
+        $totalGross = (float) $distributions->sum('gross_value');
+        $monthNames = [
+            1 => 'Jan', 2 => 'Fev', 3 => 'Mar', 4 => 'Abr',
+            5 => 'Mai', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago',
+            9 => 'Set', 10 => 'Out', 11 => 'Nov', 12 => 'Dez',
+        ];
+
+        $byMonth = $distributions
+            ->filter(fn (ProductionDelivery $item) => $item->delivery_date !== null)
+            ->groupBy(fn (ProductionDelivery $item) => $item->delivery_date->format('Y-m'))
+            ->sortKeys()
+            ->map(function ($group, string $key) use ($project, $monthNames): array {
+                $firstDate = $group->first()->delivery_date;
+                $resolved = $this->financial->resolveDistributions($group, $project);
+                $label = ($monthNames[(int) $firstDate->format('n')] ?? $firstDate->format('m')).'/'.$firstDate->format('y');
+
+                return [
+                    'key' => $key,
+                    'label' => $label,
+                    'gross' => round((float) $resolved['gross'], 2),
+                    'net' => round((float) $resolved['net'], 2),
+                    'count' => $group->count(),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $byProduct = $distributions
+            ->groupBy('product_id')
+            ->map(function ($group, $productId) use ($totalGross): array {
+                $first = $group->first();
+                $gross = (float) $group->sum('gross_value');
+
+                return [
+                    'product_id' => (int) $productId,
+                    'product_name' => $first->product?->name ?? 'Produto',
+                    'unit' => $first->product?->unit ?? 'un',
+                    'quantity' => round((float) $group->sum('quantity'), 3),
+                    'gross' => round($gross, 2),
+                    'count' => $group->count(),
+                    'share_percent' => $totalGross > 0 ? round(($gross / $totalGross) * 100, 1) : 0,
+                ];
+            })
+            ->sortByDesc('gross')
+            ->take(8)
+            ->values()
+            ->all();
+
+        $byDestination = $distributions
+            ->groupBy('customer_id')
+            ->map(function ($group) use ($totalGross): array {
+                $first = $group->first();
+                $gross = (float) $group->sum('gross_value');
+                $customerName = $first->customer?->trade_name ?: $first->customer?->name ?: 'Destino não informado';
+
+                return [
+                    'customer' => $customerName,
+                    'gross' => round($gross, 2),
+                    'count' => $group->count(),
+                    'share_percent' => $totalGross > 0 ? round(($gross / $totalGross) * 100, 1) : 0,
+                ];
+            })
+            ->sortByDesc('gross')
+            ->take(8)
+            ->values()
+            ->all();
+
+        $receiptsCount = AssociateReceipt::query()
+            ->where('tenant_id', $project->tenant_id)
+            ->where('sales_project_id', $project->id)
+            ->where('associate_id', $associate->id)
+            ->whereNotIn('status', [ReceiptStatus::OBSOLETE->value, ReceiptStatus::CANCELLED->value])
+            ->count();
+
+        $paymentsCount = AssociateReceiptPayment::query()
+            ->where('tenant_id', $project->tenant_id)
+            ->whereHas('receipt', fn (Builder $query) => $query
+                ->where('sales_project_id', $project->id)
+                ->where('associate_id', $associate->id))
+            ->count();
+
+        $limitsCount = $this->limits->eligibleProducts($project, $associate)->count();
+
+        return [
+            'by_month' => $byMonth,
+            'by_product' => $byProduct,
+            'by_destination' => $byDestination,
+            'counts' => [
+                'limits' => $limitsCount,
+                'deliveries' => (int) ($base['delivery_count'] ?? 0),
+                'distributions' => (int) ($base['distribution_count'] ?? 0),
+                'receipts' => $receiptsCount,
+                'payments' => $paymentsCount,
+            ],
         ];
     }
 

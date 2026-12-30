@@ -1609,7 +1609,9 @@
                         $documentView['payments']->isNotEmpty()
                         || $documentView['checks']->isNotEmpty()
                     )
-                        @php($historyCount = $documentView['checks']->count() + $documentView['payments']->count())
+                        @php
+                            $historyCount = $documentView['checks']->count() + $documentView['payments']->count();
+                        @endphp
                         <details class="history-panel">
                             <summary class="history-toggle">
                                 <span class="history-icon-wrap" aria-hidden="true">

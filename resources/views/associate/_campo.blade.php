@@ -526,6 +526,43 @@ html[data-theme="dark"] .ledger-chart-tab.is-active { color: var(--theme-accent)
 
 .ledger-tx-filters { display: grid; gap: .6rem; margin-bottom: .65rem; }
 
+/* Lista de projetos Campo */
+.projects-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: .85rem; }
+.project-list-card {
+    display: grid;
+    gap: .85rem;
+    min-width: 0;
+    padding: clamp(.95rem, 2vw, 1.15rem);
+    border: 1px solid var(--member-line);
+    border-radius: 16px;
+    background: var(--member-soft);
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.project-list-card:hover { border-color: var(--ui-color-primary); box-shadow: var(--ui-shadow-sm); transform: translateY(-1px); }
+.project-list-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .65rem; }
+.project-list-title-link { display: flex; align-items: center; gap: .7rem; min-width: 0; flex: 1 1 200px; text-decoration: none; color: inherit; }
+.project-list-title-copy { display: grid; gap: .15rem; min-width: 0; }
+.project-list-title-copy strong { color: var(--member-text); font-size: .98rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.project-list-title-copy span { color: var(--member-muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-list-badges { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.project-list-progress { display: grid; gap: .38rem; padding: .65rem .75rem; border: 1px solid var(--member-line); border-radius: 12px; background: var(--member-card); }
+.project-list-progress-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .6rem; font-size: .76rem; color: var(--member-muted); font-variant-numeric: tabular-nums; }
+.project-list-progress-meta strong { color: var(--member-text); font-weight: 800; }
+.project-list-track { height: 8px; border-radius: 999px; background: var(--ui-color-surface-muted); overflow: hidden; }
+.project-list-track span { display: block; height: 100%; border-radius: 999px; background: var(--ui-color-success); transition: width .3s ease; }
+.project-list-progress.is-warning .project-list-track span { background: var(--ui-color-warning); }
+.project-list-progress.is-danger .project-list-track span { background: var(--ui-color-danger); }
+.project-list-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0; }
+.project-list-stats .member-metric { padding: .6rem .65rem; border: 1px solid var(--member-line); border-radius: 11px; background: var(--member-card); }
+.project-list-stats .member-metric dd { font-size: clamp(.86rem, 2.5vw, 1.02rem); }
+.project-list-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding-top: .2rem; border-top: 1px solid var(--member-line); }
+.project-list-foot .member-details { flex: 1 1 160px; }
+@media (max-width: 480px) {
+    .project-list-stats { grid-template-columns: 1fr 1fr; }
+    .project-list-stats .member-metric:last-child { grid-column: 1 / -1; }
+    .project-list-foot .member-button { width: 100%; }
+}
+
 @media (min-width: 680px) {
     .ledger-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

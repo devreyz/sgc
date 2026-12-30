@@ -176,4 +176,36 @@ class FinancialDocumentSummaryPdfTest extends TestCase
         $this->assertStringContainsString('--theme-gradient-hero', $financeCss);
         $this->assertStringContainsString('max-width: 1320px;', $financeCss);
     }
+
+    public function test_modified_blade_views_compile_to_valid_php_syntax(): void
+    {
+        $compiler = app('blade.compiler');
+        $views = [
+            'services._order-action-dialogs',
+            'services.management-index',
+            'services._order-details-form',
+            'financial-documents.show',
+            'financial-documents.summary-pdf',
+            'hub',
+            'layouts.campo',
+            'layouts.security-public',
+            'finance.dashboard',
+            'finance.partials.styles',
+            'associate.project-workspace',
+            'associate.projects',
+            'associate._campo',
+        ];
+
+        foreach ($views as $viewName) {
+            $path = view()->getFinder()->find($viewName);
+            $compiled = $compiler->compileString(file_get_contents($path));
+            $tmpFile = tempnam(sys_get_temp_dir(), 'blade_lint_');
+            file_put_contents($tmpFile, $compiled);
+            $output = [];
+            $exitCode = 0;
+            exec('php -l '.escapeshellarg($tmpFile).' 2>&1', $output, $exitCode);
+            @unlink($tmpFile);
+            $this->assertSame(0, $exitCode, "Blade parse error in {$viewName}: ".implode("\n", $output));
+        }
+    }
 }

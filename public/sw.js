@@ -30,17 +30,27 @@ async function cachedShell(path) {
     if (stamp) await caches.delete(PROVIDER_CACHE);
 }
 
-function refreshProviderShell() {
+function refreshProviderShell(force = false) {
     if (providerRefresh) return providerRefresh;
     providerRefresh = caches.open(PROVIDER_CACHE)
         .then(async cache => {
-            const date = await shellDate(cache);
-            if (date && Date.now() - date < REFRESH_INTERVAL) return;
+            if (!force) {
+                const date = await shellDate(cache);
+                if (date && Date.now() - date < REFRESH_INTERVAL) return;
+            }
             await cache.addAll(PROVIDER_ASSETS.map(path => new Request(path, {cache: 'reload', redirect: 'error', credentials: 'omit'})));
             await cache.put(SHELL_DATE, new Response(String(Date.now())));
         })
         .finally(() => { providerRefresh = null; });
     return providerRefresh;
+}
+
+function purgeStaticCaches() {
+    staticDay = null;
+    staticCleanup = null;
+    return caches.keys().then(keys => Promise.all(
+        keys.filter(key => key.startsWith(STATIC_PREFIX)).map(key => caches.delete(key))
+    ));
 }
 
 function staticCache() {
@@ -86,14 +96,37 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
     const daily = STATIC_PREFIX + Math.floor(Date.now() / DAY);
-    event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key =>
-        /^sgc-(?:offline-|static-|provider-shell-)/.test(key) && ![OFFLINE_CACHE, PROVIDER_CACHE, daily].includes(key)
-    ).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+    event.waitUntil(
+        caches.keys()
+            .then(keys => Promise.all(keys.filter(key =>
+                /^sgc-(?:offline-|static-|provider-shell-)/.test(key) && ![OFFLINE_CACHE, PROVIDER_CACHE, daily].includes(key)
+            ).map(key => caches.delete(key))))
+            .then(() => self.clients.claim())
+            .then(() => {
+                if (typeof self.clients.matchAll !== 'function') return;
+                return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+                    .then(clients => clients.forEach(client => {
+                        try { client.postMessage({ type: 'SGC_SW_ACTIVATED' }); } catch {}
+                    }))
+                    .catch(() => {});
+            })
+    );
 });
 
 self.addEventListener('message', event => {
     if (event.data?.type === 'SGC_REFRESH_OFFLINE_SHELL') {
-        event.waitUntil(refreshProviderShell().catch(() => {}));
+        event.waitUntil(refreshProviderShell(Boolean(event.data?.force)).catch(() => {}));
+        return;
+    }
+    if (event.data?.type === 'SGC_SKIP_WAITING') {
+        self.skipWaiting();
+        return;
+    }
+    if (event.data?.type === 'SGC_PURGE_STATIC_CACHES') {
+        event.waitUntil(Promise.all([
+            purgeStaticCaches().catch(() => {}),
+            refreshProviderShell(true).catch(() => {}),
+        ]));
     }
 });
 
@@ -165,6 +198,10 @@ self.addEventListener('fetch', event => {
         return;
     }
     if (url.origin !== self.location.origin) return;
+    if (url.pathname === '/app/version') {
+        event.respondWith(fetch(event.request, { cache: 'no-store' }));
+        return;
+    }
     if (/^\/(?:member-access|member-portal|identity|c)(?:\/|$)/.test(url.pathname) || /\/member-cards(?:\/|$)|\/wallet\/credential(?:\/|$)/.test(url.pathname)) {
         event.respondWith(fetch(event.request, { cache: 'no-store' }));
         return;

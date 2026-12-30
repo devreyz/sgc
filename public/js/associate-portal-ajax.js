@@ -410,23 +410,49 @@
     function projectCard(item) {
         const limit = item.limit || {};
         const financial = item.financial || {};
-        return record({
-            symbol: "folder-open",
-            title: item.title,
-            subtitle: [item.type, item.customer].filter(Boolean).join(" · "),
-            badge: chip(item.status === "active" ? "approved" : item.status, item.status_label) + limitBadge(limit),
-            action: openLink(item.url, `Abrir projeto ${item.title}`),
-            extra: details(
-                (item.period ? metric("Período", item.period) : "") +
-                metric("Limite disponível", limit.remaining == null ? "Sem limite definido" : money(limit.remaining)) +
-                metric("Limite total", limit.max == null ? "—" : money(limit.max)) +
-                metric("Bruto acumulado", money(limit.accumulated)) +
-                metric("Líquido distribuído", money(financial.total)) +
-                metric("Aguardando emissão", money(financial.unbilled)) +
-                (Number(financial.billed) > 0 ? metric("A receber", money(financial.billed)) : "") +
-                metric("Pago", money(financial.paid))
-            ),
-        });
+        const hasLimit = limit.max !== null && limit.max !== undefined && Number(limit.max) > 0;
+        const limitPercent = hasLimit ? Math.max(0, Math.min(100, (Number(limit.accumulated || 0) / Number(limit.max)) * 100)) : 0;
+        const barTone = limit?.is_full ? "is-danger" : (limit?.is_near ? "is-warning" : "");
+        const progressHtml = hasLimit
+            ? `<div class="project-list-progress ${barTone}">
+                <div class="project-list-progress-meta">
+                    <span>Uso da cota: <strong>${limitPercent.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</strong></span>
+                    <span>${esc(money(limit.accumulated))} / ${esc(money(limit.max))}</span>
+                </div>
+                <div class="project-list-track"><span style="width:${limitPercent.toFixed(1)}%"></span></div>
+            </div>`
+            : "";
+
+        return `<article class="project-list-card">
+            <header class="project-list-head">
+                <a class="project-list-title-link" href="${esc(item.url)}">
+                    <span class="member-icon">${icon("folder-open")}</span>
+                    <span class="project-list-title-copy">
+                        <strong>${esc(item.title)}</strong>
+                        <span>${esc([item.type, item.customer].filter(Boolean).join(" · "))}</span>
+                    </span>
+                </a>
+                <div class="project-list-badges">
+                    ${chip(item.status === "active" ? "approved" : item.status, item.status_label)}${limitBadge(limit)}
+                </div>
+            </header>
+            ${progressHtml}
+            <dl class="project-list-stats">
+                <div class="member-metric"><dt>Saldo da cota</dt><dd>${esc(limit.remaining == null ? "Sem limite" : money(limit.remaining))}</dd></div>
+                <div class="member-metric"><dt>Líquido distribuído</dt><dd>${esc(money(financial.total))}</dd></div>
+                <div class="member-metric"><dt>Pago</dt><dd>${esc(money(financial.paid))}</dd></div>
+            </dl>
+            <footer class="project-list-foot">
+                ${details(
+                    (item.period ? metric("Período", item.period) : "") +
+                    metric("Limite total", limit.max == null ? "—" : money(limit.max)) +
+                    metric("Bruto acumulado", money(limit.accumulated)) +
+                    metric("Aguardando emissão", money(financial.unbilled)) +
+                    (Number(financial.billed) > 0 ? metric("A receber", money(financial.billed)) : "")
+                )}
+                <a class="member-button" href="${esc(item.url)}">Abrir projeto <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+            </footer>
+        </article>`;
     }
 
     const deliveryState = {
