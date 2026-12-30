@@ -256,7 +256,7 @@
 }
 [data-theme="dark"] .member-page :is(input,select) { color-scheme: dark; }
 .member-page .portal-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .55rem; }
-.member-page .portal-tab, .member-page .portal-page-button {
+.member-page .portal-tab {
     display: inline-flex;
     justify-content: center;
     align-items: center;
@@ -271,14 +271,56 @@
     font-size: .8rem;
     cursor: pointer;
 }
+.member-page .portal-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+    margin: 14px auto 0;
+    padding: 5px;
+    border: 1px solid var(--member-line);
+    border-radius: 14px;
+    background: var(--member-soft);
+}
+.member-page .portal-page-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: .35rem;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0 11px;
+    border: 1px solid var(--member-line);
+    border-radius: 10px;
+    color: var(--member-text);
+    background: var(--member-card);
+    font-weight: 760;
+    font-size: .84rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.member-page .portal-page-button:hover:not(:disabled):not(.active) {
+    border-color: var(--ui-color-primary);
+    background: var(--ui-color-primary-soft, var(--member-soft));
+    color: var(--ui-color-primary);
+}
+html[data-theme="dark"] .member-page .portal-page-button:hover:not(:disabled):not(.active),
+[data-theme="dark"] .member-page .portal-page-button:hover:not(:disabled):not(.active) {
+    color: var(--member-accent);
+    border-color: color-mix(in srgb, var(--member-accent) 45%, transparent);
+}
 .member-page .portal-tab.active, .member-page .portal-page-button.active {
     background: var(--member-brand);
     color: var(--member-on-brand);
     border-color: transparent;
     box-shadow: var(--ui-shadow-primary, none);
 }
-.member-page .portal-page-button:disabled { opacity: .4; }
-.member-page .portal-pagination { display: flex; justify-content: center; gap: .3rem; flex-wrap: wrap; padding-top: .75rem; }
+.member-page .portal-page-button:disabled { opacity: .38; cursor: not-allowed; }
 .member-page :is(.portal-async-error,.member-empty,.projects-empty-content,.delivery-empty-content,.ledger-empty > div) {
     display: grid;
     justify-items: center;

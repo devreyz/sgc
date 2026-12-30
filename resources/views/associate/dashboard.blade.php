@@ -513,8 +513,8 @@
         .member-home .home-main-column, .member-home .home-side-column { display: contents; }
     }
     @media (max-width: 520px) {
-        .member-home .home-hero-head { flex-wrap: wrap; }
-        .member-home .home-weather-chip { width: 100%; max-width: none; justify-content: flex-start; }
+        .member-home .home-hero-head { flex-wrap: nowrap; align-items: center; }
+        .member-home .home-weather-chip { max-width: 152px; padding: .38rem .58rem; }
         .member-home .home-member-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .member-home .home-member-strip > :last-child { grid-column: 1 / -1; }
     }
@@ -607,40 +607,14 @@
                 @endif
             </div>
 
-            <nav class="home-hero-hubbar" aria-label="Atalhos rápidos da conta">
-                <a class="home-hub-pill" href="{{ $cardUrl }}">
-                    <i class="ph-duotone ph-identification-card" aria-hidden="true"></i>
-                    <span>Carteirinha</span>
-                </a>
-                @if(! $cardLogin)
-                    <a class="home-hub-pill" href="{{ route('notifications.index', $portalRoute) }}">
-                        <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
-                        <span data-member-notice-summary>
-                            @if($unreadInit > 0)
-                                {{ $unreadInit }} {{ $unreadInit === 1 ? 'aviso' : 'avisos' }}
-                            @else
-                                Notificações
-                            @endif
-                        </span>
-                    </a>
-                    <a class="home-hub-pill" href="{{ route('profile.show', $portalRoute) }}">
-                        <i class="ph-duotone ph-user-circle" aria-hidden="true"></i>
-                        <span>Meu perfil</span>
-                    </a>
-                @endif
-                @if($contribVisible)
-                    <a class="home-hub-pill" href="{{ route('contributions.member', $portalRoute) }}">
-                        <i class="ph-duotone ph-calendar-check" aria-hidden="true"></i>
-                        <span>Mensalidades: {{ $contribStatusLabel }}</span>
-                    </a>
-                @endif
-                @if(! empty($canSwitchOrganization))
+            @if(! empty($canSwitchOrganization))
+                <nav class="home-hero-hubbar" aria-label="Organizações">
                     <a class="home-hub-pill" href="{{ route('tenant.select', ['switch' => 1]) }}">
                         <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
                         <span>Organizações</span>
                     </a>
-                @endif
-            </nav>
+                </nav>
+            @endif
 
             @if($memberActivity['sales'])
                 <div class="home-balance-row">
@@ -1277,21 +1251,6 @@
                 chart.removeAttribute('aria-busy');
             }
         });
-    }
-
-    const noticeLabel = document.querySelector('[data-member-notice-summary]');
-    const headerBadge = document.querySelector('.notification-header-link .notification-count');
-    if (noticeLabel && headerBadge) {
-        const syncNotice = () => {
-            const count = !headerBadge.hidden ? Number(headerBadge.textContent.trim()) || 0 : 0;
-            noticeLabel.textContent = count > 0
-                ? `${count} ${count === 1 ? 'aviso' : 'avisos'}`
-                : 'Notificações';
-        };
-        if ('MutationObserver' in window) {
-            new MutationObserver(syncNotice).observe(headerBadge, { childList: true, attributes: true, characterData: true, subtree: true });
-        }
-        syncNotice();
     }
 
     const weatherBtn = document.querySelector('[data-member-weather]');

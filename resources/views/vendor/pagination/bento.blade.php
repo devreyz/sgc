@@ -5,20 +5,28 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: .38rem;
+            gap: 6px;
             flex-wrap: wrap;
+            width: max-content;
+            max-width: 100%;
+            margin: 12px auto 0;
+            padding: 5px;
+            border: 1px solid var(--ui-color-border, #d5ded6);
+            border-radius: 14px;
+            background: var(--ui-color-surface-soft, #f2f5f1);
         }
         .bento-pagination a,
         .bento-pagination span {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 36px;
-            height: 36px;
-            padding: 0 .62rem;
-            border-radius: var(--ui-radius-control, 10px);
+            min-width: 38px;
+            height: 38px;
+            padding: 0 11px;
+            border-radius: 10px;
             font-size: .84rem;
-            font-weight: 700;
+            font-weight: 760;
+            font-variant-numeric: tabular-nums;
             border: 1px solid var(--ui-color-border, var(--color-border, #d5ded6));
             background: var(--ui-color-surface, var(--color-surface, #fff));
             color: var(--ui-color-text, var(--color-text, #14231c));
@@ -45,7 +53,7 @@
             color: inherit;
         }
         .bento-pagination span.disabled {
-            opacity: .42;
+            opacity: .38;
             cursor: not-allowed;
             pointer-events: none;
         }

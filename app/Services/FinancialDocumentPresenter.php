@@ -36,8 +36,7 @@ class FinancialDocumentPresenter
                 ? $actionIdentity->checks()->latest('id')->first()
                 : null);
         [$technicalStatus, $humanStatus, $tone] = match (true) {
-            $isCurrent => $this->inTenant((int) $identity->tenant_id, fn () => $this->status($document, $latestCheck)),
-            $isEquivalent => ['equivalent', 'Versão anterior equivalente à vigente', 'success'],
+            $isCurrent || $isEquivalent => $this->inTenant((int) $identity->tenant_id, fn () => $this->status($document, $latestCheck)),
             default => ['obsolete', 'Versão substituída · não utilizar', 'danger'],
         };
         $canView = $user ? $this->canView($user, $identity) : false;

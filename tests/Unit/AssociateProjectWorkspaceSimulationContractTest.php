@@ -212,5 +212,6 @@ class AssociateProjectWorkspaceSimulationContractTest extends TestCase
         self::assertStringContainsString('data-home-finance-url', $dashboard);
         self::assertStringContainsString('hub-deliveries.js', $dashboard);
         self::assertStringNotContainsString('home-activity-stack home-activity home-rings', $dashboard);
+        self::assertStringNotContainsString('data-member-notice-summary', $dashboard);
     }
 }

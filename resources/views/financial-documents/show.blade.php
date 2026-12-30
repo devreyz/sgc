@@ -466,7 +466,7 @@
             transition: background-color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
         }
 
-        .btn:hover:not(:disabled) {
+        .btn:hover:not(:disabled):not(.is-emerald):not(.primary):not(.danger) {
             background: var(--surface-soft);
             border-color: var(--green-border);
         }
@@ -488,11 +488,15 @@
         }
 
         .btn.is-emerald:hover:not(:disabled) {
+            background: linear-gradient(135deg, #173d32 0%, #22644c 100%);
+            color: #ffffff;
             filter: brightness(1.06);
         }
 
-        html[data-theme="dark"] .btn.is-emerald {
+        html[data-theme="dark"] .btn.is-emerald,
+        html[data-theme="dark"] .btn.is-emerald:hover:not(:disabled) {
             background: linear-gradient(135deg, #277358 0%, #1d5743 100%);
+            color: #ffffff;
         }
 
         .btn.primary {
@@ -1438,19 +1442,7 @@
                     </div>
                 </section>
 
-                @if($documentView['is_equivalent_to_current'])
-                    <section class="version-banner is-equivalent">
-                        <strong>
-                            <i class="ph-fill ph-seal-check" aria-hidden="true"></i>
-                            Via histórica equivalente à versão vigente
-                        </strong>
-                        <span>
-                            Este QR Code pertence à versão {{ $documentView['revision'] }}, mas o conteúdo material é idêntico ao da versão {{ $documentView['current_identity']?->revision }} vigente.
-                            A via impressa pode ser autenticada para conferência. Pagamentos e outras ações iniciadas por esta página são registrados com segurança na versão vigente.
-                            <a href="{{ route('financial-documents.show', $documentView['current_identity']->public_id) }}">Abrir versão vigente</a>.
-                        </span>
-                    </section>
-                @elseif(!$documentView['is_current'])
+                @if(!$documentView['is_current'] && !$documentView['is_equivalent_to_current'])
                     <section class="version-banner is-obsolete">
                         <strong>
                             <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>

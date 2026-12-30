@@ -105,13 +105,20 @@ class FinancialDocumentSummaryPdfTest extends TestCase
     public function test_show_view_contains_campo_bottom_sheets_and_pdf_actions(): void
     {
         $source = file_get_contents(resource_path('views/financial-documents/show.blade.php'));
+        $uiKit = file_get_contents(resource_path('css/ui-kit.css'));
+        $hub = file_get_contents(resource_path('views/hub.blade.php'));
 
         $this->assertStringContainsString('sheet-grip', $source);
-        $this->assertStringContainsString('version-banner is-equivalent', $source);
+        $this->assertStringNotContainsString('Via histórica equivalente à versão vigente', $source);
         $this->assertStringContainsString('version-banner is-obsolete', $source);
+        $this->assertStringContainsString('.btn:hover:not(:disabled):not(.is-emerald)', $source);
         $this->assertStringContainsString('data-open-pdf-document', $source);
         $this->assertStringContainsString('data-print-document', $source);
         $this->assertStringContainsString('data-back-close', $source);
+
+        $this->assertStringContainsString('.home-cal-grid', $uiKit);
+        $this->assertStringContainsString('.home-view-toggle', $uiKit);
+        $this->assertStringNotContainsString('.home-cal-grid{display:grid', $hub);
     }
 
     public function test_service_management_css_fixes_overlap_actions_and_hub_heroes(): void
