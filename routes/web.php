@@ -152,6 +152,10 @@ Route::get('/hub/deliveries/{tenant}/day', [HubController::class, 'deliveryDay']
     ->middleware(['auth', 'throttle:60,1,hub-delivery-day'])->name('hub.deliveries.day');
 Route::get('/hub/agenda/{tenant}', [HubController::class, 'agenda'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-agenda'])->name('hub.agenda');
+Route::get('/hub/agenda/{tenant}/day', [HubController::class, 'agendaDay'])->whereNumber('tenant')
+    ->middleware(['auth', 'throttle:60,1,hub-agenda-day'])->name('hub.agenda.day');
+Route::get('/hub/agenda/{tenant}/analytics', [HubController::class, 'agendaAnalytics'])->whereNumber('tenant')
+    ->middleware(['auth', 'throttle:60,1,hub-agenda-analytics'])->name('hub.agenda.analytics');
 Route::get('/hub/finances/{tenant}', [HubController::class, 'finances'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-finances'])->name('hub.finances');
 Route::get('/hub/weather/{tenant}', [HubController::class, 'weather'])->whereNumber('tenant')

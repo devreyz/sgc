@@ -148,7 +148,10 @@ function clearDragStyles(panel, overlay) {
     }
     if (overlay && overlay.tagName !== 'DIALOG') {
         overlay.style.transition = '';
-        overlay.style.opacity = '';
+        overlay.style.removeProperty('--campo-backdrop-alpha');
+        if (!overlay.classList?.contains('campo-overlay')) {
+            overlay.style.opacity = '';
+        }
     }
 }
 
@@ -163,8 +166,13 @@ function cleanupActiveDrag(animateBack = false) {
         panel.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
         panel.style.transform = 'translateY(0)';
         if (overlay && overlay.tagName !== 'DIALOG') {
-            overlay.style.transition = 'opacity 0.2s ease';
-            overlay.style.opacity = '';
+            if (overlay.classList?.contains('campo-overlay')) {
+                overlay.style.transition = 'background-color 0.2s ease, backdrop-filter 0.2s ease';
+                overlay.style.setProperty('--campo-backdrop-alpha', '1');
+            } else {
+                overlay.style.transition = 'opacity 0.2s ease';
+                overlay.style.opacity = '';
+            }
         }
         window.setTimeout(() => clearDragStyles(panel, overlay), 240);
     } else {
@@ -272,7 +280,11 @@ export function installSheetGestures() {
 
         if (drag.overlay && drag.overlay.tagName !== 'DIALOG') {
             const h = drag.panel.offsetHeight || window.innerHeight * 0.7;
-            drag.overlay.style.opacity = String(computeBackdropFade(offset, h));
+            if (drag.overlay.classList?.contains('campo-overlay')) {
+                drag.overlay.style.setProperty('--campo-backdrop-alpha', String(computeBackdropFade(offset, h)));
+            } else {
+                drag.overlay.style.opacity = String(computeBackdropFade(offset, h));
+            }
         }
     };
 
@@ -296,17 +308,26 @@ export function installSheetGestures() {
 
         activeDrag = null;
         panel.classList.remove('is-dragging');
-        panel.style.transition = 'transform 0.18s cubic-bezier(0.4, 0, 1, 1)';
-        panel.style.transform = `translateY(${Math.max(height, 260)}px)`;
+        panel.style.transition = 'transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)';
+        panel.style.transform = `translateY(${Math.max(height + 32, 320)}px)`;
         if (overlay && overlay.tagName !== 'DIALOG') {
-            overlay.style.transition = 'opacity 0.18s ease';
-            overlay.style.opacity = '0';
+            if (overlay.classList?.contains('campo-overlay')) {
+                overlay.style.transition = 'background-color 0.22s ease, backdrop-filter 0.22s ease';
+                overlay.style.setProperty('--campo-backdrop-alpha', '0');
+            } else {
+                overlay.style.transition = 'opacity 0.22s ease';
+                overlay.style.opacity = '0';
+            }
         }
 
         window.setTimeout(() => {
             clearDragStyles(panel, overlay);
-            closeSheet(panel, overlay);
-        }, 175);
+            if (overlay?.classList?.contains('campo-overlay') && window.SgcOverlayManager?.close) {
+                window.SgcOverlayManager.close(overlay, { immediate: true });
+            } else {
+                closeSheet(panel, overlay);
+            }
+        }, 215);
     };
 
     const onCancel = () => cleanupActiveDrag(true);

@@ -53,9 +53,11 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
     let locked = false;
     let touchStartY = 0;
     let syncQueued = false;
+    const closeTimers = new WeakMap();
 
     function isVisibleOverlay(el) {
         if (!el || el.hidden || el.getAttribute?.('aria-hidden') === 'true') return false;
+        if (el.classList?.contains('is-closing')) return false;
         if (el.closest?.('[hidden], [aria-hidden="true"], [inert]')) return false;
         try {
             const cs = window.getComputedStyle(el);
@@ -156,11 +158,19 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
     function open(target) {
         const el = typeof target === 'string' ? document.getElementById(target) : target;
         if (!el) return false;
+        const pendingTimer = closeTimers.get(el);
+        if (pendingTimer) {
+            window.clearTimeout(pendingTimer);
+            closeTimers.delete(el);
+        }
         if (el instanceof HTMLDialogElement) {
             if (!el.open && typeof el.showModal === 'function') el.showModal();
             else el.setAttribute('open', '');
         } else {
+            el.classList.remove('is-closing');
+            el.style.removeProperty('--campo-backdrop-alpha');
             el.hidden = false;
+            void el.offsetWidth;
             el.classList.add('is-open');
             el.setAttribute('data-open', 'true');
             el.setAttribute('aria-hidden', 'false');
@@ -169,18 +179,47 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
         return true;
     }
 
-    function close(target) {
+    function close(target, options = {}) {
         const el = typeof target === 'string' ? document.getElementById(target) : target;
         if (!el) return false;
+        const pendingTimer = closeTimers.get(el);
+        if (pendingTimer) {
+            window.clearTimeout(pendingTimer);
+            closeTimers.delete(el);
+        }
         if (el instanceof HTMLDialogElement) {
             if (el.open) el.close();
-        } else {
-            el.classList.remove('is-open');
-            el.removeAttribute('data-open');
-            el.setAttribute('aria-hidden', 'true');
-            el.hidden = true;
+            sync();
+            return true;
         }
+
+        const immediate = Boolean(options?.immediate)
+            || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+        el.classList.remove('is-open');
+        el.removeAttribute('data-open');
+        el.setAttribute('aria-hidden', 'true');
+
+        if (immediate || !el.classList.contains('campo-overlay')) {
+            el.classList.remove('is-closing');
+            el.style.removeProperty('--campo-backdrop-alpha');
+            el.hidden = true;
+            sync();
+            return true;
+        }
+
+        el.classList.add('is-closing');
         sync();
+        const timer = window.setTimeout(() => {
+            closeTimers.delete(el);
+            if (!el.classList.contains('is-open')) {
+                el.classList.remove('is-closing');
+                el.style.removeProperty('--campo-backdrop-alpha');
+                el.hidden = true;
+                sync();
+            }
+        }, 235);
+        closeTimers.set(el, timer);
         return true;
     }
 

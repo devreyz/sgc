@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\PortalDirectory;
 use App\Services\HubActivity;
 use App\Services\WeatherService;
@@ -69,13 +70,28 @@ class HubController extends Controller
         $keys = array_column($roles, 'key');
         $activityService = app(HubActivity::class);
         $showBillingTotals = in_array('finance', $keys, true) && $activityService->canViewBillingTotals($user, $currentTenant->id);
-        $activity = in_array('provider', $keys, true) ? $activityService->agenda($user, $currentTenant) : null;
-        $personal = in_array('member', $keys, true);
-        $deliveries = $personal || in_array('delivery', $keys, true)
-            ? $activityService->deliveries($user, $currentTenant, $personal, CarbonImmutable::today('America/Sao_Paulo'))
+        $deliveryScope = $this->resolveDeliveryScope($request, $user, $currentTenant->id, $activityService);
+        $agendaScope = $this->resolveAgendaScope($request, $user, $currentTenant->id, $activityService);
+        $orgOverview = $activityService->organizationOverview($user, $currentTenant);
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+        $agendaMonth = $agendaScope['allowed']
+            ? $activityService->agendaMonth($user, $currentTenant, $agendaScope['organization'], $today)
+            : null;
+        $deliveries = $deliveryScope['allowed']
+            ? $activityService->deliveries($user, $currentTenant, $deliveryScope['personal'], $today)
             : null;
 
-        return view('hub', compact('roles', 'user', 'currentTenant', 'activity', 'deliveries', 'showBillingTotals'));
+        return view('hub', compact(
+            'roles',
+            'user',
+            'currentTenant',
+            'deliveries',
+            'deliveryScope',
+            'agendaMonth',
+            'agendaScope',
+            'orgOverview',
+            'showBillingTotals',
+        ));
     }
 
     public function tools(Request $request)
@@ -160,13 +176,13 @@ class HubController extends Controller
     {
         $user = $request->user();
         $currentTenant = $this->activityTenant($request, $tenant);
-        $personal = $user->hasRoleInTenant('associado', $tenant);
-        abort_unless($personal || $user->hasRoleInTenant('registrador_entregas', $tenant), 403);
+        $scope = $this->resolveDeliveryScope($request, $user, $tenant, $activity);
+        abort_unless($scope['allowed'], 403);
 
         $input = $request->validate(['month' => ['required', 'string', 'regex:/\A(?!9999)[1-9]\d{3}-(?:0[1-9]|1[0-2])\z/']]);
         $month = CarbonImmutable::createFromFormat('!Y-m', $input['month'], 'America/Sao_Paulo');
 
-        return response()->view('hub.delivery-month', ['month' => $activity->deliveries($user, $currentTenant, $personal, $month)])
+        return response()->view('hub.delivery-month', ['month' => $activity->deliveries($user, $currentTenant, $scope['personal'], $month)])
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -174,15 +190,15 @@ class HubController extends Controller
     {
         $user = $request->user();
         $currentTenant = $this->activityTenant($request, $tenant);
-        $personal = $user->hasRoleInTenant('associado', $tenant);
-        abort_unless($personal || $user->hasRoleInTenant('registrador_entregas', $tenant), 403);
+        $scope = $this->resolveDeliveryScope($request, $user, $tenant, $activity);
+        abort_unless($scope['allowed'], 403);
 
         $input = $request->validate([
             'period' => ['nullable', 'string', 'in:30d,90d,6m,year,all'],
         ]);
 
         return response()
-            ->json($activity->deliveryAnalytics($user, $currentTenant, $personal, $input['period'] ?? '90d'))
+            ->json($activity->deliveryAnalytics($user, $currentTenant, $scope['personal'], $input['period'] ?? '90d'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -190,26 +206,71 @@ class HubController extends Controller
     {
         $user = $request->user();
         $currentTenant = $this->activityTenant($request, $tenant);
-        $personal = $user->hasRoleInTenant('associado', $tenant);
-        abort_unless($personal || $user->hasRoleInTenant('registrador_entregas', $tenant), 403);
+        $scope = $this->resolveDeliveryScope($request, $user, $tenant, $activity);
+        abort_unless($scope['allowed'], 403);
 
         $input = $request->validate([
             'date' => ['required', 'string', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9998-12-31'],
         ]);
 
         return response()
-            ->json($activity->deliveryDay($user, $currentTenant, $personal, $input['date']))
+            ->json($activity->deliveryDay($user, $currentTenant, $scope['personal'], $input['date']))
             ->header('Cache-Control', 'private, no-store');
     }
 
     public function agenda(Request $request, int $tenant, HubActivity $activity): Response
     {
+        $user = $request->user();
         $currentTenant = $this->activityTenant($request, $tenant);
-        abort_unless($request->user()->hasRoleInTenant(HubActivity::PROVIDER_ROLES, $tenant), 403);
+
+        if ($request->has('month')) {
+            $scope = $this->resolveAgendaScope($request, $user, $tenant, $activity);
+            abort_unless($scope['allowed'], 403);
+
+            $input = $request->validate(['month' => ['required', 'string', 'regex:/\A(?!9999)[1-9]\d{3}-(?:0[1-9]|1[0-2])\z/']]);
+            $month = CarbonImmutable::createFromFormat('!Y-m', $input['month'], 'America/Sao_Paulo');
+
+            return response()->view('hub.agenda-month', ['month' => $activity->agendaMonth($user, $currentTenant, $scope['organization'], $month)])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        abort_unless($user->hasRoleInTenant(HubActivity::PROVIDER_ROLES, $tenant), 403);
         $input = $request->validate(['week' => ['required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9998-12-25']]);
         $week = CarbonImmutable::createFromFormat('!Y-m-d', $input['week'], 'America/Sao_Paulo');
 
-        return response()->view('hub.agenda', ['activity' => $activity->agenda($request->user(), $currentTenant, $week)])
+        return response()->view('hub.agenda', ['activity' => $activity->agenda($user, $currentTenant, $week)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function agendaDay(Request $request, int $tenant, HubActivity $activity): JsonResponse
+    {
+        $user = $request->user();
+        $currentTenant = $this->activityTenant($request, $tenant);
+        $scope = $this->resolveAgendaScope($request, $user, $tenant, $activity);
+        abort_unless($scope['allowed'], 403);
+
+        $input = $request->validate([
+            'date' => ['required', 'string', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9998-12-31'],
+        ]);
+
+        return response()
+            ->json($activity->agendaDay($user, $currentTenant, $scope['organization'], $input['date']))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function agendaAnalytics(Request $request, int $tenant, HubActivity $activity): JsonResponse
+    {
+        $user = $request->user();
+        $currentTenant = $this->activityTenant($request, $tenant);
+        $scope = $this->resolveAgendaScope($request, $user, $tenant, $activity);
+        abort_unless($scope['allowed'], 403);
+
+        $input = $request->validate([
+            'period' => ['nullable', 'string', 'in:30d,90d,6m,year,all'],
+        ]);
+
+        return response()
+            ->json($activity->agendaAnalytics($user, $currentTenant, $scope['organization'], $input['period'] ?? '90d'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -251,6 +312,56 @@ class HubController extends Controller
         return response()
             ->json($weather->forecastForTenant($currentTenant, $lat, $lon))
             ->header('Cache-Control', 'private, max-age=900');
+    }
+
+    private function resolveDeliveryScope(Request $request, User $user, int $tenantId, HubActivity $activity): array
+    {
+        $canPersonal = $user->hasRoleInTenant('associado', $tenantId);
+        $canOrg = $activity->canViewOrgDeliveries($user, $tenantId);
+        $allowed = $canPersonal || $canOrg;
+
+        $requested = (string) $request->query('scope', '');
+        if ($requested === 'personal' && $canPersonal) {
+            $personal = true;
+        } elseif ($requested === 'org' && $canOrg) {
+            $personal = false;
+        } elseif ($canOrg && ($activity->canViewOrgServices($user, $tenantId) || ! $canPersonal)) {
+            $personal = false;
+        } else {
+            $personal = true;
+        }
+
+        return [
+            'allowed' => $allowed,
+            'personal' => $personal,
+            'can_org' => $canOrg,
+            'can_personal' => $canPersonal,
+            'scope' => $personal ? 'personal' : 'org',
+        ];
+    }
+
+    private function resolveAgendaScope(Request $request, User $user, int $tenantId, HubActivity $activity): array
+    {
+        $canPersonal = $user->hasRoleInTenant(HubActivity::PROVIDER_ROLES, $tenantId);
+        $canOrg = $activity->canViewOrgServices($user, $tenantId);
+        $allowed = $canPersonal || $canOrg;
+
+        $requested = (string) $request->query('scope', '');
+        if ($requested === 'personal' && $canPersonal) {
+            $organization = false;
+        } elseif ($requested === 'org' && $canOrg) {
+            $organization = true;
+        } else {
+            $organization = $canOrg;
+        }
+
+        return [
+            'allowed' => $allowed,
+            'organization' => $organization,
+            'can_org' => $canOrg,
+            'can_personal' => $canPersonal,
+            'scope' => $organization ? 'org' : 'personal',
+        ];
     }
 
     private function activityTenant(Request $request, int $tenant): Tenant

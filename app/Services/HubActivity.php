@@ -8,6 +8,7 @@ use App\Models\AssociateReceiptPayment;
 use App\Models\CustomerBillingReceipt;
 use App\Models\CustomerReceiptPayment;
 use App\Models\ProductionDelivery;
+use App\Models\SalesProject;
 use App\Models\ServiceOrder;
 use App\Models\ServiceObligation;
 use App\Models\ServiceProvider;
@@ -15,12 +16,166 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Accounting\AccountingAccessService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class HubActivity
 {
     public const PROVIDER_ROLES = ['service_provider', 'tratorista', 'motorista', 'diarista', 'tecnico'];
     public const FINANCE_ROLES = ['super_admin', 'admin', 'financeiro', 'tesoureiro'];
+
+    public function canViewOrgServices(User $user, int $tenantId): bool
+    {
+        return $user->hasRoleInTenant(['super_admin', 'admin'], $tenantId)
+            || $user->checkPermissionTo('view_service_management');
+    }
+
+    public function canViewOrgDeliveries(User $user, int $tenantId): bool
+    {
+        return $user->hasRoleInTenant(['super_admin', 'admin', 'registrador_entregas', 'visualizador_entregas'], $tenantId);
+    }
+
+    public function canViewAgenda(User $user, int $tenantId): bool
+    {
+        return $user->hasRoleInTenant(self::PROVIDER_ROLES, $tenantId)
+            || $this->canViewOrgServices($user, $tenantId);
+    }
+
+    public function organizationOverview(User $user, Tenant $tenant): ?array
+    {
+        $isAdmin = $user->hasRoleInTenant(['super_admin', 'admin'], $tenant->id);
+        $canServices = $this->canViewOrgServices($user, $tenant->id);
+        $canDeliveries = $this->canViewOrgDeliveries($user, $tenant->id);
+
+        if (! $canServices && ! $isAdmin) {
+            return null;
+        }
+
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+        $monthStart = $today->startOfMonth();
+        $monthEnd = $monthStart->addMonth();
+
+        $metrics = [];
+
+        if ($canServices && Schema::hasTable('service_orders')) {
+            $base = $this->serviceOrdersBaseQuery($user, $tenant, true);
+            $dateExpr = 'DATE(COALESCE(scheduled_at, scheduled_date, execution_date))';
+
+            $ordersToday = (clone $base)
+                ->whereRaw("$dateExpr = ?", [$today->toDateString()])
+                ->count();
+
+            $ordersOpen = (clone $base)
+                ->where(fn (Builder $q) => $q
+                    ->whereIn('operational_status', ['scheduled', 'in_progress'])
+                    ->orWhere(fn (Builder $legacy) => $legacy->whereNull('operational_status')->whereIn('status', ['scheduled', 'in_progress', 'pending'])))
+                ->count();
+
+            $metrics[] = [
+                'key' => 'orders_today',
+                'label' => 'Ordens hoje',
+                'value' => $ordersToday,
+                'icon' => 'ph-calendar-check',
+                'url' => \Illuminate\Support\Facades\Route::has('services.management.index')
+                    ? route('services.management.index', ['tenant' => $tenant->slug])
+                    : null,
+            ];
+            $metrics[] = [
+                'key' => 'orders_open',
+                'label' => 'Em aberto',
+                'value' => $ordersOpen,
+                'icon' => 'ph-clipboard-text',
+                'url' => \Illuminate\Support\Facades\Route::has('services.management.index')
+                    ? route('services.management.index', ['tenant' => $tenant->slug])
+                    : null,
+            ];
+        }
+
+        if ($canServices && Schema::hasTable('service_providers')) {
+            $activeProviders = ServiceProvider::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('status', true)
+                ->count();
+
+            $metrics[] = [
+                'key' => 'active_providers',
+                'label' => 'Prestadores',
+                'value' => $activeProviders,
+                'icon' => 'ph-users-three',
+                'url' => \Illuminate\Support\Facades\Route::has('services.providers.index')
+                    ? route('services.providers.index', ['tenant' => $tenant->slug])
+                    : null,
+            ];
+        }
+
+        if ($canDeliveries && Schema::hasTable('production_deliveries')) {
+            $deliveriesMonth = ProductionDelivery::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereNull('parent_delivery_id')
+                ->where('delivery_date', '>=', $monthStart->toDateString())
+                ->where('delivery_date', '<', $monthEnd->toDateString())
+                ->count();
+
+            $metrics[] = [
+                'key' => 'deliveries_month',
+                'label' => 'Entregas no mês',
+                'value' => $deliveriesMonth,
+                'icon' => 'ph-package',
+                'url' => $this->deliveryPortalUrl($user, $tenant, false),
+            ];
+        } elseif ($isAdmin && Schema::hasTable('sales_projects')) {
+            $activeProjects = SalesProject::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereIn('status', ['active', 'in_progress', 'open'])
+                ->count();
+
+            $metrics[] = [
+                'key' => 'active_projects',
+                'label' => 'Projetos ativos',
+                'value' => $activeProjects,
+                'icon' => 'ph-folder-open',
+                'url' => url('/admin'),
+            ];
+        }
+
+        return $metrics ?: null;
+    }
+
+    private function deliveryPortalUrl(User $user, Tenant $tenant, bool $personal): string
+    {
+        if ($personal) {
+            return route('associate.deliveries', ['tenant' => $tenant->slug]);
+        }
+
+        if ($user->hasRoleInTenant('registrador_entregas', $tenant->id) && \Illuminate\Support\Facades\Route::has('delivery.projects-list')) {
+            return route('delivery.projects-list', ['tenant' => $tenant->slug]);
+        }
+
+        if ($user->hasRoleInTenant('visualizador_entregas', $tenant->id) && \Illuminate\Support\Facades\Route::has('delivery-viewer.index')) {
+            return route('delivery-viewer.index', ['tenant' => $tenant->slug]);
+        }
+
+        return url('/admin');
+    }
+
+    private function serviceOrdersBaseQuery(User $user, Tenant $tenant, bool $organization): Builder
+    {
+        $query = ServiceOrder::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('status', '!=', 'cancelled')
+            ->where(fn ($query) => $query
+                ->whereNull('operational_status')
+                ->orWhereNotIn('operational_status', ['cancelled', 'draft'])
+                ->orWhere(fn ($legacy) => $legacy->where('operational_status', 'draft')->whereNull('service_version_id')));
+
+        if (! $organization) {
+            $query->whereIn('service_provider_id', ServiceProvider::query()->select('id')
+                ->where('tenant_id', $tenant->id)->where('user_id', $user->id)->where('status', true));
+        }
+
+        return $query;
+    }
 
     public function canViewBillingTotals(User $user, int $tenantId): bool
     {
@@ -79,12 +234,7 @@ final class HubActivity
         $start ??= $today;
         $end = $start->addDays(6);
         $date = 'DATE(COALESCE(scheduled_at, scheduled_date))';
-        $query = ServiceOrder::query()->where('tenant_id', $tenant->id)
-            ->whereIn('service_provider_id', ServiceProvider::query()->select('id')
-                ->where('tenant_id', $tenant->id)->where('user_id', $user->id)->where('status', true))
-            ->where('status', '!=', 'cancelled')
-            ->where(fn ($query) => $query->whereNull('operational_status')->orWhereNotIn('operational_status', ['cancelled', 'draft'])
-                ->orWhere(fn ($legacy) => $legacy->where('operational_status', 'draft')->whereNull('service_version_id')));
+        $query = $this->serviceOrdersBaseQuery($user, $tenant, false);
         $counts = $query->whereRaw("$date BETWEEN ? AND ?", [$start->toDateString(), $end->toDateString()])
             ->selectRaw("$date AS day, COUNT(*) AS total")->groupByRaw($date)->pluck('total', 'day');
         $days = collect(range(0, 6))->map(function (int $offset) use ($start, $counts, $today): array {
@@ -106,6 +256,345 @@ final class HubActivity
             'period' => $start->format('d/m').' - '.$end->format('d/m'),
             'previous' => $start->subWeek()->toDateString() >= '1000-01-01' ? $start->subWeek()->toDateString() : null,
             'next' => $start->addWeek()->toDateString() <= '9998-12-25' ? $start->addWeek()->toDateString() : null,
+        ];
+    }
+
+    public function agendaMonth(User $user, Tenant $tenant, bool $organization, CarbonImmutable $month): array
+    {
+        $start = $month->startOfMonth();
+        $end = $start->addMonth();
+        $today = CarbonImmutable::today('America/Sao_Paulo')->toDateString();
+        $dateExpr = 'DATE(COALESCE(scheduled_at, scheduled_date, execution_date))';
+
+        $rows = $this->serviceOrdersBaseQuery($user, $tenant, $organization)
+            ->whereRaw("$dateExpr >= ?", [$start->toDateString()])
+            ->whereRaw("$dateExpr < ?", [$end->toDateString()])
+            ->selectRaw("$dateExpr AS day, COUNT(*) AS total, COUNT(DISTINCT service_provider_id) AS providers")
+            ->groupByRaw($dateExpr)
+            ->get()
+            ->keyBy('day');
+
+        $distinctProviders = $organization
+            ? (int) $this->serviceOrdersBaseQuery($user, $tenant, true)
+                ->whereRaw("$dateExpr >= ?", [$start->toDateString()])
+                ->whereRaw("$dateExpr < ?", [$end->toDateString()])
+                ->whereNotNull('service_provider_id')
+                ->distinct('service_provider_id')
+                ->count('service_provider_id')
+            : 0;
+
+        $days = collect(range(0, $start->daysInMonth - 1))->map(function (int $offset) use ($start, $rows, $today): array {
+            $day = $start->addDays($offset);
+            $date = $day->toDateString();
+            $row = $rows->get($date);
+
+            return [
+                'date' => $date,
+                'day' => $day->day,
+                'count' => (int) ($row->total ?? 0),
+                'providers' => (int) ($row->providers ?? 0),
+                'today' => $date === $today,
+            ];
+        });
+
+        $total = $days->sum('count');
+        $max = max(1, (int) $days->max('count'));
+
+        $gridStart = $start->subDays($start->dayOfWeek);
+        $calendarCells = collect(range(0, 41))->map(function (int $offset) use ($gridStart, $start, $rows, $today): array {
+            $day = $gridStart->addDays($offset);
+            $date = $day->toDateString();
+            $inMonth = $day->month === $start->month && $day->year === $start->year;
+            $row = $inMonth ? $rows->get($date) : null;
+
+            return [
+                'date' => $date,
+                'day' => $day->day,
+                'in_month' => $inMonth,
+                'count' => (int) ($row->total ?? 0),
+                'providers' => (int) ($row->providers ?? 0),
+                'today' => $date === $today,
+            ];
+        })->all();
+
+        $portalUrl = $organization && \Illuminate\Support\Facades\Route::has('services.management.index')
+            ? route('services.management.index', ['tenant' => $tenant->slug])
+            : route('provider.dashboard', ['tenant' => $tenant->slug]);
+
+        return [
+            'month' => $start->format('Y-m'),
+            'label' => ucfirst($start->locale('pt_BR')->translatedFormat('F \d\e Y')),
+            'previous' => $start->format('Y-m') === '1000-01' ? null : $start->subMonth()->format('Y-m'),
+            'next' => $start->format('Y-m') === '9998-12' ? null : $end->format('Y-m'),
+            'days' => $days,
+            'calendar_cells' => $calendarCells,
+            'active_days' => $days->filter(fn (array $d): bool => $d['count'] > 0)->count(),
+            'distinct_providers' => $distinctProviders,
+            'total' => $total,
+            'max' => $max,
+            'organization' => $organization,
+            'title' => $organization ? 'Agenda dos prestadores' : 'Minha agenda',
+            'unit' => $total === 1 ? 'ordem' : 'ordens',
+            'url' => $portalUrl,
+        ];
+    }
+
+    public function agendaDay(User $user, Tenant $tenant, bool $organization, string $date): array
+    {
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'America/Sao_Paulo');
+        $dateExpr = 'DATE(COALESCE(scheduled_at, scheduled_date, execution_date))';
+
+        $orders = $this->serviceOrdersBaseQuery($user, $tenant, $organization)
+            ->whereRaw("$dateExpr = ?", [$date])
+            ->with([
+                'service:id,name',
+                'serviceProvider:id,name,type',
+                'associate:id,tenant_id,user_id,nickname',
+                'associate.user:id,name',
+            ])
+            ->orderByRaw('COALESCE(start_time, TIME(scheduled_at))')
+            ->orderBy('id')
+            ->get();
+
+        $statusLabels = [
+            'scheduled' => 'Agendada',
+            'in_progress' => 'Em execução',
+            'completed' => 'Concluída',
+            'submitted' => 'Enviada',
+            'pending' => 'Pendente',
+            'approved' => 'Aprovada',
+            'billed' => 'Faturada',
+            'correction_requested' => 'Correção',
+            'draft' => 'Rascunho',
+            'cancelled' => 'Cancelada',
+        ];
+
+        $items = $orders->map(function (ServiceOrder $order) use ($tenant, $organization, $statusLabels): array {
+            $rawStatus = $order->operational_status
+                ?: ($order->status instanceof \BackedEnum ? $order->status->value : (string) $order->status);
+
+            $providerName = $order->serviceProvider?->name
+                ?: data_get($order->provider_snapshot, 'name');
+
+            $beneficiaryName = $order->associate?->display_name
+                ?: ($order->associate?->nickname ?: data_get($order->beneficiary_snapshot, 'name'));
+
+            $time = null;
+            if (filled($order->start_time)) {
+                $time = substr((string) $order->start_time, 0, 5);
+            } elseif ($order->scheduled_at) {
+                $formatted = $order->scheduled_at->timezone('America/Sao_Paulo')->format('H:i');
+                if ($formatted !== '00:00') {
+                    $time = $formatted;
+                }
+            }
+
+            $routeName = $organization ? 'services.management.show' : 'provider.orders.show';
+            $orderUrl = \Illuminate\Support\Facades\Route::has($routeName)
+                ? route($routeName, ['tenant' => $tenant->slug, 'order' => $order->id])
+                : null;
+
+            return [
+                'id' => $order->id,
+                'number' => $order->number ?: ('#'.$order->id),
+                'service' => (string) ($order->service?->name ?: 'Serviço'),
+                'provider' => $providerName ? trim((string) $providerName) : null,
+                'beneficiary' => $beneficiaryName ? trim((string) $beneficiaryName) : null,
+                'time' => $time,
+                'location' => $order->location ? \Illuminate\Support\Str::limit(trim((string) $order->location), 90) : null,
+                'status' => $rawStatus,
+                'status_label' => $statusLabels[$rawStatus] ?? ucfirst((string) $rawStatus),
+                'url' => $orderUrl,
+            ];
+        })->values();
+
+        $byStatus = $items
+            ->groupBy('status')
+            ->map(fn ($group, string $status): array => [
+                'status' => $status,
+                'label' => $statusLabels[$status] ?? ucfirst($status),
+                'count' => $group->count(),
+            ])
+            ->values()
+            ->all();
+
+        $distinctProviders = $items->pluck('provider')->filter()->unique()->count();
+        $portalUrl = $organization && \Illuminate\Support\Facades\Route::has('services.management.index')
+            ? route('services.management.index', ['tenant' => $tenant->slug])
+            : route('provider.orders', ['tenant' => $tenant->slug]);
+
+        return [
+            'date' => $date,
+            'short_date' => $day->format('d/m/Y'),
+            'label' => ucfirst($day->locale('pt_BR')->translatedFormat('l, d \d\e F \d\e Y')),
+            'organization' => $organization,
+            'total_orders' => $items->count(),
+            'distinct_providers' => $distinctProviders,
+            'portal_url' => $portalUrl,
+            'by_status' => $byStatus,
+            'items' => $items->all(),
+        ];
+    }
+
+    public function agendaAnalytics(User $user, Tenant $tenant, bool $organization, string $period = '90d'): array
+    {
+        $today = CarbonImmutable::today('America/Sao_Paulo');
+        $start = match ($period) {
+            '30d' => $today->subDays(29),
+            '90d' => $today->subDays(89),
+            '6m' => $today->subMonths(5)->startOfMonth(),
+            'year' => $today->startOfYear(),
+            default => null,
+        };
+
+        $dateExpr = 'DATE(COALESCE(scheduled_at, scheduled_date, execution_date))';
+        $query = $this->serviceOrdersBaseQuery($user, $tenant, $organization);
+
+        if ($start !== null) {
+            $query->whereRaw("$dateExpr >= ?", [$start->toDateString()])
+                ->whereRaw("$dateExpr <= ?", [$today->toDateString()]);
+        }
+
+        $records = $query
+            ->with(['service:id,name', 'serviceProvider:id,name'])
+            ->get(['id', 'service_id', 'service_provider_id', 'scheduled_at', 'scheduled_date', 'execution_date', 'status', 'operational_status', 'provider_snapshot']);
+
+        $resolveStatus = static fn (ServiceOrder $o): string => $o->operational_status
+            ?: ($o->status instanceof \BackedEnum ? $o->status->value : (string) $o->status);
+        $resolveDate = static function (ServiceOrder $o): ?CarbonImmutable {
+            $raw = $o->scheduled_at ?? $o->scheduled_date ?? $o->execution_date;
+
+            return $raw ? CarbonImmutable::parse($raw)->timezone('America/Sao_Paulo') : null;
+        };
+
+        $completedStatuses = ['completed', 'approved', 'billed', 'settled'];
+        $totalOrders = $records->count();
+        $completedOrders = $records->filter(fn (ServiceOrder $o) => in_array($resolveStatus($o), $completedStatuses, true))->count();
+        $openOrders = max(0, $totalOrders - $completedOrders);
+        $distinctProviders = $records->pluck('service_provider_id')->filter()->unique()->count();
+
+        $timeline = [];
+        if ($period === '30d') {
+            $buckets = [];
+            for ($i = 4; $i >= 0; $i--) {
+                $bucketEnd = $today->subDays($i * 6);
+                $bucketStart = $bucketEnd->subDays(5);
+                $key = $bucketStart->toDateString().'|'.$bucketEnd->toDateString();
+                $buckets[$key] = [
+                    'label' => $bucketStart->format('d/m'),
+                    'start' => $bucketStart->toDateString(),
+                    'end' => $bucketEnd->toDateString(),
+                    'count' => 0,
+                    'completed' => 0,
+                ];
+            }
+            foreach ($records as $rec) {
+                $d = $resolveDate($rec)?->toDateString();
+                if (! $d) {
+                    continue;
+                }
+                foreach ($buckets as &$bucket) {
+                    if ($d >= $bucket['start'] && $d <= $bucket['end']) {
+                        $bucket['count']++;
+                        if (in_array($resolveStatus($rec), $completedStatuses, true)) {
+                            $bucket['completed']++;
+                        }
+                        break;
+                    }
+                }
+                unset($bucket);
+            }
+            foreach ($buckets as $bucket) {
+                $timeline[] = [
+                    'label' => $bucket['label'],
+                    'count' => $bucket['count'],
+                    'completed' => $bucket['completed'],
+                ];
+            }
+        } else {
+            $grouped = $records->groupBy(fn (ServiceOrder $o) => $resolveDate($o)?->format('Y-m') ?: '');
+            if ($period === '90d' || $period === '6m' || $period === 'year') {
+                $cursor = ($start ?? $today->subMonths(5))->startOfMonth();
+                $endMonth = $today->startOfMonth();
+                while ($cursor->lessThanOrEqualTo($endMonth)) {
+                    $key = $cursor->format('Y-m');
+                    $items = $grouped->get($key, collect());
+                    $timeline[] = [
+                        'label' => ucfirst(rtrim($cursor->locale('pt_BR')->translatedFormat('M'), '.')),
+                        'count' => $items->count(),
+                        'completed' => $items->filter(fn (ServiceOrder $o) => in_array($resolveStatus($o), $completedStatuses, true))->count(),
+                    ];
+                    $cursor = $cursor->addMonth();
+                }
+            } else {
+                $sortedKeys = $grouped->keys()->filter()->sort()->values()->take(-12);
+                foreach ($sortedKeys as $key) {
+                    $items = $grouped->get($key, collect());
+                    $date = CarbonImmutable::createFromFormat('!Y-m', $key, 'America/Sao_Paulo');
+                    $timeline[] = [
+                        'label' => ucfirst(rtrim($date->locale('pt_BR')->translatedFormat('M/y'), '.')),
+                        'count' => $items->count(),
+                        'completed' => $items->filter(fn (ServiceOrder $o) => in_array($resolveStatus($o), $completedStatuses, true))->count(),
+                    ];
+                }
+            }
+        }
+
+        $byService = $records
+            ->groupBy(fn (ServiceOrder $o) => (string) ($o->service?->name ?: 'Serviço'))
+            ->map(fn ($items, string $name): array => [
+                'name' => $name,
+                'count' => $items->count(),
+            ])
+            ->sortByDesc('count')
+            ->values()
+            ->take(6)
+            ->all();
+
+        $byProvider = $organization
+            ? $records
+                ->groupBy(fn (ServiceOrder $o) => (string) ($o->serviceProvider?->name ?: data_get($o->provider_snapshot, 'name') ?: 'Sem prestador'))
+                ->map(fn ($items, string $name): array => [
+                    'name' => $name,
+                    'count' => $items->count(),
+                ])
+                ->sortByDesc('count')
+                ->values()
+                ->take(6)
+                ->all()
+            : [];
+
+        $statusLabels = [
+            'scheduled' => 'Agendadas',
+            'in_progress' => 'Em execução',
+            'completed' => 'Concluídas',
+            'submitted' => 'Enviadas',
+            'pending' => 'Pendentes',
+            'approved' => 'Aprovadas',
+            'billed' => 'Faturadas',
+            'correction_requested' => 'Correção',
+        ];
+        $byStatus = $records
+            ->groupBy($resolveStatus)
+            ->map(fn ($items, string $status): array => [
+                'status' => $status,
+                'label' => $statusLabels[$status] ?? ucfirst($status),
+                'count' => $items->count(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'period' => $period,
+            'organization' => $organization,
+            'total_orders' => $totalOrders,
+            'completed_orders' => $completedOrders,
+            'open_orders' => $openOrders,
+            'distinct_providers' => $distinctProviders,
+            'timeline' => $timeline,
+            'by_service' => $byService,
+            'by_provider' => $byProvider,
+            'by_status' => $byStatus,
         ];
     }
 
@@ -216,7 +705,7 @@ final class HubActivity
             'total' => $total,
             'max' => $max,
             'title' => $personal ? 'Minhas entregas' : 'Entregas registradas',
-            'url' => route($personal ? 'associate.deliveries' : 'delivery.projects-list', ['tenant' => $tenant->slug]),
+            'url' => $this->deliveryPortalUrl($user, $tenant, $personal),
         ];
     }
 
@@ -451,7 +940,7 @@ final class HubActivity
             'total_deliveries' => $items->count(),
             'total_quantity' => round((float) $items->sum('quantity'), 3),
             'distinct_products' => $items->pluck('product')->unique()->count(),
-            'portal_url' => route($personal ? 'associate.deliveries' : 'delivery.projects-list', ['tenant' => $tenant->slug]),
+            'portal_url' => $this->deliveryPortalUrl($user, $tenant, $personal),
             'by_status' => $byStatus,
             'items' => $items->all(),
         ];

@@ -93,13 +93,15 @@
 
     $quickLinks = $portals->pluck('shortcut')->filter()->reject(fn (array $link) => $navigationUrls->contains($link['url']))->unique('url')->values();
     $hasFinance = $currentTenant?->id && (($showBillingTotals ?? false) || $portals->contains(fn (array $portal) => in_array($portal['key'] ?? '', ['member', 'provider'], true)));
+    $deliveryScope = $deliveryScope ?? ['allowed' => ! empty($deliveries), 'personal' => true, 'can_org' => false, 'can_personal' => ! empty($deliveries), 'scope' => 'personal'];
+    $agendaScope = $agendaScope ?? ['allowed' => ! empty($agendaMonth) || ! empty($activity), 'organization' => false, 'can_org' => false, 'can_personal' => ! empty($agendaMonth) || ! empty($activity), 'scope' => 'personal'];
+    $orgOverview = $orgOverview ?? null;
     $activityTabs = array_filter([
         'deliveries' => ! empty($deliveries) ? 'Entregas' : null,
-        'agenda' => ! empty($activity) ? 'Agenda' : null,
+        'agenda' => (! empty($agendaMonth) || ! empty($activity)) ? 'Agenda' : null,
         'finance' => $hasFinance ? 'Financeiro' : null,
     ]);
     $initialTab = array_key_first($activityTabs);
-    $toolsUrl = \Illuminate\Support\Facades\Route::has('hub.tools') ? route('hub.tools') : route('home');
 
     $tenantSettings = data_get($currentTenant, 'settings', []);
     if (is_string($tenantSettings)) {
@@ -188,11 +190,26 @@
 
 @section('content')
 <style>
-.home-delivery-month-bar{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:.5rem;margin:.25rem 0 .45rem}
-.home-delivery-month-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.2rem .5rem;min-width:0;text-align:center}
-.home-delivery-month-meta strong{font-size:.9rem;font-weight:800;color:var(--ui-color-text,#13251d)}
-.home-delivery-month-meta span{font-size:.74rem;color:var(--ui-color-text-secondary,#4f6459)}
-.home-delivery-today{min-height:24px;padding:0 .52rem;border-radius:999px;border:1px solid var(--theme-emerald-border,var(--ui-color-border,#d5e0d8));background:var(--theme-emerald-soft,var(--ui-color-surface-soft,#eef4f0));color:var(--theme-emerald-a,var(--ui-color-primary,#173d32));font-size:.68rem;font-weight:760;cursor:pointer;line-height:1}
+.home-delivery-month-bar{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:.5rem;margin:.25rem 0 .28rem}
+.home-delivery-month-meta{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:.45rem;min-width:0;text-align:center}
+.home-delivery-month-meta strong{font-size:.94rem;font-weight:800;color:var(--ui-color-text,#13251d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-cal-summary{margin:0 0 .5rem;text-align:center;font-size:.74rem;font-weight:580;color:var(--ui-color-text-secondary,#4f6459);font-variant-numeric:tabular-nums}
+.home-scope-bar{display:flex;align-items:center;justify-content:flex-start;gap:.4rem;margin:0 0 .5rem;flex-wrap:wrap}
+.home-scope-toggle{display:inline-flex;padding:2px;border-radius:999px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f2f6f3);gap:2px}
+.home-scope-toggle button{min-height:28px;padding:0 .72rem;border:0;border-radius:999px;background:transparent;color:var(--ui-color-text-secondary,#4f6459);font-size:.72rem;font-weight:720;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
+.home-scope-toggle button.is-active{background:var(--theme-gradient-brand,var(--ui-color-primary,#173d32));color:var(--theme-on-emerald,#fff)}
+.home-org-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.5rem}
+.home-org-stat{display:flex;align-items:center;gap:.62rem;padding:.72rem .82rem;border-radius:16px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);text-decoration:none;box-shadow:var(--ui-shadow-xs,0 2px 8px rgb(15 41 31/.04));transition:transform .14s ease,border-color .14s ease}
+a.home-org-stat:hover{transform:translateY(-1px);border-color:var(--theme-emerald-border,var(--ui-color-border-strong,#b8cabd))}
+.home-org-stat__icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--theme-emerald-soft,var(--ui-color-primary-soft,#eef4f0));color:var(--theme-emerald-a,var(--ui-color-primary,#173d32));font-size:1.15rem;flex:0 0 auto}
+:is(html.dark,[data-theme="dark"]) .home-org-stat__icon{color:var(--theme-accent,#cfe866)}
+.home-org-stat__copy{min-width:0;display:grid;line-height:1.15}
+.home-org-stat__copy strong{font-size:1.08rem;font-weight:820;font-variant-numeric:tabular-nums}
+.home-org-stat__copy small{font-size:.7rem;color:var(--ui-color-text-secondary,#4f6459);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width: 480px){
+    .home-org-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.home-delivery-today{min-height:24px;padding:0 .52rem;border-radius:999px;border:1px solid var(--theme-emerald-border,var(--ui-color-border,#d5e0d8));background:var(--theme-emerald-soft,var(--ui-color-surface-soft,#eef4f0));color:var(--theme-emerald-a,var(--ui-color-primary,#173d32));font-size:.68rem;font-weight:760;cursor:pointer;line-height:1;flex:0 0 auto}
 :is(html.dark,[data-theme="dark"]) .home-delivery-today{color:var(--theme-accent,#cfe866)}
 .home-delivery-month-bar > button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--ui-color-border,#d5e0d8);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);cursor:pointer;transition:background-color .14s ease,border-color .14s ease}
 .home-delivery-month-bar > button:hover:not(:disabled){background:var(--ui-color-surface-soft,#f0f5f1);border-color:var(--ui-color-border-strong,#b8cabd)}
@@ -280,6 +297,7 @@
 .home-day-close{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--ui-color-border);border-radius:999px;background:var(--ui-color-surface-soft);color:var(--ui-color-text-secondary);cursor:pointer;font-size:1rem}
 .home-day-close:hover{border-color:var(--ui-color-primary);color:var(--ui-color-text)}
 .home-day-body{flex:1 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:1rem 1.15rem;display:grid;gap:.75rem;align-content:start}
+.campo-modal-body .home-day-body{flex:0 0 auto;min-height:0;overflow:visible;padding:0}
 .home-day-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
 .home-day-kpi{padding:.65rem .75rem;border-radius:12px;border:1px solid var(--ui-color-border);background:var(--ui-color-surface-soft)}
 .home-day-kpi span{display:block;font-size:.74rem;color:var(--ui-color-text-secondary)}
@@ -446,6 +464,31 @@
         </section>
     @endif
 
+    {{-- 2b. Resumo rápido da organização (apenas Admin / Gestão de Serviços) --}}
+    @if(! empty($orgOverview))
+        <section class="home-org-overview" aria-label="Resumo da organização" data-home-org-overview>
+            @foreach($orgOverview as $metric)
+                @if(! empty($metric['url']))
+                    <a class="home-org-stat" href="{{ $metric['url'] }}">
+                        <span class="home-org-stat__icon" aria-hidden="true"><i class="ph-duotone {{ $metric['icon'] }}"></i></span>
+                        <span class="home-org-stat__copy">
+                            <strong>{{ $metric['value'] }}</strong>
+                            <small>{{ $metric['label'] }}</small>
+                        </span>
+                    </a>
+                @else
+                    <div class="home-org-stat">
+                        <span class="home-org-stat__icon" aria-hidden="true"><i class="ph-duotone {{ $metric['icon'] }}"></i></span>
+                        <span class="home-org-stat__copy">
+                            <strong>{{ $metric['value'] }}</strong>
+                            <small>{{ $metric['label'] }}</small>
+                        </span>
+                    </div>
+                @endif
+            @endforeach
+        </section>
+    @endif
+
     {{-- 3. Painel operacional promovido (Entregas | Agenda | Financeiro) --}}
     @if($activityTabs)
         <div class="home-activity-stack home-activity home-rings" data-home-activity>
@@ -458,26 +501,35 @@
                 </div>
             @endif
             @if(! empty($deliveries))
-                <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" data-delivery-analytics-url="{{ route('hub.deliveries.analytics', $currentTenant->id) }}" data-delivery-day-url="{{ route('hub.deliveries.day', $currentTenant->id) }}" data-current-month="{{ now('America/Sao_Paulo')->format('Y-m') }}" aria-labelledby="home-delivery-title">
+                <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" data-delivery-analytics-url="{{ route('hub.deliveries.analytics', $currentTenant->id) }}" data-delivery-day-url="{{ route('hub.deliveries.day', $currentTenant->id) }}" data-active-scope="{{ $deliveryScope['scope'] ?? 'personal' }}" data-current-month="{{ now('America/Sao_Paulo')->format('Y-m') }}" aria-labelledby="home-delivery-title">
                     <header class="home-delivery-head">
-                        <h2 id="home-delivery-title">{{ $deliveries['title'] }}</h2>
-                        <div class="home-view-toggle" data-active-mode="calendar" role="tablist" aria-label="Visualização das entregas">
+                        <h2 id="home-delivery-title" data-delivery-heading>{{ $deliveries['title'] }}</h2>
+                        <div class="home-view-toggle" data-active-mode="calendar" role="group" aria-label="Visualização das entregas">
                             <span class="home-view-slider" aria-hidden="true"></span>
-                            <button type="button" class="is-active" data-delivery-view="calendar" role="tab" aria-selected="true"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Calendário</button>
-                            <button type="button" data-delivery-view="charts" role="tab" aria-selected="false"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Gráficos</button>
+                            <button type="button" class="is-active" data-delivery-view="calendar" aria-pressed="true"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Calendário</button>
+                            <button type="button" data-delivery-view="charts" aria-pressed="false"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Gráficos</button>
                         </div>
                     </header>
+
+                    @if(! empty($deliveryScope['can_org']) && ! empty($deliveryScope['can_personal']))
+                        <div class="home-scope-bar">
+                            <div class="home-scope-toggle" role="group" aria-label="Escopo das entregas">
+                                <button type="button" @class(['is-active' => ($deliveryScope['scope'] ?? '') === 'org']) data-delivery-scope="org" aria-pressed="{{ ($deliveryScope['scope'] ?? '') === 'org' ? 'true' : 'false' }}">Organização</button>
+                                <button type="button" @class(['is-active' => ($deliveryScope['scope'] ?? '') === 'personal']) data-delivery-scope="personal" aria-pressed="{{ ($deliveryScope['scope'] ?? '') === 'personal' ? 'true' : 'false' }}">Minhas</button>
+                            </div>
+                        </div>
+                    @endif
 
                     <div data-delivery-calendar-pane>
                         <div class="home-delivery-month-bar">
                             <button type="button" data-delivery-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
                             <div class="home-delivery-month-meta">
                                 <strong data-delivery-month-title>{{ $deliveries['label'] }}</strong>
-                                <span data-delivery-month-summary>{{ $deliveries['total'] }} {{ $deliveries['total'] === 1 ? 'entrega' : 'entregas' }} · {{ $deliveries['active_days'] ?? 0 }} {{ ($deliveries['active_days'] ?? 0) === 1 ? 'dia ativo' : 'dias ativos' }}</span>
                                 <button type="button" class="home-delivery-today" data-delivery-today-jump hidden>Hoje</button>
                             </div>
                             <button type="button" data-delivery-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
                         </div>
+                        <p class="home-cal-summary" data-delivery-month-summary>{{ $deliveries['total'] }} {{ $deliveries['total'] === 1 ? 'entrega' : 'entregas' }} · {{ $deliveries['active_days'] ?? 0 }} {{ ($deliveries['active_days'] ?? 0) === 1 ? 'dia ativo' : 'dias ativos' }}</p>
                         <div class="home-delivery-cal-host" data-delivery-scroll tabindex="0" role="region" aria-label="Gráfico mensal de entregas">
                             @include('hub.delivery-month', ['month' => $deliveries])
                         </div>
@@ -493,15 +545,15 @@
                     <div class="home-delivery-charts" data-delivery-charts-pane hidden>
                         <div class="home-charts-toolbar">
                             <div class="home-period-chips" role="group" aria-label="Período do gráfico">
-                                <button type="button" data-analytics-period="30d">30d</button>
-                                <button type="button" class="is-active" data-analytics-period="90d">90d</button>
-                                <button type="button" data-analytics-period="6m">6m</button>
-                                <button type="button" data-analytics-period="year">Ano</button>
-                                <button type="button" data-analytics-period="all">Tudo</button>
+                                <button type="button" data-delivery-period="30d" data-analytics-period="30d">30d</button>
+                                <button type="button" class="is-active" data-delivery-period="90d" data-analytics-period="90d">90d</button>
+                                <button type="button" data-delivery-period="6m" data-analytics-period="6m">6m</button>
+                                <button type="button" data-delivery-period="year" data-analytics-period="year">Ano</button>
+                                <button type="button" data-delivery-period="all" data-analytics-period="all">Tudo</button>
                             </div>
                             <div class="home-chart-type-toggle" role="group" aria-label="Tipo de gráfico">
-                                <button type="button" class="is-active" data-chart-type="line" aria-pressed="true"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Linha</button>
-                                <button type="button" data-chart-type="bars" aria-pressed="false"><i class="ph ph-chart-bar" aria-hidden="true"></i> Barras</button>
+                                <button type="button" class="is-active" data-delivery-chart-type="line" data-chart-type="line" aria-pressed="true"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Linha</button>
+                                <button type="button" data-delivery-chart-type="bars" data-chart-type="bars" aria-pressed="false"><i class="ph ph-chart-bar" aria-hidden="true"></i> Barras</button>
                             </div>
                         </div>
                         <div class="home-analytics-body" data-delivery-analytics-body aria-live="polite"></div>
@@ -511,33 +563,81 @@
                     @unless($navigationUrls->contains($deliveries['url']) || $quickLinks->contains('url', $deliveries['url']))
                         <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
                     @endunless
-
-                    <dialog class="home-day-dialog" id="home-delivery-day-dialog" aria-labelledby="home-day-dialog-title">
-                        <div class="home-day-panel">
-                            <span class="home-day-sheet-handle" aria-hidden="true"></span>
-                            <header class="home-day-head">
-                                <span class="home-day-head-icon" aria-hidden="true"><i class="ph-duotone ph-package"></i></span>
-                                <div>
-                                    <h2 id="home-day-dialog-title">Entregas do dia</h2>
-                                    <p id="home-day-dialog-subtitle">Carregando...</p>
-                                </div>
-                                <button type="button" class="home-day-close" data-back-close aria-label="Fechar">
-                                    <i class="ph ph-x" aria-hidden="true"></i>
-                                </button>
-                            </header>
-                            <div class="home-day-body" id="home-day-dialog-body" aria-live="polite"></div>
-                            <footer class="home-day-foot">
-                                <button type="button" class="home-day-btn" data-back-close>Fechar</button>
-                                <a class="home-day-btn is-primary" id="home-day-dialog-link" href="{{ $deliveries['url'] }}">
-                                    <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
-                                    Abrir entregas
-                                </a>
-                            </footer>
-                        </div>
-                    </dialog>
                 </section>
             @endif
-            @if(! empty($activity))
+            @if(! empty($agendaMonth))
+                <section id="home-panel-agenda" data-hub-agenda-chart data-agenda-month-url="{{ route('hub.agenda', $currentTenant->id) }}" data-agenda-analytics-url="{{ route('hub.agenda.analytics', $currentTenant->id) }}" data-agenda-day-url="{{ route('hub.agenda.day', $currentTenant->id) }}" data-active-scope="{{ $agendaScope['scope'] ?? 'personal' }}" data-current-month="{{ now('America/Sao_Paulo')->format('Y-m') }}" @if(count($activityTabs) > 1) role="tabpanel" @endif aria-labelledby="home-agenda-title" @if($initialTab !== 'agenda') hidden @endif>
+                    <header class="home-delivery-head">
+                        <h2 id="home-agenda-title" data-agenda-heading>{{ $agendaMonth['title'] }}</h2>
+                        <div class="home-view-toggle" data-active-mode="calendar" role="group" aria-label="Visualização da agenda">
+                            <span class="home-view-slider" aria-hidden="true"></span>
+                            <button type="button" class="is-active" data-agenda-view="calendar" aria-pressed="true"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Calendário</button>
+                            <button type="button" data-agenda-view="charts" aria-pressed="false"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Gráficos</button>
+                        </div>
+                    </header>
+
+                    @if(! empty($agendaScope['can_org']) && ! empty($agendaScope['can_personal']))
+                        <div class="home-scope-bar">
+                            <div class="home-scope-toggle" role="group" aria-label="Escopo da agenda">
+                                <button type="button" @class(['is-active' => ($agendaScope['scope'] ?? '') === 'org']) data-agenda-scope="org" aria-pressed="{{ ($agendaScope['scope'] ?? '') === 'org' ? 'true' : 'false' }}">Prestadores</button>
+                                <button type="button" @class(['is-active' => ($agendaScope['scope'] ?? '') === 'personal']) data-agenda-scope="personal" aria-pressed="{{ ($agendaScope['scope'] ?? '') === 'personal' ? 'true' : 'false' }}">Minha agenda</button>
+                            </div>
+                        </div>
+                    @endif
+
+                    <div data-agenda-calendar-pane>
+                        <div class="home-delivery-month-bar">
+                            <button type="button" data-agenda-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                            <div class="home-delivery-month-meta">
+                                <strong data-agenda-month-title>{{ $agendaMonth['label'] }}</strong>
+                                <button type="button" class="home-delivery-today" data-agenda-today-jump hidden>Hoje</button>
+                            </div>
+                            <button type="button" data-agenda-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                        </div>
+                        @php
+                            $agendaSummaryParts = [
+                                $agendaMonth['total'].' '.($agendaMonth['total'] === 1 ? 'ordem' : 'ordens'),
+                                ($agendaMonth['active_days'] ?? 0).' '.(($agendaMonth['active_days'] ?? 0) === 1 ? 'dia ativo' : 'dias ativos'),
+                            ];
+                            if (! empty($agendaMonth['organization']) && ($agendaMonth['distinct_providers'] ?? 0) > 0) {
+                                $p = (int) $agendaMonth['distinct_providers'];
+                                $agendaSummaryParts[] = $p.' '.($p === 1 ? 'prestador' : 'prestadores');
+                            }
+                        @endphp
+                        <p class="home-cal-summary" data-agenda-month-summary>{{ implode(' · ', $agendaSummaryParts) }}</p>
+                        <div class="home-delivery-cal-host" data-agenda-scroll tabindex="0" role="region" aria-label="Calendário mensal da agenda">
+                            @include('hub.agenda-month', ['month' => $agendaMonth])
+                        </div>
+                        <div class="home-cal-legend" aria-hidden="true">
+                            <span><i class="swatch heat-0"></i> Sem ordens</span>
+                            <span><i class="swatch heat-1"></i> Poucas</span>
+                            <span><i class="swatch heat-2"></i> Moderado</span>
+                            <span><i class="swatch heat-3"></i> Alto</span>
+                        </div>
+                        <p class="home-muted home-chart-caption" data-agenda-caption aria-live="polite">Toque em um dia com ordens para ver os detalhes ou deslize para trocar de mês.</p>
+                    </div>
+
+                    <div class="home-delivery-charts" data-agenda-charts-pane hidden>
+                        <div class="home-charts-toolbar">
+                            <div class="home-period-chips" role="group" aria-label="Período do gráfico">
+                                <button type="button" data-agenda-period="30d">30d</button>
+                                <button type="button" class="is-active" data-agenda-period="90d">90d</button>
+                                <button type="button" data-agenda-period="6m">6m</button>
+                                <button type="button" data-agenda-period="year">Ano</button>
+                                <button type="button" data-agenda-period="all">Tudo</button>
+                            </div>
+                            <div class="home-chart-type-toggle" role="group" aria-label="Tipo de gráfico">
+                                <button type="button" class="is-active" data-agenda-chart-type="line" aria-pressed="true"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Linha</button>
+                                <button type="button" data-agenda-chart-type="bars" aria-pressed="false"><i class="ph ph-chart-bar" aria-hidden="true"></i> Barras</button>
+                            </div>
+                        </div>
+                        <div class="home-analytics-body" data-agenda-analytics-body aria-live="polite"></div>
+                    </div>
+
+                    <p class="home-muted home-delivery-status" data-agenda-status role="status"></p>
+                    <a class="home-link" href="{{ $agendaMonth['url'] }}">{{ ! empty($agendaMonth['organization']) ? 'Abrir gestão de serviços' : 'Ver agenda completa' }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                </section>
+            @elseif(! empty($activity))
                 <section id="home-panel-agenda" data-agenda-url="{{ route('hub.agenda', $currentTenant->id) }}" @if(count($activityTabs) > 1) role="tabpanel" @endif aria-labelledby="home-activity-title" @if($initialTab !== 'agenda') hidden @endif>
                     <div data-agenda-content>@include('hub.agenda')</div>
                     <p class="home-muted" data-agenda-status role="status"></p>
@@ -713,44 +813,69 @@
                 </div>
             @endif
         </div>
-        <x-slot:footer>
-            <a class="ca-btn ca-btn--secondary" href="{{ $toolsUrl }}">
-                <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
-                Abrir página completa
-            </a>
-            <button type="button" class="ca-btn" data-campo-modal-close>Fechar</button>
-        </x-slot:footer>
     </x-campo-modal>
 
-    {{-- Dialog de detalhes da previsão do tempo --}}
+    {{-- Bottom Sheet de entregas do dia --}}
+    @if(! empty($deliveries))
+        <x-campo-modal
+            id="home-delivery-day-dialog"
+            title="Entregas do dia"
+            subtitle="Carregando..."
+            icon="ph-package"
+            variant="sheet"
+            size="md"
+        >
+            <div class="home-day-body" data-modal-dynamic-body aria-live="polite"></div>
+            <x-slot:footer>
+                <a class="home-day-btn is-primary" id="home-day-dialog-link" href="{{ $deliveries['url'] }}">
+                    <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
+                    Abrir entregas
+                </a>
+            </x-slot:footer>
+        </x-campo-modal>
+    @endif
+
+    {{-- Bottom Sheet de ordens / agenda do dia --}}
+    @if(! empty($agendaMonth))
+        <x-campo-modal
+            id="home-agenda-day-dialog"
+            title="Agenda do dia"
+            subtitle="Carregando..."
+            icon="ph-calendar-check"
+            variant="sheet"
+            size="md"
+        >
+            <div class="home-day-body" data-modal-dynamic-body aria-live="polite"></div>
+            <x-slot:footer>
+                <a class="home-day-btn is-primary" id="home-agenda-dialog-link" href="{{ $agendaMonth['url'] }}">
+                    <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
+                    {{ ! empty($agendaMonth['organization']) ? 'Abrir gestão de serviços' : 'Abrir ordens' }}
+                </a>
+            </x-slot:footer>
+        </x-campo-modal>
+    @endif
+
+    {{-- Bottom Sheet de detalhes da previsão do tempo --}}
     @if($weatherUrl)
-        <dialog class="ca-dialog" id="home-weather-dialog" aria-labelledby="home-weather-title">
-            <div class="ca-dialog-panel">
-                <header class="ca-dialog-head">
-                    <span class="ca-dialog-icon" aria-hidden="true"><i class="ph-duotone ph-cloud-sun" data-weather-dialog-icon></i></span>
-                    <div>
-                        <h2 id="home-weather-title">Previsão do tempo</h2>
-                        <p data-weather-dialog-location>Carregando local…</p>
-                    </div>
-                    <button type="button" class="ca-dialog-close" data-back-close aria-label="Fechar">
-                        <i class="ph ph-x" aria-hidden="true"></i>
-                    </button>
-                </header>
-                <div class="ca-dialog-body" data-weather-dialog-body>
-                    <p class="home-muted">Consultando previsão…</p>
-                </div>
-                <footer class="ca-dialog-actions">
-                    <button type="button" class="ca-btn" data-weather-dialog-close>Fechar</button>
-                </footer>
+        <x-campo-modal
+            id="home-weather-dialog"
+            title="Previsão do tempo"
+            subtitle="Carregando local…"
+            icon="ph-cloud-sun"
+            variant="sheet"
+            size="md"
+        >
+            <div data-weather-dialog-body>
+                <p class="home-muted">Consultando previsão…</p>
             </div>
-        </dialog>
+        </x-campo-modal>
     @endif
 </section>
 @endsection
 
 @push('scripts')
-@if(! empty($deliveries))
-<script src="{{ asset('assets/hub-deliveries.js') }}?v=6" defer></script>
+@if(! empty($deliveries) || ! empty($agendaMonth))
+<script src="{{ asset('assets/hub-deliveries.js') }}?v=7" defer></script>
 @endif
 <script>
 (() => {
@@ -807,12 +932,6 @@
         }
     };
     document.querySelectorAll('[data-open-tools-sheet]').forEach(btn => btn.addEventListener('click', openToolsSheet));
-    document.querySelectorAll('.nav-tabs [data-nav-key="directory"]').forEach(link => {
-        link.addEventListener('click', (event) => {
-            if (!toolsSheet) return;
-            openToolsSheet(event);
-        });
-    });
 
     // Busca e filtros dentro do bottom sheet de ferramentas
     const sheetScope = toolsSheet || home;
@@ -913,9 +1032,9 @@
 
     const renderWeatherDialog = (data) => {
         if (!weatherDialog) return;
-        const locEl = weatherDialog.querySelector('[data-weather-dialog-location]');
+        const locEl = weatherDialog.querySelector('.campo-modal-subtitle');
         const bodyEl = weatherDialog.querySelector('[data-weather-dialog-body]');
-        const iconEl = weatherDialog.querySelector('[data-weather-dialog-icon]');
+        const iconEl = weatherDialog.querySelector('.campo-modal-icon i');
         const esc = v => String(v ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[c]));
 
         if (!data?.available || !data.current) {
@@ -964,7 +1083,7 @@
                 if (!response.ok) return;
                 weatherData = await response.json();
                 renderWeatherChip(weatherData);
-                if (weatherDialog?.open) renderWeatherDialog(weatherData);
+                if (weatherDialog?.classList.contains('is-open')) renderWeatherDialog(weatherData);
             } catch {
                 renderWeatherChip({ available: false });
             }
@@ -975,20 +1094,21 @@
         weatherBtn.addEventListener('click', () => {
             if (!weatherDialog) return;
             renderWeatherDialog(weatherData);
-            if (!weatherDialog.open && typeof weatherDialog.showModal === 'function') weatherDialog.showModal();
-        });
-        weatherDialog?.querySelectorAll('[data-back-close], [data-weather-dialog-close]').forEach(btn => {
-            btn.addEventListener('click', () => weatherDialog.close());
-        });
-        weatherDialog?.addEventListener('click', event => {
-            if (event.target === weatherDialog) weatherDialog.close();
+            if (window.SgcOverlayManager?.open) {
+                window.SgcOverlayManager.open(weatherDialog);
+            } else {
+                weatherDialog.hidden = false;
+                weatherDialog.classList.add('is-open');
+                weatherDialog.setAttribute('aria-hidden', 'false');
+            }
         });
     }
 
     // Painel de Atividade (Entregas | Agenda | Financeiro) com auto-revalidação ao alternar abas
     const activity = home.querySelector('[data-home-activity]');
-    const tabs = [...(activity?.querySelectorAll('[role="tab"]') ?? [])];
+    const tabs = [...(activity?.querySelectorAll('.home-activity-tabs > [role="tab"]') ?? [])];
     const deliveriesPanel = activity?.querySelector('#home-panel-deliveries');
+    const agendaPanel = activity?.querySelector('#home-panel-agenda');
     const finance = activity?.querySelector('[data-home-finance-url]');
     const financeStatus = finance?.querySelector('[data-home-finance-status]');
     const financeRetry = finance?.querySelector('[data-home-finance-retry]');
@@ -1051,11 +1171,13 @@
             const panel = document.getElementById(tab.getAttribute('aria-controls'));
             tab.setAttribute('aria-selected', String(active));
             tab.tabIndex = active ? 0 : -1;
+            if (!panel) return;
             panel.hidden = !active;
             if (active && deliveriesPanel && panel === deliveriesPanel) {
                 window.SgcHubDeliveries?.refreshIfStale?.();
-            } else if (active && agenda && panel === agenda) {
-                refreshAgendaIfStale();
+            } else if (active && agendaPanel && panel === agendaPanel) {
+                if (agenda) refreshAgendaIfStale();
+                else window.SgcHubAgenda?.refreshIfStale?.();
             } else if (active && finance && panel === finance) {
                 if (financeLoaded) {
                     alignFinanceSeries(finance);

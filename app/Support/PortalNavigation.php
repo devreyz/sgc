@@ -58,13 +58,10 @@ class PortalNavigation
             $secondaryUrl = $otherPortal['url'];
         }
 
-        $toolsUrl = Route::has('hub.tools') ? route('hub.tools') : route('home');
-
         return ['portal' => 'hub', 'active' => $active, 'aria_label' => 'Navegação principal do portal', 'items' => [
             ['key' => 'home', 'label' => 'Início', 'icon' => 'house', 'url' => route('home')],
             ['key' => 'workspace', 'label' => $label, 'icon' => $icon, 'url' => $destination],
             ['key' => 'tools', 'label' => $secondaryLabel, 'icon' => $secondaryIcon, 'url' => $secondaryUrl],
-            ['key' => 'directory', 'label' => 'Ferramentas', 'icon' => 'squares-four', 'url' => $toolsUrl],
             ['key' => 'profile', 'label' => $tenantSlug ? 'Perfil' : 'Sobre', 'icon' => $tenantSlug ? 'user-circle' : 'info',
                 'url' => $tenantSlug ? route('profile.show', $parameters) : url('/legal/')],
         ]];

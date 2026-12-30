@@ -16,22 +16,19 @@ class PortalNavigationTest extends TestCase
         $provider = collect(PortalNavigation::hub($tenant, ['key' => 'provider', 'url' => '/provider'])['items'])->keyBy('key');
         $member = collect(PortalNavigation::hub($tenant, ['key' => 'member', 'url' => '/member'])['items'])->keyBy('key');
 
-        $keys = ['home', 'workspace', 'tools', 'directory', 'profile'];
+        $keys = ['home', 'workspace', 'tools', 'profile'];
         $this->assertSame($keys, $provider->keys()->all());
         $this->assertSame($keys, $member->keys()->all());
         $this->assertSame(route('wallet.show', ['tenant' => $tenant]), $member['tools']['url']);
         $this->assertSame(route('provider.financial', ['tenant' => $tenant]), $provider['tools']['url']);
         $this->assertSame(route('provider.orders', ['tenant' => $tenant]), $provider['workspace']['url']);
         $this->assertSame(route('associate.deliveries', ['tenant' => $tenant]), $member['workspace']['url']);
-        $this->assertSame(route('hub.tools'), $member['directory']['url']);
         $this->assertSame(route('profile.show', ['tenant' => $tenant]), $member['profile']['url']);
-        $toolsNav = PortalNavigation::hub($tenant, ['key' => 'member', 'url' => '/member'], null, 'directory');
-        $this->assertSame('directory', $toolsNav['active']);
         $delivery = collect(PortalNavigation::hub($tenant, ['key' => 'delivery', 'url' => '/delivery'])['items'])->keyBy('key');
         $this->assertSame(route('delivery.projects-list', ['tenant' => $tenant]), $delivery['tools']['url']);
         foreach ([PortalNavigation::hub(null, null), PortalNavigation::hub($tenant, null)] as $navigation) {
             $this->assertSame($keys, array_column($navigation['items'], 'key'));
-            $this->assertCount(5, array_unique(array_column($navigation['items'], 'url')));
+            $this->assertCount(4, array_unique(array_column($navigation['items'], 'url')));
         }
     }
 
@@ -78,18 +75,22 @@ class PortalNavigationTest extends TestCase
         $hub->assertDontSee('Pergunte ao Lume');
         $hub->assertSee('data-hub-weather', false);
         $hub->assertSee('home-hero-hubbar', false);
-        // Acesso rápido com 2 linhas + botão "Mais" abrindo bottom sheet agrupado
+        // Acesso rápido com 2 linhas + botão "Mais" abrindo bottom sheet agrupado sem footer de página completa
         $hub->assertSee('class="home-quickgrid"', false);
         $hub->assertSee('data-open-tools-sheet', false);
         $hub->assertSee('id="home-tools-sheet"', false);
+        $hub->assertDontSee('Abrir página completa');
+        $hub->assertDontSee('class="ca-dialog"', false);
         $hub->assertDontSee('Deslize para ver mais');
         $hub->assertSee('data-home-quick-portal data-portal-key="member"', false);
         $hub->assertSee('data-home-portal-group data-home-area="work"', false);
         $hub->assertDontSee('data-home-portal-group data-home-area="delivery"', false);
         $hub->assertDontSee('data-home-portal-group data-home-area="money"', false);
-        // Painel operacional com calendário, gráfico de linhas e prefetch
+        // Painel operacional com calendário, gráfico de linhas e prefetch sem tablist aninhada
         $hub->assertSee('data-home-activity', false);
         $hub->assertSee('home-delivery-month-bar', false);
+        $hub->assertSee('data-delivery-month-summary', false);
+        $hub->assertSee('class="home-view-toggle" data-active-mode="calendar" role="group"', false);
         $hub->assertSee('data-chart-type="line"', false)->assertSee('data-chart-type="bars"', false);
         $hub->assertSee('data-home-finance-url="'.route('hub.finances', $tenant->id).'"', false)
             ->assertSee('id="home-tab-finance"', false)->assertDontSee('data-hub-finances>', false)
@@ -99,7 +100,7 @@ class PortalNavigationTest extends TestCase
         $hub->assertDontSee('href="#hub-screen-', false);
         $hub->assertSee('Gráfico mensal de entregas')->assertSee('--bar-level: 100%', false)
             ->assertSee('data-delivery-month="2026-12"', false)->assertSee('data-next="2027-01"', false)
-            ->assertSee('hub-deliveries.js?v=6', false)->assertSee('data-delivery-forward', false)
+            ->assertSee('hub-deliveries.js?v=7', false)->assertSee('data-delivery-forward', false)
             ->assertDontSee('id="home-notifications-title"', false);
         $hub->assertSee('data-finance-placeholder', false)->assertDontSee('data-month-skeleton', false);
         $hub->assertDontSee('data-home-quick-description', false);
@@ -353,5 +354,102 @@ class PortalNavigationTest extends TestCase
         ], $writeRoutes->pluck('action.as')->all());
         $this->assertTrue($writeRoutes->every(fn ($route) => collect($route->gatherMiddleware())
             ->contains(fn (string $middleware) => str_starts_with($middleware, 'throttle.operations:'))));
+    }
+
+    public function test_hub_activity_org_capabilities_and_agenda_month_view(): void
+    {
+        $activity = app(\App\Services\HubActivity::class);
+        $admin = new class(['name' => 'Admin Teste']) extends User
+        {
+            public function hasRoleInTenant(string|array $roles, ?int $tenantId = null): bool
+            {
+                $roles = (array) $roles;
+
+                return in_array('admin', $roles, true);
+            }
+
+            public function checkPermissionTo($permission, $guardName = null): bool
+            {
+                return false;
+            }
+
+            public function getTenantName(?int $tenantId = null): string
+            {
+                return 'Admin Teste';
+            }
+        };
+        $member = new class(['name' => 'Membro Teste']) extends User
+        {
+            public function hasRoleInTenant(string|array $roles, ?int $tenantId = null): bool
+            {
+                return in_array('associado', (array) $roles, true);
+            }
+
+            public function checkPermissionTo($permission, $guardName = null): bool
+            {
+                return false;
+            }
+
+            public function getTenantName(?int $tenantId = null): string
+            {
+                return 'Admin Teste';
+            }
+        };
+        $manager = new class(['name' => 'Gestor Serviços']) extends User
+        {
+            public function hasRoleInTenant(string|array $roles, ?int $tenantId = null): bool
+            {
+                return false;
+            }
+
+            public function checkPermissionTo($permission, $guardName = null): bool
+            {
+                return $permission === 'view_service_management';
+            }
+        };
+
+        $this->assertTrue($activity->canViewOrgServices($admin, 1));
+        $this->assertTrue($activity->canViewOrgDeliveries($admin, 1));
+        $this->assertTrue($activity->canViewAgenda($admin, 1));
+        $this->assertTrue($activity->canViewOrgServices($manager, 1));
+        $this->assertTrue($activity->canViewAgenda($manager, 1));
+        $this->assertFalse($activity->canViewOrgServices($member, 1));
+        $this->assertFalse($activity->canViewOrgDeliveries($member, 1));
+
+        $this->withoutVite();
+        $tenant = new Tenant(['name' => 'Associação Teste', 'slug' => 'associacao-teste']);
+        $tenant->id = 1;
+        $hub = $this->view('hub', [
+            'user' => $admin->setRelation('roles', collect()),
+            'currentTenant' => $tenant,
+            'roles' => [[
+                'key' => 'service-management',
+                'name' => 'Gestão de Serviços',
+                'description' => 'Ordens e catálogo',
+                'icon' => 'briefcase',
+                'url' => route('services.management.index', ['tenant' => $tenant->slug]),
+            ]],
+            'orgOverview' => [
+                ['key' => 'orders_today', 'label' => 'Ordens hoje', 'value' => 3, 'icon' => 'ph-calendar-check', 'url' => route('services.management.index', ['tenant' => $tenant->slug])],
+                ['key' => 'active_providers', 'label' => 'Prestadores', 'value' => 5, 'icon' => 'ph-users-three', 'url' => null],
+            ],
+            'agendaMonth' => [
+                'month' => '2026-12', 'label' => 'Dezembro de 2026', 'previous' => '2026-11', 'next' => '2027-01',
+                'total' => 4, 'active_days' => 2, 'distinct_providers' => 2, 'max' => 3, 'organization' => true,
+                'title' => 'Agenda dos prestadores', 'unit' => 'ordens',
+                'url' => route('services.management.index', ['tenant' => $tenant->slug]),
+                'days' => [['date' => '2026-12-10', 'day' => 10, 'count' => 3, 'providers' => 2, 'today' => false]],
+            ],
+            'agendaScope' => ['allowed' => true, 'organization' => true, 'can_org' => true, 'can_personal' => true, 'scope' => 'org'],
+        ]);
+
+        $hub->assertSee('data-home-org-overview', false)
+            ->assertSee('Ordens hoje')
+            ->assertSee('Agenda dos prestadores')
+            ->assertSee('data-hub-agenda-chart', false)
+            ->assertSee('id="home-agenda-day-dialog"', false)
+            ->assertSee('data-agenda-scope="org"', false)
+            ->assertSee('data-agenda-scope="personal"', false)
+            ->assertSee('2 prestadores');
     }
 }
