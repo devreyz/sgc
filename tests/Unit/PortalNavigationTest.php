@@ -67,28 +67,30 @@ class PortalNavigationTest extends TestCase
         ]);
 
         $hub->assertSee('data-portal-nav="hub"', false);
-        $hub->assertSee('<header class="app-header app-header--home">', false);
-        $hub->assertSee('class="app-org-switcher"', false);
-        $hub->assertSee('notification-header-link', false);
-        $hub->assertDontSee('class="campo-home-icon"', false);
-        $hub->assertDontSee('id="userMenuToggle"', false);
-        $hub->assertDontSee('id="lumeDock"', false);
-        $hub->assertDontSee('class="app-header-action sgc-theme-toggle"', false);
+        // Header clássico restaurado
+        $hub->assertSee('<header class="app-header">', false);
+        $hub->assertSee('class="campo-home-icon"', false);
+        $hub->assertSee('id="userMenuToggle"', false)->assertSee('notification-header-link', false);
+        $hub->assertDontSee('app-header--home', false);
         $hub->assertDontSee('campo-night__field', false);
         $hub->assertDontSee('id="dotVoice"', false);
-        // Hero compacto sem botões redundantes internos
-        $hub->assertDontSee('class="home-switch-org"', false);
-        $hub->assertSee('Pergunte ao Lume');
-        // Acesso rápido com grade fixa de 4 itens e link para aba Ferramentas
+        // Hero útil com clima e central de avisos, sem botão "Pergunte ao Lume"
+        $hub->assertDontSee('Pergunte ao Lume');
+        $hub->assertSee('data-hub-weather', false);
+        $hub->assertSee('home-hero-hubbar', false);
+        // Acesso rápido com 2 linhas + botão "Mais" abrindo bottom sheet agrupado
         $hub->assertSee('class="home-quickgrid"', false);
-        $hub->assertSee('href="'.route('hub.tools').'"', false);
+        $hub->assertSee('data-open-tools-sheet', false);
+        $hub->assertSee('id="home-tools-sheet"', false);
         $hub->assertDontSee('Deslize para ver mais');
         $hub->assertSee('data-home-quick-portal data-portal-key="member"', false);
-        // Catálogo completo removido da Home
-        $hub->assertDontSee('data-home-portal-group', false);
-        $hub->assertDontSee('id="home-tool-search"', false);
-        // Painel operacional presente logo abaixo
+        $hub->assertSee('data-home-portal-group data-home-area="work"', false);
+        $hub->assertDontSee('data-home-portal-group data-home-area="delivery"', false);
+        $hub->assertDontSee('data-home-portal-group data-home-area="money"', false);
+        // Painel operacional com calendário, gráfico de linhas e prefetch
         $hub->assertSee('data-home-activity', false);
+        $hub->assertSee('home-delivery-month-bar', false);
+        $hub->assertSee('data-chart-type="line"', false)->assertSee('data-chart-type="bars"', false);
         $hub->assertSee('data-home-finance-url="'.route('hub.finances', $tenant->id).'"', false)
             ->assertSee('id="home-tab-finance"', false)->assertDontSee('data-hub-finances>', false)
             ->assertDontSee('data-nav-key="security"', false)->assertDontSee('data-nav-key="notices"', false);
@@ -97,10 +99,42 @@ class PortalNavigationTest extends TestCase
         $hub->assertDontSee('href="#hub-screen-', false);
         $hub->assertSee('Gráfico mensal de entregas')->assertSee('--bar-level: 100%', false)
             ->assertSee('data-delivery-month="2026-12"', false)->assertSee('data-next="2027-01"', false)
-            ->assertSee('hub-deliveries.js')->assertSee('data-delivery-forward', false)
+            ->assertSee('hub-deliveries.js?v=6', false)->assertSee('data-delivery-forward', false)
             ->assertDontSee('id="home-notifications-title"', false);
         $hub->assertSee('data-finance-placeholder', false)->assertDontSee('data-month-skeleton', false);
         $hub->assertDontSee('data-home-quick-description', false);
+    }
+
+    public function test_portal_navigation_uses_contextual_labels_instead_of_generic_home(): void
+    {
+        $tenant = 'organizacao-principal';
+        $homeUrl = route('home');
+
+        foreach (['associate', 'delivery', 'provider', 'accounting', 'buyer'] as $portal) {
+            $items = PortalNavigation::make($portal, null, $tenant)['items'];
+            foreach ($items as $item) {
+                if ($item['url'] !== $homeUrl) {
+                    $this->assertNotSame(
+                        'Início',
+                        $item['label'],
+                        "O item {$portal}.{$item['key']} não aponta para o Hub global e não deve se chamar 'Início'."
+                    );
+                    $this->assertNotSame(
+                        'house',
+                        $item['icon'],
+                        "O item {$portal}.{$item['key']} não aponta para o Hub global e não deve usar ícone 'house'."
+                    );
+                }
+            }
+        }
+    }
+
+    public function test_weather_service_describes_wmo_codes(): void
+    {
+        $this->assertSame('Céu limpo', \App\Services\WeatherService::describeWmoCode(0, true)['label']);
+        $this->assertSame('Noite limpa', \App\Services\WeatherService::describeWmoCode(0, false)['label']);
+        $this->assertSame('Chuva', \App\Services\WeatherService::describeWmoCode(61)['label']);
+        $this->assertSame('Tempestade', \App\Services\WeatherService::describeWmoCode(95)['label']);
     }
 
     public function test_hub_tools_view_renders_full_directory_and_search(): void

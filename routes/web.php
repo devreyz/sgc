@@ -154,6 +154,8 @@ Route::get('/hub/agenda/{tenant}', [HubController::class, 'agenda'])->whereNumbe
     ->middleware(['auth', 'throttle:60,1,hub-agenda'])->name('hub.agenda');
 Route::get('/hub/finances/{tenant}', [HubController::class, 'finances'])->whereNumber('tenant')
     ->middleware(['auth', 'throttle:60,1,hub-finances'])->name('hub.finances');
+Route::get('/hub/weather/{tenant}', [HubController::class, 'weather'])->whereNumber('tenant')
+    ->middleware(['auth', 'throttle:60,1,hub-weather'])->name('hub.weather');
 Route::get('/app', function () {
     if ($user = auth()->user()) {
         if (\App\Services\IdentityConfirmation::isAdministrator($user)) {

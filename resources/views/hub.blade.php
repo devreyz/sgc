@@ -2,7 +2,6 @@
 
 @section('title', 'Início')
 @section('page-title', 'Início')
-@section('home-minimal-header', 'true')
 @section('notification-permission-entry', 'true')
 
 @php
@@ -24,6 +23,7 @@
         $portals->push(['key' => 'system', 'name' => 'Super Admin', 'description' => 'Organizações e gestão global do Sinorb', 'icon' => 'crown', 'url' => url('super-admin')]);
     }
     $portals = $portals->unique('url')->values();
+    $tenantSlug = $currentTenant?->slug;
     $portalPriority = array_flip([
         'provider', 'member', 'product-prices', 'member-cards',
         'delivery', 'pre-distributions', 'service-management', 'finance',
@@ -31,6 +31,29 @@
         'cashier', 'buyer', 'delivery-viewer', 'contributions', 'system',
     ]);
     $portals = $portals->sortBy(fn (array $portal) => $portalPriority[$portal['key'] ?? ''] ?? PHP_INT_MAX)->values();
+
+    $portalGroups = $portals->groupBy(fn (array $portal) => match ($portal['key'] ?? '') {
+        'provider', 'member', 'member-cards', 'service-management' => 'work',
+        'delivery', 'pre-distributions', 'delivery-viewer', 'buyer' => 'delivery',
+        'finance', 'contributions', 'accounting', 'cashier' => 'money',
+        default => 'organization',
+    });
+    $portalAreas = [
+        'work' => 'Serviços e membros',
+        'delivery' => 'Entregas e compras',
+        'money' => 'Financeiro e vendas',
+        'organization' => 'Organização',
+    ];
+    $portalTiles = [
+        'provider' => ['Sou prestador', 'ph-briefcase'],
+        'service-management' => ['Gestão de serviços', 'ph-wrench'],
+        'delivery' => ['Registrar entregas', 'ph-package'],
+        'pre-distributions' => ['Pré-distribuições', 'ph-clipboard-text'],
+        'delivery-viewer' => ['Consultar entregas', 'ph-list-magnifying-glass'],
+        'buyer' => ['Compras', 'ph-shopping-bag'],
+        'cashier' => ['PDV', 'ph-cash-register'],
+        'finance' => ['Financeiro', 'ph-wallet'],
+    ];
 
     $quickLabels = [
         'provider' => ['Prestador', 'ph-briefcase'],
@@ -62,7 +85,7 @@
 
     $navigationUrls = collect($bentoNavigation['items'])->pluck('url');
     $suggestedPortals = $portals->reject(fn (array $portal) => $navigationUrls->contains($portal['url']))->values();
-    if ($suggestedPortals->count() < 4 && $portals->count() > $suggestedPortals->count()) {
+    if ($suggestedPortals->count() < 7 && $portals->count() > $suggestedPortals->count()) {
         $suggestedUrls = $suggestedPortals->pluck('url');
         $extras = $portals->reject(fn (array $portal) => $suggestedUrls->contains($portal['url']));
         $suggestedPortals = $suggestedPortals->concat($extras)->values();
@@ -77,69 +100,167 @@
     ]);
     $initialTab = array_key_first($activityTabs);
     $toolsUrl = \Illuminate\Support\Facades\Route::has('hub.tools') ? route('hub.tools') : route('home');
+
+    $tenantSettings = data_get($currentTenant, 'settings', []);
+    if (is_string($tenantSettings)) {
+        $tenantSettings = json_decode($tenantSettings, true) ?: [];
+    }
+    $tenantValue = static function (array $paths) use ($currentTenant, $tenantSettings) {
+        foreach ($paths as $path) {
+            $value = data_get($currentTenant, $path);
+            $value ??= data_get($tenantSettings, $path);
+            if (filled($value)) {
+                return is_string($value) ? trim($value) : $value;
+            }
+        }
+        return null;
+    };
+    $normalizeWebUrl = static function (?string $value): ?string {
+        if (blank($value)) return null;
+        $value = trim($value);
+        return \Illuminate\Support\Str::startsWith($value, ['http://', 'https://']) ? $value : 'https://' . ltrim($value, '/');
+    };
+    $normalizeResourceUrl = static function ($value): ?string {
+        if (blank($value)) return null;
+        $value = trim((string) $value);
+        if (\Illuminate\Support\Str::startsWith($value, ['http://', 'https://', 'mailto:', 'tel:'])) return $value;
+        return \Illuminate\Support\Str::startsWith($value, '/') ? url($value) : url('/' . ltrim($value, '/'));
+    };
+    $resolveNamedRoute = static function (array $names, array $parameters = []): ?string {
+        foreach ($names as $name) {
+            if (! \Illuminate\Support\Facades\Route::has($name)) continue;
+            try { return route($name, $parameters); } catch (\Throwable) { continue; }
+        }
+        return null;
+    };
+
+    $tenantDescription = $tenantValue(['description', 'about', 'hub.description', 'institutional.description']);
+    $tenantDocument = $tenantValue(['cnpj', 'document', 'tax_id']);
+    $tenantCity = $tenantValue(['city', 'address.city', 'contact.city']);
+    $tenantState = $tenantValue(['state', 'address.state', 'contact.state']);
+    $tenantLocation = collect([$tenantCity, $tenantState])->filter()->implode(' · ');
+    $tenantEmail = $tenantValue(['contact_email', 'email', 'contact.email']);
+    $tenantPhone = $tenantValue(['phone', 'telephone', 'contact.phone']);
+    $tenantWhatsapp = $tenantValue(['whatsapp', 'contact.whatsapp']);
+    $tenantWebsite = $normalizeWebUrl($tenantValue(['website', 'site', 'social.website']));
+    $phoneDigits = preg_replace('/\D+/', '', (string) $tenantPhone);
+    $whatsappDigits = preg_replace('/\D+/', '', (string) $tenantWhatsapp);
+    if ($whatsappDigits && ! str_starts_with($whatsappDigits, '55')) $whatsappDigits = '55' . $whatsappDigits;
+    $tenantPhoneUrl = $phoneDigits ? 'tel:+' . $phoneDigits : null;
+    $tenantWhatsappUrl = $whatsappDigits ? 'https://wa.me/' . $whatsappDigits : null;
+    $tenantEmailUrl = $tenantEmail ? 'mailto:' . $tenantEmail : null;
+
+    $tenantRouteParameters = $tenantSlug ? ['tenant' => $tenantSlug] : [];
+    $minutesUrl = $resolveNamedRoute(['minutes.index', 'secretary.minutes.index', 'secretariat.minutes.index', 'documents.minutes.index', 'atas.index'], $tenantRouteParameters)
+        ?? $normalizeResourceUrl($tenantValue(['hub.links.minutes', 'links.minutes', 'links.atas']));
+    $documentsUrl = $resolveNamedRoute(['documents.index', 'secretary.documents.index', 'secretariat.documents.index', 'tenant.documents.index'], $tenantRouteParameters)
+        ?? $normalizeResourceUrl($tenantValue(['hub.links.documents', 'links.documents']));
+    $eventsUrl = $resolveNamedRoute(['events.index', 'calendar.index', 'tenant.events.index'], $tenantRouteParameters)
+        ?? $normalizeResourceUrl($tenantValue(['hub.links.events', 'links.events', 'links.calendar']));
+
+    $hubResources = collect([
+        ['label' => 'Atas e reuniões', 'icon' => 'ph-notebook', 'url' => $minutesUrl],
+        ['label' => 'Documentos', 'icon' => 'ph-folder-open', 'url' => $documentsUrl],
+        ['label' => 'Agenda e eventos', 'icon' => 'ph-calendar-dots', 'url' => $eventsUrl],
+    ])->filter(fn (array $resource) => filled($resource['url']))
+        ->reject(fn (array $resource) => $navigationUrls->contains($resource['url']) || $portals->contains('url', $resource['url']) || $quickLinks->contains('url', $resource['url']))
+        ->unique('url')
+        ->values();
+
+    $configuredNews = data_get($tenantSettings, 'hub.news') ?? data_get($tenantSettings, 'hub_news') ?? data_get($tenantSettings, 'news') ?? [];
+    if (is_string($configuredNews)) $configuredNews = json_decode($configuredNews, true) ?: [];
+    $hubNews = collect(is_iterable($configuredNews) ? $configuredNews : [])
+        ->map(static function ($item): ?array {
+            $item = is_object($item) ? (array) $item : $item;
+            if (! is_array($item) || blank($item['title'] ?? null)) return null;
+            return [
+                'title' => $item['title'],
+                'description' => $item['description'] ?? $item['body'] ?? '',
+                'url' => $item['url'] ?? null,
+            ];
+        })->filter()->values();
+
+    $unreadInit = (int) ($unreadNotifications ?? 0);
+    $weatherUrl = $currentTenant?->id && \Illuminate\Support\Facades\Route::has('hub.weather')
+        ? route('hub.weather', $currentTenant->id)
+        : null;
 @endphp
 
 @section('content')
 <style>
-.home-delivery-head{flex-wrap:wrap;gap:.5rem;margin-bottom:.35rem}
-.home-delivery-head h2{font-size:.96rem}
-.home-delivery-actions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
-.home-view-toggle{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:10px;background:var(--ui-color-surface-soft,#eef4f0);border:1px solid var(--ui-color-border,#d5e0d8);isolation:isolate}
-.home-view-slider{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:7px;background:var(--theme-gradient-brand,var(--ui-color-primary,#173d32));box-shadow:var(--ui-shadow-xs,0 2px 6px rgb(0 0 0/.12));transition:transform .26s cubic-bezier(.22,.85,.32,1);pointer-events:none}
-.home-view-toggle[data-active-mode="charts"] .home-view-slider{transform:translateX(100%)}
-.home-view-toggle button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-height:32px;padding:0 .65rem;border:0;border-radius:7px;background:transparent;color:var(--ui-color-text-secondary,#4f6459);font-size:.75rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:color .2s ease}
-.home-view-toggle button.is-active{color:var(--theme-on-emerald,#fff)}
-.home-delivery-controls{display:inline-flex;align-items:center;gap:.3rem}
-.home-delivery-controls button{width:34px;height:34px;border-radius:9px}
-.home-delivery-today{width:auto !important;min-height:32px;padding:0 .6rem;border-radius:9px;border:1px solid var(--theme-emerald-border,var(--ui-color-border,#d5e0d8));background:var(--theme-emerald-soft,var(--ui-color-surface-soft,#eef4f0));color:var(--theme-emerald-a,var(--ui-color-primary,#173d32));font-size:.72rem;font-weight:750;cursor:pointer;transition:background-color .15s ease,transform .15s ease}
-.home-delivery-today:hover{transform:translateY(-1px)}
+.home-delivery-month-bar{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:.5rem;margin:.25rem 0 .45rem}
+.home-delivery-month-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.2rem .5rem;min-width:0;text-align:center}
+.home-delivery-month-meta strong{font-size:.9rem;font-weight:800;color:var(--ui-color-text,#13251d)}
+.home-delivery-month-meta span{font-size:.74rem;color:var(--ui-color-text-secondary,#4f6459)}
+.home-delivery-today{min-height:24px;padding:0 .52rem;border-radius:999px;border:1px solid var(--theme-emerald-border,var(--ui-color-border,#d5e0d8));background:var(--theme-emerald-soft,var(--ui-color-surface-soft,#eef4f0));color:var(--theme-emerald-a,var(--ui-color-primary,#173d32));font-size:.68rem;font-weight:760;cursor:pointer;line-height:1}
 :is(html.dark,[data-theme="dark"]) .home-delivery-today{color:var(--theme-accent,#cfe866)}
+.home-delivery-month-bar > button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--ui-color-border,#d5e0d8);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);cursor:pointer;transition:background-color .14s ease,border-color .14s ease}
+.home-delivery-month-bar > button:hover:not(:disabled){background:var(--ui-color-surface-soft,#f0f5f1);border-color:var(--ui-color-border-strong,#b8cabd)}
+.home-delivery-month-bar > button:disabled{opacity:.42;cursor:default}
+.home-delivery-cal-host .home-delivery-month-label{display:none}
+.home-delivery-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.25rem;flex-wrap:nowrap}
+.home-delivery-head h2{font-size:.96rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-view-toggle{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:10px;background:var(--ui-color-surface-soft,#eef4f0);border:1px solid var(--ui-color-border,#d5e0d8);isolation:isolate;flex:0 0 auto}
+.home-view-slider{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:7px;background:var(--theme-gradient-brand,var(--ui-color-primary,#173d32));box-shadow:var(--ui-shadow-xs,0 2px 6px rgb(0 0 0/.12));transition:transform .24s cubic-bezier(.22,.85,.32,1);pointer-events:none}
+.home-view-toggle[data-active-mode="charts"] .home-view-slider{transform:translateX(100%)}
+.home-view-toggle button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:.28rem;min-height:32px;padding:0 .62rem;border:0;border-radius:7px;background:transparent;color:var(--ui-color-text-secondary,#4f6459);font-size:.74rem;font-weight:720;cursor:pointer;white-space:nowrap;transition:color .2s ease}
+.home-view-toggle button.is-active{color:var(--theme-on-emerald,#fff)}
+.home-charts-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:.25rem 0 .65rem}
+.home-chart-type-toggle{display:inline-flex;padding:2px;border-radius:9px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f2f6f3);gap:2px}
+.home-chart-type-toggle button{display:inline-flex;align-items:center;gap:.26rem;min-height:28px;padding:0 .55rem;border:0;border-radius:7px;background:transparent;color:var(--ui-color-text-secondary,#4f6459);font-size:.72rem;font-weight:720;cursor:pointer}
+.home-chart-type-toggle button.is-active{background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);box-shadow:var(--ui-shadow-xs)}
 .home-delivery-cal-host{width:100%;overflow:hidden;touch-action:pan-y}
-.home-delivery-month.is-slide-next{animation:homeCalSlideNext .26s cubic-bezier(.22,.8,.32,1)}
-.home-delivery-month.is-slide-prev{animation:homeCalSlidePrev .26s cubic-bezier(.22,.8,.32,1)}
-.home-delivery-month.is-fade-in{animation:homeCalFadeIn .22s ease-out}
-.home-pane-enter{animation:homePaneEnter .24s cubic-bezier(.22,.8,.32,1)}
+.home-delivery-month.is-slide-next{animation:homeCalSlideNext .24s cubic-bezier(.22,.8,.32,1)}
+.home-delivery-month.is-slide-prev{animation:homeCalSlidePrev .24s cubic-bezier(.22,.8,.32,1)}
+.home-delivery-month.is-fade-in{animation:homeCalFadeIn .2s ease-out}
+.home-pane-enter{animation:homePaneEnter .22s cubic-bezier(.22,.8,.32,1)}
 @keyframes homeCalSlideNext{from{opacity:.2;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}
 @keyframes homeCalSlidePrev{from{opacity:.2;transform:translateX(-26px)}to{opacity:1;transform:translateX(0)}}
-@keyframes homeCalFadeIn{from{opacity:.15;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
-@keyframes homePaneEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.home-cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:4px 0 3px;text-align:center;font-size:.68rem;font-weight:700;color:var(--ui-color-text-muted,#5a7064);text-transform:uppercase}
-.home-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,40px);gap:3px}
-.home-cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--ui-color-border,#dce6df);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);font-size:.8rem;font-weight:650;cursor:pointer;padding:0;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+@keyframes homeCalFadeIn{from{opacity:.2;transform:scale(.99)}to{opacity:1;transform:scale(1)}}
+@keyframes homePaneEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.home-cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:2px 0 4px;text-align:center;font-size:.67rem;font-weight:760;color:var(--ui-color-text-muted,#5a7064);text-transform:uppercase}
+.home-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,42px);gap:3px}
+.home-cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--ui-color-border,#dce6df);border-radius:10px;background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);font-size:.82rem;font-weight:650;cursor:pointer;padding:0;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
 .home-cal-cell.has-delivery:not(.is-outside):hover{transform:translateY(-1px);box-shadow:0 6px 14px rgb(15 41 31/.1)}
 .home-cal-cell.has-delivery:not(.is-outside):active{transform:scale(.95)}
-.home-cal-cell.is-outside{opacity:.36;background:var(--ui-color-surface-soft,#f2f6f3)}
+.home-cal-cell.is-outside{opacity:.34;background:var(--ui-color-surface-soft,#f2f6f3)}
 .home-cal-cell.is-today{border:2px solid var(--ui-color-primary,#173d32);font-weight:800}
 .home-cal-cell.heat-1{background:color-mix(in srgb,var(--ui-color-success,#219653) 18%,var(--ui-color-surface,#fff));border-color:color-mix(in srgb,var(--ui-color-success,#219653) 38%,var(--ui-color-border,#d5e0d8))}
 .home-cal-cell.heat-2{background:color-mix(in srgb,var(--theme-emerald-a,#165b42) 30%,var(--ui-color-surface,#fff));border-color:var(--theme-emerald-a,#165b42);color:#0e2f22}
 .home-cal-cell.heat-3{background:var(--theme-gradient-brand,linear-gradient(135deg,#173d32,#22b57e));border-color:var(--theme-emerald-b,#0f3f2e);color:var(--theme-on-emerald,#fff)}
 :is(html.dark,[data-theme="dark"]) .home-cal-cell.heat-2{color:#eef7f2}
 .home-cal-cell[aria-pressed="true"]{outline:2px solid var(--theme-accent,#cfe866);outline-offset:1px;transform:scale(.97)}
-.home-cal-badge{font-size:.64rem;font-weight:800;line-height:1;padding:1px 4px;border-radius:999px;background:rgba(255,255,255,.9);color:#173d32}
+.home-cal-badge{font-size:.62rem;font-weight:800;line-height:1;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,.92);color:#173d32}
 .home-cal-cell.heat-3 .home-cal-badge{background:var(--theme-accent,#cfe866);color:#173c2e}
-.home-cal-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:.72rem;color:var(--ui-color-text-muted,#5a7064)}
+.home-cal-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:.71rem;color:var(--ui-color-text-muted,#5a7064)}
 .home-cal-legend span{display:inline-flex;align-items:center;gap:4px}
 .home-cal-legend .swatch{width:10px;height:10px;border-radius:3px;border:1px solid var(--ui-color-border,#d5e0d8);display:inline-block}
 .home-cal-legend .swatch.heat-1{background:color-mix(in srgb,var(--ui-color-success,#219653) 22%,transparent)}
 .home-cal-legend .swatch.heat-2{background:color-mix(in srgb,var(--theme-emerald-a,#165b42) 45%,transparent)}
 .home-cal-legend .swatch.heat-3{background:var(--theme-emerald-a,#165b42)}
-.home-period-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.home-period-chips button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f2f6f3);color:var(--ui-color-text-secondary,#4f6459);font-size:.76rem;font-weight:700;cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.home-period-chips{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+.home-period-chips button{min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f2f6f3);color:var(--ui-color-text-secondary,#4f6459);font-size:.73rem;font-weight:720;cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
 .home-period-chips button.is-active{background:var(--theme-gradient-brand,var(--ui-color-primary,#173d32));border-color:transparent;color:var(--theme-on-emerald,#fff)}
-.home-analytics-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
-.home-analytics-kpi{padding:9px;border-radius:12px;background:var(--ui-color-surface-soft,#f2f6f3);border:1px solid var(--ui-color-border,#d5e0d8)}
-.home-analytics-kpi small{display:block;font-size:.72rem;color:var(--ui-color-text-muted,#5a7064)}
-.home-analytics-kpi strong{display:block;font-size:1.02rem;font-weight:800;color:var(--ui-color-text,#13251d);font-variant-numeric:tabular-nums}
-.home-chart-card{padding:11px;border-radius:12px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface,#fff);margin-bottom:10px}
-.home-chart-card h3{margin:0 0 8px;font-size:.84rem;font-weight:750;color:var(--ui-color-text,#13251d)}
-.home-chart-bars-svg{width:100%;height:150px;display:block}
+.home-analytics-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}
+.home-analytics-kpi{padding:9px 10px;border-radius:12px;background:var(--ui-color-surface-soft,#f2f6f3);border:1px solid var(--ui-color-border,#d5e0d8)}
+.home-analytics-kpi small{display:block;font-size:.71rem;color:var(--ui-color-text-muted,#5a7064)}
+.home-analytics-kpi strong{display:block;font-size:1.04rem;font-weight:800;color:var(--ui-color-text,#13251d);font-variant-numeric:tabular-nums}
+.home-analytics-skeleton{display:grid;gap:8px}
+.home-chart-card{padding:11px 12px;border-radius:14px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface,#fff);margin-bottom:9px}
+.home-chart-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin-bottom:6px}
+.home-chart-card h3{margin:0 0 6px;font-size:.84rem;font-weight:760;color:var(--ui-color-text,#13251d)}
+.home-chart-card-head h3{margin:0}
+.home-chart-bars-svg{width:100%;height:158px;display:block}
+.home-line-point{cursor:pointer;outline:none}
+.home-line-point .home-line-dot{transition:r .15s ease,fill .15s ease}
+.home-line-point.is-selected .home-line-dot{r:6.5;fill:var(--theme-accent,#cfe866);stroke:var(--ui-color-primary,#173d32);stroke-width:2.5}
 .home-prod-list{display:grid;gap:7px}
 .home-prod-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-size:.8rem}
 .home-prod-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-prod-track{grid-column:1/-1;height:8px;border-radius:999px;background:var(--ui-color-surface-soft,#edf3ef);overflow:hidden}
 .home-prod-track i{display:block;height:100%;border-radius:999px}
-.home-status-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.home-status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;background:var(--ui-color-surface-soft,#f2f6f3)}
+.home-status-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.home-status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.73rem;font-weight:700;background:var(--ui-color-surface-soft,#f2f6f3)}
 .home-status-pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
 
 /* Modal / Sheet de entregas do dia */
@@ -210,23 +331,65 @@
         @include('dot.shortcuts', ['commands' => ['Agenda de hoje' => 'Minhas ordens de hoje', 'Próxima ordem' => 'Próxima ordem']])
     @endif
 
-    {{-- 1. Hero verde compacto --}}
-    <section class="home-feature home-feature--compact home-rings" aria-labelledby="home-greeting">
-        <div class="home-welcome">
-            <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
-            <p class="home-welcome-date">
-                <i class="ph ph-sun-horizon" aria-hidden="true"></i>
-                {{ today($currentTenant?->timezone ?: config('app.timezone'))->locale('pt_BR')->translatedFormat('l, d \\d\\e F') }}
-            </p>
-        </div>
-        @if($currentTenant)
-            <div class="home-lume-bar dot-shortcuts" hidden>
-                <button type="button" class="home-lume-cta" data-dot-start="Ajuda">
-                    <i class="ph ph-waveform" aria-hidden="true"></i>
-                    <span>Pergunte ao Lume</span>
-                </button>
+    {{-- 1. Hero verde com Previsão do Tempo + Central de Acesso Rápido e Notificações --}}
+    <section class="home-feature home-feature--hub home-rings" aria-labelledby="home-greeting">
+        <div class="home-hero-top">
+            <div class="home-welcome">
+                <h2 id="home-greeting">Olá, {{ $firstName }}</h2>
+                <p class="home-welcome-date">
+                    <i class="ph ph-sun-horizon" aria-hidden="true"></i>
+                    {{ today($currentTenant?->timezone ?: config('app.timezone'))->locale('pt_BR')->translatedFormat('l, d \\d\\e F') }}
+                </p>
+                @if($currentTenant)
+                    <span class="home-welcome-org">{{ $currentTenant->name }}</span>
+                @endif
             </div>
-        @endif
+
+            @if($weatherUrl)
+                <button
+                    type="button"
+                    class="home-weather-chip"
+                    data-hub-weather
+                    data-weather-url="{{ $weatherUrl }}"
+                    aria-haspopup="dialog"
+                    aria-controls="home-weather-dialog"
+                    aria-label="Ver previsão do tempo"
+                >
+                    <span class="home-weather-chip__icon" data-weather-icon-wrap aria-hidden="true">
+                        <i class="ph-duotone ph-cloud-sun" data-weather-icon></i>
+                    </span>
+                    <span class="home-weather-chip__copy">
+                        <strong data-weather-temp>--°</strong>
+                        <small data-weather-summary>Carregando tempo…</small>
+                    </span>
+                </button>
+            @endif
+        </div>
+
+        <nav class="home-hero-hubbar" aria-label="Central de acesso e avisos">
+            @if($tenantSlug)
+                <a class="home-hub-pill" href="{{ route('notifications.index', ['tenant' => $tenantSlug]) }}">
+                    <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
+                    <span data-home-notice-summary>
+                        @if($unreadInit > 0)
+                            {{ $unreadInit }} {{ $unreadInit === 1 ? 'aviso' : 'avisos' }}
+                        @else
+                            Notificações
+                        @endif
+                    </span>
+                </a>
+                <a class="home-hub-pill" href="{{ route('wallet.show', ['tenant' => $tenantSlug]) }}">
+                    <i class="ph-duotone ph-identification-card" aria-hidden="true"></i>
+                    <span>Carteirinha</span>
+                </a>
+            @endif
+            @if($currentTenant || $isSystemContext)
+                <a class="home-hub-pill" href="{{ route('tenant.select') }}">
+                    <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
+                    <span>{{ $currentTenant ? 'Organizações' : 'Ver organizações' }}</span>
+                </a>
+            @endif
+        </nav>
     </section>
 
     <section
@@ -257,24 +420,28 @@
         </div>
     </section>
 
-    {{-- 2. Acesso rápido — grade fixa com 4 atalhos --}}
+    {{-- 2. Acesso rápido — até 2 linhas (7 atalhos mais úteis + botão "Mais" que abre Bottom Sheet agrupado) --}}
     @if($suggestedPortals->isNotEmpty())
         <section class="home-block home-quick" aria-labelledby="home-quick-title" data-home-quick>
             <div class="home-block-head">
                 <h2 id="home-quick-title">Acesso rápido</h2>
-                <a class="home-link" href="{{ $toolsUrl }}">Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                <button type="button" class="home-link home-link-btn" data-open-tools-sheet>Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
             </div>
-            <nav class="home-quickgrid" aria-label="Acessos rápidos">
+            <nav class="home-quickgrid" aria-label="Acessos rápidos" data-home-quickgrid>
                 @foreach($suggestedPortals as $portal)
                     @php
                         [$label, $icon] = $quickLabels[$portal['key'] ?? '']
                             ?? [\Illuminate\Support\Str::of($portal['name'])->before(' ')->toString(), $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
                     @endphp
-                    <a class="home-quicktile" href="{{ $portal['url'] }}" data-home-quick-portal data-portal-key="{{ $portal['key'] }}" @if($loop->index >= 4) hidden @endif>
+                    <a class="home-quicktile" href="{{ $portal['url'] }}" data-home-quick-portal data-portal-key="{{ $portal['key'] }}" @if($loop->index >= 7) hidden @endif>
                         <span class="home-quicktile__icon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
                         <strong>{{ $label }}</strong>
                     </a>
                 @endforeach
+                <button type="button" class="home-quicktile is-more" data-open-tools-sheet aria-haspopup="dialog" aria-controls="home-tools-sheet">
+                    <span class="home-quicktile__icon"><i class="ph-duotone ph-squares-four" aria-hidden="true"></i></span>
+                    <strong>Mais</strong>
+                </button>
             </nav>
         </section>
     @endif
@@ -292,22 +459,25 @@
             @endif
             @if(! empty($deliveries))
                 <section id="home-panel-deliveries" @if(count($activityTabs) > 1) role="tabpanel" @endif data-hub-delivery-chart="{{ route('hub.deliveries.month', $currentTenant->id) }}" data-delivery-analytics-url="{{ route('hub.deliveries.analytics', $currentTenant->id) }}" data-delivery-day-url="{{ route('hub.deliveries.day', $currentTenant->id) }}" data-current-month="{{ now('America/Sao_Paulo')->format('Y-m') }}" aria-labelledby="home-delivery-title">
-                    <header class="home-block-head home-delivery-head">
+                    <header class="home-delivery-head">
                         <h2 id="home-delivery-title">{{ $deliveries['title'] }}</h2>
-                        <div class="home-delivery-actions">
-                            <div class="home-view-toggle" data-active-mode="calendar" role="tablist" aria-label="Visualização das entregas">
-                                <span class="home-view-slider" aria-hidden="true"></span>
-                                <button type="button" class="is-active" data-delivery-view="calendar" role="tab" aria-selected="true"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Calendário</button>
-                                <button type="button" data-delivery-view="charts" role="tab" aria-selected="false"><i class="ph ph-chart-bar" aria-hidden="true"></i> Gráficos</button>
-                            </div>
-                            <div class="home-delivery-controls" data-delivery-month-nav>
-                                <button type="button" class="home-delivery-today" data-delivery-today-jump hidden>Hoje</button>
-                                <button type="button" data-delivery-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
-                                <button type="button" data-delivery-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
-                            </div>
+                        <div class="home-view-toggle" data-active-mode="calendar" role="tablist" aria-label="Visualização das entregas">
+                            <span class="home-view-slider" aria-hidden="true"></span>
+                            <button type="button" class="is-active" data-delivery-view="calendar" role="tab" aria-selected="true"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Calendário</button>
+                            <button type="button" data-delivery-view="charts" role="tab" aria-selected="false"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Gráficos</button>
                         </div>
                     </header>
+
                     <div data-delivery-calendar-pane>
+                        <div class="home-delivery-month-bar">
+                            <button type="button" data-delivery-back aria-label="Mês anterior" title="Mês anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                            <div class="home-delivery-month-meta">
+                                <strong data-delivery-month-title>{{ $deliveries['label'] }}</strong>
+                                <span data-delivery-month-summary>{{ $deliveries['total'] }} {{ $deliveries['total'] === 1 ? 'entrega' : 'entregas' }} · {{ $deliveries['active_days'] ?? 0 }} {{ ($deliveries['active_days'] ?? 0) === 1 ? 'dia ativo' : 'dias ativos' }}</span>
+                                <button type="button" class="home-delivery-today" data-delivery-today-jump hidden>Hoje</button>
+                            </div>
+                            <button type="button" data-delivery-forward aria-label="Próximo mês" title="Próximo mês"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                        </div>
                         <div class="home-delivery-cal-host" data-delivery-scroll tabindex="0" role="region" aria-label="Gráfico mensal de entregas">
                             @include('hub.delivery-month', ['month' => $deliveries])
                         </div>
@@ -317,22 +487,31 @@
                             <span><i class="swatch heat-2"></i> Moderado</span>
                             <span><i class="swatch heat-3"></i> Alto</span>
                         </div>
-                        <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite">Toque em um dia com entregas para ver os detalhes.</p>
+                        <p class="home-muted home-chart-caption" data-chart-caption aria-live="polite">Toque em um dia com entregas para ver os detalhes ou deslize para trocar de mês.</p>
                     </div>
+
                     <div class="home-delivery-charts" data-delivery-charts-pane hidden>
-                        <div class="home-period-chips" role="group" aria-label="Período do gráfico">
-                            <button type="button" data-analytics-period="30d">30 dias</button>
-                            <button type="button" class="is-active" data-analytics-period="90d">90 dias</button>
-                            <button type="button" data-analytics-period="6m">6 meses</button>
-                            <button type="button" data-analytics-period="year">Este ano</button>
-                            <button type="button" data-analytics-period="all">Tudo</button>
+                        <div class="home-charts-toolbar">
+                            <div class="home-period-chips" role="group" aria-label="Período do gráfico">
+                                <button type="button" data-analytics-period="30d">30d</button>
+                                <button type="button" class="is-active" data-analytics-period="90d">90d</button>
+                                <button type="button" data-analytics-period="6m">6m</button>
+                                <button type="button" data-analytics-period="year">Ano</button>
+                                <button type="button" data-analytics-period="all">Tudo</button>
+                            </div>
+                            <div class="home-chart-type-toggle" role="group" aria-label="Tipo de gráfico">
+                                <button type="button" class="is-active" data-chart-type="line" aria-pressed="true"><i class="ph ph-chart-line-up" aria-hidden="true"></i> Linha</button>
+                                <button type="button" data-chart-type="bars" aria-pressed="false"><i class="ph ph-chart-bar" aria-hidden="true"></i> Barras</button>
+                            </div>
                         </div>
                         <div class="home-analytics-body" data-delivery-analytics-body aria-live="polite"></div>
                     </div>
+
                     <p class="home-muted home-delivery-status" data-delivery-status role="status"></p>
                     @unless($navigationUrls->contains($deliveries['url']) || $quickLinks->contains('url', $deliveries['url']))
                         <a class="home-link" href="{{ $deliveries['url'] }}">Ver entregas <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
                     @endunless
+
                     <dialog class="home-day-dialog" id="home-delivery-day-dialog" aria-labelledby="home-day-dialog-title">
                         <div class="home-day-panel">
                             <span class="home-day-sheet-handle" aria-hidden="true"></span>
@@ -381,19 +560,197 @@
                 <p class="home-muted">{{ $error ?? 'Encontre todas as ferramentas e áreas da sua organização em um só lugar.' }}</p>
             </div>
             @if($portals->isNotEmpty())
-                <a class="home-day-btn is-primary" href="{{ $toolsUrl }}">
+                <button type="button" class="home-day-btn is-primary" data-open-tools-sheet>
                     <i class="ph ph-squares-four" aria-hidden="true"></i>
                     Abrir ferramentas
-                </a>
+                </button>
             @endif
         </section>
+    @endif
+
+    {{-- Bottom Sheet Agrupado de Ferramentas --}}
+    <x-campo-modal
+        id="home-tools-sheet"
+        title="Ferramentas"
+        :subtitle="$portals->count() . ' ' . ($portals->count() === 1 ? 'acesso disponível' : 'acessos disponíveis')"
+        icon="ph-squares-four"
+        variant="sheet"
+        size="lg"
+    >
+        <div class="home-sheet-tools" data-home-sheet-tools>
+            @if($portals->isNotEmpty())
+                <div class="home-searchrow">
+                    <div class="home-search">
+                        <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                        <input id="home-tool-search" type="search" placeholder="Buscar ferramenta, módulo ou área..." autocomplete="off" aria-label="Buscar ferramenta" data-home-search data-sgc-suggestions="none">
+                        <button class="home-search-clear" type="button" data-home-search-clear hidden title="Limpar busca" aria-label="Limpar busca">
+                            <i class="ph ph-x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <nav class="home-areas" aria-label="Filtrar por categoria">
+                        <button type="button" class="home-area-chip is-active" data-home-area-filter="all" aria-pressed="true">
+                            <i class="ph ph-squares-four" aria-hidden="true"></i>
+                            <span>Todos</span>
+                            <span class="home-area-chip__count">{{ $portals->count() }}</span>
+                        </button>
+                        @foreach($portalAreas as $area => $group)
+                            @continue(! $portalGroups->has($area))
+                            @php $areaIcon = match($area) { 'work' => 'ph-briefcase', 'delivery' => 'ph-package', 'money' => 'ph-wallet', default => 'ph-buildings' }; @endphp
+                            <button type="button" class="home-area-chip" data-home-area-filter="{{ $area }}" aria-pressed="false">
+                                <i class="ph {{ $areaIcon }}" aria-hidden="true"></i>
+                                <span>{{ $group }}</span>
+                                <span class="home-area-chip__count">{{ $portalGroups[$area]->count() }}</span>
+                            </button>
+                        @endforeach
+                    </nav>
+                </div>
+            @endif
+
+            <button type="button" class="home-native-files-card" data-sgc-native-files hidden>
+                <span class="home-portal-icon"><i class="ph-duotone ph-folder-open" aria-hidden="true"></i></span>
+                <span class="home-portal-copy">
+                    <strong>Meus arquivos baixados</strong>
+                    <small>Relatórios, comprovantes e PDFs salvos neste aparelho</small>
+                </span>
+                <i class="ph ph-caret-right home-portal-arrow" aria-hidden="true"></i>
+            </button>
+
+            @if($portals->isNotEmpty())
+                <div class="home-portal-groups">
+                    @foreach($portalAreas as $area => $group)
+                        @continue(! $portalGroups->has($area))
+                        <section class="home-portal-group" data-home-portal-group data-home-area="{{ $area }}" aria-labelledby="sheet-group-{{ $area }}">
+                            <div class="home-group-heading">
+                                <h3 id="sheet-group-{{ $area }}">{{ $group }}</h3>
+                                <small>{{ $portalGroups[$area]->count() }} {{ $portalGroups[$area]->count() === 1 ? 'acesso' : 'acessos' }}</small>
+                            </div>
+                            <nav class="home-portals" aria-label="{{ $group }}">
+                                @foreach($portalGroups[$area] as $portal)
+                                    @php
+                                        [$label, $icon] = $portalTiles[$portal['key'] ?? '']
+                                            ?? [$portal['name'], $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
+                                    @endphp
+                                    <a class="home-portal" href="{{ $portal['url'] }}" data-home-portal data-portal-key="{{ $portal['key'] }}" data-portal-area="{{ $area }}" data-search="{{ $group }} {{ $portal['name'] }} {{ $label }} {{ $portal['description'] ?? '' }}">
+                                        <span class="home-portal-icon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
+                                        <span class="home-portal-copy">
+                                            <strong>{{ $label }}</strong>
+                                            @if(filled($portal['description'] ?? null))
+                                                <small>{{ $portal['description'] }}</small>
+                                            @endif
+                                        </span>
+                                        <i class="ph ph-caret-right home-portal-arrow" aria-hidden="true"></i>
+                                    </a>
+                                @endforeach
+                            </nav>
+                        </section>
+                    @endforeach
+                </div>
+                <div class="home-empty" data-home-empty hidden role="status">
+                    <i class="ph-duotone ph-magnifying-glass" aria-hidden="true"></i>
+                    <strong>Nenhuma ferramenta encontrada.</strong>
+                    <span class="home-muted">Tente outro termo ou limpe os filtros.</span>
+                    <button type="button" class="home-area-chip" data-home-reset-filters>
+                        <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+                        Limpar filtros
+                    </button>
+                </div>
+            @else
+                <p class="home-muted">{{ $error ?? 'Nenhum portal disponível para sua conta nesta organização.' }}</p>
+            @endif
+
+            @if($hubResources->isNotEmpty() || $quickLinks->isNotEmpty() || $hubNews->isNotEmpty() || $currentTenant)
+                <div class="home-sheet-extras">
+                    @if($hubResources->isNotEmpty())
+                        <section class="home-side-section" aria-labelledby="sheet-resources-title">
+                            <header class="home-block-head"><h2 id="sheet-resources-title">Recursos da organização</h2></header>
+                            <nav class="home-resource-list">
+                                @foreach($hubResources as $resource)
+                                    <a class="home-resource" href="{{ $resource['url'] }}"><i class="ph {{ $resource['icon'] }}" aria-hidden="true"></i><strong>{{ $resource['label'] }}</strong><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+                                @endforeach
+                            </nav>
+                        </section>
+                    @endif
+                    @if($quickLinks->isNotEmpty())
+                        <section class="home-side-section" aria-labelledby="sheet-shortcuts-title">
+                            <header class="home-block-head"><h2 id="sheet-shortcuts-title">Outros acessos</h2></header>
+                            <nav class="home-extra-shortcuts">
+                                @foreach($quickLinks as $link)
+                                    <a class="home-extra-shortcut" href="{{ $link['url'] }}"><i class="ph {{ $link['icon'] }}" aria-hidden="true"></i>{{ $link['label'] }}</a>
+                                @endforeach
+                            </nav>
+                        </section>
+                    @endif
+                    @if($hubNews->isNotEmpty())
+                        <section class="home-side-section" aria-labelledby="sheet-news-title">
+                            <header class="home-block-head"><h2 id="sheet-news-title">Mural da organização</h2></header>
+                            <ul class="home-news-list">
+                                @foreach($hubNews as $news)
+                                    <li class="home-news-row"><strong>{{ $news['title'] }}</strong>@if(filled($news['description']))<p class="home-muted">{{ $news['description'] }}</p>@endif @if($newsUrl = $normalizeResourceUrl($news['url'] ?? null))<a class="home-link" href="{{ $newsUrl }}">Abrir aviso <i class="ph ph-arrow-right" aria-hidden="true"></i></a>@endif</li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+                    @if($currentTenant && ($tenantDocument || $tenantLocation || $tenantDescription || $tenantWhatsappUrl || $tenantPhoneUrl || $tenantEmailUrl || $tenantWebsite))
+                        <section class="home-side-section" aria-labelledby="sheet-contact-title">
+                            <header class="home-block-head"><h2 id="sheet-contact-title">Dados e contato</h2></header>
+                            <div class="home-contact-copy">
+                                @if($tenantDocument)<p class="home-muted">CNPJ {{ $tenantDocument }}</p>@endif
+                                @if($tenantLocation)<p class="home-muted">{{ $tenantLocation }}</p>@endif
+                                @if($tenantDescription)<p class="home-muted">{{ $tenantDescription }}</p>@endif
+                            </div>
+                            <nav class="home-extra-shortcuts">
+                                @foreach([
+                                    ['WhatsApp', 'ph-whatsapp-logo', $tenantWhatsappUrl],
+                                    ['Telefone', 'ph-phone', $tenantPhoneUrl],
+                                    ['E-mail', 'ph-envelope', $tenantEmailUrl],
+                                    ['Site', 'ph-globe', $tenantWebsite],
+                                ] as [$label, $icon, $contactUrl])
+                                    @if($contactUrl)<a class="home-extra-shortcut" href="{{ $contactUrl }}"><i class="ph {{ $icon }}" aria-hidden="true"></i>{{ $label }}</a>@endif
+                                @endforeach
+                            </nav>
+                        </section>
+                    @endif
+                </div>
+            @endif
+        </div>
+        <x-slot:footer>
+            <a class="ca-btn ca-btn--secondary" href="{{ $toolsUrl }}">
+                <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
+                Abrir página completa
+            </a>
+            <button type="button" class="ca-btn" data-campo-modal-close>Fechar</button>
+        </x-slot:footer>
+    </x-campo-modal>
+
+    {{-- Dialog de detalhes da previsão do tempo --}}
+    @if($weatherUrl)
+        <dialog class="ca-dialog" id="home-weather-dialog" aria-labelledby="home-weather-title">
+            <div class="ca-dialog-panel">
+                <header class="ca-dialog-head">
+                    <span class="ca-dialog-icon" aria-hidden="true"><i class="ph-duotone ph-cloud-sun" data-weather-dialog-icon></i></span>
+                    <div>
+                        <h2 id="home-weather-title">Previsão do tempo</h2>
+                        <p data-weather-dialog-location>Carregando local…</p>
+                    </div>
+                    <button type="button" class="ca-dialog-close" data-back-close aria-label="Fechar">
+                        <i class="ph ph-x" aria-hidden="true"></i>
+                    </button>
+                </header>
+                <div class="ca-dialog-body" data-weather-dialog-body>
+                    <p class="home-muted">Consultando previsão…</p>
+                </div>
+                <footer class="ca-dialog-actions">
+                    <button type="button" class="ca-btn" data-weather-dialog-close>Fechar</button>
+                </footer>
+            </div>
+        </dialog>
     @endif
 </section>
 @endsection
 
 @push('scripts')
 @if(! empty($deliveries))
-<script src="{{ asset('assets/hub-deliveries.js') }}?v=5" defer></script>
+<script src="{{ asset('assets/hub-deliveries.js') }}?v=6" defer></script>
 @endif
 <script>
 (() => {
@@ -401,6 +758,8 @@
     if (!home) return;
 
     const quickPortals = [...home.querySelectorAll('[data-home-quick-portal]')];
+    const quickGrid = home.querySelector('[data-home-quickgrid]');
+    const moreTile = quickGrid?.querySelector('.home-quicktile.is-more');
     const historyKey = `${home.dataset.historyKey}.frequent`;
     const readVisits = () => {
         try {
@@ -409,14 +768,14 @@
         } catch { return {}; }
     };
     const updateSuggestions = () => {
-        if (!quickPortals.length) return;
+        if (!quickPortals.length || !quickGrid) return;
         const visits = readVisits();
         const count = portal => Number(visits[portal.dataset.portalKey]) || 0;
         const sorted = [...quickPortals].sort((a, b) => count(b) - count(a));
-        const grid = quickPortals[0].parentElement;
         sorted.forEach((portal, index) => {
-            portal.hidden = index >= 4;
-            grid.append(portal);
+            portal.hidden = index >= 7;
+            if (moreTile) quickGrid.insertBefore(portal, moreTile);
+            else quickGrid.append(portal);
         });
     };
     const recordVisit = event => {
@@ -431,25 +790,214 @@
     };
     home.addEventListener('click', recordVisit);
     home.addEventListener('auxclick', recordVisit);
-    home.addEventListener('click', event => {
-        const bar = event.target.closest('[data-chart-bar]');
-        if (!bar || bar.closest('[aria-busy="true"]')) return;
-        const chart = bar.closest('[data-chart-series], [data-hub-delivery-chart]');
-        chart.querySelector('[data-chart-bar][aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
-        bar.setAttribute('aria-pressed', 'true');
-        chart.querySelector('[data-chart-caption]').textContent = bar.dataset.chartBar;
-    });
     window.addEventListener('pageshow', updateSuggestions);
     updateSuggestions();
 
+    // Bottom sheet agrupado de Ferramentas
+    const toolsSheet = document.getElementById('home-tools-sheet');
+    const openToolsSheet = (event) => {
+        if (!toolsSheet) return;
+        event?.preventDefault();
+        if (window.SgcOverlayManager?.open) {
+            window.SgcOverlayManager.open(toolsSheet);
+        } else {
+            toolsSheet.hidden = false;
+            toolsSheet.classList.add('is-open');
+            toolsSheet.setAttribute('aria-hidden', 'false');
+        }
+    };
+    document.querySelectorAll('[data-open-tools-sheet]').forEach(btn => btn.addEventListener('click', openToolsSheet));
+    document.querySelectorAll('.nav-tabs [data-nav-key="directory"]').forEach(link => {
+        link.addEventListener('click', (event) => {
+            if (!toolsSheet) return;
+            openToolsSheet(event);
+        });
+    });
+
+    // Busca e filtros dentro do bottom sheet de ferramentas
+    const sheetScope = toolsSheet || home;
+    const sheetPortals = [...sheetScope.querySelectorAll('[data-home-portal]')];
+    const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    const search = sheetScope.querySelector('[data-home-search]');
+    const clear = sheetScope.querySelector('[data-home-search-clear]');
+    const resetFilters = sheetScope.querySelector('[data-home-reset-filters]');
+    const areaButtons = [...sheetScope.querySelectorAll('[data-home-area-filter]')];
+    const groups = [...sheetScope.querySelectorAll('[data-home-portal-group]')];
+    const empty = sheetScope.querySelector('[data-home-empty]');
+    let activeArea = 'all';
+
+    const applyFilters = () => {
+        const query = normalize((search?.value || '').trim());
+        const useArea = query === '' ? activeArea : 'all';
+        let matches = 0;
+
+        sheetPortals.forEach(portal => {
+            const matchesArea = useArea === 'all' || portal.dataset.portalArea === useArea;
+            const matchesSearch = query === '' || normalize(portal.dataset.search).includes(query);
+            const visible = matchesArea && matchesSearch;
+            portal.hidden = !visible;
+            if (visible) matches++;
+        });
+        groups.forEach(group => {
+            group.hidden = !group.querySelector('[data-home-portal]:not([hidden])');
+        });
+        areaButtons.forEach(button => {
+            const isSelected = button.dataset.homeAreaFilter === activeArea;
+            button.classList.toggle('is-active', isSelected);
+            button.setAttribute('aria-pressed', String(isSelected));
+        });
+        if (empty) empty.hidden = matches !== 0;
+        if (clear) clear.hidden = query === '';
+    };
+    areaButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            activeArea = button.dataset.homeAreaFilter || 'all';
+            if (search && search.value) search.value = '';
+            applyFilters();
+        });
+    });
+    search?.addEventListener('input', applyFilters);
+    clear?.addEventListener('click', () => {
+        if (!search) return;
+        search.value = '';
+        applyFilters();
+        search.focus();
+    });
+    resetFilters?.addEventListener('click', () => {
+        activeArea = 'all';
+        if (search) search.value = '';
+        applyFilters();
+        search?.focus();
+    });
+
+    // Sincroniza contador de notificações na pílula do Hero
+    const heroNoticeLabel = home.querySelector('[data-home-notice-summary]');
+    const syncHeroNotice = () => {
+        if (!heroNoticeLabel) return;
+        const badge = document.querySelector('.notification-header-link .notification-count');
+        const count = badge && !badge.hidden ? Number(badge.textContent.trim()) || 0 : 0;
+        heroNoticeLabel.textContent = count > 0
+            ? `${count} ${count === 1 ? 'aviso' : 'avisos'}`
+            : 'Avisos em dia';
+    };
+    const headerBadge = document.querySelector('.notification-header-link .notification-count');
+    if (headerBadge && 'MutationObserver' in window) {
+        new MutationObserver(syncHeroNotice).observe(headerBadge, { childList: true, attributes: true, characterData: true, subtree: true });
+    }
+    syncHeroNotice();
+
+    // Widget de Previsão do Tempo (lazy-loaded + modal 5 dias)
+    const weatherBtn = home.querySelector('[data-hub-weather]');
+    const weatherDialog = document.getElementById('home-weather-dialog');
+    let weatherData = null;
+
+    const renderWeatherChip = (data) => {
+        if (!weatherBtn) return;
+        const tempEl = weatherBtn.querySelector('[data-weather-temp]');
+        const sumEl = weatherBtn.querySelector('[data-weather-summary]');
+        const iconEl = weatherBtn.querySelector('[data-weather-icon]');
+        if (!data?.available || !data.current) {
+            if (tempEl) tempEl.textContent = '--°';
+            if (sumEl) sumEl.textContent = data?.location || 'Tempo indisponível';
+            return;
+        }
+        if (tempEl) tempEl.textContent = `${data.current.temp}°`;
+        if (sumEl) {
+            const rain = data.current.rain_prob > 0 ? ` · ${data.current.rain_prob}% chuva` : '';
+            sumEl.textContent = `${data.current.condition}${rain}`;
+        }
+        if (iconEl && data.current.icon) {
+            iconEl.className = `ph-duotone ${data.current.icon}`;
+        }
+    };
+
+    const renderWeatherDialog = (data) => {
+        if (!weatherDialog) return;
+        const locEl = weatherDialog.querySelector('[data-weather-dialog-location]');
+        const bodyEl = weatherDialog.querySelector('[data-weather-dialog-body]');
+        const iconEl = weatherDialog.querySelector('[data-weather-dialog-icon]');
+        const esc = v => String(v ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[c]));
+
+        if (!data?.available || !data.current) {
+            if (locEl) locEl.textContent = data?.location || 'Local indisponível';
+            if (bodyEl) bodyEl.innerHTML = '<p class="home-muted">Não foi possível obter a previsão agora. Tente novamente mais tarde.</p>';
+            return;
+        }
+        if (locEl) locEl.textContent = `${data.location} · Atualizado às ${data.updated_at || '--:--'}`;
+        if (iconEl && data.current.icon) iconEl.className = `ph-duotone ${data.current.icon}`;
+
+        const daysHtml = (data.daily || []).map(day => `
+            <div class="home-weather-day">
+                <i class="ph-duotone ${esc(day.icon)}" aria-hidden="true"></i>
+                <div class="home-weather-day__copy">
+                    <strong>${esc(day.label)}</strong>
+                    <small>${esc(day.short_date)} · ${esc(day.condition)}</small>
+                </div>
+                <div class="home-weather-day__meta">
+                    ${day.rain_prob > 0 ? `<span class="home-weather-rain"><i class="ph ph-drop" aria-hidden="true"></i> ${day.rain_prob}%</span>` : ''}
+                    <strong>${day.temp_max}° <span>/ ${day.temp_min}°</span></strong>
+                </div>
+            </div>`).join('');
+
+        if (bodyEl) {
+            bodyEl.innerHTML = `
+                <div class="home-weather-current">
+                    <strong class="home-weather-current__temp">${data.current.temp}°C</strong>
+                    <span>${esc(data.current.condition)}</span>
+                </div>
+                <div class="home-weather-metrics">
+                    <div><small>Sensação</small><strong>${data.current.feels_like}°</strong></div>
+                    <div><small>Umidade</small><strong>${data.current.humidity}%</strong></div>
+                    <div><small>Vento</small><strong>${data.current.wind_kmh} km/h</strong></div>
+                </div>
+                <div class="home-weather-days">${daysHtml}</div>`;
+        }
+    };
+
+    if (weatherBtn) {
+        const fetchWeather = async () => {
+            try {
+                const response = await fetch(weatherBtn.dataset.weatherUrl, {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) return;
+                weatherData = await response.json();
+                renderWeatherChip(weatherData);
+                if (weatherDialog?.open) renderWeatherDialog(weatherData);
+            } catch {
+                renderWeatherChip({ available: false });
+            }
+        };
+        if ('requestIdleCallback' in window) window.requestIdleCallback(fetchWeather, { timeout: 1200 });
+        else setTimeout(fetchWeather, 150);
+
+        weatherBtn.addEventListener('click', () => {
+            if (!weatherDialog) return;
+            renderWeatherDialog(weatherData);
+            if (!weatherDialog.open && typeof weatherDialog.showModal === 'function') weatherDialog.showModal();
+        });
+        weatherDialog?.querySelectorAll('[data-back-close], [data-weather-dialog-close]').forEach(btn => {
+            btn.addEventListener('click', () => weatherDialog.close());
+        });
+        weatherDialog?.addEventListener('click', event => {
+            if (event.target === weatherDialog) weatherDialog.close();
+        });
+    }
+
+    // Painel de Atividade (Entregas | Agenda | Financeiro) com auto-revalidação ao alternar abas
     const activity = home.querySelector('[data-home-activity]');
     const tabs = [...(activity?.querySelectorAll('[role="tab"]') ?? [])];
+    const deliveriesPanel = activity?.querySelector('#home-panel-deliveries');
     const finance = activity?.querySelector('[data-home-finance-url]');
     const financeStatus = finance?.querySelector('[data-home-finance-status]');
     const financeRetry = finance?.querySelector('[data-home-finance-retry]');
     const agenda = activity?.querySelector('[data-agenda-url]');
     let financeLoading = false;
     let financeLoaded = false;
+    let financeFetchedAt = 0;
+    let agendaFetchedAt = Date.now();
+    const TAB_TTL_MS = 30_000;
 
     async function fetchChart(url, selector) {
         const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
@@ -461,25 +1009,40 @@
         return result;
     }
 
-    async function loadFinance() {
-        if (!finance || financeLoading || financeLoaded) return;
+    async function loadFinance({ silent = false } = {}) {
+        if (!finance || financeLoading) return;
+        if (financeLoaded && Date.now() - financeFetchedAt < TAB_TTL_MS) return;
         financeLoading = true;
-        finance.setAttribute('aria-busy', 'true');
-        financeStatus.textContent = '';
-        financeRetry.hidden = true;
+        if (!silent && !financeLoaded) {
+            finance.setAttribute('aria-busy', 'true');
+            financeStatus.textContent = '';
+            financeRetry.hidden = true;
+        }
         try {
             const summary = await fetchChart(finance.dataset.homeFinanceUrl, '[data-hub-finances]');
             finance.querySelector('[data-home-finance-content]').replaceChildren(summary);
             alignFinanceSeries(summary);
             financeLoaded = true;
+            financeFetchedAt = Date.now();
             financeStatus.textContent = '';
         } catch {
-            financeStatus.textContent = 'Não foi possível carregar os valores.';
-            financeRetry.hidden = false;
+            if (!financeLoaded) {
+                financeStatus.textContent = 'Não foi possível carregar os valores.';
+                financeRetry.hidden = false;
+            }
         } finally {
             financeLoading = false;
             finance.setAttribute('aria-busy', 'false');
         }
+    }
+
+    async function refreshAgendaIfStale() {
+        if (!agenda || Date.now() - agendaFetchedAt < TAB_TTL_MS) return;
+        try {
+            const result = await fetchChart(agenda.dataset.agendaUrl, '[data-agenda-result]');
+            agenda.querySelector('[data-agenda-content]')?.replaceChildren(result);
+            agendaFetchedAt = Date.now();
+        } catch {}
     }
 
     const selectTab = selected => {
@@ -489,9 +1052,17 @@
             tab.setAttribute('aria-selected', String(active));
             tab.tabIndex = active ? 0 : -1;
             panel.hidden = !active;
-            if (active && finance && panel === finance) {
-                if (financeLoaded) alignFinanceSeries(finance);
-                else loadFinance();
+            if (active && deliveriesPanel && panel === deliveriesPanel) {
+                window.SgcHubDeliveries?.refreshIfStale?.();
+            } else if (active && agenda && panel === agenda) {
+                refreshAgendaIfStale();
+            } else if (active && finance && panel === finance) {
+                if (financeLoaded) {
+                    alignFinanceSeries(finance);
+                    loadFinance({ silent: true });
+                } else {
+                    loadFinance();
+                }
             }
         });
     };
@@ -506,7 +1077,7 @@
             selectTab(tabs[target]);
         });
     });
-    financeRetry?.addEventListener('click', loadFinance);
+    financeRetry?.addEventListener('click', () => loadFinance());
     if (finance && !finance.hidden) loadFinance();
 
     const selectFinanceSeries = (root, value) => {

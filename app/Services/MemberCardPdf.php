@@ -110,6 +110,11 @@ final class MemberCardPdf
         return $monthlyDates->unique(fn ($date) => $date->format('Y-m'))->sort()->values();
     }
 
+    public function logo(Tenant $tenant): ?string
+    {
+        return $this->localImage($tenant->logo);
+    }
+
     private function localImage(?string $path): ?string
     {
         if (! $path || ! preg_match('~^[\w./-]+$~u', $path) || str_contains($path, '..')) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Tenant;
 use App\Services\PortalDirectory;
 use App\Services\HubActivity;
+use App\Services\WeatherService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -234,6 +235,22 @@ class HubController extends Controller
             'month' => $activity->financeMonth($user, $currentTenant, $member, $provider, $organization, CarbonImmutable::today('America/Sao_Paulo')),
         ])
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function weather(Request $request, int $tenant, WeatherService $weather): JsonResponse
+    {
+        $currentTenant = $this->activityTenant($request, $tenant);
+        $coords = $request->validate([
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lon' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        $lat = isset($coords['lat']) ? (float) $coords['lat'] : null;
+        $lon = isset($coords['lon']) ? (float) $coords['lon'] : null;
+
+        return response()
+            ->json($weather->forecastForTenant($currentTenant, $lat, $lon))
+            ->header('Cache-Control', 'private, max-age=900');
     }
 
     private function activityTenant(Request $request, int $tenant): Tenant

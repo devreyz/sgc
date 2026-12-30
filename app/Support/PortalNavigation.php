@@ -83,7 +83,7 @@ class PortalNavigation
                 ['key' => 'security', 'label' => 'Segurança', 'route' => 'security.index', 'icon' => 'shield-check'],
             ],
             'associate' => [
-                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'associate.dashboard', 'icon' => 'house'],
+                ['key' => 'dashboard', 'label' => 'Meu painel', 'mobile_label' => 'Painel', 'route' => 'associate.dashboard', 'icon' => 'identification-badge'],
                 ...(($memberActivity['projects'] ?? true) || $active === 'projects' ? [['key' => 'projects', 'label' => 'Projetos', 'route' => 'associate.projects', 'icon' => 'folder-open']] : []),
                 ...(($memberActivity['deliveries'] ?? true) || $active === 'deliveries' ? [['key' => 'deliveries', 'label' => 'Entregas', 'route' => 'associate.deliveries', 'icon' => 'package']] : []),
                 ['key' => 'services', 'label' => 'Serviços', 'route' => 'associate.services', 'icon' => 'briefcase'],
@@ -92,7 +92,7 @@ class PortalNavigation
             ],
             'delivery' => isset($memberActivity['project_id'])
                 ? [
-                    ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house', 'mobile' => !($memberActivity['project_active'] ?? true)],
+                    ['key' => 'dashboard', 'label' => 'Resumo entregas', 'mobile_label' => 'Resumo', 'route' => 'delivery.dashboard', 'icon' => 'chart-pie-slice', 'mobile' => !($memberActivity['project_active'] ?? true)],
                     ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
                     ...(($memberActivity['project_active'] ?? true)
                         ? [['key' => 'register', 'label' => 'Registrar', 'route' => 'delivery.register', 'parameters' => ['project' => $memberActivity['project_id']], 'icon' => 'package']]
@@ -105,7 +105,7 @@ class PortalNavigation
                         ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text', 'mobile' => false]] : []),
                 ]
                 : [
-                    ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
+                    ['key' => 'dashboard', 'label' => 'Resumo entregas', 'mobile_label' => 'Resumo', 'route' => 'delivery.dashboard', 'icon' => 'chart-pie-slice'],
                     ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
                     ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
                         ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text']] : []),
@@ -114,7 +114,7 @@ class PortalNavigation
                 ],
             'pre-distributions' => (auth()->user()?->hasAnyRole(['admin', 'super_admin', 'registrador_entregas']) ?? false)
                 ? [
-                    ['key' => 'dashboard', 'label' => 'Início', 'route' => 'delivery.dashboard', 'icon' => 'house'],
+                    ['key' => 'dashboard', 'label' => 'Resumo entregas', 'mobile_label' => 'Resumo', 'route' => 'delivery.dashboard', 'icon' => 'chart-pie-slice'],
                     ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
                     ['key' => 'sheets', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text'],
                     ...($tenantSlug ? [['key' => 'notices', 'label' => 'Avisos', 'route' => 'notifications.index', 'icon' => 'bell']] : []),
@@ -129,7 +129,7 @@ class PortalNavigation
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery-viewer.index', 'icon' => 'folder-open'],
             ],
             'provider' => [
-                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'provider.dashboard', 'icon' => 'house'],
+                ['key' => 'dashboard', 'label' => 'Painel prestador', 'mobile_label' => 'Painel', 'route' => 'provider.dashboard', 'icon' => 'briefcase'],
                 ['key' => 'orders', 'label' => 'Ordens', 'route' => 'provider.orders', 'icon' => 'clipboard-text'],
                 ['key' => 'financial', 'label' => 'Financeiro', 'route' => 'provider.financial', 'icon' => 'wallet'],
                 ...(self::canAccessProviderExpenses($tenantSlug) ? [['key' => 'expenses', 'label' => 'Despesas', 'route' => 'provider.expenses', 'icon' => 'receipt']] : []),
@@ -159,7 +159,7 @@ class PortalNavigation
                 ['key' => 'new-receipt', 'label' => 'Novo recibo', 'route' => 'finance.receipts.create', 'icon' => 'plus-circle'],
             ],
             'accounting' => [
-                ['key' => 'queue', 'label' => 'Visão geral', 'mobile_label' => 'Início', 'route' => 'accounting.index', 'icon' => 'house'],
+                ['key' => 'queue', 'label' => 'Visão geral', 'mobile_label' => 'Painel', 'route' => 'accounting.index', 'icon' => 'calculator'],
                 ['key' => 'processes', 'label' => 'Faturamentos', 'mobile_label' => 'Faturas', 'route' => 'accounting.processes.index', 'icon' => 'receipt'],
                 ['key' => 'reports', 'label' => 'Relatórios', 'mobile_label' => 'Relatórios', 'route' => 'accounting.reports.analytical-deliveries', 'icon' => 'chart-bar'],
                 ['key' => 'fiscal', 'label' => 'Documentos fiscais', 'mobile_label' => 'Fiscais', 'route' => 'accounting.fiscal.index', 'icon' => 'file-text'],
@@ -177,7 +177,7 @@ class PortalNavigation
                 ['key' => 'system', 'label' => 'Sistema', 'route' => 'secretary.system.index', 'icon' => 'file-pdf'],
             ],
             'buyer' => [
-                ['key' => 'dashboard', 'label' => 'Início', 'route' => 'buyer.dashboard', 'icon' => 'house'],
+                ['key' => 'dashboard', 'label' => 'Painel compras', 'mobile_label' => 'Painel', 'route' => 'buyer.dashboard', 'icon' => 'shopping-bag'],
                 ['key' => 'projects', 'label' => 'Projetos', 'route' => 'buyer.projects', 'icon' => 'folder-open'],
                 ['key' => 'authorizations', 'label' => 'Autorizações', 'route' => 'buyer.authorizations.index', 'icon' => 'seal-check'],
             ],

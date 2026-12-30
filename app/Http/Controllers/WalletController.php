@@ -3,18 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Associate;
+use App\Models\MemberCardCredential;
 use App\Models\Tenant;
+use App\Services\MemberCardAccess;
 use App\Services\MemberCardPdf;
+use App\Support\CampoDot;
+use App\Support\MemberCardPalette;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use SimpleSoftwareIO\QrCode\Generator;
 
 class WalletController extends Controller
 {
     /**
      * Show the digital wallet page.
      */
-    public function show(Request $request)
+    public function show(Request $request, MemberCardPdf $cards)
     {
         $user = Auth::user();
 
@@ -55,19 +61,74 @@ class WalletController extends Controller
             'member_number' => $associate ? MemberCardPdf::membershipNumber($associate) : null,
         ];
 
+        $activeCredential = null;
+        $hasAccessCredential = false;
+        $previewQr = null;
+        if ($associate && Schema::hasTable('member_card_credentials')) {
+            $activeCredential = MemberCardCredential::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('associate_id', $associate->id)
+                ->whereNull('revoked_at')
+                ->latest('id')
+                ->first();
+            $hasAccessCredential = $activeCredential !== null;
+        }
+
+        if ($associate) {
+            try {
+                $validationUrl = $activeCredential
+                    ? route('member-card.compact', ['compact' => CampoDot::compact($activeCredential->identifier)])
+                    : (filled($associate->validation_token)
+                        ? route('member-card.validate', ['token' => $associate->validation_token])
+                        : null);
+                if ($validationUrl) {
+                    $previewQr = 'data:image/svg+xml;base64,'.base64_encode(
+                        (string) (new Generator)->format('svg')->size(220)->margin(2)->errorCorrection('L')->generate($validationUrl)
+                    );
+                }
+            } catch (\Throwable) {
+                $previewQr = null;
+            }
+        }
+
+        $organizationAddress = trim(implode(', ', array_filter([
+            trim(implode(' ', array_filter([$tenant->address, $tenant->address_number]))),
+            $tenant->neighborhood,
+            trim(($tenant->city ?? '').($tenant->state ? '/'.$tenant->state : '')),
+            $tenant->zip_code,
+        ])));
+        $memberAddress = $associate ? trim(implode(', ', array_filter([
+            $associate->address,
+            $associate->district,
+            trim(($associate->city ?? '').($associate->state ? '/'.$associate->state : '')),
+            $associate->zip_code,
+        ]))) : '';
+        $presidentName = $tenant->legal_representative_name
+            && str_contains(mb_strtolower((string) $tenant->legal_representative_role), 'presid')
+            ? $tenant->legal_representative_name
+            : null;
+
         return response()->view('wallet.show', [
             'user' => $user,
             'tenant' => $tenant,
             'associate' => $associate,
             'memberDisplayName' => $associate?->display_name ?? $user->getTenantName($tenant->id),
             'membershipCard' => $membershipCard,
+            'palette' => MemberCardPalette::for($tenant),
+            'logo' => $cards->logo($tenant),
+            'activeCredential' => $activeCredential,
+            'hasAccessCredential' => $hasAccessCredential,
+            'organizationAddress' => $organizationAddress,
+            'memberAddress' => $memberAddress,
+            'presidentName' => $presidentName,
+            'previewQr' => $previewQr,
         ])->header('Cache-Control', 'private, no-store');
     }
 
     /**
-     * Generate printable membership card.
+     * Generate printable membership card (including CampoDot optical access code for the authenticated member).
      */
-    public function printCard(Request $request, MemberCardPdf $cards)
+    public function printCard(Request $request, MemberCardPdf $cards, MemberCardAccess $access)
     {
         $user = Auth::user();
 
@@ -87,7 +148,32 @@ class WalletController extends Controller
             ->firstOrFail();
 
         $year = $request->validate(['year' => 'sometimes|integer|between:2000,2099'])['year'] ?? null;
-        return response($cards->render($tenant, $associate, $user, $request->boolean('cut_marks', true), null, null, $year ? (int) $year : null), 200, [
+        $cutMarks = $request->boolean('cut_marks', true);
+        $withAccess = $request->boolean('access', true);
+        $pdfBytes = null;
+
+        if ($withAccess && Schema::hasTable('member_card_credentials')) {
+            $current = MemberCardCredential::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('associate_id', $associate->id)
+                ->whereNull('revoked_at')
+                ->latest('id')
+                ->first();
+
+            if ($current && str_starts_with($current->code_hash, CampoDot::REPRINTABLE_PREFIX)) {
+                $code = CampoDot::reprintCode($current->identifier);
+                $pdfBytes = $cards->render($tenant, $associate, $user, $cutMarks, $current, $code, $year ? (int) $year : null);
+            } elseif ($current && $access->hasPdf($current) && $cutMarks) {
+                $pdfBytes = $access->issuedPdf($current, $year ? (int) $year : null);
+            } elseif (! $current) {
+                [$credential, $code] = $access->issue($associate, (int) $user->id);
+                $pdfBytes = $cards->render($tenant, $associate, $user, $cutMarks, $credential, $code, $year ? (int) $year : null);
+            }
+        }
+
+        $pdfBytes ??= $cards->render($tenant, $associate, $user, $cutMarks, null, null, $year ? (int) $year : null);
+
+        return response($pdfBytes, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline').'; filename="carteirinha-sgc.pdf"',
             'Cache-Control' => 'no-store, private',
@@ -97,5 +183,4 @@ class WalletController extends Controller
             'X-SGC-Document-Path' => 'Carteirinhas',
         ]);
     }
-
 }

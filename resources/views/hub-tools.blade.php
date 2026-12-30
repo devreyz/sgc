@@ -2,7 +2,6 @@
 
 @section('title', 'Ferramentas')
 @section('page-title', 'Ferramentas')
-@section('home-minimal-header', 'true')
 
 @php
     $currentTenant = $currentTenant ?? null;

@@ -1002,13 +1002,15 @@
         position: relative;
         width: 124px;
         height: 124px;
+        flex: 0 0 auto;
     }
 
-    .ca-avatar {
-        display: grid;
-        place-items: center;
-        width: 124px;
-        height: 124px;
+    .ca-avatar,
+    img.ca-avatar {
+        display: block;
+        width: 124px !important;
+        height: 124px !important;
+        aspect-ratio: 1 / 1;
         overflow: hidden;
         border-radius: 30px;
         border: 3px solid color-mix(in srgb, var(--ca-accent) 62%, transparent);
@@ -1017,8 +1019,14 @@
         font-size: 2.15rem;
         font-weight: 800;
         object-fit: cover;
+        object-position: center;
         box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm));
         transition: opacity .15s ease;
+    }
+
+    div.ca-avatar {
+        display: grid;
+        place-items: center;
     }
 
     .ca-avatar.is-processing {
@@ -1049,6 +1057,7 @@
 
     .ca-profile-hint {
         max-width: 280px;
+        margin: 0;
         color: var(--ca-secondary);
         font-size: .82rem;
         line-height: 1.48;
@@ -1160,160 +1169,363 @@
             var(--ca-soft);
     }
 
-    .ca-id-card {
-        position: relative;
-        isolation: isolate;
-        overflow: hidden;
-        width: 100%;
-        max-width: 470px;
-        margin-inline: auto;
-        border-radius: 20px;
-        border: 1px solid color-mix(in srgb, var(--theme-emerald-a) 22%, var(--ca-border));
-        background: #fffefa;
-        color: #16261f;
-        box-shadow: 0 18px 38px rgb(15 41 31 / .14);
+    /* Prévia realista da Carteirinha Frente/Verso (85,6 × 53,98 mm) */
+    .ca-id-tabs {
+        display: inline-grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 10px;
+        border: 1px solid var(--ca-border);
+        background: var(--ca-soft);
+        flex: 0 0 auto;
     }
 
-    .ca-id-card::after {
+    .ca-id-tabs button {
+        min-height: 32px;
+        padding: 0 .72rem;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ca-secondary);
+        font-size: .78rem;
+        font-weight: 720;
+        cursor: pointer;
+    }
+
+    .ca-id-tabs button.is-active {
+        background: var(--ca-primary);
+        color: var(--ca-on-brand);
+    }
+
+    .ca-id-face {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 440px;
+        aspect-ratio: 85.6 / 53.98;
+        margin-inline: auto;
+        overflow: hidden;
+        border-radius: 14px;
+        border: 1px solid color-mix(in srgb, var(--card-primary, #173d32) 38%, transparent);
+        background: #fffefa;
+        color: #142119;
+        box-shadow: 0 18px 36px rgb(15 41 31 / .16);
+    }
+
+    .ca-id-face[hidden] {
+        display: none !important;
+    }
+
+    .ca-id-face-head {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: .55rem;
+        height: 22%;
+        min-height: 44px;
+        padding: 0 .85rem;
+        overflow: hidden;
+        background: var(--card-primary, #173d32);
+        color: var(--card-on-primary, #ffffff);
+    }
+
+    .ca-id-face-head.is-compact {
+        height: 15%;
+        min-height: 34px;
+    }
+
+    .ca-id-face-head::after {
         content: "";
         position: absolute;
-        right: -52px;
-        bottom: -62px;
-        z-index: 0;
-        width: 190px;
-        height: 190px;
+        right: -34px;
+        top: -54px;
+        width: 120px;
+        height: 120px;
         border-radius: 999px;
-        border: 24px solid color-mix(in srgb, #165b42 7%, transparent);
+        border: 18px solid color-mix(in srgb, var(--card-accent, #cfe866) 24%, transparent);
         pointer-events: none;
     }
 
-    .ca-id-card-top {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: .75rem;
-        padding: .95rem 1.15rem;
-        background: linear-gradient(135deg, #165b42 0%, #0f3f2e 100%);
-        color: #f3f7f2;
-    }
-
-    .ca-id-card-org {
-        min-width: 0;
-        font-size: .9rem;
-        font-weight: 800;
-        line-height: 1.25;
-    }
-
-    .ca-id-card-tag {
-        flex: 0 0 auto;
-        padding: .2rem .6rem;
-        border-radius: 999px;
-        background: #cfe866;
-        color: #173c2e;
-        font-size: .7rem;
-        font-weight: 800;
-        letter-spacing: .04em;
-        text-transform: uppercase;
-    }
-
-    .ca-id-card-body {
-        position: relative;
-        z-index: 1;
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: start;
-        gap: 1rem;
-        padding: 1.15rem;
-    }
-
-    .ca-id-photo {
-        width: 78px;
-        aspect-ratio: 3 / 4;
-        border-radius: 12px;
-        border: 2px solid #d9e2da;
-        object-fit: cover;
-        background: #eaf0e7;
-    }
-
-    .ca-id-photo-fallback {
+    .ca-id-face-logo {
         display: grid;
         place-items: center;
-        width: 78px;
-        aspect-ratio: 3 / 4;
-        border-radius: 12px;
-        border: 2px solid #d9e2da;
-        background: #e7f0e7;
-        color: #165b42;
-        font-size: 2rem;
+        width: 32px;
+        height: 32px;
+        padding: 2px;
+        border-radius: 6px;
+        background: #ffffff;
+        flex: 0 0 auto;
     }
 
-    .ca-id-label {
-        color: #53685e;
-        font-size: .72rem;
+    .ca-id-face-logo img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+    }
+
+    .ca-id-face-org {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+        font-size: clamp(.68rem, 2.2vw, .84rem);
+        font-weight: 800;
+        line-height: 1.18;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .ca-id-face-content {
+        position: relative;
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: 22% minmax(0, 1fr) 28%;
+        align-items: start;
+        gap: .6rem;
+        padding: .65rem .72rem 0;
+        min-height: 0;
+    }
+
+    .ca-id-face-photo {
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        border-radius: 6px;
+        border: 1.5px solid #d9e2da;
+        background: #e9eee5;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+    }
+
+    .ca-id-face-photo img {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover;
+    }
+
+    .ca-id-face-initials {
+        color: #233c2e;
+        font-size: 1.1rem;
+        font-weight: 800;
+    }
+
+    .ca-id-face-info {
+        display: grid;
+        gap: .3rem;
+        min-width: 0;
+    }
+
+    .ca-id-face-lbl {
+        display: block;
+        font-size: clamp(.48rem, 1.3vw, .56rem);
+        font-weight: 800;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #3f5548;
+    }
+
+    .ca-id-face-name {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: clamp(.72rem, 2.3vw, .9rem);
+        font-weight: 800;
+        line-height: 1.15;
+        color: #142119;
+    }
+
+    .ca-id-face-meta {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: .25rem .45rem;
+    }
+
+    .ca-id-face-field.is-full {
+        grid-column: 1 / -1;
+    }
+
+    .ca-id-face-field.is-bordered {
+        padding-top: .25rem;
+        border-top: 1px solid #d7e0d5;
+    }
+
+    .ca-id-face-val {
+        display: block;
+        font-size: clamp(.58rem, 1.7vw, .7rem);
+        font-weight: 760;
+        line-height: 1.18;
+        color: #142119;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ca-id-face-val.is-small {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        font-size: clamp(.52rem, 1.5vw, .62rem);
+    }
+
+    .ca-id-face-dot {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        padding: 3px;
+        border-radius: 8px;
+        border: 1px solid #d9e2da;
+        background: #ffffff;
+        align-self: end;
+    }
+
+    .ca-id-face-dot img {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain;
+    }
+
+    .ca-id-face-sign {
+        display: grid;
+        gap: 2px;
+        width: 62%;
+        padding: 0 0 .45rem .72rem;
+        text-align: center;
+        font-size: clamp(.46rem, 1.25vw, .54rem);
+        font-weight: 600;
+        color: #293b30;
+    }
+
+    .ca-id-face-sign.is-presidency {
+        width: 100%;
+        padding: .25rem 0 0;
+        margin-top: auto;
+    }
+
+    .ca-id-face-sign-line {
+        display: block;
+        height: 1px;
+        background: #415747;
+    }
+
+    .ca-id-back-number {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: baseline;
+        gap: .45rem;
+    }
+
+    .ca-id-back-number span {
+        font-size: .56rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: .04em;
+        opacity: .85;
     }
 
-    .ca-id-name {
-        margin-top: .16rem;
-        color: #16261f;
-        font-size: 1.08rem;
-        font-weight: 800;
-        line-height: 1.24;
-        overflow-wrap: anywhere;
-    }
-
-    .ca-id-bottom {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: .75rem;
-        margin-top: .85rem;
-    }
-
-    .ca-id-number {
-        display: inline-block;
-        margin-top: .18rem;
-        padding: .22rem .58rem;
-        border-radius: 8px;
-        background: #eef3ed;
-        color: #173c2e;
-        font-size: .92rem;
+    .ca-id-back-number strong {
+        font-size: clamp(.78rem, 2.3vw, .96rem);
         font-weight: 800;
         font-variant-numeric: tabular-nums;
     }
 
-    .ca-id-dot {
-        flex: 0 0 auto;
-        width: clamp(3.2rem, 15vw, 4.75rem);
-        padding: 4px;
-        border-radius: 10px;
-        border: 1px solid #d9e2da;
-        background: #ffffff;
+    .ca-id-back-grid {
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 29%;
+        gap: .55rem;
+        padding: .55rem .72rem;
+        min-height: 0;
     }
 
-    .ca-id-dot img {
-        display: block;
-        width: 100%;
-        height: auto;
-    }
-
-    .ca-id-card-foot {
+    .ca-id-back-left {
         position: relative;
-        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: .3rem;
+        min-width: 0;
+    }
+
+    .ca-id-back-watermark {
+        position: absolute;
+        left: 50%;
+        bottom: 18%;
+        transform: translateX(-50%);
+        max-width: 55%;
+        max-height: 45%;
+        opacity: .06;
+        pointer-events: none;
+    }
+
+    .ca-id-back-pair {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: .35rem;
+    }
+
+    .ca-id-back-right {
+        display: flex;
+        flex-direction: column;
+        gap: .4rem;
+        min-height: 0;
+    }
+
+    .ca-id-back-qr {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1 / 1;
+        border: 1px solid #d9e2da;
+        border-radius: 7px;
+        background: #ffffff;
+        padding: 3px;
+        color: #53685e;
+        font-size: 2rem;
+    }
+
+    .ca-id-back-qr img {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain;
+    }
+
+    .ca-id-back-finger {
+        flex: 1 1 auto;
+        display: grid;
+        place-items: center;
+        border: 1px solid #9fb09d;
+        border-radius: 8px;
+        background: #fffefa;
+        color: #b7c8b8;
+        font-size: 1.7rem;
+    }
+
+    .ca-id-preview-note {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: .5rem;
-        padding: .6rem 1.15rem;
-        border-top: 1px solid #e3ebe2;
-        background: #f4f7f2;
-        color: #53685e;
-        font-size: .74rem;
-        font-weight: 600;
+        justify-content: center;
+        gap: .38rem;
+        max-width: 440px;
+        margin: .75rem auto 0;
+        font-size: .76rem;
+        color: var(--ca-secondary);
+        text-align: center;
+    }
+
+    .ca-id-preview-note i {
+        color: var(--ca-primary);
+        flex: 0 0 auto;
     }
 
     .ca-wallet-fields {
