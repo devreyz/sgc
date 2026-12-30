@@ -22,96 +22,90 @@
         :root {
             color-scheme: light;
 
-            --green: #165b42;
-            --green-strong: #0f3f2e;
-            --green-soft: #e6f4ee;
+            --green: #173d32;
+            --green-strong: #0f2f25;
+            --green-mid: #1f5c46;
+            --green-soft: #e6f2eb;
+            --green-border: #b8d8c6;
 
-            --blue: #2563eb;
-            --blue-soft: #eff4ff;
+            --accent: #cfe866;
+            --accent-hover: #d9f172;
+            --accent-ink: #133126;
 
-            --amber: #a96f17;
-            --amber-soft: #fff7e8;
+            --blue: #1e4ed8;
+            --blue-soft: #eaf1fe;
+            --blue-border: #bfd3fb;
 
-            --red: #b94a48;
-            --red-soft: #fff0ef;
+            --amber: #9a5808;
+            --amber-soft: #fef4df;
+            --amber-border: #f0d091;
 
-            --violet: #7857a6;
-            --violet-soft: #f5f1fa;
+            --red: #a4262c;
+            --red-soft: #fdeeee;
+            --red-border: #f2c4c4;
 
-            --text: #0f241c;
-            --text-2: #4c6359;
-            --muted: #6f847b;
+            --text: #14231c;
+            --text-2: #43574d;
+            --muted: #61746b;
 
-            --border: #d4e0d8;
-            --border-soft: #e6efe9;
+            --border: #d5ded6;
+            --border-soft: #e5ebe4;
 
             --surface: #ffffff;
-            --surface-soft: #f6f9f7;
+            --surface-soft: #f2f5f1;
+            --surface-elevated: #fafbf9;
 
-            --page:
-                linear-gradient(
-                    180deg,
-                    #e8f3ed 0,
-                    #f2f6f3 260px,
-                    #f4f7f5 100%
-                );
-
-            --hero:
-                linear-gradient(
-                    135deg,
-                    #ffffff 0%,
-                    #f2f9f5 55%,
-                    #e9f4ee 100%
-                );
+            --page: linear-gradient(180deg, #e7f0ea 0%, #f3f5f0 240px, #f4f5f0 100%);
+            --hero: linear-gradient(135deg, #f3f8f0 0%, #e5f1e7 100%);
+            --shadow-card: 0 18px 44px rgba(15, 47, 37, .09), 0 2px 8px rgba(15, 47, 37, .04);
+            --shadow-dialog: 0 28px 70px rgba(9, 25, 19, .28);
+            --backdrop: rgba(10, 22, 17, .56);
         }
 
         html[data-theme="dark"] {
             color-scheme: dark;
 
-            --green: #22b57e;
-            --green-strong: #34d399;
-            --green-soft: rgba(34, 181, 126, .16);
+            --green: #8cd4ac;
+            --green-strong: #b4e8cb;
+            --green-mid: #2a785b;
+            --green-soft: rgba(74, 194, 134, .16);
+            --green-border: rgba(114, 212, 162, .34);
 
-            --blue: #60a5fa;
-            --blue-soft: rgba(96, 165, 250, .14);
+            --accent: #cfe866;
+            --accent-hover: #dcf27d;
+            --accent-ink: #102a1f;
 
-            --amber: #fbbf24;
-            --amber-soft: rgba(251, 191, 36, .14);
+            --blue: #8ab9ff;
+            --blue-soft: rgba(96, 165, 250, .15);
+            --blue-border: rgba(138, 185, 255, .32);
 
-            --red: #f87171;
+            --amber: #f5c66b;
+            --amber-soft: rgba(245, 198, 107, .14);
+            --amber-border: rgba(245, 198, 107, .34);
+
+            --red: #ff9c9a;
             --red-soft: rgba(248, 113, 113, .14);
+            --red-border: rgba(255, 148, 145, .32);
 
-            --violet: #c4b5fd;
-            --violet-soft: rgba(167, 139, 250, .14);
+            --text: #eef5ef;
+            --text-2: #bdd0c4;
+            --muted: #93aba0;
 
-            --text: #eef6f2;
-            --text-2: #a8c0b4;
-            --muted: #789387;
+            --border: rgba(169, 206, 186, .18);
+            --border-soft: rgba(169, 206, 186, .11);
 
-            --border: rgba(167, 214, 192, .18);
-            --border-soft: rgba(167, 214, 192, .12);
+            --surface: #14221c;
+            --surface-soft: #1b2c25;
+            --surface-elevated: #172720;
 
-            --surface: #0f1f19;
-            --surface-soft: #142820;
-
-            --page:
-                linear-gradient(
-                    180deg,
-                    #0b1a14 0,
-                    #08120e 280px,
-                    #08120e 100%
-                );
-
-            --hero:
-                linear-gradient(
-                    135deg,
-                    #132a21 0%,
-                    #0f1f19 55%,
-                    #0b1712 100%
-                );
+            --page: linear-gradient(180deg, #0b1812 0%, #0e1915 260px, #0d1612 100%);
+            --hero: linear-gradient(135deg, #1b3227 0%, #13251d 100%);
+            --shadow-card: 0 22px 54px rgba(0, 0, 0, .42), 0 2px 10px rgba(0, 0, 0, .26);
+            --shadow-dialog: 0 28px 80px rgba(0, 0, 0, .62);
+            --backdrop: rgba(3, 10, 7, .72);
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
         }
 
@@ -125,21 +119,13 @@
             margin: 0;
             background: var(--page);
             color: var(--text);
-            font-family:
-                Inter,
-                ui-sans-serif,
-                system-ui,
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                sans-serif;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 15px;
+            line-height: 1.48;
             -webkit-font-smoothing: antialiased;
         }
 
-        button,
-        input,
-        select,
-        textarea {
+        button, input, select, textarea {
             font: inherit;
         }
 
@@ -148,61 +134,100 @@
         }
 
         .page {
-            width: min(100% - 1.5rem, 920px);
+            width: min(100% - 1.5rem, 880px);
             margin: 0 auto;
-            padding:
-                max(1rem, env(safe-area-inset-top))
-                0
-                max(2rem, env(safe-area-inset-bottom));
+            padding: max(1rem, env(safe-area-inset-top)) 0 max(2.25rem, env(safe-area-inset-bottom));
         }
 
         /* =====================================================
-           TOPO
+           TOPO CAMPO ESMERALDA
            ===================================================== */
 
         .topbar {
             display: flex;
-            min-height: 44px;
-            gap: .6rem;
+            min-height: 54px;
+            gap: .65rem;
             align-items: center;
             justify-content: space-between;
-            padding: .1rem .1rem .75rem;
+            padding: .7rem .95rem;
+            margin-bottom: .95rem;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #173d32 0%, #0f2f25 100%);
+            border: 1px solid rgba(255, 255, 255, .12);
+            box-shadow: 0 12px 26px rgba(15, 47, 37, .18);
+            color: #f6faef;
         }
 
         .brand {
             display: inline-flex;
-            gap: .42rem;
+            gap: .55rem;
             align-items: center;
-            color: var(--text);
-            font-size: .75rem;
-            font-weight: 820;
-            letter-spacing: -.01em;
+            min-width: 0;
+            color: #f6faef;
+            font-size: .95rem;
+            font-weight: 800;
+            letter-spacing: -.015em;
         }
 
         .brand i {
-            color: var(--green);
-            font-size: 1.05rem;
+            color: var(--accent);
+            font-size: 1.28rem;
+            flex: none;
+        }
+
+        .topbar-right {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            flex: none;
         }
 
         .reference-top {
-            color: var(--muted);
-            font-size: .64rem;
+            padding: .28rem .65rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .13);
+            border: 1px solid rgba(255, 255, 255, .16);
+            color: #f0f7f2;
+            font-size: .78rem;
             font-weight: 700;
-            letter-spacing: .035em;
+            letter-spacing: .03em;
+            white-space: nowrap;
+        }
+
+        .receipt-theme {
+            display: inline-grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: 1px solid rgba(255, 255, 255, .24);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .11);
+            color: #f6faef;
+            font-size: 1.12rem;
+            cursor: pointer;
+            transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+        }
+
+        .receipt-theme:hover {
+            background: rgba(255, 255, 255, .2);
+            border-color: rgba(207, 232, 102, .6);
+        }
+
+        .receipt-theme:active {
+            transform: scale(.95);
         }
 
         /* =====================================================
-           SUPERFÍCIE ÚNICA
+           SUPERFÍCIE DO COMPROVANTE
            ===================================================== */
 
         .document {
             overflow: hidden;
-            border: 1px solid rgba(199, 213, 204, .9);
-            border-radius: 18px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
             background: var(--surface);
-            box-shadow:
-                0 18px 50px rgba(32, 68, 47, .07),
-                0 2px 8px rgba(32, 68, 47, .025);
+            box-shadow: var(--shadow-card);
         }
 
         /* =====================================================
@@ -210,12 +235,14 @@
            ===================================================== */
 
         .hero {
+            position: relative;
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto;
-            gap: 1rem;
+            gap: 1.15rem;
             align-items: center;
-            padding: 1.15rem 1.2rem;
+            padding: 1.35rem 1.4rem;
             background: var(--hero);
+            border-bottom: 1px solid var(--border);
         }
 
         .hero-main {
@@ -224,40 +251,45 @@
 
         .eyebrow {
             display: inline-flex;
-            gap: .3rem;
+            gap: .38rem;
             align-items: center;
+            padding: .26rem .62rem;
+            border-radius: 999px;
+            background: var(--green-soft);
+            border: 1px solid var(--green-border);
             color: var(--green-strong);
-            font-size: .65rem;
-            font-weight: 790;
+            font-size: .78rem;
+            font-weight: 760;
         }
 
         .eyebrow i {
-            font-size: .75rem;
+            font-size: .95rem;
         }
 
         .reference {
-            margin-top: .55rem;
+            margin-top: .7rem;
             color: var(--muted);
-            font-size: .62rem;
-            font-weight: 720;
-            letter-spacing: .065em;
+            font-size: .78rem;
+            font-weight: 740;
+            letter-spacing: .06em;
             text-transform: uppercase;
         }
 
         .number {
-            margin: .09rem 0 0;
+            margin: .14rem 0 0;
             color: var(--text);
-            font-size: clamp(1rem, 2.6vw, 1.22rem);
+            font-size: clamp(1.25rem, 3vw, 1.55rem);
             font-weight: 850;
-            line-height: 1.15;
+            letter-spacing: -.025em;
+            line-height: 1.18;
         }
 
         .hero-finance {
             display: flex;
             min-width: 0;
-            gap: .8rem;
+            gap: .85rem;
             align-items: flex-end;
-            margin-top: .8rem;
+            margin-top: .9rem;
             flex-wrap: wrap;
         }
 
@@ -267,98 +299,264 @@
 
         .amount-block small {
             display: block;
-            margin-bottom: .08rem;
+            margin-bottom: .16rem;
             color: var(--muted);
-            font-size: .58rem;
-            font-weight: 700;
+            font-size: .78rem;
+            font-weight: 680;
         }
 
         .amount {
             color: var(--text);
-            font-size: clamp(1.65rem, 6vw, 2.4rem);
+            font-size: clamp(1.7rem, 5.4vw, 2.35rem);
             font-weight: 900;
-            letter-spacing: -.055em;
-            line-height: 1;
+            letter-spacing: -.045em;
+            line-height: 1.04;
             font-variant-numeric: tabular-nums;
         }
 
         .status {
             --tone: var(--text-2);
             --soft: var(--surface-soft);
+            --tone-border: var(--border);
 
             display: inline-flex;
-            min-height: 30px;
-            gap: .26rem;
+            min-height: 34px;
+            gap: .36rem;
             align-items: center;
-            padding: .25rem .46rem;
-            border-radius: 8px;
+            padding: .34rem .76rem;
+            border: 1px solid var(--tone-border);
+            border-radius: 999px;
             background: var(--soft);
             color: var(--tone);
-            font-size: .61rem;
-            font-weight: 800;
+            font-size: .8rem;
+            font-weight: 780;
             white-space: nowrap;
         }
 
+        .status::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--tone);
+            flex: none;
+        }
+
         .status.success {
-            --tone: var(--green);
+            --tone: var(--green-strong);
             --soft: var(--green-soft);
+            --tone-border: var(--green-border);
         }
 
         .status.warning {
             --tone: var(--amber);
             --soft: var(--amber-soft);
+            --tone-border: var(--amber-border);
         }
 
         .status.info {
             --tone: var(--blue);
             --soft: var(--blue-soft);
+            --tone-border: var(--blue-border);
         }
 
         .status.danger {
             --tone: var(--red);
             --soft: var(--red-soft);
+            --tone-border: var(--red-border);
         }
 
         .qr-shell {
             display: grid;
-            gap: .28rem;
+            gap: .4rem;
             justify-items: center;
         }
 
         .qr {
             display: block;
-            width: 82px;
-            height: 82px;
-            padding: 5px;
+            width: 96px;
+            height: 96px;
+            padding: 7px;
             border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #fff;
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 47, 37, .08);
         }
 
         .qr-shell small {
             color: var(--muted);
-            font-size: .49rem;
+            font-size: .74rem;
             font-weight: 680;
+            text-align: center;
         }
 
         /* =====================================================
-           RESUMO
+           AVISOS DE VERSÃO
+           ===================================================== */
+
+        .version-banner {
+            display: grid;
+            gap: .3rem;
+            margin: 0;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            font-size: .9rem;
+            line-height: 1.5;
+        }
+
+        .version-banner strong {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            font-size: .92rem;
+            font-weight: 800;
+        }
+
+        .version-banner span {
+            color: var(--text-2);
+        }
+
+        .version-banner a {
+            color: var(--green-strong);
+            font-weight: 760;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .version-banner.is-equivalent {
+            background: var(--green-soft);
+            border-bottom-color: var(--green-border);
+            color: var(--green-strong);
+        }
+
+        .version-banner.is-obsolete {
+            background: var(--red-soft);
+            border-bottom-color: var(--red-border);
+            color: var(--red);
+        }
+
+        /* =====================================================
+           BOTÕES DE PDF / IMPRESSÃO
+           ===================================================== */
+
+        .document-print-action {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: .65rem;
+            padding: .95rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-soft);
+        }
+
+        .btn {
+            display: inline-flex;
+            min-height: 44px;
+            gap: .45rem;
+            align-items: center;
+            justify-content: center;
+            padding: .55rem .95rem;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+            font-size: .9rem;
+            font-weight: 760;
+            text-decoration: none;
+            transition: background-color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--surface-soft);
+            border-color: var(--green-border);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: scale(.98);
+        }
+
+        .btn i {
+            font-size: 1.12rem;
+            flex: none;
+        }
+
+        .btn.is-emerald {
+            border-color: transparent;
+            background: linear-gradient(135deg, #173d32 0%, #22644c 100%);
+            color: #ffffff;
+            box-shadow: 0 8px 18px rgba(23, 61, 50, .2);
+        }
+
+        .btn.is-emerald:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+
+        html[data-theme="dark"] .btn.is-emerald {
+            background: linear-gradient(135deg, #277358 0%, #1d5743 100%);
+        }
+
+        .btn.primary {
+            border-color: transparent;
+            background: var(--accent);
+            color: var(--accent-ink);
+            box-shadow: 0 6px 16px rgba(17, 51, 39, .14);
+        }
+
+        .btn.primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn.danger {
+            border-color: var(--red-border);
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .btn.danger:hover:not(:disabled) {
+            filter: brightness(0.97);
+        }
+
+        .btn:disabled {
+            cursor: wait;
+            opacity: .58;
+        }
+
+        .btn:focus-visible,
+        .dialog-close:focus-visible,
+        .history-toggle:focus-visible,
+        .receipt-theme:focus-visible {
+            outline: 2px solid var(--green);
+            outline-offset: 2px;
+        }
+
+        @media print {
+            .document-print-action,
+            .action-area,
+            dialog,
+            .receipt-theme {
+                display: none !important;
+            }
+        }
+
+        /* =====================================================
+           RESUMO FINANCEIRO (KPI STRIP)
            ===================================================== */
 
         .summary {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            border-top: 1px solid var(--border);
+            gap: .65rem;
+            padding: 1rem 1.25rem;
             border-bottom: 1px solid var(--border);
+            background: var(--surface);
         }
 
         .summary-item {
             min-width: 0;
-            padding: .72rem .85rem;
-        }
-
-        .summary-item + .summary-item {
-            border-left: 1px solid var(--border);
+            padding: .85rem .95rem;
+            border: 1px solid var(--border-soft);
+            border-radius: 15px;
+            background: var(--surface-elevated);
         }
 
         .summary-item small,
@@ -368,23 +566,35 @@
 
         .summary-item small {
             color: var(--muted);
-            font-size: .57rem;
-            font-weight: 690;
+            font-size: .78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .04em;
         }
 
         .summary-item strong {
-            margin-top: .06rem;
+            margin-top: .22rem;
             overflow: hidden;
             color: var(--text);
-            font-size: .8rem;
-            font-weight: 830;
+            font-size: 1.08rem;
+            font-weight: 850;
             font-variant-numeric: tabular-nums;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
+        .summary-item.paid {
+            border-color: var(--green-border);
+            background: var(--green-soft);
+        }
+
         .summary-item.paid strong {
-            color: var(--green);
+            color: var(--green-strong);
+        }
+
+        .summary-item.balance {
+            border-color: var(--amber-border);
+            background: var(--amber-soft);
         }
 
         .summary-item.balance strong {
@@ -392,150 +602,126 @@
         }
 
         /* =====================================================
-           INFORMAÇÕES
+           INFORMAÇÕES DO DOCUMENTO
            ===================================================== */
 
         .info-strip {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             border-bottom: 1px solid var(--border);
         }
 
         .info-item {
             display: grid;
             min-width: 0;
-            gap: .05rem;
-            padding: .68rem .8rem;
+            gap: .16rem;
+            padding: .9rem 1.25rem;
+            border-bottom: 1px solid var(--border-soft);
         }
 
-        .info-item + .info-item {
+        .info-item:nth-child(even) {
             border-left: 1px solid var(--border-soft);
+        }
+
+        .info-item:nth-last-child(-n+2) {
+            border-bottom: 0;
         }
 
         .info-item small {
             color: var(--muted);
-            font-size: .53rem;
-            font-weight: 680;
+            font-size: .78rem;
+            font-weight: 700;
         }
 
         .info-item strong {
-            overflow: hidden;
             color: var(--text);
-            font-size: .68rem;
+            font-size: .95rem;
             font-weight: 760;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
         }
 
         /* =====================================================
-           AÇÕES
+           AÇÕES OPERACIONAIS
            ===================================================== */
 
         .action-area {
             display: grid;
-            gap: .55rem;
-            padding: .82rem .9rem;
+            gap: .8rem;
+            padding: 1.15rem 1.25rem;
             border-bottom: 1px solid var(--border);
+            background: var(--surface-elevated);
         }
 
         .action-area-head {
             display: flex;
             gap: .6rem;
-            align-items: center;
+            align-items: baseline;
             justify-content: space-between;
+            flex-wrap: wrap;
         }
 
         .action-area-head strong {
             color: var(--text);
-            font-size: .7rem;
+            font-size: .98rem;
             font-weight: 820;
         }
 
         .action-area-head span {
             color: var(--muted);
-            font-size: .58rem;
+            font-size: .84rem;
         }
 
         .actions {
-            display: flex;
-            gap: .45rem;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: .65rem;
         }
 
-        .btn {
-            display: inline-flex;
-            min-height: 39px;
-            gap: .3rem;
-            align-items: center;
-            justify-content: center;
-            padding: .38rem .6rem;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--surface);
-            color: var(--text-2);
-            cursor: pointer;
-            font-size: .66rem;
-            font-weight: 790;
-            text-decoration: none;
-        }
-
-        .btn.primary {
-            border-color: var(--green);
-            background: var(--green);
-            color: #fff;
-        }
-
-        .btn.danger {
-            border-color: #ebc7c5;
-            background: var(--red-soft);
-            color: var(--red);
-        }
-
-        .btn:disabled {
-            cursor: wait;
-            opacity: .58;
-        }
-
-        @media print {
-            .document-print-action,
-            .action-area,
-            dialog {
-                display: none !important;
-            }
-        }
-
-        .btn:focus-visible,
-        .dialog-close:focus-visible,
-        .history-toggle:focus-visible {
-            outline: 2px solid var(--blue);
-            outline-offset: 2px;
+        .actions .btn {
+            min-height: 48px;
+            border-radius: 14px;
+            font-size: .94rem;
         }
 
         /* =====================================================
-           HISTÓRICO RECOLHIDO
+           HISTÓRICO (ACORDEÃO CAMPO)
            ===================================================== */
 
         .history-panel {
-            border-bottom: 1px solid var(--border);
+            background: var(--surface);
         }
 
         .history-panel > summary {
             display: flex;
-            min-height: 48px;
-            gap: .5rem;
+            min-height: 62px;
+            gap: .75rem;
             align-items: center;
-            padding: .65rem .9rem;
+            padding: .9rem 1.25rem;
             cursor: pointer;
             list-style: none;
+            transition: background-color .15s ease;
+        }
+
+        .history-panel > summary:hover {
+            background: var(--surface-soft);
         }
 
         .history-panel > summary::-webkit-details-marker {
             display: none;
         }
 
-        .history-panel > summary i {
-            color: var(--blue);
-            font-size: .78rem;
+        .history-icon-wrap {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: var(--green-soft);
+            border: 1px solid var(--green-border);
+            color: var(--green-strong);
+            font-size: 1.15rem;
+            flex: none;
         }
 
         .history-toggle-copy {
@@ -550,19 +736,36 @@
 
         .history-toggle-copy strong {
             color: var(--text);
-            font-size: .68rem;
-            font-weight: 790;
+            font-size: .95rem;
+            font-weight: 800;
         }
 
         .history-toggle-copy small {
-            margin-top: .02rem;
+            margin-top: .08rem;
             color: var(--muted);
-            font-size: .54rem;
+            font-size: .82rem;
+        }
+
+        .history-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 26px;
+            padding: 0 .5rem;
+            border-radius: 999px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            color: var(--text-2);
+            font-size: .78rem;
+            font-weight: 780;
         }
 
         .history-caret {
-            color: var(--muted) !important;
-            transition: transform .15s ease;
+            color: var(--muted);
+            font-size: 1.05rem;
+            transition: transform .18s ease;
+            flex: none;
         }
 
         .history-panel[open] .history-caret {
@@ -571,26 +774,41 @@
 
         .history {
             display: grid;
-            gap: .45rem;
-            padding: 0 .9rem .85rem;
+            gap: .6rem;
+            padding: .25rem 1.25rem 1.25rem;
         }
 
         .event {
             display: grid;
-            grid-template-columns: 30px minmax(0, 1fr);
-            gap: .45rem;
+            grid-template-columns: 38px minmax(0, 1fr);
+            gap: .75rem;
             align-items: center;
+            padding: .75rem .85rem;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            background: var(--surface-elevated);
         }
 
         .event-icon {
             display: grid;
-            width: 30px;
-            height: 30px;
+            width: 38px;
+            height: 38px;
             place-items: center;
-            border-radius: 7px;
+            border-radius: 11px;
             background: var(--green-soft);
-            color: var(--green);
-            font-size: .7rem;
+            color: var(--green-strong);
+            font-size: 1.12rem;
+            flex: none;
+        }
+
+        .event-icon.is-warning {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .event-icon.is-danger {
+            background: var(--red-soft);
+            color: var(--red);
         }
 
         .event-copy {
@@ -604,18 +822,16 @@
         }
 
         .event-copy p {
-            overflow: hidden;
             color: var(--text);
-            font-size: .63rem;
-            font-weight: 750;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            font-size: .92rem;
+            font-weight: 760;
+            line-height: 1.3;
         }
 
         .event-copy small {
-            margin-top: .02rem;
+            margin-top: .14rem;
             color: var(--muted);
-            font-size: .52rem;
+            font-size: .82rem;
         }
 
         /* =====================================================
@@ -624,102 +840,120 @@
 
         .restricted {
             display: grid;
-            min-height: 230px;
-            gap: .55rem;
+            min-height: 260px;
+            gap: .7rem;
             place-items: center;
-            padding: 1.6rem 1rem;
+            padding: 2rem 1.25rem;
             text-align: center;
         }
 
         .restricted-icon {
             display: grid;
-            width: 50px;
-            height: 50px;
+            width: 58px;
+            height: 58px;
             place-items: center;
-            border-radius: 12px;
+            border-radius: 16px;
             background: var(--surface-soft);
+            border: 1px solid var(--border);
             color: var(--text-2);
-            font-size: 1.25rem;
+            font-size: 1.6rem;
         }
 
         .restricted h1 {
             margin: 0;
-            font-size: 1rem;
-            font-weight: 850;
+            font-size: 1.2rem;
+            font-weight: 840;
         }
 
         .restricted p {
             max-width: 440px;
             margin: 0;
             color: var(--text-2);
-            font-size: .7rem;
+            font-size: .92rem;
             line-height: 1.55;
         }
 
         .restricted a {
-            margin-top: .1rem;
+            margin-top: .25rem;
         }
 
         /* =====================================================
-           DIALOGS
+           MODAIS & BOTTOM SHEETS CAMPO
            ===================================================== */
 
         .finance-dialog {
-            width: min(94vw, 650px);
-            max-width: 650px;
+            width: min(94vw, 520px);
+            max-width: 520px;
             max-height: min(90dvh, 760px);
             margin: auto;
             padding: 0;
             overflow: hidden;
-            border: 0;
-            border-radius: 14px;
+            border: 1px solid var(--border);
+            border-radius: 22px;
             background: var(--surface);
             color: var(--text);
-            box-shadow: 0 26px 80px rgba(18, 40, 28, .22);
+            box-shadow: var(--shadow-dialog);
         }
 
         .finance-dialog::backdrop {
-            background: rgba(12, 24, 16, .58);
+            background: var(--backdrop);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .finance-dialog[open] {
+            animation: finance-modal-in .22s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .finance-dialog[open]::backdrop {
+            animation: finance-backdrop-in .2s ease-out;
+        }
+
+        .sheet-grip {
+            display: none;
         }
 
         .dialog-layout {
             display: grid;
             max-height: min(90dvh, 760px);
             grid-template-rows: auto minmax(0, 1fr) auto;
+            background: var(--surface);
         }
 
         .dialog-head {
             display: flex;
-            gap: .7rem;
+            gap: .75rem;
             align-items: center;
             justify-content: space-between;
-            padding: .75rem .8rem;
+            padding: 1.05rem 1.2rem;
             border-bottom: 1px solid var(--border);
-            background:
-                linear-gradient(
-                    135deg,
-                    #fff,
-                    #f5faf7
-                );
+            background: var(--hero);
         }
 
         .dialog-title {
             display: grid;
             min-width: 0;
-            grid-template-columns: 34px minmax(0, 1fr);
-            gap: .45rem;
+            grid-template-columns: 42px minmax(0, 1fr);
+            gap: .7rem;
             align-items: center;
         }
 
         .dialog-icon {
             display: grid;
-            width: 34px;
-            height: 34px;
+            width: 42px;
+            height: 42px;
             place-items: center;
-            border-radius: 8px;
+            border-radius: 13px;
             background: var(--green-soft);
-            color: var(--green);
-            font-size: .82rem;
+            border: 1px solid var(--green-border);
+            color: var(--green-strong);
+            font-size: 1.25rem;
+        }
+
+        .dialog-icon.is-danger {
+            background: var(--red-soft);
+            border-color: var(--red-border);
+            color: var(--red);
         }
 
         .dialog-title-copy {
@@ -733,50 +967,64 @@
 
         .dialog-title-copy small {
             color: var(--muted);
-            font-size: .54rem;
+            font-size: .78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .05em;
         }
 
         .dialog-title-copy strong {
-            margin-top: .02rem;
+            margin-top: .08rem;
             color: var(--text);
-            font-size: .82rem;
-            font-weight: 820;
+            font-size: 1.08rem;
+            font-weight: 840;
+            line-height: 1.2;
         }
 
         .dialog-close {
             display: grid;
-            width: 38px;
-            height: 38px;
+            width: 40px;
+            height: 40px;
             place-items: center;
-            border: 0;
-            border-radius: 8px;
-            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface);
             color: var(--text-2);
             cursor: pointer;
-            font-size: .86rem;
+            font-size: 1.1rem;
+            flex: none;
+            transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+        }
+
+        .dialog-close:hover {
+            background: var(--surface-soft);
+            color: var(--text);
+            border-color: var(--green-border);
         }
 
         .dialog-body {
             min-height: 0;
             overflow-y: auto;
-            padding: .8rem;
+            overscroll-behavior: contain;
+            padding: 1.15rem 1.2rem;
+            background: var(--surface);
         }
 
         .async-financial-form {
             display: grid;
-            gap: .65rem;
+            gap: .95rem;
         }
 
         .grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: .55rem;
+            gap: .85rem;
         }
 
         .field {
             display: grid;
             min-width: 0;
-            gap: .25rem;
+            gap: .36rem;
         }
 
         .field.full {
@@ -785,7 +1033,7 @@
 
         .field > span {
             color: var(--text-2);
-            font-size: .59rem;
+            font-size: .84rem;
             font-weight: 720;
         }
 
@@ -794,19 +1042,31 @@
         .field textarea {
             width: 100%;
             min-width: 0;
-            min-height: 42px;
-            padding: .5rem .55rem;
+            min-height: 46px;
+            padding: .65rem .85rem;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 12px;
             outline: 0;
-            background: var(--surface);
+            background: var(--surface-elevated);
             color: var(--text);
             font: inherit;
-            font-size: .71rem;
+            font-size: .95rem;
+            transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+        }
+
+        .field select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 2.4rem;
+            background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+            background-position: calc(100% - 17px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
+            background-size: 5px 5px, 5px 5px;
+            background-repeat: no-repeat;
+            cursor: pointer;
         }
 
         .field textarea {
-            min-height: 84px;
+            min-height: 92px;
             resize: vertical;
         }
 
@@ -814,20 +1074,21 @@
         .field select:focus,
         .field textarea:focus {
             border-color: var(--green);
+            background: var(--surface);
             box-shadow: 0 0 0 3px var(--green-soft);
         }
 
         .dialog-facts {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: .5rem;
-            margin-bottom: .65rem;
+            gap: .65rem;
+            margin-bottom: 1rem;
         }
 
         .dialog-fact {
-            padding: .55rem;
+            padding: .75rem .85rem;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 13px;
             background: var(--surface-soft);
         }
 
@@ -838,21 +1099,22 @@
 
         .dialog-fact small {
             color: var(--muted);
-            font-size: .52rem;
+            font-size: .78rem;
+            font-weight: 700;
         }
 
         .dialog-fact strong {
-            margin-top: .04rem;
+            margin-top: .16rem;
             color: var(--text);
-            font-size: .68rem;
-            font-weight: 790;
+            font-size: .98rem;
+            font-weight: 820;
         }
 
         .message {
             display: none;
-            padding: .6rem .65rem;
-            border-radius: 8px;
-            font-size: .65rem;
+            padding: .78rem .9rem;
+            border-radius: 12px;
+            font-size: .88rem;
             line-height: 1.45;
         }
 
@@ -861,89 +1123,175 @@
         }
 
         .message.error {
-            border: 1px solid #efcdca;
+            border: 1px solid var(--red-border);
             background: var(--red-soft);
-            color: #8f3735;
+            color: var(--red);
         }
 
         .dialog-foot {
             display: flex;
-            gap: .45rem;
+            gap: .65rem;
             align-items: center;
             justify-content: flex-end;
-            padding: .65rem .75rem;
+            padding: .9rem 1.2rem calc(.9rem + env(safe-area-inset-bottom));
             border-top: 1px solid var(--border);
             background: var(--surface-soft);
         }
 
+        .dialog-foot .btn {
+            min-height: 46px;
+            padding-inline: 1.15rem;
+            border-radius: 13px;
+            font-size: .92rem;
+        }
+
+        @keyframes finance-modal-in {
+            from { opacity: 0; transform: translateY(14px) scale(.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes finance-sheet-in {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        @keyframes finance-backdrop-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
         /* =====================================================
-           RESPONSIVO
+           RESPONSIVO MOBILE (BOTTOM SHEETS)
            ===================================================== */
 
-        @media (max-width: 680px) {
+        @media (max-width: 640px) {
             .page {
-                width: min(100% - .8rem, 920px);
-                padding-top: .45rem;
+                width: min(100% - 1rem, 880px);
+                padding-top: max(.65rem, env(safe-area-inset-top));
             }
 
             .topbar {
-                padding-bottom: .45rem;
+                padding: .62rem .75rem;
+                margin-bottom: .75rem;
+                border-radius: 16px;
+            }
+
+            .reference-top {
+                display: none;
             }
 
             .document {
-                border-radius: 14px;
+                border-radius: 20px;
             }
 
             .hero {
                 grid-template-columns: minmax(0, 1fr) auto;
-                padding: .85rem;
+                padding: 1.1rem;
+                gap: .85rem;
             }
 
             .qr {
-                width: 66px;
-                height: 66px;
+                width: 78px;
+                height: 78px;
+                padding: 5px;
+            }
+
+            .document-print-action {
+                padding: .85rem 1rem;
             }
 
             .summary {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: 1fr;
+                padding: .9rem 1rem;
+                gap: .5rem;
             }
 
             .summary-item {
-                padding: .6rem .55rem;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: .75rem;
+                padding: .75rem .9rem;
             }
 
             .summary-item strong {
-                font-size: .69rem;
+                margin-top: 0;
+                font-size: 1rem;
             }
 
             .info-strip {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: 1fr;
             }
 
-            .info-item:nth-child(3) {
-                border-top: 1px solid var(--border-soft);
+            .info-item {
+                padding: .78rem 1rem;
+            }
+
+            .info-item:nth-child(even) {
                 border-left: 0;
             }
 
-            .info-item:nth-child(4) {
-                border-top: 1px solid var(--border-soft);
+            .info-item:nth-last-child(2) {
+                border-bottom: 1px solid var(--border-soft);
+            }
+
+            .action-area {
+                padding: 1rem;
             }
 
             .actions {
-                display: grid;
-                grid-template-columns:
-                    repeat(
-                        auto-fit,
-                        minmax(130px, 1fr)
-                    );
+                grid-template-columns: 1fr;
             }
 
-            .btn {
+            .history-panel > summary {
+                padding: .85rem 1rem;
+            }
+
+            .history {
+                padding: .15rem 1rem 1rem;
+            }
+
+            .finance-dialog {
                 width: 100%;
+                max-width: 100%;
+                max-height: 92dvh;
+                margin: auto 0 0;
+                border-left: 0;
+                border-right: 0;
+                border-bottom: 0;
+                border-radius: 24px 24px 0 0;
+            }
+
+            .finance-dialog[open] {
+                animation: finance-sheet-in .26s cubic-bezier(.16, 1, .3, 1);
+            }
+
+            .dialog-layout {
+                max-height: 92dvh;
+            }
+
+            .sheet-grip {
+                display: block;
+                width: 42px;
+                height: 4px;
+                margin: .55rem auto -.2rem;
+                border-radius: 999px;
+                background: var(--border);
+            }
+
+            .dialog-head {
+                padding: .9rem 1.05rem .95rem;
+                border-top-left-radius: 24px;
+                border-top-right-radius: 24px;
+            }
+
+            .dialog-body {
+                padding: 1rem 1.05rem;
             }
 
             .grid {
                 grid-template-columns: 1fr;
+                gap: .8rem;
             }
 
             .field.full {
@@ -960,146 +1308,38 @@
                 grid-template-columns: 1fr;
             }
 
-            .finance-dialog {
-                width: calc(100vw - .7rem);
-                max-height: calc(100dvh - .7rem);
+            .dialog-foot {
+                display: grid;
+                grid-template-columns: 1fr 1.35fr;
+                padding: .85rem 1.05rem calc(.85rem + env(safe-area-inset-bottom));
             }
 
-            .dialog-layout {
-                max-height: calc(100dvh - .7rem);
+            .dialog-foot .btn {
+                width: 100%;
             }
         }
 
-        @media (max-width: 430px) {
+        @media (max-width: 420px) {
             .hero {
                 grid-template-columns: 1fr;
             }
 
             .qr-shell {
-                display: none;
-            }
-
-            .hero-finance {
+                justify-items: start;
+                grid-template-columns: auto 1fr;
                 align-items: center;
+                gap: .75rem;
             }
 
-            .summary {
+            .qr {
+                width: 68px;
+                height: 68px;
+            }
+
+            .document-print-action {
                 grid-template-columns: 1fr;
             }
-
-            .summary-item + .summary-item {
-                border-top: 1px solid var(--border);
-                border-left: 0;
-            }
-
-            .info-strip {
-                grid-template-columns: 1fr;
-            }
-
-            .info-item + .info-item,
-            .info-item:nth-child(3),
-            .info-item:nth-child(4) {
-                border-top: 1px solid var(--border-soft);
-                border-left: 0;
-            }
         }
-
-        :root {
-            --green: #173c2e; --green-strong: #173c2e; --green-soft: #e7f0e7;
-            --text: #1d2922; --text-2: #4e6155; --muted: #647167;
-            --border: #d9e0d7; --border-soft: #e7eae2;
-            --surface: #fffefb; --surface-soft: #f0f0e9;
-            --page: #f4f4ef; --hero: #edf2e5;
-        }
-        html[data-theme="dark"] {
-            color-scheme: dark;
-            --text: #eef4ed; --text-2: #c3d0c7; --muted: #a5b7ac;
-            --border: #34433b; --border-soft: #2b3932;
-            --surface: #1e2924; --surface-soft: #26352d;
-            --page: #121b17; --hero: #23352b;
-            --green: #b7d8bb; --green-strong: #c3eccb; --green-soft: #244333;
-            --blue: #b0d3f0; --blue-soft: #243949;
-            --amber: #f0ce91; --amber-soft: #443721;
-            --red: #ffa8a4; --red-soft: #472d2d;
-            --violet: #d4baff; --violet-soft: #392e4b;
-        }
-        .topbar {
-            padding: .72rem .9rem;
-            margin-bottom: .85rem;
-            border-radius: 18px;
-            background: linear-gradient(135deg, #173d32 0%, #0f2f25 100%);
-            border: 1px solid rgba(255, 255, 255, .1);
-            box-shadow: 0 10px 24px rgba(15, 47, 37, .16);
-            color: #f6faef;
-        }
-        .topbar .brand, .topbar .reference-top { color: inherit; }
-        .topbar .brand i { color: #cfe866; font-size: 1.15rem; }
-        .topbar .reference-top {
-            padding: .24rem .6rem;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, .12);
-            font-size: .68rem;
-            letter-spacing: .04em;
-        }
-        .topbar .receipt-theme {
-            display: inline-grid;
-            place-items: center;
-            width: 38px;
-            height: 38px;
-            padding: 0;
-            border: 1px solid rgba(255, 255, 255, .28);
-            border-radius: 11px;
-            background: rgba(255, 255, 255, .1);
-            color: #f6faef;
-            font-size: 1.05rem;
-            cursor: pointer;
-            transition: background-color .14s ease, border-color .14s ease;
-        }
-        .topbar .receipt-theme:hover {
-            background: rgba(255, 255, 255, .18);
-            border-color: rgba(207, 232, 102, .55);
-        }
-        .document {
-            border: 1px solid var(--border);
-            border-radius: 22px;
-            box-shadow: 0 16px 40px rgba(15, 47, 37, .08);
-        }
-        .hero {
-            background: linear-gradient(135deg, #f3f7ee 0%, #e7f1e6 100%);
-            border-bottom: 1px solid var(--border);
-        }
-        html[data-theme="dark"] .hero {
-            background: linear-gradient(135deg, #1b3127 0%, #14241e 100%);
-        }
-        .document-print-action {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: flex-end;
-            gap: .55rem;
-            padding: .75rem 1.1rem;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface-soft);
-        }
-        .document-print-action .btn {
-            flex: 1 1 150px;
-            min-height: 42px;
-            border-radius: 12px;
-            font-size: .78rem;
-            font-weight: 760;
-        }
-        .btn.is-emerald {
-            border-color: transparent;
-            background: linear-gradient(135deg, #173d32 0%, #1f5c46 100%);
-            color: #ffffff;
-            box-shadow: 0 6px 14px rgba(23, 61, 50, .18);
-        }
-        html[data-theme="dark"] .btn.is-emerald {
-            background: linear-gradient(135deg, #256e54 0%, #1d5743 100%);
-        }
-        .dialog-head { background: var(--hero); }
-        .btn.primary { border-color: transparent; background: #cfe866; color: #173c2e; }
-        .btn.primary:hover { background: #d9f172; }
     </style>
     @include('partials.campo-lume')
 </head>
@@ -1112,12 +1352,14 @@
                 <span>Comprovante financeiro</span>
             </div>
 
-            @if($documentView)
-                <span class="reference-top">
-                    {{ $documentView['reference'] }}
-                </span>
-            @endif
-            <button class="receipt-theme" type="button" data-public-theme-toggle aria-label="Alternar tema" title="Alternar tema"><i class="ph-fill ph-moon" data-theme-icon aria-hidden="true"></i></button>
+            <div class="topbar-right">
+                @if($documentView)
+                    <span class="reference-top">
+                        {{ $documentView['reference'] }}
+                    </span>
+                @endif
+                <button class="receipt-theme" type="button" data-public-theme-toggle aria-label="Alternar tema" title="Alternar tema"><i class="ph-fill ph-moon" data-theme-icon aria-hidden="true"></i></button>
+            </div>
         </header>
 
         @if(!$documentView)
@@ -1199,24 +1441,24 @@
                 </section>
 
                 @if($documentView['is_equivalent_to_current'])
-                    <section style="margin:0;padding:1rem 1.15rem;background:var(--green-soft);border-bottom:1px solid #b9dfc8;color:var(--green)">
-                        <strong style="display:block;margin-bottom:.3rem">
-                            <i class="ph-fill ph-seal-check"></i>
+                    <section class="version-banner is-equivalent">
+                        <strong>
+                            <i class="ph-fill ph-seal-check" aria-hidden="true"></i>
                             Via histórica equivalente à versão vigente
                         </strong>
-                        <span style="display:block;color:var(--text-2);line-height:1.5">
+                        <span>
                             Este QR Code pertence à versão {{ $documentView['revision'] }}, mas o conteúdo material é idêntico ao da versão {{ $documentView['current_identity']?->revision }} vigente.
                             A via impressa pode ser autenticada para conferência. Pagamentos e outras ações iniciadas por esta página são registrados com segurança na versão vigente.
                             <a href="{{ route('financial-documents.show', $documentView['current_identity']->public_id) }}">Abrir versão vigente</a>.
                         </span>
                     </section>
                 @elseif(!$documentView['is_current'])
-                    <section style="margin:0;padding:1rem 1.15rem;background:var(--red-soft);border-bottom:1px solid #f2c7c5;color:var(--red)">
-                        <strong style="display:block;margin-bottom:.3rem">
-                            <i class="ph-fill ph-warning-circle"></i>
+                    <section class="version-banner is-obsolete">
+                        <strong>
+                            <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
                             Este QR Code pertence à versão {{ $documentView['revision'] }} e não valida o documento atual.
                         </strong>
-                        <span style="display:block;color:var(--text-2);line-height:1.5">
+                        <span>
                             {{ $documentView['invalidation_reason'] }}
                             @if($documentView['invalidated_at'])
                                 Invalidada em {{ $documentView['invalidated_at']->format('d/m/Y H:i') }}.
@@ -1369,31 +1611,33 @@
                         $documentView['payments']->isNotEmpty()
                         || $documentView['checks']->isNotEmpty()
                     )
+                        @php($historyCount = $documentView['checks']->count() + $documentView['payments']->count())
                         <details class="history-panel">
                             <summary class="history-toggle">
-                                <i class="ph-fill ph-clock-counter-clockwise"></i>
+                                <span class="history-icon-wrap" aria-hidden="true">
+                                    <i class="ph-fill ph-clock-counter-clockwise"></i>
+                                </span>
 
                                 <span class="history-toggle-copy">
-                                    <strong>Histórico</strong>
+                                    <strong>Histórico de movimentações</strong>
 
                                     <small>
-                                        Movimentações registradas neste comprovante.
+                                        Pagamentos e cheques vinculados a este comprovante.
                                     </small>
                                 </span>
 
+                                <span class="history-count">{{ $historyCount }}</span>
+
                                 <i
-                                    class="
-                                        ph-fill
-                                        ph-caret-down
-                                        history-caret
-                                    "
+                                    class="ph-fill ph-caret-down history-caret"
+                                    aria-hidden="true"
                                 ></i>
                             </summary>
 
                             <div class="history">
                                 @foreach($documentView['checks'] as $check)
                                     <div class="event">
-                                        <span class="event-icon">
+                                        <span class="event-icon {{ $check->status === 'cancelled' ? 'is-danger' : ($check->status === 'delivered' ? '' : 'is-warning') }}">
                                             <i class="ph-fill ph-file-text"></i>
                                         </span>
 
@@ -1412,32 +1656,22 @@
                                             </p>
 
                                             <small>
-                                                R$ {{ number_format(
-                                                    (float) $check->amount,
-                                                    2,
-                                                    ',',
-                                                    '.'
-                                                ) }}
+                                                R$ {{ number_format((float) $check->amount, 2, ',', '.') }}
                                                 ·
-                                                {{
-                                                    (
-                                                        $check->delivered_at
-                                                        ?? $check->issued_at
-                                                    )
-                                                        ?->format('d/m/Y H:i')
-                                                    ?? '—'
-                                                }}
+                                                {{ ($check->delivered_at ?? $check->issued_at)?->format('d/m/Y H:i') ?? '—' }}
                                             </small>
                                         </span>
                                     </div>
                                 @endforeach
 
                                 @foreach($documentView['payments'] as $payment)
-                                    @php(
-                                        $event =
-                                            $payment->paymentEvent
-                                            ?? null
-                                    )
+                                    @php
+                                        $event = $payment->paymentEvent ?? null;
+                                        $rawMethod = $payment->payment_method ?? $event?->payment_method ?? null;
+                                        $methodLabel = $rawMethod instanceof \BackedEnum
+                                            ? (method_exists($rawMethod, 'getLabel') ? $rawMethod->getLabel() : strtoupper($rawMethod->value))
+                                            : (\App\Enums\PaymentMethod::tryFrom(strtolower((string) $rawMethod))?->getLabel() ?? ucfirst((string) ($rawMethod ?: 'Pagamento')));
+                                    @endphp
 
                                     <div class="event">
                                         <span class="event-icon">
@@ -1445,35 +1679,12 @@
                                         </span>
 
                                         <span class="event-copy">
-                                            <p>
-                                                {{
-                                                    strtoupper(
-                                                        (string) (
-                                                            $payment->payment_method
-                                                            ?? $event?->payment_method
-                                                            ?? 'Pagamento'
-                                                        )
-                                                    )
-                                                }}
-                                                confirmado
-                                            </p>
+                                            <p>{{ $methodLabel }} confirmado</p>
 
                                             <small>
-                                                R$ {{ number_format(
-                                                    (float) $payment->amount,
-                                                    2,
-                                                    ',',
-                                                    '.'
-                                                ) }}
+                                                R$ {{ number_format((float) $payment->amount, 2, ',', '.') }}
                                                 ·
-                                                {{
-                                                    (
-                                                        $payment->payment_date
-                                                        ?? $event?->payment_date
-                                                    )
-                                                        ?->format('d/m/Y')
-                                                    ?? '—'
-                                                }}
+                                                {{ ($payment->payment_date ?? $event?->payment_date)?->format('d/m/Y') ?? '—' }}
                                             </small>
                                         </span>
                                     </div>
@@ -1518,9 +1729,11 @@
             <dialog
                 class="finance-dialog"
                 id="dialog-pay"
+                data-back-close
                 aria-label="Registrar pagamento"
             >
                 <div class="dialog-layout">
+                    <span class="sheet-grip" aria-hidden="true"></span>
                     <header class="dialog-head">
                         <div class="dialog-title">
                             <span class="dialog-icon">
@@ -1676,9 +1889,11 @@
             <dialog
                 class="finance-dialog"
                 id="dialog-issue_check"
+                data-back-close
                 aria-label="Emitir cheque"
             >
                 <div class="dialog-layout">
+                    <span class="sheet-grip" aria-hidden="true"></span>
                     <header class="dialog-head">
                         <div class="dialog-title">
                             <span class="dialog-icon">
@@ -1831,9 +2046,11 @@
             <dialog
                 class="finance-dialog"
                 id="dialog-deliver_check"
+                data-back-close
                 aria-label="Confirmar entrega do cheque"
             >
                 <div class="dialog-layout">
+                    <span class="sheet-grip" aria-hidden="true"></span>
                     <header class="dialog-head">
                         <div class="dialog-title">
                             <span class="dialog-icon">
@@ -1970,18 +2187,14 @@
             <dialog
                 class="finance-dialog"
                 id="dialog-cancel_check"
+                data-back-close
                 aria-label="Cancelar cheque"
             >
                 <div class="dialog-layout">
+                    <span class="sheet-grip" aria-hidden="true"></span>
                     <header class="dialog-head">
                         <div class="dialog-title">
-                            <span
-                                class="dialog-icon"
-                                style="
-                                    background:var(--red-soft);
-                                    color:var(--red);
-                                "
-                            >
+                            <span class="dialog-icon is-danger">
                                 <i class="ph-fill ph-x-circle"></i>
                             </span>
 
@@ -2272,6 +2485,14 @@
             });
 
         dialogs.forEach(dialog => {
+            dialog.addEventListener(
+                'click',
+                event => {
+                    if (event.target !== dialog) return;
+                    const key = dialog.id.replace('dialog-', '');
+                    requestCloseDialog(key);
+                }
+            );
             dialog.addEventListener(
                 'cancel',
                 event => {

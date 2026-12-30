@@ -61,17 +61,44 @@ class FinancialDocumentController extends Controller
         abort_unless($documentView['can_view_details'], 403);
 
         $targetIdentity = $documentView['action_identity'] ?? $identity;
-        $tenant = Tenant::query()->find($identity->tenant_id, ['id', 'name', 'slug']);
-        $qrDataUri = $identities->qrDataUri($targetIdentity, 140);
+        $tenant = Tenant::query()->find($identity->tenant_id, [
+            'id', 'name', 'legal_name', 'slug', 'cnpj', 'city', 'state',
+            'phone', 'mobile', 'email', 'address', 'address_number',
+            'neighborhood', 'logo',
+        ]);
+        $logoDataUri = $tenant ? app(\App\Services\MemberCardPdf::class)->logo($tenant) : null;
+        $qrDataUri = $identities->qrDataUri($targetIdentity, 160);
         $safeRef = Str::slug((string) ($documentView['reference'] ?: 'comprovante'));
         $filename = "comprovante-{$safeRef}.pdf";
 
-        $pdf = Pdf::loadView('pdf.financial-document-summary', [
+        $methodLabels = [
+            'dinheiro' => 'Dinheiro',
+            'cash' => 'Dinheiro',
+            'pix' => 'PIX',
+            'cheque' => 'Cheque',
+            'check' => 'Cheque',
+            'transferencia' => 'Transferência bancária',
+            'bank_transfer' => 'Transferência bancária',
+            'ted' => 'TED',
+            'doc' => 'DOC',
+            'boleto' => 'Boleto bancário',
+            'cartao' => 'Cartão',
+            'debit_card' => 'Cartão de débito',
+            'credit_card' => 'Cartão de crédito',
+        ];
+        foreach (PaymentMethod::cases() as $enumMethod) {
+            $methodLabels[strtolower($enumMethod->value)] = $enumMethod->getLabel();
+        }
+
+        $pdf = Pdf::loadView('financial-documents.summary-pdf', [
             'documentView' => $documentView,
             'tenant' => $tenant,
+            'logoDataUri' => $logoDataUri,
             'qrDataUri' => $qrDataUri,
             'verificationUrl' => $identities->url($targetIdentity),
-        ])->setPaper('a4');
+            'generatedAt' => now('America/Sao_Paulo'),
+            'methodLabels' => $methodLabels,
+        ])->setPaper('a4')->setOption(['isRemoteEnabled' => false]);
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',

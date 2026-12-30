@@ -5,7 +5,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: .35rem;
+            gap: .38rem;
             flex-wrap: wrap;
         }
         .bento-pagination a,
@@ -13,39 +13,51 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 34px;
-            height: 34px;
-            padding: 0 .55rem;
-            border-radius: var(--radius-md, 8px);
-            font-size: .82rem;
-            font-weight: 600;
-            border: 1px solid var(--color-border, #e5e7eb);
-            background: var(--color-surface, #fff);
-            color: var(--color-text, #111827);
+            min-width: 36px;
+            height: 36px;
+            padding: 0 .62rem;
+            border-radius: var(--ui-radius-control, 10px);
+            font-size: .84rem;
+            font-weight: 700;
+            border: 1px solid var(--ui-color-border, var(--color-border, #d5ded6));
+            background: var(--ui-color-surface, var(--color-surface, #fff));
+            color: var(--ui-color-text, var(--color-text, #14231c));
             text-decoration: none;
-            transition: background .15s, border-color .15s, color .15s;
+            transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .12s ease;
             cursor: pointer;
             white-space: nowrap;
         }
         .bento-pagination a:hover {
-            background: color-mix(in srgb, var(--color-primary, #4f46e5) 8%, var(--color-surface, #fff));
-            border-color: var(--color-primary, #4f46e5);
-            color: var(--color-primary, #4f46e5);
+            background: var(--ui-color-primary-soft, #e6f2eb);
+            border-color: var(--ui-color-primary, #173d32);
+            color: var(--ui-color-primary, #173d32);
+        }
+        .bento-pagination span[aria-current="page"] {
+            border-color: transparent;
+            background: var(--theme-gradient-brand, var(--ui-color-primary, #173d32));
+            color: var(--theme-on-emerald, #ffffff);
+            box-shadow: var(--ui-shadow-primary, none);
+            padding: 0;
         }
         .bento-pagination span[aria-current="page"] > span {
-            background: var(--color-primary, #4f46e5);
-            border-color: var(--color-primary, #4f46e5);
-            color: #fff;
+            background: transparent;
+            border-color: transparent;
+            color: inherit;
         }
         .bento-pagination span.disabled {
-            opacity: .4;
+            opacity: .42;
             cursor: not-allowed;
             pointer-events: none;
         }
         .bento-pagination .pg-info {
-            font-size: .78rem;
-            color: var(--color-text-secondary, #6b7280);
-            padding: 0 .35rem;
+            border: 0;
+            background: transparent;
+            font-size: .82rem;
+            font-weight: 620;
+            color: var(--ui-color-text-secondary, var(--color-text-secondary, #5a6d63));
+            padding: 0 .45rem;
+            cursor: default;
+            font-variant-numeric: tabular-nums;
         }
     </style>
 
