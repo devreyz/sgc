@@ -558,7 +558,7 @@
                     submit: @json(route('security.passkeys.store')),
                 },
             });
-            window.location.reload();
+            reloadClean();
         } catch (error) {
             busy(false);
             closeDialog(passkeyDialog);
@@ -612,7 +612,7 @@
             if (!response.ok) {
                 throw new Error(data.message || fallbackError);
             }
-            window.location.reload();
+            reloadClean();
         } catch (error) {
             busy(false);
             closeDialog(dialog);
@@ -649,9 +649,26 @@
         });
     });
 
+    function cleanSecurityUrl() {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('setup_passkey');
+        return url.toString();
+    }
+
+    function reloadClean() {
+        if (new URLSearchParams(window.location.search).has('setup_passkey')) {
+            window.location.replace(cleanSecurityUrl());
+            return;
+        }
+        window.location.reload();
+    }
+
     if (new URLSearchParams(window.location.search).get('setup_passkey') === '1') {
         const addBtn = document.getElementById('add-passkey');
         if (addBtn && !addBtn.disabled) {
+            try {
+                window.history.replaceState(window.history.state, '', cleanSecurityUrl());
+            } catch {}
             window.requestAnimationFrame(() => {
                 passkeyDialog.showModal();
                 passkeyName.focus();
