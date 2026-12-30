@@ -806,3 +806,113 @@ test('KeyboardManager suppresses delayed ghost click after closing from inside k
     KeyboardManager.prototype._closeMobile.call(manager, true, { suppressGhostClick: true });
     assert.ok(manager._suppressGhostClickUntil > Date.now());
 });
+
+test('MobileKeyboard ensureMountHost re-parents layers into open dialog and restores them to body on close', async () => {
+    const { MobileKeyboard } = await import('../../resources/js/sgc-keyboard/layouts/mobile-keyboard.js');
+    const prevDocument = globalThis.document;
+
+    const makeNode = (tagName) => ({
+        tagName,
+        isConnected: true,
+        parentElement: null,
+        children: [],
+        listeners: new Map(),
+        hiddenPopoverCalls: 0,
+        popoverOpen: false,
+        append(...nodes) {
+            nodes.forEach((node) => {
+                if (node.parentElement) {
+                    node.parentElement.children = node.parentElement.children.filter((c) => c !== node);
+                }
+                node.parentElement = this;
+                this.children.push(node);
+            });
+        },
+        matches(sel) { return sel === ':popover-open' && this.popoverOpen; },
+        hidePopover() { this.popoverOpen = false; this.hiddenPopoverCalls += 1; },
+        addEventListener(type, fn) { this.listeners.set(type, fn); },
+        removeEventListener(type, fn) {
+            if (this.listeners.get(type) === fn) this.listeners.delete(type);
+        },
+    });
+
+    const body = makeNode('BODY');
+    const dialog = makeNode('DIALOG');
+    globalThis.document = { body, querySelectorAll: () => [dialog] };
+
+    try {
+        const root = makeNode('SECTION');
+        const keyPopup = makeNode('DIV');
+        const accentPopup = makeNode('DIV');
+        body.append(root, keyPopup, accentPopup);
+        root.popoverOpen = true;
+
+        let closedCount = 0;
+        const fakeKb = {
+            root,
+            keyPopup,
+            accentPopup,
+            visible: true,
+            _mountHost: body,
+            _boundHostDialog: null,
+            _onHostDialogClose: null,
+            onClose: () => { closedCount += 1; },
+            ensureMountHost: MobileKeyboard.prototype.ensureMountHost,
+        };
+
+        fakeKb.ensureMountHost(dialog);
+        assert.equal(root.parentElement, dialog);
+        assert.equal(keyPopup.parentElement, dialog);
+        assert.equal(accentPopup.parentElement, dialog);
+        assert.equal(root.hiddenPopoverCalls, 1);
+        assert.equal(fakeKb._boundHostDialog, dialog);
+
+        // When host dialog closes externally, keyboard rescues layers back to body and closes
+        dialog.listeners.get('close')();
+        assert.equal(root.parentElement, body);
+        assert.equal(keyPopup.parentElement, body);
+        assert.equal(accentPopup.parentElement, body);
+        assert.equal(closedCount, 1);
+        assert.equal(fakeKb._boundHostDialog, null);
+    } finally {
+        globalThis.document = prevDocument;
+    }
+});
+
+test('KeyboardManager _onFocusOut does not close keyboard right after a keyboard interaction', async () => {
+    const { KeyboardManager } = await import('../../resources/js/sgc-keyboard/keyboard-manager.js');
+    const prevDocument = globalThis.document;
+    const prevSetTimeout = globalThis.setTimeout;
+    let refocusCalls = 0;
+    let closedCalls = 0;
+
+    globalThis.document = { activeElement: null };
+    globalThis.setTimeout = (fn) => { fn(); return 1; };
+
+    try {
+        const el = {
+            isConnected: true,
+            focus: () => { refocusCalls += 1; },
+        };
+        const fakeManager = {
+            activeContext: { element: el, sensitive: false, isNumeric: true, entityContext: 'none' },
+            mobile: { visible: true },
+            _interactiveTapUntil: 0,
+            _lastKeyboardInteractAt: Date.now(),
+            contextManager: { isSupported: () => false },
+            device: { shouldUseVirtualKeyboard: () => true },
+            adapter: { restoreNativeIme: () => {} },
+            suggestions: { cancelPending: () => {} },
+            desktop: { hideSuggestions: () => {} },
+            _hideReturnPill: () => {},
+            _closeMobile: () => { closedCalls += 1; },
+        };
+
+        KeyboardManager.prototype._onFocusOut.call(fakeManager, { target: el });
+        assert.equal(closedCalls, 0);
+        assert.equal(refocusCalls, 1);
+    } finally {
+        globalThis.document = prevDocument;
+        globalThis.setTimeout = prevSetTimeout;
+    }
+});

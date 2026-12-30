@@ -107,13 +107,31 @@ export class DesktopUI {
         document.body.append(this.calcWin);
     }
 
+    _mountFor(el, node) {
+        if (!node) return;
+        const host = el?.closest?.('dialog[open]:not(.sgc-kb-prefs-dialog)') || document.body;
+        if (node.parentElement !== host) {
+            host.append(node);
+        }
+    }
+
+    _restoreToBody(node) {
+        if (node && node.parentElement !== document.body) {
+            document.body.append(node);
+        }
+    }
+
     showCalcFabFor(el, isNumeric) {
         this.anchorEl = el;
-        this.calcFab.hidden = !el || !isNumeric || this.calcOpen;
+        const show = Boolean(el && isNumeric && !this.calcOpen);
+        if (show) this._mountFor(el, this.calcFab);
+        else this._restoreToBody(this.calcFab);
+        this.calcFab.hidden = !show;
     }
 
     hideCalcFab() {
         this.calcFab.hidden = true;
+        this._restoreToBody(this.calcFab);
     }
 
     toggleCalc() {
@@ -125,6 +143,7 @@ export class DesktopUI {
         this.calcOpen = true;
         this.calcMinimized = false;
         this.calcWin.classList.remove('is-minimized');
+        this._mountFor(this.anchorEl, this.calcWin);
         this.calcWin.hidden = false;
         this.calcFab.hidden = true;
         this.gadgets.setTab('calculator');
@@ -136,6 +155,7 @@ export class DesktopUI {
         const hadFocusInside = this.calcWin.contains(document.activeElement);
         this.calcOpen = false;
         this.calcWin.hidden = true;
+        this._restoreToBody(this.calcWin);
         if (hadFocusInside && this.anchorEl?.isConnected) {
             this.anchorEl.focus?.({ preventScroll: true });
         }
@@ -214,6 +234,7 @@ export class DesktopUI {
             frag.append(row);
         });
 
+        this._mountFor(el, this.suggestEl);
         this.suggestEl.replaceChildren(frag);
         this.suggestEl.hidden = false;
         this.suggestOpen = true;
@@ -239,6 +260,7 @@ export class DesktopUI {
         this.suggestOpen = false;
         this.activeIndex = -1;
         this.suggestEl.hidden = true;
+        this._restoreToBody(this.suggestEl);
     }
 
     handleSuggestionKey(event) {

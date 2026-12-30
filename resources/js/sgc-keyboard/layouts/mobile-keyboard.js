@@ -103,6 +103,9 @@ export class MobileKeyboard {
         this.accentOptions = [];
         this.accentSelectedIndex = -1;
         this.activePointerKey = null;
+        this._mountHost = document.body;
+        this._boundHostDialog = null;
+        this._onHostDialogClose = null;
 
         this.root = document.createElement('section');
         this.root.className = 'sgc-kb-root sgc-kb-mobile';
@@ -232,6 +235,59 @@ export class MobileKeyboard {
 
         this.root.append(this.grip, this.topStrip, this.body);
         document.body.append(this.root, this.keyPopup, this.accentPopup);
+
+        // Mantém o foco no campo ativo ao tocar em áreas de espaçamento/borda do teclado
+        const keepFocus = (e) => {
+            if (!e.target?.closest?.('input, select, textarea')) {
+                e.preventDefault();
+            }
+        };
+        [this.root, this.keyPopup, this.accentPopup].forEach((surface) => {
+            surface.addEventListener('pointerdown', keepFocus);
+            surface.addEventListener('mousedown', keepFocus);
+        });
+    }
+
+    _resolveMountHost(ctx) {
+        const direct = ctx?.element?.closest?.('dialog[open]:not(.sgc-kb-prefs-dialog)');
+        if (direct) return direct;
+        const dialogs = typeof document.querySelectorAll === 'function'
+            ? [...document.querySelectorAll('dialog[open]:not(.sgc-kb-prefs-dialog)')]
+            : [];
+        return dialogs.at(-1) || document.body;
+    }
+
+    ensureMountHost(host = document.body) {
+        const target = host && host.isConnected ? host : document.body;
+
+        if (this._boundHostDialog && this._boundHostDialog !== target) {
+            this._boundHostDialog.removeEventListener('close', this._onHostDialogClose);
+            this._boundHostDialog = null;
+            this._onHostDialogClose = null;
+        }
+
+        [this.root, this.keyPopup, this.accentPopup].forEach((node) => {
+            if (!node || node.parentElement === target) return;
+            if (typeof node.hidePopover === 'function' && typeof node.matches === 'function') {
+                try {
+                    if (node.matches(':popover-open')) node.hidePopover();
+                } catch {}
+            }
+            target.append(node);
+        });
+
+        this._mountHost = target;
+
+        if (target !== document.body && target.tagName === 'DIALOG' && this._boundHostDialog !== target) {
+            this._onHostDialogClose = () => {
+                this.ensureMountHost(document.body);
+                if (this.visible) {
+                    this.onClose?.(false);
+                }
+            };
+            this._boundHostDialog = target;
+            target.addEventListener('close', this._onHostDialogClose);
+        }
     }
 
     _showLayer(el, promote = false) {
@@ -271,7 +327,9 @@ export class MobileKeyboard {
         this.root.style.transition = '';
         this.root.style.transform = '';
         this.visible = true;
-        this._showLayer(this.root, Boolean(ctx?.element?.closest?.('dialog[open]')));
+        const host = this._resolveMountHost(ctx);
+        this.ensureMountHost(host);
+        this._showLayer(this.root, host !== document.body);
         const allowed = allowedModesForContext(ctx);
         this.mode = allowed[0]; // 'numeric' ou 'text'
         this.layer = 'alpha';
@@ -291,6 +349,7 @@ export class MobileKeyboard {
         this.root.style.transform = '';
         this.visible = false;
         this._hideLayer(this.root);
+        this.ensureMountHost(document.body);
         this._notifyHeight();
     }
 

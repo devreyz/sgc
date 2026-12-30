@@ -43,6 +43,7 @@ export class KeyboardManager {
         this._imeRecoveryAttempted = new WeakSet();
         this._closeWatcher = null;
         this._suppressGhostClickUntil = 0;
+        this._lastKeyboardInteractAt = 0;
         this._closeWatcher = null;
 
         const callbacks = {
@@ -142,9 +143,13 @@ export class KeyboardManager {
 
     _isolateKeyboardSurface(el) {
         if (!el || typeof el.addEventListener !== 'function') return;
+        const markInteract = new Set(['pointerdown', 'touchstart', 'mousedown']);
         const events = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'];
         events.forEach((type) => {
             el.addEventListener(type, (event) => {
+                if (markInteract.has(type)) {
+                    this._lastKeyboardInteractAt = Date.now();
+                }
                 event.stopPropagation();
             });
         });
@@ -332,6 +337,12 @@ export class KeyboardManager {
 
     _showReturnPill() {
         if (!this.returnPill || this.returnPillDismissed) return;
+        const hostDialog = this.activeContext?.element?.closest?.('dialog[open]:not(.sgc-kb-prefs-dialog)')
+            || [...document.querySelectorAll('dialog[open]:not(.sgc-kb-prefs-dialog)')].at(-1)
+            || document.body;
+        if (this.returnPill.parentElement !== hostDialog) {
+            hostDialog.append(this.returnPill);
+        }
         this.returnPill.hidden = false;
         this._positionReturnPill();
     }
@@ -339,6 +350,9 @@ export class KeyboardManager {
     _hideReturnPill() {
         if (!this.returnPill) return;
         this.returnPill.hidden = true;
+        if (this.returnPill.parentElement !== document.body) {
+            document.body.append(this.returnPill);
+        }
     }
 
     _switchBackToSgcKeyboard() {
@@ -597,6 +611,12 @@ export class KeyboardManager {
             if (nowFocused && nowFocused.closest?.('.sgc-kb-root')) return;
             if (this.activeContext && nowFocused === this.activeContext.element) return;
             if (nowFocused && this.contextManager.isSupported(nowFocused)) return;
+            if (this.mobile.visible && Date.now() - this._lastKeyboardInteractAt < 450 && el?.isConnected) {
+                if (!nowFocused || !nowFocused.closest?.('.sgc-kb-root')) {
+                    el.focus?.({ preventScroll: true });
+                }
+                return;
+            }
             if (!this.device.shouldUseVirtualKeyboard()) {
                 this.adapter.restoreNativeIme(el);
             }
