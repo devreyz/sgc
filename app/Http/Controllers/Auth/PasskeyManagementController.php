@@ -117,7 +117,10 @@ class PasskeyManagementController extends Controller
                 'context' => ['passkey_id' => $passkey->id],
             ], $request);
 
-            return response()->json(['message' => 'Passkey adicionada com sucesso.']);
+            return response()->json([
+                'message' => 'Passkey adicionada com sucesso.',
+                'csrf_token' => $request->session()->token(),
+            ]);
         } catch (Throwable $exception) {
             report($exception);
             $audit->record('webauthn_failed', 'denied', [

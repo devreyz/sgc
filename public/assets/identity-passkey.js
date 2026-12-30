@@ -9,7 +9,32 @@
     const progressMessage = document.getElementById('identity-progress-message');
     const progressSteps = progress ? Array.from(progress.querySelectorAll('[data-identity-step]')) : [];
     const optionsGroup = document.querySelector('.campo-auth-options');
+    const currentUserId = optionsGroup?.dataset?.userId || 'guest';
+    const DEVICE_ENROLLED_KEY = `sgc.passkey.device.enrolled.v1:${currentUserId}`;
+    const DEVICE_MISSING_KEY = `sgc.passkey.device.missing.v1:${currentUserId}`;
     if (!status) return;
+
+    function markDeviceEnrolled() {
+        try {
+            localStorage.removeItem(DEVICE_MISSING_KEY);
+            localStorage.setItem(DEVICE_ENROLLED_KEY, '1');
+        } catch {}
+    }
+
+    function markDeviceMissing() {
+        try {
+            localStorage.removeItem(DEVICE_ENROLLED_KEY);
+            localStorage.setItem(DEVICE_MISSING_KEY, '1');
+        } catch {}
+    }
+
+    function isDeviceMarkedMissing() {
+        try {
+            return localStorage.getItem(DEVICE_MISSING_KEY) === '1';
+        } catch {
+            return false;
+        }
+    }
 
     const FETCH_TIMEOUT_MS = 20000;
     const AUTO_START_DELAY_MS = 220;
@@ -274,7 +299,12 @@
             return { message: 'A confirmação foi interrompida ou não autorizada. Tente novamente.', type: 'info' };
         }
         if (code === 'NO_PASSKEY') {
-            return { message: 'Nenhuma passkey está disponível para o Sinorb neste dispositivo. Use outro método.', type: 'error' };
+            return {
+                message: (google || yahoo)
+                    ? 'Nenhuma passkey encontrada neste aparelho. Confirme com Google/Yahoo abaixo e depois crie uma passkey para este dispositivo em Segurança e acesso.'
+                    : 'Nenhuma passkey encontrada neste aparelho. Crie uma passkey em Segurança e acesso para usar acesso rápido.',
+                type: 'error',
+            };
         }
         if (code === 'NATIVE_PASSKEY_STUCK' || code === 'SIGN_IN_IN_PROGRESS') {
             return {
@@ -406,6 +436,7 @@
             }
 
             if (withPasskey) {
+                markDeviceEnrolled();
                 passkeyStage('success', 'Acesso liberado. Abrindo o Sinorb…', 'Identidade confirmada');
             } else {
                 setStatus('Identidade confirmada. Abrindo o Sinorb…', 'success');
@@ -417,6 +448,10 @@
             }, withPasskey ? SUCCESS_DELAY_MS : 180);
         } catch (error) {
             if (attemptId !== activeAttemptId) return;
+            if (errorCodeOf(error) === 'NO_PASSKEY') {
+                markDeviceMissing();
+                promoteFallbackOption();
+            }
             if (errorCodeOf(error) === 'NATIVE_PASSKEY_STUCK' || errorCodeOf(error) === 'SIGN_IN_IN_PROGRESS') {
                 markNativeLocked();
             }
@@ -533,6 +568,11 @@
     function startAutomaticPasskey() {
         if (autoStarted || attemptedPasskey || pending || nativePluginLocked || !button) return;
         if (button.dataset.autoStart === 'false') return;
+        if (isDeviceMarkedMissing() && (google || yahoo)) {
+            promoteFallbackOption();
+            setStatus('Nenhuma passkey encontrada neste aparelho. Confirme com outro método acima e depois ative uma passkey em Segurança e acesso.', 'info');
+            return;
+        }
         if (!nativeAuth()?.passkeySignIn && !window.SgcPasskeys?.isSupported()) return;
         autoStarted = true;
         autoStartTimer = window.setTimeout(() => {

@@ -10,6 +10,8 @@
 import { GadgetsSuite } from '../gadgets/index.js';
 import { formatBr } from '../calculator-engine.js';
 
+export const NUMBER_ROW = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
 const QWERTY_ROWS = [
     ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
     ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
@@ -707,6 +709,19 @@ export class MobileKeyboard {
 
         const rows = this.layer === 'alpha' ? QWERTY_ROWS : SYMBOL_ROWS;
         const upper = this.layer === 'alpha' && (this.shift || this.caps);
+
+        if (this.layer === 'alpha') {
+            const numRow = document.createElement('div');
+            numRow.className = 'sgc-kb-row is-row-numbers';
+            NUMBER_ROW.forEach((digit) => {
+                numRow.append(this._makeKey(digit, {
+                    className: 'is-number-key',
+                    popup: true,
+                    onPress: () => this.onInsertText?.(digit),
+                }));
+            });
+            wrap.append(numRow);
+        }
 
         rows.forEach((chars, rowIdx) => {
             const row = document.createElement('div');

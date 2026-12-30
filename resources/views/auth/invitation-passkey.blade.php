@@ -14,18 +14,46 @@
 
 @push('scripts')
 <script>
-    const button = document.getElementById('create-passkey'); const status = document.getElementById('status'); const nameInput = document.getElementById('passkey-name');
-    nameInput.addEventListener('input',()=>{const words=nameInput.value.trimStart().split(/\s+/).filter(Boolean);if(words.length>3)nameInput.value=words.slice(0,3).join(' ')});
+    const button = document.getElementById('create-passkey');
+    const status = document.getElementById('status');
+    const nameInput = document.getElementById('passkey-name');
+    nameInput.addEventListener('input', () => {
+        const words = nameInput.value.trimStart().split(/\s+/).filter(Boolean);
+        if (words.length > 3) nameInput.value = words.slice(0, 3).join(' ');
+    });
     function ready() {
-        if (!window.isSecureContext || !window.SgcPasskeys?.isSupported()) { button.disabled = true; status.className='status show error'; status.textContent='Este navegador ou conexão não oferece suporte a passkeys.'; return; }
+        const client = window.SgcPasskeyClient;
+        const supported = client ? client.isRegistrationSupported() : (window.isSecureContext && window.SgcPasskeys?.isSupported?.());
+        if (!supported) {
+            button.disabled = true;
+            status.className = 'status show error';
+            status.textContent = 'Este navegador ou conexão não oferece suporte a passkeys.';
+            return;
+        }
         button.addEventListener('click', async () => {
-            button.disabled=true; status.className='status show'; status.textContent='Aguardando confirmação no dispositivo...';
+            button.disabled = true;
+            status.className = 'status show';
+            status.textContent = 'Aguardando confirmação no dispositivo...';
             try {
-                const data = await window.SgcPasskeys.register({name:nameInput.value,routes:{options:@json(route('access.invitation.passkey.options')),submit:@json(route('access.invitation.passkey.store'))}});
+                const routes = {
+                    options: @json(route('access.invitation.passkey.options')),
+                    submit: @json(route('access.invitation.passkey.store')),
+                };
+                const data = client
+                    ? await client.register({ name: nameInput.value, routes })
+                    : await window.SgcPasskeys.register({ name: nameInput.value, routes });
                 window.location.assign(data.redirect || '/');
-            } catch (error) { status.className='status show error'; status.textContent=error.name === 'UserCancelledError' ? 'A operação foi cancelada.' : 'Não foi possível concluir o acesso.'; button.disabled=false; }
+            } catch (error) {
+                status.className = 'status show error';
+                status.textContent = error.name === 'UserCancelledError' || error.code === 'PASSKEY_CREATE_CANCELLED'
+                    ? 'A operação foi cancelada.'
+                    : (error.message || 'Não foi possível concluir o acesso.');
+                button.disabled = false;
+            }
         });
     }
-    window.SgcPasskeys ? ready() : window.addEventListener('sgc:passkeys-ready', ready, {once:true});
+    window.SgcPasskeyClient || window.SgcPasskeys
+        ? ready()
+        : window.addEventListener('sgc:passkey-client-ready', ready, { once: true });
 </script>
 @endpush

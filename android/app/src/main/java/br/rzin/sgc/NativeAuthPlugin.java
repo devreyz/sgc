@@ -10,6 +10,9 @@ import android.content.pm.PackageManager;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.CreateCredentialResponse;
+import androidx.credentials.CreatePublicKeyCredentialRequest;
+import androidx.credentials.CreatePublicKeyCredentialResponse;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -18,12 +21,17 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.GetPublicKeyCredentialOption;
 import androidx.credentials.PublicKeyCredential;
+import androidx.credentials.exceptions.CreateCredentialCancellationException;
+import androidx.credentials.exceptions.CreateCredentialException;
+import androidx.credentials.exceptions.CreateCredentialProviderConfigurationException;
+import androidx.credentials.exceptions.CreateCredentialUnsupportedException;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException;
 import androidx.credentials.exceptions.GetCredentialUnsupportedException;
 import androidx.credentials.exceptions.NoCredentialException;
 import androidx.credentials.exceptions.ClearCredentialException;
+import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException;
 import androidx.credentials.exceptions.publickeycredential.GetPublicKeyCredentialDomException;
 
 import com.getcapacitor.JSObject;
@@ -48,7 +56,8 @@ public class NativeAuthPlugin extends Plugin {
 
     private enum PendingOperation {
         GOOGLE,
-        PASSKEY
+        PASSKEY,
+        PASSKEY_CREATE
     }
 
     @PluginMethod
@@ -208,6 +217,112 @@ public class NativeAuthPlugin extends Plugin {
             if (failed != null) {
                 reject(failed, "PASSKEY_SIGN_IN_FAILED", "Não foi possível iniciar a confirmação por biometria.");
             }
+        }
+    }
+
+    @PluginMethod
+    public synchronized void passkeyCreate(PluginCall call) {
+        if (!prepareForNewOperation(call, "Uma criação de passkey já está em andamento.")) {
+            return;
+        }
+
+        String requestJson = call.getString("requestJson", "").trim();
+        if (requestJson.isEmpty() || requestJson.length() > 65536) {
+            reject(call, "INVALID_PASSKEY_REQUEST", "Não foi possível iniciar o cadastro da passkey com segurança.");
+            return;
+        }
+
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            reject(call, "PASSKEY_CREATE_FAILED", "Não foi possível abrir o cadastro de passkey neste momento.");
+            return;
+        }
+
+        final CreatePublicKeyCredentialRequest request;
+        try {
+            request = new CreatePublicKeyCredentialRequest(requestJson);
+        } catch (RuntimeException exception) {
+            reject(call, "INVALID_PASSKEY_REQUEST", "O servidor retornou uma solicitação de cadastro inválida.");
+            return;
+        }
+
+        long operationId = beginOperation(call, PendingOperation.PASSKEY_CREATE);
+
+        try {
+            CredentialManager.create(getContext()).createCredentialAsync(
+                activity,
+                request,
+                cancellationSignal,
+                ContextCompat.getMainExecutor(getContext()),
+                new CredentialManagerCallback<>() {
+                    @Override
+                    public void onResult(CreateCredentialResponse result) {
+                        handleCreateCredentialResponse(operationId, result);
+                    }
+
+                    @Override
+                    public void onError(@NonNull CreateCredentialException exception) {
+                        handleCreateCredentialError(operationId, exception);
+                    }
+                }
+            );
+        } catch (RuntimeException exception) {
+            PluginCall failed = takePendingCall(operationId);
+            if (failed != null) {
+                reject(failed, "PASSKEY_CREATE_FAILED", "Não foi possível iniciar o cadastro da passkey.");
+            }
+        }
+    }
+
+    private synchronized void handleCreateCredentialResponse(long operationId, CreateCredentialResponse response) {
+        if (operationId != pendingOperationId) {
+            return;
+        }
+        PluginCall call = takePendingCall(operationId);
+        if (call == null) {
+            return;
+        }
+
+        if (!(response instanceof CreatePublicKeyCredentialResponse publicKeyResponse)) {
+            reject(call, "UNEXPECTED_CREDENTIAL", "O dispositivo retornou uma credencial não reconhecida.");
+            return;
+        }
+
+        String credentialJson = publicKeyResponse.getRegistrationResponseJson();
+        if (credentialJson == null || credentialJson.isBlank()) {
+            reject(call, "INVALID_PASSKEY_RESPONSE", "O dispositivo não retornou uma passkey válida.");
+            return;
+        }
+
+        JSObject result = new JSObject();
+        result.put("credentialJson", credentialJson);
+        call.resolve(result);
+    }
+
+    private synchronized void handleCreateCredentialError(long operationId, CreateCredentialException exception) {
+        if (operationId != pendingOperationId) {
+            return;
+        }
+        PluginCall call = takePendingCall(operationId);
+        if (call == null) {
+            return;
+        }
+
+        if (exception instanceof CreateCredentialCancellationException) {
+            reject(call, "PASSKEY_CREATE_CANCELLED", "Criação da passkey cancelada.");
+        } else if (exception instanceof CreateCredentialProviderConfigurationException) {
+            reject(call, "PLAY_SERVICES_UNAVAILABLE", "O Google Play Services não está disponível ou precisa ser atualizado.");
+        } else if (exception instanceof CreateCredentialUnsupportedException) {
+            reject(call, "CREDENTIAL_MANAGER_UNAVAILABLE", "Este dispositivo não oferece suporte para criar passkeys.");
+        } else if (exception instanceof CreatePublicKeyCredentialDomException domException) {
+            String domType = safeNativeErrorType(domException.getDomError().getType());
+            if (domType.contains("InvalidStateError")) {
+                reject(call, "PASSKEY_ALREADY_EXISTS", "Já existe uma passkey desta conta cadastrada neste dispositivo.", domType);
+            } else {
+                reject(call, "PASSKEY_DOM_ERROR", "O Android não conseguiu criar esta passkey.", domType);
+            }
+        } else {
+            reject(call, "PASSKEY_CREATE_FAILED", "Não foi possível criar a passkey neste dispositivo.");
         }
     }
 

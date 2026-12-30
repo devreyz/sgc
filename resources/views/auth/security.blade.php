@@ -415,6 +415,7 @@
 
     const revokeUrlTemplate = @json(route('security.passkeys.revoke', ['passkeyId' => '__ID__']));
     const destroyUrlTemplate = @json(route('security.passkeys.destroy', ['passkeyId' => '__ID__']));
+    const currentUserId = @json((string) auth()->id());
 
     let selectedPasskeyId = null;
 
@@ -502,6 +503,7 @@
             throw new Error(result.message || 'Não foi possível confirmar sua identidade.');
         }
         updateCsrf(result.csrf_token);
+        window.SgcPasskeyClient?.markDeviceEnrolled?.(currentUserId);
         return result;
     }
 
@@ -543,8 +545,14 @@
         }
         busy(true, 'Criando sua passkey...');
         try {
-            await passkeysApi().register({
+            if (!window.SgcPasskeyClient?.register) {
+                throw new Error('O recurso de passkeys não está disponível neste dispositivo.');
+            }
+            await window.SgcPasskeyClient.register({
                 name,
+                csrfToken: csrf,
+                userId: currentUserId,
+                onCsrfUpdate: updateCsrf,
                 routes: {
                     options: @json(route('security.passkeys.options')),
                     submit: @json(route('security.passkeys.store')),
@@ -640,6 +648,21 @@
             }
         });
     });
+
+    if (new URLSearchParams(window.location.search).get('setup_passkey') === '1') {
+        const addBtn = document.getElementById('add-passkey');
+        if (addBtn && !addBtn.disabled) {
+            window.requestAnimationFrame(() => {
+                passkeyDialog.showModal();
+                passkeyName.focus();
+                passkeyName.select();
+            });
+        } else {
+            const reauthBtn = document.getElementById('reauth-passkey') || document.querySelector('a[href*="reauth"]');
+            setStatus('Confirme sua identidade abaixo para cadastrar uma passkey neste dispositivo.', 'info');
+            reauthBtn?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        }
+    }
 })();
 </script>
 @endpush

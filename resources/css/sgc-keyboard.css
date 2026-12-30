@@ -425,8 +425,22 @@
     transition: background-color 0.07s ease, border-color 0.07s ease, transform 0.06s ease;
 }
 
+.sgc-kb-row.is-row-numbers .sgc-kb-key,
+.sgc-kb-key.is-number-key {
+    min-height: 40px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in srgb, var(--kb-primary) 5%, var(--kb-key-bg));
+}
+
 @media (min-height: 700px) and (max-width: 768px) {
-    .sgc-kb-text-pad .sgc-kb-key {
+    .sgc-kb-row.is-row-numbers .sgc-kb-key,
+    .sgc-kb-key.is-number-key {
+        min-height: 42px;
+    }
+
+    .sgc-kb-text-pad .sgc-kb-key:not(.is-number-key) {
         min-height: 54px;
     }
 }

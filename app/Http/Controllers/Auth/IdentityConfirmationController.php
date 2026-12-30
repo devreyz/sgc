@@ -18,8 +18,12 @@ final class IdentityConfirmationController extends Controller
         $hasGoogle = filled(config('services.google.client_id')) && ($providers->contains('google') || filled($user->google_id));
         $hasYahoo = YahooAuthController::configured() && $providers->contains('yahoo');
 
-        return response()->view('auth.confirm-identity', compact('hasPasskey', 'hasGoogle', 'hasYahoo'))
-            ->header('Cache-Control', 'no-store, private');
+        return response()->view('auth.confirm-identity', [
+            'hasPasskey' => $hasPasskey,
+            'hasGoogle' => $hasGoogle,
+            'hasYahoo' => $hasYahoo,
+            'userId' => (string) $user->getKey(),
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function lock(Request $request)

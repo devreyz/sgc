@@ -24,7 +24,7 @@
             <span>{{ session('error') }}</span>
         </p>
     @endif
-    <div class="campo-auth-options" role="group" aria-label="Métodos de confirmação">
+    <div class="campo-auth-options" role="group" aria-label="Métodos de confirmação" data-user-id="{{ $userId }}">
         @if($hasPasskey)
             <button
                 type="button"
@@ -42,7 +42,7 @@
             </button>
         @endif
         @if($hasGoogle)
-            <a class="campo-auth-option" id="identity-google" href="{{ route('auth.google', ['intent' => 'reauth']) }}" data-options="{{ route('identity.google.native.challenge') }}" data-submit="{{ route('identity.google.native.verify') }}">
+            <a class="campo-auth-option {{ !$hasPasskey ? 'is-primary' : '' }}" id="identity-google" href="{{ route('auth.google', ['intent' => 'reauth']) }}" data-options="{{ route('identity.google.native.challenge') }}" data-submit="{{ route('identity.google.native.verify') }}">
                 <span class="campo-auth-option-icon" aria-hidden="true">
                     <span class="identity-option-glyph">@include('auth._provider-icon', ['provider' => 'google'])</span>
                     <span class="identity-option-spinner"></span>
@@ -51,7 +51,7 @@
             </a>
         @endif
         @if($hasYahoo)
-            <a class="campo-auth-option" href="{{ route('identity.yahoo') }}">
+            <a class="campo-auth-option {{ !$hasPasskey && !$hasGoogle ? 'is-primary' : '' }}" href="{{ route('identity.yahoo') }}">
                 <span class="campo-auth-option-icon" aria-hidden="true">
                     <span class="identity-option-glyph">@include('auth._provider-icon', ['provider' => 'yahoo'])</span>
                 </span>
@@ -62,6 +62,11 @@
             <p class="campo-auth-notice">Esta conta não tem um método de confirmação vinculado.</p>
         @endif
     </div>
+    @if(!$hasPasskey && ($hasGoogle || $hasYahoo))
+        <p class="campo-auth-notice is-info" role="status">
+            Você ainda não tem uma passkey cadastrada. Confirme com outro método acima e depois ative o acesso rápido por biometria em Segurança e acesso.
+        </p>
+    @endif
     <p class="campo-auth-notice identity-status" role="status" aria-live="polite" id="identity-status" hidden>
         <span class="identity-status-dot" aria-hidden="true"></span>
         <span id="identity-status-text"></span>
@@ -107,5 +112,5 @@
     <link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}?v=4">
 @endpush
 @push('scripts')
-    @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=5" defer></script>@endif
+    @if($hasPasskey || $hasGoogle)<script src="{{ asset('assets/identity-passkey.js') }}?v=6" defer></script>@endif
 @endpush

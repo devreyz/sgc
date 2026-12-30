@@ -48,6 +48,10 @@
         'finance' => ['Financeiro', 'ph-wallet'],
     ];
     $bentoNavigation = \App\Support\PortalNavigation::hub($currentTenant, $portals->first(), $portals->get(1));
+    $hasActivePasskey = $user->passkeys()
+        ->whereNull('revoked_at')
+        ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+        ->exists();
     $tenantSettings = data_get($currentTenant, 'settings', []);
     if (is_string($tenantSettings)) {
         $tenantSettings = json_decode($tenantSettings, true) ?: [];
@@ -337,6 +341,14 @@
 @media (prefers-reduced-motion: reduce){
     .home-view-slider,.home-delivery-month,.home-pane-enter,.home-day-panel,.home-day-skeleton,.home-cal-cell{animation:none !important;transition:none !important}
 }
+.home-passkey-prompt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.85rem;align-items:start;margin-bottom:1rem;padding:1rem 1.05rem;border:1px solid color-mix(in srgb,var(--ui-color-primary,#173d32) 22%,var(--ui-color-border,#d5e0d8));border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ui-color-primary,#173d32) 6%,var(--ui-color-surface,#fff)),var(--ui-color-surface,#fff));box-shadow:var(--ui-shadow-sm,0 4px 16px rgb(15 41 31/.06))}
+.home-passkey-prompt[hidden]{display:none !important}
+.home-passkey-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--theme-emerald-soft,var(--ui-color-primary-soft));color:var(--theme-emerald-a,var(--ui-color-primary));font-size:1.45rem;flex:0 0 auto}
+:is(html.dark,[data-theme="dark"]) .home-passkey-icon{color:var(--theme-accent,#cfe866)}
+.home-passkey-copy h3{margin:0;font-size:.96rem;font-weight:800;color:var(--ui-color-text,#13251d)}
+.home-passkey-copy p{margin:.2rem 0 0;font-size:.82rem;line-height:1.42;color:var(--ui-color-text-secondary,#4f6459)}
+.home-passkey-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.1rem}
+.home-passkey-actions .home-day-btn{min-height:40px;flex:1 1 140px}
 </style>
 <section class="ui-page ui-scope campo-home" data-home-root data-history-key="sgc.home.portal.{{ $user->getKey() }}.{{ $currentTenant?->id ?? 'global' }}">
     @if(!empty($activity))
@@ -363,6 +375,34 @@
                 <a href="#home-tools"><i class="ph ph-squares-four" aria-hidden="true"></i> Ferramentas</a>
             </div>
         @endif
+    </section>
+
+    <section
+        class="home-passkey-prompt"
+        data-home-passkey-prompt
+        data-user-id="{{ $user->getKey() }}"
+        data-has-account-passkey="{{ $hasActivePasskey ? 'true' : 'false' }}"
+        aria-labelledby="home-passkey-prompt-title"
+        hidden
+    >
+        <span class="home-passkey-icon" aria-hidden="true"><i class="ph-duotone ph-fingerprint"></i></span>
+        <div class="home-passkey-copy">
+            <h3 id="home-passkey-prompt-title">
+                {{ $hasActivePasskey ? 'Cadastre este aparelho com passkey' : 'Ative o acesso rápido com passkey' }}
+            </h3>
+            <p>
+                {{ $hasActivePasskey
+                    ? 'Adicione uma passkey neste dispositivo para entrar e confirmar sua identidade usando biometria ou PIN.'
+                    : 'Entre e confirme sua identidade em segundos usando a biometria ou PIN deste aparelho, sem depender de senha.' }}
+            </p>
+        </div>
+        <div class="home-passkey-actions">
+            <a class="home-day-btn is-primary" href="{{ route('security.index', ['setup_passkey' => 1]) }}">
+                <i class="ph ph-fingerprint" aria-hidden="true"></i>
+                Configurar agora
+            </a>
+            <button type="button" class="home-day-btn" data-home-passkey-dismiss>Agora não</button>
+        </div>
     </section>
 
     @if($suggestedPortals->isNotEmpty())
@@ -942,6 +982,24 @@
                 applyFilters();
             }
         });
+    }
+
+    const passkeyPrompt = document.querySelector('[data-home-passkey-prompt]');
+    if (passkeyPrompt) {
+        const userId = passkeyPrompt.dataset.userId || '';
+        const hasAccountPasskey = passkeyPrompt.dataset.hasAccountPasskey === 'true';
+        const dismissBtn = passkeyPrompt.querySelector('[data-home-passkey-dismiss]');
+        const evaluatePasskeyPrompt = () => {
+            const client = window.SgcPasskeyClient;
+            if (!client) return;
+            passkeyPrompt.hidden = !client.shouldShowHomeSuggestion({ userId, hasAccountPasskey });
+        };
+        dismissBtn?.addEventListener('click', () => {
+            window.SgcPasskeyClient?.snoozeSuggestion?.(userId);
+            passkeyPrompt.hidden = true;
+        });
+        if (window.SgcPasskeyClient) evaluatePasskeyPrompt();
+        else window.addEventListener('sgc:passkey-client-ready', evaluatePasskeyPrompt, { once: true });
     }
 })();
 </script>

@@ -5,6 +5,7 @@ import "./campo-ui-controls";
 import "./campo-overlay-manager";
 import "./sgc-keyboard";
 import { Passkeys } from '@laravel/passkeys';
+import { installPasskeyClient } from './passkey-client';
 import { documentText, documentFilename } from './document-text';
 import {
     browserSupportsWebAuthn,
@@ -113,6 +114,7 @@ window.SgcCsrf = Object.freeze({
 });
 
 window.SgcPasskeys = Passkeys;
+installPasskeyClient();
 window.SgcPreparedPasskey = Object.freeze({
     isSupported: () => browserSupportsWebAuthn(),
     authenticate: options => startAuthentication({ optionsJSON: options }),
