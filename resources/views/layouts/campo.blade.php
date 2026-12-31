@@ -3370,13 +3370,14 @@
             html[data-sidebar-compact="true"] .nav-tabs::before { display: none !important; }
             html[data-sidebar-compact="true"] .nav-tabs form { width: 100%; display: flex; justify-content: center; }
             html[data-sidebar-compact="true"] .nav-tabs .nav-tab {
-                display: grid;
-                place-items: center;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 width: 42px;
                 height: 42px;
                 min-height: 42px;
                 margin: 0 auto;
-                padding: 0;
+                padding: 0 !important;
                 gap: 0;
                 border-radius: 12px;
             }
@@ -3387,9 +3388,9 @@
                 border-color: rgba(199, 244, 100, .3);
             }
             html[data-sidebar-compact="true"] .nav-tabs .nav-tab.active::before { display: none; }
-            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon { width: 22px; height: 22px; }
+            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0; flex: 0 0 22px; }
             html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon > i,
-            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; }
+            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; line-height: 1; }
             html[data-sidebar-compact="true"] .nav-tabs .app-nav-label { display: none !important; }
             html[data-sidebar-compact="true"] .app-nav-collapse-btn {
                 width: 40px;
@@ -3402,10 +3403,11 @@
             html[data-sidebar-compact="true"] .app-nav-collapse-btn .app-nav-icon { transform: rotate(180deg); }
         }
         @media (min-width: 768px) and (max-width: 1199px) {
-            .app-sidebar-backdrop { display: block; }
+            .app-sidebar-backdrop,
             html[data-sidebar-tablet-open="true"] .app-sidebar-backdrop {
-                opacity: 1;
-                pointer-events: auto;
+                display: none !important;
+                opacity: 0 !important;
+                pointer-events: none !important;
             }
             .nav-tabs {
                 width: var(--app-sidebar-compact-width);
@@ -3423,13 +3425,14 @@
             .nav-tabs::before { display: none !important; content: none !important; }
             .nav-tabs form { width: 100%; display: flex; justify-content: center; }
             .nav-tabs .nav-tab {
-                display: grid;
-                place-items: center;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 width: 42px;
                 height: 42px;
                 min-height: 42px;
                 margin: 0 auto;
-                padding: 0;
+                padding: 0 !important;
                 gap: 0;
                 border-radius: 12px;
             }
@@ -3440,9 +3443,9 @@
                 border-color: rgba(199, 244, 100, .3);
             }
             .nav-tabs .nav-tab.active::before { display: none; }
-            .nav-tabs .app-nav-icon { display: grid; place-items: center; width: 22px; height: 22px; }
+            .nav-tabs .app-nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0; flex: 0 0 22px; }
             .nav-tabs .app-nav-icon > i,
-            .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; }
+            .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; line-height: 1; }
             .nav-tabs .app-nav-label { display: none !important; }
             .app-nav-collapse-btn {
                 width: 40px;

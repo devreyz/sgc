@@ -255,4 +255,33 @@ class BuyerOrganizationPortalTest extends TestCase
         self::assertStringContainsString('data-home-operational-alerts', $hubView);
         self::assertStringContainsString('function operationalAlerts', $hubActivity);
     }
+
+    public function test_buyer_request_allocations_cancel_and_member_opportunities(): void
+    {
+        foreach ([
+            'buyer.requests.cancel',
+            'delivery.buyer-requests.toggle-members',
+            'delivery.buyer-requests.allocations.store',
+            'delivery.buyer-requests.allocations.review',
+            'delivery.buyer-requests.confirm-delivery',
+            'associate.opportunities.index',
+            'associate.opportunities.claim',
+            'associate.opportunities.update',
+            'associate.opportunities.negotiate',
+            'associate.opportunities.negotiation.respond',
+        ] as $routeName) {
+            self::assertTrue(Route::has($routeName), "Rota ausente: {$routeName}");
+        }
+
+        foreach ([
+            'buyer_request.cancelled',
+            'buyer_request.opened_for_members',
+            'buyer_request.allocation_assigned',
+            'buyer_request.member_claimed',
+            'buyer_request.allocation_reviewed',
+            'buyer_request.negotiation_sent',
+        ] as $eventKey) {
+            self::assertNotNull(NotificationEventCatalog::get($eventKey), "Evento ausente: {$eventKey}");
+        }
+    }
 }

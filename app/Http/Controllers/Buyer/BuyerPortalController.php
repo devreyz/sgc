@@ -605,6 +605,90 @@ class BuyerPortalController extends Controller
         return view('buyer.request-show', compact('organization', 'buyerRequest', 'summary'));
     }
 
+    public function cancelRequest(Request $request, TenantNotificationDispatcher $dispatcher)
+    {
+        $buyerRequest = $this->resolveBuyerRequest($request, $request->route('buyerRequest'));
+        $organization = $this->organization($request);
+
+        if ((int) $buyerRequest->tenant_id !== (int) $organization->tenant_id || (int) $buyerRequest->organization_id !== (int) $organization->id) {
+            abort(404);
+        }
+
+        $this->authorizeProject($request, $buyerRequest->salesProject);
+
+        if ($buyerRequest->status === BuyerRequest::STATUS_CANCELLED) {
+            return back()->with('error', 'Esta solicitação já está cancelada.');
+        }
+
+        if ($buyerRequest->status === BuyerRequest::STATUS_FULFILLED) {
+            return back()->with('error', 'Não é possível cancelar uma solicitação que já foi totalmente atendida.');
+        }
+
+        $validated = $request->validate([
+            'cancellation_reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $reason = trim((string) ($validated['cancellation_reason'] ?? ''));
+
+        $updates = ['status' => BuyerRequest::STATUS_CANCELLED];
+        if (Schema::hasColumn('buyer_requests', 'workflow_status')) {
+            $updates['workflow_status'] = BuyerRequest::WORKFLOW_CANCELLED;
+        }
+        if (Schema::hasColumn('buyer_requests', 'open_for_members')) {
+            $updates['open_for_members'] = false;
+        }
+        if (Schema::hasColumn('buyer_requests', 'cancelled_by')) {
+            $updates['cancelled_by'] = Auth::id();
+        }
+        if (Schema::hasColumn('buyer_requests', 'cancelled_at')) {
+            $updates['cancelled_at'] = now();
+        }
+        if (Schema::hasColumn('buyer_requests', 'cancellation_reason')) {
+            $updates['cancellation_reason'] = $reason !== '' ? $reason : null;
+        }
+
+        $buyerRequest->forceFill($updates)->save();
+
+        activity()
+            ->performedOn($buyerRequest)
+            ->causedBy(Auth::user())
+            ->withProperties([
+                'tenant_id' => (int) $buyerRequest->tenant_id,
+                'organization_id' => (int) $organization->id,
+                'reason' => $reason !== '' ? $reason : null,
+            ])
+            ->log('Solicitação cancelada pela organização compradora');
+
+        try {
+            $tenantSlug = is_object($request->route('tenant'))
+                ? $request->route('tenant')->slug
+                : (string) $request->route('tenant');
+            $manageUrl = route('delivery.buyer-requests.show', [
+                'tenant' => $tenantSlug,
+                'buyerRequest' => $buyerRequest->id,
+            ], false);
+
+            $dispatcher->dispatchToConfiguredRoles('buyer_request.cancelled', (int) $buyerRequest->tenant_id, [
+                'title' => 'Solicitação #'.$buyerRequest->id.' cancelada',
+                'body' => "{$organization->name} cancelou o pedido #{$buyerRequest->id}".($reason !== '' ? ": {$reason}" : '.'),
+                'url' => $manageUrl,
+                'role_urls' => [
+                    'admin' => $manageUrl,
+                    'registrador_entregas' => $manageUrl,
+                ],
+                'icon' => 'x-circle',
+                'action_label' => 'Ver solicitação',
+                'action_icon' => 'arrow-right',
+                'entity_type' => 'buyer_request',
+                'entity_id' => $buyerRequest->id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to dispatch buyer request cancellation notification', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Solicitação cancelada com sucesso.');
+    }
+
     public function billings(Request $request)
     {
         $organization = $this->organization($request);

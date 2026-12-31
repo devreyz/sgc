@@ -34,10 +34,15 @@ class BuyerRequest extends Model
         'created_by',
         'status',
         'workflow_status',
+        'open_for_members',
+        'opened_for_members_at',
         'assigned_to',
         'forwarded_by',
         'forwarded_at',
         'handled_notes',
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
         'enforce_request_limits',
         'reference_date',
         'notes',
@@ -48,9 +53,12 @@ class BuyerRequest extends Model
     {
         return [
             'enforce_request_limits' => 'boolean',
+            'open_for_members' => 'boolean',
+            'opened_for_members_at' => 'datetime',
             'reference_date' => 'date',
             'submitted_at' => 'datetime',
             'forwarded_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -95,6 +103,16 @@ class BuyerRequest extends Model
     public function items(): HasMany
     {
         return $this->hasMany(BuyerRequestItem::class);
+    }
+
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(BuyerRequestAllocation::class);
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 
     public function statusLabel(): string

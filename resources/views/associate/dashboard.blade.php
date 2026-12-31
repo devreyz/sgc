@@ -787,6 +787,25 @@
                 $memberInitialTab = array_key_first($memberActivityTabs);
             @endphp
 
+            @php
+                $oppTenant = request()->route('tenant');
+                $oppTenantSlug = is_object($oppTenant) ? $oppTenant->slug : $oppTenant;
+            @endphp
+            @if(($openOpportunitiesCount ?? 0) > 0 && $oppTenantSlug)
+                <a href="{{ route('associate.opportunities.index', ['tenant' => $oppTenantSlug]) }}" style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.9rem 1rem;border-radius:18px;border:1px solid color-mix(in srgb,var(--home-brand) 28%,var(--home-line));background:var(--home-paper);color:var(--home-ink);box-shadow:var(--ui-shadow-xs,0 2px 8px rgb(15 41 31/.04));text-decoration:none">
+                    <span style="display:flex;align-items:center;gap:.7rem;min-width:0">
+                        <span style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--home-positive-soft);color:var(--home-positive);font-size:1.25rem;flex:0 0 auto" aria-hidden="true">
+                            <i class="ph-duotone ph-handshake"></i>
+                        </span>
+                        <span style="min-width:0;display:grid;gap:.12rem">
+                            <strong style="font-size:.92rem">{{ $openOpportunitiesCount }} {{ $openOpportunitiesCount === 1 ? 'pedido aberto para entrega' : 'pedidos abertos para entrega' }}</strong>
+                            <small style="font-size:.76rem;color:var(--home-muted)">Reserve sua parte ou combine a divisão com outros produtores (opcional).</small>
+                        </span>
+                    </span>
+                    <span style="font-size:.8rem;font-weight:750;color:var(--home-brand);white-space:nowrap">Ver →</span>
+                </a>
+            @endif
+
             @if($memberActivityTabs)
                 <div class="home-activity-stack home-activity" data-member-activity>
                     @if(count($memberActivityTabs) > 1)

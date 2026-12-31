@@ -178,6 +178,36 @@ class AssociateDashboardController extends Controller
                 ->count();
         }
 
+        $openOpportunitiesCount = 0;
+        if (Schema::hasTable('buyer_requests') && Schema::hasColumn('buyer_requests', 'open_for_members')) {
+            $eligibleProjectIds = ProjectAssociate::query()
+                ->where('tenant_id', $associate->tenant_id)
+                ->where('associate_id', $associate->id)
+                ->where('status', 'active')
+                ->pluck('sales_project_id')
+                ->all();
+
+            $openOpportunitiesCount += \App\Models\BuyerRequest::withoutGlobalScopes()
+                ->where('tenant_id', $associate->tenant_id)
+                ->whereNull('deleted_at')
+                ->where('open_for_members', true)
+                ->where('status', '!=', \App\Models\BuyerRequest::STATUS_CANCELLED)
+                ->where(function ($query) use ($eligibleProjectIds) {
+                    $query->whereHas('salesProject', fn ($p) => $p->where('restrict_participants', false));
+                    if (! empty($eligibleProjectIds)) {
+                        $query->orWhereIn('sales_project_id', $eligibleProjectIds);
+                    }
+                })
+                ->count();
+        }
+        if (Schema::hasTable('buyer_request_negotiations')) {
+            $openOpportunitiesCount += \App\Models\BuyerRequestNegotiation::withoutGlobalScopes()
+                ->where('tenant_id', $associate->tenant_id)
+                ->where('to_associate_id', $associate->id)
+                ->where('status', \App\Models\BuyerRequestNegotiation::STATUS_PENDING)
+                ->count();
+        }
+
         return view('associate.dashboard', $portalViewData + compact(
             'associate',
             'contributionDue',
@@ -194,7 +224,8 @@ class AssociateDashboardController extends Controller
             'unreadNotifications',
             'activityDeliveries',
             'hasActivityFinance',
-            'canSwitchOrganization'
+            'canSwitchOrganization',
+            'openOpportunitiesCount'
         ));
     }
 

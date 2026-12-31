@@ -423,6 +423,11 @@ Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associ
     Route::get('/projects/{project}/simulate', [AssociateProjectPortalController::class, 'simulatorPage'])->name('projects.simulator');
     Route::get('/projects/{project}/data/{section}', [AssociateProjectPortalController::class, 'data'])->name('projects.data');
     Route::get('/projects/{project}/receipts/{receipt}/download', [AssociateProjectPortalController::class, 'downloadReceipt'])->name('projects.receipts.download');
+    Route::get('/opportunities', [\App\Http\Controllers\Associate\AssociateOpportunitiesController::class, 'index'])->name('opportunities.index');
+    Route::post('/opportunities/{item}/claim', [\App\Http\Controllers\Associate\AssociateOpportunitiesController::class, 'claim'])->whereNumber('item')->middleware('throttle.operations:20,1')->name('opportunities.claim');
+    Route::post('/opportunities/allocations/{allocation}/update', [\App\Http\Controllers\Associate\AssociateOpportunitiesController::class, 'updateAllocation'])->whereNumber('allocation')->middleware('throttle.operations:20,1')->name('opportunities.update');
+    Route::post('/opportunities/{item}/negotiate', [\App\Http\Controllers\Associate\AssociateOpportunitiesController::class, 'proposeNegotiation'])->whereNumber('item')->middleware('throttle.operations:20,1')->name('opportunities.negotiate');
+    Route::post('/opportunities/negotiations/{negotiation}/respond', [\App\Http\Controllers\Associate\AssociateOpportunitiesController::class, 'respondNegotiation'])->whereNumber('negotiation')->middleware('throttle.operations:20,1')->name('opportunities.negotiation.respond');
     Route::get('/deliveries', [AssociateDashboardController::class, 'deliveries'])->name('deliveries');
     Route::get('/services', [AssociateDashboardController::class, 'services'])->name('services');
     Route::get('/ledger', [AssociateDashboardController::class, 'ledger'])->name('ledger');
@@ -989,6 +994,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/projects/{project}/requests/create', [BuyerPortalController::class, 'createRequest'])->name('requests.create');
         Route::post('/projects/{project}/requests', [BuyerPortalController::class, 'storeRequest'])->name('requests.store');
         Route::get('/requests/{buyerRequest}', [BuyerPortalController::class, 'showRequest'])->name('requests.show');
+        Route::post('/requests/{buyerRequest}/cancel', [BuyerPortalController::class, 'cancelRequest'])->middleware('throttle.operations:20,1')->name('requests.cancel');
         Route::get('/projects/{project}/reports/distribution', [BuyerPortalController::class, 'reports'])->name('reports.distribution');
         Route::get('/projects/{project}/reports/distribution/pdf', [BuyerPortalController::class, 'exportReportPdf'])->name('reports.pdf');
         Route::get('/projects/{project}/reports/distribution/export', [BuyerPortalController::class, 'exportReport'])->name('reports.export');
@@ -1015,6 +1021,10 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/buyer-requests/{buyerRequest}', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'show'])->whereNumber('buyerRequest')->name('buyer-requests.show');
         Route::post('/buyer-requests/{buyerRequest}/forward', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'forward'])->whereNumber('buyerRequest')->middleware('throttle.operations:20,1')->name('buyer-requests.forward');
         Route::post('/buyer-requests/{buyerRequest}/workflow', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'updateWorkflow'])->whereNumber('buyerRequest')->middleware('throttle.operations:20,1')->name('buyer-requests.workflow');
+        Route::post('/buyer-requests/{buyerRequest}/toggle-open-members', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'toggleOpenForMembers'])->whereNumber('buyerRequest')->middleware('throttle.operations:20,1')->name('buyer-requests.toggle-members');
+        Route::post('/buyer-requests/{buyerRequest}/allocations', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'storeAllocation'])->whereNumber('buyerRequest')->middleware('throttle.operations:30,1')->name('buyer-requests.allocations.store');
+        Route::post('/buyer-requests/{buyerRequest}/allocations/{allocation}/review', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'reviewAllocation'])->whereNumber(['buyerRequest', 'allocation'])->middleware('throttle.operations:30,1')->name('buyer-requests.allocations.review');
+        Route::post('/buyer-requests/{buyerRequest}/confirm-delivery', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'confirmDelivery'])->whereNumber('buyerRequest')->middleware('throttle.operations:20,1')->name('buyer-requests.confirm-delivery');
         Route::get('/buyer-limit-requests', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'index'])->name('buyer-limit-requests.index');
         Route::post('/buyer-limit-requests/{limitRequest}/review', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'review'])->whereNumber('limitRequest')->name('buyer-limit-requests.review');
         Route::post('/projects/{project}/organizations/{organization}/limit-permission', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'togglePermission'])->whereNumber(['project', 'organization'])->name('buyer-limit-requests.permission');

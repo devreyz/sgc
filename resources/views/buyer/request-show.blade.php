@@ -38,14 +38,22 @@
         :subtitle="($buyerRequest->customer?->trade_name ?: ($buyerRequest->customer?->name ?: ($isGroupedMulti ? 'Consolidado para múltiplas unidades' : 'Múltiplas unidades'))).' · Criada em '.$buyerRequest->created_at?->format('d/m/Y H:i')"
     >
         <x-slot:side>
-            <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center">
-                <x-campo.pill :tone="$modeTone" lg>{{ $modeLabel }}</x-campo.pill>
-                <x-campo.pill :tone="$buyerRequest->statusTone()" dot lg>{{ $buyerRequest->statusLabel() }}</x-campo.pill>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;max-width:100%">
+                <x-campo.pill :tone="$modeTone">{{ $modeLabel }}</x-campo.pill>
+                <x-campo.pill :tone="$buyerRequest->statusTone()" dot>{{ $buyerRequest->statusLabel() }}</x-campo.pill>
                 @if($hasWorkflowColumn)
-                    <x-campo.pill :tone="$buyerRequest->workflowTone()" lg>{{ $buyerRequest->workflowLabel() }}</x-campo.pill>
+                    <x-campo.pill :tone="$buyerRequest->workflowTone()">{{ $buyerRequest->workflowLabel() }}</x-campo.pill>
                 @endif
             </div>
         </x-slot:side>
+        @if(!in_array($buyerRequest->status, [\App\Models\BuyerRequest::STATUS_CANCELLED, \App\Models\BuyerRequest::STATUS_FULFILLED], true))
+            <x-slot:actions>
+                <button type="button" class="cx-btn cx-btn--ghost" data-campo-modal-open="buyer-cancel-request-modal" style="color:#fecaca;border-color:rgba(254,202,202,.35)">
+                    <i class="ph ph-x-circle" aria-hidden="true"></i>
+                    <span>Cancelar pedido</span>
+                </button>
+            </x-slot:actions>
+        @endif
         @if($reqQty > 0)
             <div class="cx-hero-progress">
                 <div class="cx-hero-progress-meta">
@@ -65,6 +73,16 @@
         <x-campo.stat label="Pendente" :value="number_format($summary['pending'], 3, ',', '.')" icon="clock" tone="warning" />
         <x-campo.stat label="Valor atendido" :value="'R$ '.number_format((float) $summary['total_value'], 2, ',', '.')" icon="currency-circle-dollar" tone="emerald" />
     </x-campo.stat-strip>
+
+    @if($buyerRequest->status === \App\Models\BuyerRequest::STATUS_CANCELLED)
+        <div class="cx-alert cx-tone-danger" role="status" style="align-items:flex-start">
+            <i class="ph-duotone ph-x-circle" aria-hidden="true" style="font-size:1.15rem;margin-top:.1rem"></i>
+            <div>
+                <strong style="display:block;font-size:.84rem;margin-bottom:.12rem">Pedido cancelado</strong>
+                <span style="font-size:.83rem">{{ $buyerRequest->cancellation_reason ?: 'Cancelado pela organização compradora.' }}</span>
+            </div>
+        </div>
+    @endif
 
     @if(!empty($buyerRequest->handled_notes))
         <div class="cx-alert cx-tone-info" role="note" style="align-items:flex-start">
@@ -116,20 +134,22 @@
                             <div class="cx-mobile-cards">
                                 @foreach($unitItems as $row)
                                     <article class="cx-mcard" style="background:var(--cx-surface)">
-                                        <div class="cx-mcard-head">
+                                        <div class="cx-mcard-head" style="align-items:flex-start">
                                             <div class="bp-inline-product min-w-0">
-                                                <x-campo-product-icon :name="$row['product']?->name" :size="26" />
+                                                <x-campo-product-icon :name="$row['product']?->name" :size="30" />
                                                 <div class="min-w-0">
-                                                    <strong>{{ $row['product']?->name }}</strong>
-                                                    <small>{{ $row['product']?->unit ?: 'un' }}</small>
+                                                    <strong style="font-size:.96rem">{{ $row['product']?->name }}</strong>
+                                                    <small style="color:var(--bp-muted)">Unit.: R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}</small>
                                                 </div>
                                             </div>
-                                            <span class="cx-row-value">R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}</span>
+                                            <div style="text-align:right;flex:0 0 auto">
+                                                <strong style="display:block;font-size:1.15rem;font-weight:850;color:var(--bp-primary);font-variant-numeric:tabular-nums;line-height:1.1">{{ number_format($row['requested_quantity'], 3, ',', '.') }} {{ $row['product']?->unit ?: 'un' }}</strong>
+                                                <small style="font-size:.68rem;color:var(--bp-muted);text-transform:uppercase;letter-spacing:.04em">Solicitado</small>
+                                            </div>
                                         </div>
                                         <div class="cx-mcard-meta">
-                                            <span>Solic.: {{ number_format($row['requested_quantity'], 3, ',', '.') }}</span>
                                             <span>Dist.: <strong>{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</strong></span>
-                                            <span>Pend.: {{ number_format($row['pending_quantity'], 3, ',', '.') }}</span>
+                                            <span>Pend.: <strong>{{ number_format($row['pending_quantity'], 3, ',', '.') }}</strong></span>
                                         </div>
                                     </article>
                                 @endforeach
@@ -169,22 +189,24 @@
             <div class="cx-mobile-cards">
                 @foreach($summary['items'] as $row)
                     <article class="cx-mcard">
-                        <div class="cx-mcard-head">
+                        <div class="cx-mcard-head" style="align-items:flex-start">
                             <div class="bp-inline-product min-w-0">
-                                <x-campo-product-icon :name="$row['product']?->name" :size="28" />
+                                <x-campo-product-icon :name="$row['product']?->name" :size="32" />
                                 <div class="min-w-0">
-                                    <strong>{{ $row['product']?->name }}</strong>
-                                    <small>{{ $row['customer']?->trade_name ?: ($row['customer']?->name ?: ($isGroupedMulti ? 'Todas (agrupado)' : '—')) }}</small>
+                                    <strong style="font-size:.98rem">{{ $row['product']?->name }}</strong>
+                                    <small>{{ $row['customer']?->trade_name ?: ($row['customer']?->name ?: ($isGroupedMulti ? 'Todas (agrupado)' : '—')) }} · R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}/{{ $row['product']?->unit ?: 'un' }}</small>
                                 </div>
                             </div>
-                            <span class="cx-row-value">R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}</span>
+                            <div style="text-align:right;flex:0 0 auto">
+                                <strong style="display:block;font-size:1.2rem;font-weight:850;color:var(--bp-primary);font-variant-numeric:tabular-nums;line-height:1.1">{{ number_format($row['requested_quantity'], 3, ',', '.') }} {{ $row['product']?->unit ?: 'un' }}</strong>
+                                <small style="font-size:.68rem;color:var(--bp-muted);text-transform:uppercase;letter-spacing:.04em">Solicitado</small>
+                            </div>
                         </div>
                         <div class="cx-mcard-meta">
-                            <span>Solic.: {{ number_format($row['requested_quantity'], 3, ',', '.') }}</span>
                             <span>Dist.: <strong>{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</strong></span>
-                            <span>Pend.: {{ number_format($row['pending_quantity'], 3, ',', '.') }}</span>
+                            <span>Pend.: <strong>{{ number_format($row['pending_quantity'], 3, ',', '.') }}</strong></span>
                             @if((float) $row['exceeded_quantity'] > 0)
-                                <span>Exc.: {{ number_format($row['exceeded_quantity'], 3, ',', '.') }}</span>
+                                <span>Exc.: <strong>{{ number_format($row['exceeded_quantity'], 3, ',', '.') }}</strong></span>
                             @endif
                         </div>
                     </article>
@@ -196,6 +218,29 @@
                 </div>
             @endif
         </x-campo.card>
+    @endif
+
+    @if(!in_array($buyerRequest->status, [\App\Models\BuyerRequest::STATUS_CANCELLED, \App\Models\BuyerRequest::STATUS_FULFILLED], true))
+        <x-campo-modal
+            id="buyer-cancel-request-modal"
+            :title="'Cancelar solicitação #'.$buyerRequest->id"
+            subtitle="A equipe de entregas e os administradores serão notificados."
+            icon="ph-x-circle"
+            variant="sheet"
+            size="sm"
+        >
+            <form id="buyer-cancel-request-form" method="post" action="{{ route('buyer.requests.cancel', ['tenant' => $tenantSlug, 'buyerRequest' => $buyerRequest->id]) }}" style="display:grid;gap:.8rem">
+                @csrf
+                <label class="cx-field">
+                    <span>Motivo do cancelamento (opcional)</span>
+                    <textarea class="cx-input" name="cancellation_reason" rows="3" maxlength="1000" placeholder="Ex.: Pedido enviado em duplicidade ou ajuste no cardápio..."></textarea>
+                </label>
+            </form>
+            <x-slot:footer>
+                <button type="button" class="campo-modal-btn" data-campo-modal-close>Voltar</button>
+                <button type="submit" form="buyer-cancel-request-form" class="campo-modal-btn is-danger">Confirmar cancelamento</button>
+            </x-slot:footer>
+        </x-campo-modal>
     @endif
 </main>
 @endsection

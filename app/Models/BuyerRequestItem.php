@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BuyerRequestItem extends Model
@@ -49,5 +50,15 @@ class BuyerRequestItem extends Model
     public function priceTable(): BelongsTo
     {
         return $this->belongsTo(PriceTable::class);
+    }
+
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(BuyerRequestAllocation::class);
+    }
+
+    public function negotiations(): HasMany
+    {
+        return $this->hasMany(BuyerRequestNegotiation::class);
     }
 }

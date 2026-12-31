@@ -2,17 +2,26 @@
 
 namespace App\Http\Controllers\Delivery;
 
+use App\Enums\DeliveryStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Associate;
 use App\Models\BuyerProjectLimitRequest;
 use App\Models\BuyerRequest;
+use App\Models\BuyerRequestAllocation;
+use App\Models\Customer;
 use App\Models\Organization;
 use App\Models\OrganizationAuthorizedEmail;
+use App\Models\Product;
 use App\Models\ProductionDelivery;
+use App\Models\ProjectAssociate;
 use App\Models\SalesProject;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
+use App\Services\AssociateProjectLimitService;
 use App\Services\BuyerRequestFulfillmentService;
+use App\Services\PricingService;
+use App\Services\ProjectFinancialCalculator;
 use App\Services\TenantNotificationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -141,30 +150,44 @@ class BuyerRequestManagementController extends Controller
     public function show(Request $request, Tenant $tenant, int $buyerRequest, BuyerRequestFulfillmentService $fulfillment)
     {
         $hasWorkflowColumn = Schema::hasColumn('buyer_requests', 'workflow_status');
+        $hasAllocationsTable = Schema::hasTable('buyer_request_allocations');
         $record = BuyerRequest::withoutGlobalScopes()
             ->where('tenant_id', $tenant->id)
             ->whereNull('deleted_at')
             ->with([
-                'salesProject:id,tenant_id,title,code,status',
+                'salesProject:id,tenant_id,title,code,status,restrict_participants,admin_fee_percentage',
                 'organization:id,tenant_id,name,short_name',
                 'customer:id,tenant_id,name,trade_name',
                 'creator:id,name,email',
                 'items.product:id,name,unit',
                 'items.customer:id,name,trade_name',
-            ] + ($hasWorkflowColumn ? ['assignee:id,name', 'forwarder:id,name'] : []))
+            ]
+                + ($hasWorkflowColumn ? ['assignee:id,name', 'forwarder:id,name'] : [])
+                + ($hasAllocationsTable ? ['items.allocations.associate.user:id,name'] : []))
             ->findOrFail($buyerRequest);
 
         $record = $fulfillment->updateStatus($record);
         $record->load([
-            'salesProject:id,tenant_id,title,code,status',
+            'salesProject:id,tenant_id,title,code,status,restrict_participants,admin_fee_percentage',
             'organization:id,tenant_id,name,short_name',
             'customer:id,tenant_id,name,trade_name',
             'creator:id,name,email',
             'items.product:id,name,unit',
             'items.customer:id,name,trade_name',
-        ] + ($hasWorkflowColumn ? ['assignee:id,name', 'forwarder:id,name'] : []));
+        ]
+            + ($hasWorkflowColumn ? ['assignee:id,name', 'forwarder:id,name'] : [])
+            + ($hasAllocationsTable ? ['items.allocations.associate.user:id,name'] : []));
         $summary = $fulfillment->summaryForRequest($record);
         $registrars = $this->deliveryRegistrars($tenant);
+        $eligibleAssociates = $record->salesProject
+            ? $this->eligibleProjectAssociates($tenant, $record->salesProject)
+            : collect();
+        $organizationCustomers = Customer::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('organization_id', $record->organization_id)
+            ->where('status', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'trade_name']);
 
         $cutoffAt = $record->submitted_at ?: $record->created_at;
         $productIds = $record->items->pluck('product_id')->unique()->filter()->values()->all();
@@ -188,8 +211,11 @@ class BuyerRequestManagementController extends Controller
             'record',
             'summary',
             'registrars',
+            'eligibleAssociates',
+            'organizationCustomers',
             'recentDistributions',
-            'hasWorkflowColumn'
+            'hasWorkflowColumn',
+            'hasAllocationsTable'
         ));
     }
 
@@ -361,6 +387,299 @@ class BuyerRequestManagementController extends Controller
         );
 
         return back()->with('success', 'Andamento atualizado para: '.$record->workflowLabel().'.');
+    }
+
+    public function toggleOpenForMembers(Request $request, Tenant $tenant, int $buyerRequest, TenantNotificationDispatcher $dispatcher): RedirectResponse
+    {
+        abort_unless(Schema::hasColumn('buyer_requests', 'open_for_members'), 503, 'Execute as migrations pendentes.');
+
+        $record = BuyerRequest::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('deleted_at')
+            ->with(['salesProject', 'organization:id,name,short_name', 'items.product:id,name,unit'])
+            ->findOrFail($buyerRequest);
+
+        $open = ! $record->open_for_members;
+        $record->forceFill([
+            'open_for_members' => $open,
+            'opened_for_members_at' => $open ? now() : $record->opened_for_members_at,
+        ])->save();
+
+        if ($open && $record->salesProject) {
+            try {
+                $associates = $this->eligibleProjectAssociates($tenant, $record->salesProject);
+                $userIds = $associates->pluck('user_id')->filter()->unique()->all();
+                $recipients = ! empty($userIds)
+                    ? User::query()->whereIn('id', $userIds)->where('status', true)->get()
+                    : collect();
+
+                if ($recipients->isNotEmpty()) {
+                    $productSummary = $record->items
+                        ->take(3)
+                        ->map(fn ($i) => ($i->product?->name ?: 'Produto').' ('.number_format((float) $i->requested_quantity, 1, ',', '.').' '.($i->product?->unit ?: '').')')
+                        ->implode(', ');
+                    $oppUrl = route('associate.opportunities.index', ['tenant' => $tenant->slug], false);
+
+                    $dispatcher->dispatch('buyer_request.opened_for_members', (int) $tenant->id, $recipients, [
+                        'title' => 'Pedido #'.$record->id.' aberto para entrega',
+                        'body' => ($record->organization?->short_name ?: $record->organization?->name).' solicitou: '.$productSummary.'. Reserve sua parte no Portal do Membro.',
+                        'url' => $oppUrl,
+                        'role_urls' => ['associado' => $oppUrl],
+                        'icon' => 'handshake',
+                        'action_label' => 'Reservar parte',
+                        'action_icon' => 'arrow-right',
+                        'entity_type' => 'buyer_request',
+                        'entity_id' => $record->id,
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Failed to notify members about open buyer request', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return back()->with('success', $open
+            ? 'Solicitação aberta para reservas voluntárias dos produtores (notificações enviadas).'
+            : 'Reservas voluntárias dos produtores pausadas para esta solicitação.');
+    }
+
+    public function storeAllocation(Request $request, Tenant $tenant, int $buyerRequest, TenantNotificationDispatcher $dispatcher): RedirectResponse
+    {
+        abort_unless(Schema::hasTable('buyer_request_allocations'), 503, 'Execute as migrations pendentes.');
+
+        $record = BuyerRequest::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('deleted_at')
+            ->with(['salesProject:id,title', 'organization:id,name,short_name'])
+            ->findOrFail($buyerRequest);
+
+        $data = $request->validate([
+            'buyer_request_item_id' => ['required', 'integer'],
+            'associate_id' => ['required', 'integer'],
+            'quantity' => ['required', 'numeric', 'min:0.001'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $item = $record->items()->with('product:id,name,unit')->findOrFail((int) $data['buyer_request_item_id']);
+        $associate = Associate::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->with('user:id,name,status')
+            ->findOrFail((int) $data['associate_id']);
+
+        $allocation = BuyerRequestAllocation::create([
+            'tenant_id' => $tenant->id,
+            'buyer_request_id' => $record->id,
+            'buyer_request_item_id' => $item->id,
+            'associate_id' => $associate->id,
+            'user_id' => $associate->user_id,
+            'origin' => BuyerRequestAllocation::ORIGIN_REGISTRAR,
+            'quantity' => $data['quantity'],
+            'status' => BuyerRequestAllocation::STATUS_APPROVED,
+            'notes' => trim((string) ($data['notes'] ?? '')) ?: null,
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+        ]);
+
+        if ($associate->user?->status) {
+            try {
+                $oppUrl = route('associate.opportunities.index', ['tenant' => $tenant->slug], false);
+                $dispatcher->dispatch('buyer_request.allocation_assigned', (int) $tenant->id, [$associate->user], [
+                    'title' => 'Cota atribuída no pedido #'.$record->id,
+                    'body' => 'Foi destinada a quantidade de '.number_format((float) $allocation->quantity, 3, ',', '.').' '.($item->product?->unit ?: '').' de '.($item->product?->name ?: 'produto').' para você.',
+                    'url' => $oppUrl,
+                    'role_urls' => ['associado' => $oppUrl],
+                    'icon' => 'package',
+                    'action_label' => 'Ver pedidos',
+                    'action_icon' => 'arrow-right',
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to notify associate allocation assigned', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return back()->with('success', 'Quantidade repartida para '.$associate->display_name.' com sucesso.');
+    }
+
+    public function reviewAllocation(Request $request, Tenant $tenant, int $buyerRequest, int $allocation, TenantNotificationDispatcher $dispatcher): RedirectResponse
+    {
+        abort_unless(Schema::hasTable('buyer_request_allocations'), 503, 'Execute as migrations pendentes.');
+
+        $record = BuyerRequest::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->findOrFail($buyerRequest);
+
+        $alloc = BuyerRequestAllocation::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('buyer_request_id', $record->id)
+            ->with(['item.product:id,name,unit', 'associate.user:id,name,status'])
+            ->findOrFail($allocation);
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,rejected,cancelled'],
+            'quantity' => ['nullable', 'numeric', 'min:0.001'],
+        ]);
+
+        $alloc->forceFill([
+            'status' => $data['decision'],
+            'quantity' => isset($data['quantity']) ? $data['quantity'] : $alloc->quantity,
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+        ])->save();
+
+        if ($alloc->associate?->user?->status) {
+            try {
+                $oppUrl = route('associate.opportunities.index', ['tenant' => $tenant->slug], false);
+                $dispatcher->dispatch('buyer_request.allocation_reviewed', (int) $tenant->id, [$alloc->associate->user], [
+                    'title' => 'Reserva '.$alloc->statusLabel().' · Pedido #'.$record->id,
+                    'body' => ($alloc->item?->product?->name ?: 'Produto').': '.number_format((float) $alloc->quantity, 3, ',', '.').' '.($alloc->item?->product?->unit ?: '').'.',
+                    'url' => $oppUrl,
+                    'role_urls' => ['associado' => $oppUrl],
+                    'icon' => 'check-circle',
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to notify associate allocation review', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return back()->with('success', 'Reserva atualizada para: '.$alloc->statusLabel().'.');
+    }
+
+    public function confirmDelivery(
+        Request $request,
+        Tenant $tenant,
+        int $buyerRequest,
+        PricingService $pricingService,
+        ProjectFinancialCalculator $calculator,
+        BuyerRequestFulfillmentService $fulfillment,
+    ): RedirectResponse {
+        $record = BuyerRequest::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('deleted_at')
+            ->with('salesProject')
+            ->findOrFail($buyerRequest);
+
+        $data = $request->validate([
+            'buyer_request_item_id' => ['required', 'integer'],
+            'allocation_id' => ['nullable', 'integer'],
+            'associate_id' => ['required', 'integer'],
+            'customer_id' => ['required', 'integer'],
+            'quantity' => ['required', 'numeric', 'min:0.001'],
+            'delivery_date' => ['nullable', 'date'],
+        ]);
+
+        $item = $record->items()->with('product')->findOrFail((int) $data['buyer_request_item_id']);
+        $project = $record->salesProject;
+        $associate = Associate::withoutGlobalScopes()->where('tenant_id', $tenant->id)->findOrFail((int) $data['associate_id']);
+        $customer = Customer::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('organization_id', $record->organization_id)
+            ->findOrFail((int) $data['customer_id']);
+        $product = $item->product ?: Product::withoutGlobalScopes()->where('tenant_id', $tenant->id)->findOrFail($item->product_id);
+
+        $deliveryDate = $data['delivery_date'] ?? now()->toDateString();
+        $qty = (string) $data['quantity'];
+
+        $priceResult = $pricingService->resolvePrice($product, $customer, $project);
+        $unitPrice = ($priceResult['source'] !== 'unpriced' && bccomp((string) $priceResult['sale_price'], '0', 4) > 0)
+            ? (string) $priceResult['sale_price']
+            : (string) ($item->unit_price_snapshot ?? '0');
+
+        if (bccomp($unitPrice, '0', 4) <= 0) {
+            return back()->with('error', 'Este produto não possui preço configurado para a unidade selecionada.');
+        }
+
+        $gross = bcmul($qty, $unitPrice, 8);
+        $financial = $project ? $calculator->calculate($project, $gross) : [
+            'total_fee' => '0',
+            'net' => $gross,
+            'admin_fee_percentage_eff' => '0',
+        ];
+
+        DB::transaction(function () use ($tenant, $record, $item, $project, $associate, $customer, $product, $qty, $unitPrice, $gross, $financial, $priceResult, $deliveryDate, $data) {
+            if ($project) {
+                app(AssociateProjectLimitService::class)->validateDistribution($project, $associate, (float) $gross);
+            }
+
+            $reception = ProductionDelivery::create([
+                'tenant_id' => $tenant->id,
+                'sales_project_id' => $record->sales_project_id,
+                'associate_id' => $associate->id,
+                'product_id' => $product->id,
+                'buyer_request_id' => $record->id,
+                'delivery_date' => $deliveryDate,
+                'quantity' => $qty,
+                'original_quantity' => $qty,
+                'unit_price' => $unitPrice,
+                'cost_price_used' => $priceResult['cost_price'] ?? 0,
+                'admin_fee_percentage' => $financial['admin_fee_percentage_eff'],
+                'admin_fee_amount' => $financial['total_fee'],
+                'net_value' => $financial['net'],
+                'status' => DeliveryStatus::APPROVED,
+                'received_by' => Auth::id(),
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+                'notes' => 'Registrada diretamente pela Solicitação #'.$record->id,
+                'paid' => false,
+            ]);
+
+            $distribution = ProductionDelivery::create([
+                'tenant_id' => $tenant->id,
+                'sales_project_id' => $record->sales_project_id,
+                'parent_delivery_id' => $reception->id,
+                'associate_id' => $associate->id,
+                'customer_id' => $customer->id,
+                'product_id' => $product->id,
+                'buyer_request_id' => $record->id,
+                'delivery_date' => $deliveryDate,
+                'quantity' => $qty,
+                'unit_price' => $unitPrice,
+                'cost_price_used' => $priceResult['cost_price'] ?? 0,
+                'admin_fee_percentage' => $financial['admin_fee_percentage_eff'],
+                'admin_fee_amount' => $financial['total_fee'],
+                'net_value' => $financial['net'],
+                'price_table_id' => $priceResult['price_table_id'] ?? $item->price_table_id,
+                'price_source' => $priceResult['source'] !== 'unpriced' ? $priceResult['source'] : ($item->price_source ?? 'snapshot'),
+                'status' => DeliveryStatus::APPROVED,
+                'received_by' => Auth::id(),
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+                'notes' => 'Distribuída pela Solicitação #'.$record->id,
+                'paid' => false,
+            ]);
+
+            if (! empty($data['allocation_id']) && Schema::hasTable('buyer_request_allocations')) {
+                BuyerRequestAllocation::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->id)
+                    ->where('id', (int) $data['allocation_id'])
+                    ->update([
+                        'status' => BuyerRequestAllocation::STATUS_DELIVERED,
+                        'production_delivery_id' => $distribution->id,
+                        'reviewed_by' => Auth::id(),
+                        'reviewed_at' => now(),
+                    ]);
+            }
+        });
+
+        $fulfillment->updateStatus($record);
+
+        return back()->with('success', 'Entrega registrada e distribuída para '.($customer->trade_name ?: $customer->name).' com sucesso.');
+    }
+
+    private function eligibleProjectAssociates(Tenant $tenant, SalesProject $project)
+    {
+        return Associate::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->when($project->restrict_participants, fn ($query) => $query->whereIn(
+                'id',
+                ProjectAssociate::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->where('sales_project_id', $project->id)
+                    ->where('status', 'active')
+                    ->select('associate_id')
+            ))
+            ->with('user:id,name,status')
+            ->whereHas('user', fn ($q) => $q->where('status', true))
+            ->orderBy('id')
+            ->get();
     }
 
     private function deliveryRegistrars(Tenant $tenant)
