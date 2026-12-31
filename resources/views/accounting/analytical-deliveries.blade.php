@@ -20,11 +20,11 @@
 <main class="cx-page acc-shell">
     <nav class="acc-subtabs" aria-label="Seções de relatórios contábeis">
         <a class="acc-subtab is-active" href="{{ route('accounting.reports.analytical-deliveries', $tenant->slug) }}" aria-current="page">
-            <i class="ph ph-chart-bar" aria-hidden="true"></i>
+            <i class="ph-duotone ph-chart-bar" aria-hidden="true"></i>
             Relatório analítico
         </a>
         <a class="acc-subtab" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">
-            <i class="ph ph-files" aria-hidden="true"></i>
+            <i class="ph-duotone ph-files" aria-hidden="true"></i>
             Documentos PAA / PNAE
         </a>
     </nav>
@@ -39,6 +39,10 @@
             <a class="cx-hero-pill" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">
                 <i class="ph-duotone ph-files" aria-hidden="true"></i>
                 <span>Documentos PAA / PNAE</span>
+            </a>
+            <a class="cx-hero-pill" href="{{ route('accounting.processes.index', $tenant->slug) }}">
+                <i class="ph-duotone ph-receipt" aria-hidden="true"></i>
+                <span>Faturamentos</span>
             </a>
         </x-slot:actions>
     </x-campo.hero>
@@ -57,57 +61,73 @@
     @endif
 
     @if ($projects->isEmpty())
-        <section class="acc-panel">
-            <div class="acc-panel-body">
-                <p class="acc-muted">Nenhum projeto de venda está disponível para seu acesso.</p>
-            </div>
-        </section>
+        <x-campo.empty
+            icon="folder-open"
+            title="Nenhum projeto de venda disponível"
+            description="Quando houver projetos vinculados ao seu acesso contábil, eles aparecerão aqui para emissão do relatório."
+        />
     @else
-        <form action="{{ route('accounting.reports.analytical-deliveries.export', ['tenant' => $tenant->slug, 'preview' => 1]) }}"
-            method="POST" data-sgc-pdf-form="Relatório Analítico de Entregas" class="acc-shell">
+        <form
+            action="{{ route('accounting.reports.analytical-deliveries.export', ['tenant' => $tenant->slug, 'preview' => 1]) }}"
+            method="POST"
+            data-sgc-pdf-form="Relatório Analítico de Entregas"
+            data-acc-analytical-form
+            class="cx-workspace"
+        >
             @csrf
-            <section class="acc-panel" aria-labelledby="report-scope">
-                <header class="acc-panel-head">
-                    <div>
-                        <h2 id="report-scope">Período e projetos</h2>
-                        <p>Defina o intervalo de datas e selecione os projetos de venda que entrarão no relatório.</p>
-                    </div>
-                </header>
-                <div class="acc-panel-body grid gap-4">
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <x-quick-period start="[name=date_from]" end="[name=date_to]" />
-                        <label class="acc-field">
-                            <span>Data inicial</span>
-                            <input class="acc-input" type="date" name="date_from" required value="{{ $oldValue('date_from', $today->copy()->startOfYear()->toDateString()) }}">
-                        </label>
-                        <label class="acc-field">
-                            <span>Data final</span>
-                            <input class="acc-input" type="date" name="date_to" required value="{{ $oldValue('date_to', $today->toDateString()) }}">
-                        </label>
-                    </div>
-                    <fieldset class="min-w-0 grid gap-2 border-0 p-0">
-                        <legend class="acc-help">Projetos de venda</legend>
-                        <div class="acc-checkbox-grid">
-                            @foreach ($projects as $project)
-                                <label class="acc-checkbox-tile">
-                                    <input type="checkbox" name="project_ids[]" value="{{ $project->id }}"
-                                        @checked(in_array((string) $project->id, $selectedProjects, true) || (!old('grouping') && $projects->count() === 1))>
-                                    <span class="break-words">{{ $project->title }}</span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </fieldset>
-                </div>
-            </section>
 
-            <section class="acc-panel" aria-labelledby="report-grouping">
-                <header class="acc-panel-head">
-                    <div>
-                        <h2 id="report-grouping">Agrupamento e filtros</h2>
-                        <p>Organize a hierarquia do relatório e filtre por {{ mb_strtolower($tenant->associateTerm()) }} ou destinatário.</p>
+            <div class="cx-workspace-main">
+                <x-campo.card
+                    title="Período e projetos"
+                    subtitle="Defina o intervalo de datas e selecione os projetos de venda que entrarão no relatório."
+                    icon="calendar-blank"
+                    tone="emerald"
+                >
+                    <x-slot:actions>
+                        <div class="acc-quick-link-row">
+                            <button type="button" class="cx-btn cx-btn--sm" data-acc-check-all="projects">Marcar todos</button>
+                            <button type="button" class="cx-btn cx-btn--sm" data-acc-clear-all="projects">Limpar</button>
+                        </div>
+                    </x-slot:actions>
+
+                    <div class="grid gap-4">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <x-quick-period start="[name=date_from]" end="[name=date_to]" />
+                            <label class="acc-field">
+                                <span>Data inicial</span>
+                                <input class="acc-input" type="date" name="date_from" required value="{{ $oldValue('date_from', $today->copy()->startOfYear()->toDateString()) }}">
+                            </label>
+                            <label class="acc-field">
+                                <span>Data final</span>
+                                <input class="acc-input" type="date" name="date_to" required value="{{ $oldValue('date_to', $today->toDateString()) }}">
+                            </label>
+                        </div>
+
+                        <fieldset class="min-w-0 grid gap-2 border-0 p-0">
+                            <legend class="acc-help" id="report-scope">Projetos de venda</legend>
+                            <div class="acc-checkbox-grid" data-acc-project-group>
+                                @foreach ($projects as $project)
+                                    <label class="acc-checkbox-tile">
+                                        <input
+                                            type="checkbox"
+                                            name="project_ids[]"
+                                            value="{{ $project->id }}"
+                                            @checked(in_array((string) $project->id, $selectedProjects, true) || (!old('grouping') && $projects->count() === 1))
+                                        >
+                                        <span class="break-words">{{ $project->title }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
                     </div>
-                </header>
-                <div class="acc-panel-body">
+                </x-campo.card>
+
+                <x-campo.card
+                    title="Agrupamento e filtros"
+                    :subtitle="'Organize a hierarquia do relatório e filtre por '.mb_strtolower($tenant->associateTerm()).' ou destinatário.'"
+                    icon="funnel"
+                    tone="info"
+                >
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <label class="acc-field">
                             <span>Agrupar por</span>
@@ -133,7 +153,7 @@
                                     @if ($options[$key]->isNotEmpty())
                                         <optgroup label="{{ $label }}">
                                             @foreach ($options[$key] as $id => $name)
-                                                <option value="{{ $kind }}:{{ $id }}" @selected(old('recipient') === $kind.':'.$id)>{{ $name }}</option>
+                                                <option value="{{ $kind }}:{{ $id }}" @selected($oldValue('recipient') === $kind.':'.$id)>{{ $name }}</option>
                                             @endforeach
                                         </optgroup>
                                     @endif
@@ -141,35 +161,102 @@
                             </select>
                         </label>
                     </div>
-                </div>
-            </section>
+                </x-campo.card>
+            </div>
 
-            <fieldset class="acc-panel min-w-0 border-0 p-0">
-                <header class="acc-panel-head">
-                    <div>
-                        <h2>Campos do PDF</h2>
-                        <p>Escolha as colunas exibidas na pré-visualização e no documento exportado.</p>
-                    </div>
-                </header>
-                <div class="acc-panel-body">
-                    <div class="acc-checkbox-grid acc-checkbox-grid--3">
+            <aside class="cx-workspace-side cx-sticky">
+                <x-campo.card
+                    title="Campos do PDF"
+                    subtitle="Escolha as colunas exibidas na pré-visualização e no documento exportado."
+                    icon="file-pdf"
+                    tone="emerald"
+                >
+                    <x-slot:actions>
+                        <div class="acc-quick-link-row">
+                            <button type="button" class="cx-btn cx-btn--sm" data-acc-cols-preset="default">Padrão</button>
+                            <button type="button" class="cx-btn cx-btn--sm" data-acc-cols-preset="all">Todos</button>
+                        </div>
+                    </x-slot:actions>
+
+                    <div class="flex flex-wrap gap-2" data-acc-col-group>
                         @foreach ($columns as $key => $label)
-                            <label class="acc-checkbox-tile">
-                                <input type="checkbox" name="columns[]" value="{{ $key }}" @checked(in_array($key, $selectedColumns, true))>
+                            <label class="acc-chip-check">
+                                <input
+                                    type="checkbox"
+                                    name="columns[]"
+                                    value="{{ $key }}"
+                                    data-default-col="{{ in_array($key, $defaultColumns, true) ? '1' : '0' }}"
+                                    @checked(in_array($key, $selectedColumns, true))
+                                >
                                 <span>{{ $label }}</span>
                             </label>
                         @endforeach
                     </div>
-                </div>
-            </fieldset>
 
-            <div class="acc-form-actions-end">
-                <p data-sgc-pdf-error class="acc-help" role="alert"></p>
-                <button type="submit" class="acc-button acc-button-primary">
-                    <i class="ph ph-file-pdf" aria-hidden="true"></i> Visualizar PDF
-                </button>
-            </div>
+                    <div class="acc-report-sticky-summary">
+                        <div class="acc-report-summary-row">
+                            <span>Projetos selecionados</span>
+                            <strong data-acc-summary-projects>0</strong>
+                        </div>
+                        <div class="acc-report-summary-row">
+                            <span>Colunas no PDF</span>
+                            <strong data-acc-summary-cols>0</strong>
+                        </div>
+                        <div class="acc-report-summary-row">
+                            <span>Agrupamento</span>
+                            <strong data-acc-summary-grouping>Cliente</strong>
+                        </div>
+                    </div>
+
+                    <p data-sgc-pdf-error class="acc-help" role="alert"></p>
+
+                    <button type="submit" class="cx-btn cx-btn--primary cx-btn--block">
+                        <i class="ph-duotone ph-file-pdf" aria-hidden="true"></i>
+                        <span>Visualizar PDF</span>
+                    </button>
+                </x-campo.card>
+            </aside>
         </form>
     @endif
 </main>
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    const form = document.querySelector('[data-acc-analytical-form]');
+    if (!form) return;
+    const projectBoxes = () => Array.from(form.querySelectorAll('input[name="project_ids[]"]'));
+    const colBoxes = () => Array.from(form.querySelectorAll('input[name="columns[]"]'));
+    const grouping = form.querySelector('select[name="grouping"]');
+    const sumProjects = form.querySelector('[data-acc-summary-projects]');
+    const sumCols = form.querySelector('[data-acc-summary-cols]');
+    const sumGroup = form.querySelector('[data-acc-summary-grouping]');
+
+    const updateSummary = () => {
+        if (sumProjects) sumProjects.textContent = String(projectBoxes().filter(b => b.checked).length);
+        if (sumCols) sumCols.textContent = String(colBoxes().filter(b => b.checked).length);
+        if (sumGroup && grouping) sumGroup.textContent = grouping.value === 'associate' ? 'Produtor' : 'Cliente';
+    };
+
+    form.querySelector('[data-acc-check-all="projects"]')?.addEventListener('click', () => {
+        projectBoxes().forEach(b => { b.checked = true; });
+        updateSummary();
+    });
+    form.querySelector('[data-acc-clear-all="projects"]')?.addEventListener('click', () => {
+        projectBoxes().forEach(b => { b.checked = false; });
+        updateSummary();
+    });
+    form.querySelector('[data-acc-cols-preset="default"]')?.addEventListener('click', () => {
+        colBoxes().forEach(b => { b.checked = b.dataset.defaultCol === '1'; });
+        updateSummary();
+    });
+    form.querySelector('[data-acc-cols-preset="all"]')?.addEventListener('click', () => {
+        colBoxes().forEach(b => { b.checked = true; });
+        updateSummary();
+    });
+    form.addEventListener('change', updateSummary);
+    updateSummary();
+})();
+</script>
+@endpush

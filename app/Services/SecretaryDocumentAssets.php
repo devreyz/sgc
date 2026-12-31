@@ -150,10 +150,10 @@ class SecretaryDocumentAssets
             return null;
         }
 
-        return $this->embedded(Storage::disk('public'), $path);
+        return $this->embedded(Storage::disk('public'), $path, 240, 120);
     }
 
-    private function embedded(FilesystemAdapter $disk, string $path): ?string
+    private function embedded(FilesystemAdapter $disk, string $path, int $maxWidth = 960, int $maxHeight = 960): ?string
     {
         $bytes = $disk->get($path);
         $mime = $bytes ? (getimagesizefromstring($bytes)['mime'] ?? null) : null;
@@ -161,7 +161,14 @@ class SecretaryDocumentAssets
             return null;
         }
 
-        return 'data:'.$mime.';base64,'.base64_encode($bytes);
+        $optimized = app(PdfImageOptimizer::class)->optimizeBytesForPdf(
+            $bytes,
+            'secretary:'.$path.':'.strlen($bytes),
+            $maxWidth,
+            $maxHeight,
+        );
+
+        return $optimized['data_uri'] ?? 'data:'.$mime.';base64,'.base64_encode($bytes);
     }
 
     private function directory(Tenant $tenant): string

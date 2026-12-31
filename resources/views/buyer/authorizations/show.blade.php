@@ -9,11 +9,24 @@
     $tenantSlug = is_object($routeTenant) ? $routeTenant->slug : $routeTenant;
     $bentoNavigation = \App\Support\PortalNavigation::make('buyer', 'authorizations', $tenantSlug);
     $money = fn ($value) => 'R$ '.number_format((float) $value, 2, ',', '.');
+    $lines = collect(data_get($snapshot, 'lines', []));
     $periodFrom = data_get($snapshot, 'identity.period.from');
     $periodTo = data_get($snapshot, 'identity.period.to');
-    $periodLabel = ($periodFrom ? \Illuminate\Support\Carbon::parse($periodFrom)->format('d/m/Y') : '—')
-        .' a '.($periodTo ? \Illuminate\Support\Carbon::parse($periodTo)->format('d/m/Y') : '—');
-    $lines = collect(data_get($snapshot, 'lines', []));
+    if (! $periodFrom || ! $periodTo) {
+        $lineDates = $lines->pluck('delivery_date')->filter()->sort()->values();
+        if ($lineDates->isNotEmpty()) {
+            $periodFrom = $periodFrom ?: $lineDates->first();
+            $periodTo = $periodTo ?: $lineDates->last();
+        }
+    }
+    $periodLabel = match (true) {
+        (bool) $periodFrom && (bool) $periodTo => \Illuminate\Support\Carbon::parse($periodFrom)->format('d/m/Y') === \Illuminate\Support\Carbon::parse($periodTo)->format('d/m/Y')
+            ? \Illuminate\Support\Carbon::parse($periodFrom)->format('d/m/Y')
+            : \Illuminate\Support\Carbon::parse($periodFrom)->format('d/m/Y').' a '.\Illuminate\Support\Carbon::parse($periodTo)->format('d/m/Y'),
+        (bool) $periodFrom => 'A partir de '.\Illuminate\Support\Carbon::parse($periodFrom)->format('d/m/Y'),
+        (bool) $periodTo => 'Até '.\Illuminate\Support\Carbon::parse($periodTo)->format('d/m/Y'),
+        default => '—',
+    };
     $hasDates = $lines->contains(fn ($l) => filled(data_get($l, 'delivery_date')));
     $hasCustomers = $lines->contains(fn ($l) => filled(data_get($l, 'customer.name')));
     $hasProjects = $lines->contains(fn ($l) => filled(data_get($l, 'project.name')));
@@ -214,23 +227,26 @@
     >
         <form id="buyer-authorize-form" method="POST" action="{{ route('buyer.authorizations.authorize', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}" style="display:grid;gap:.85rem">
             @csrf
-            <div class="bp-grid-2" style="gap:.55rem">
-                <div style="padding:.65rem .75rem;border-radius:11px;background:var(--ui-color-surface-soft,#f2f4ef);border:1px solid var(--ui-color-border,#d9e0d7)">
-                    <small style="display:block;font-size:.7rem;color:var(--ui-color-text-secondary,#5a6a60)">Valor líquido</small>
-                    <strong style="font-size:1rem;font-variant-numeric:tabular-nums">{{ $money(data_get($snapshot, 'totals.net')) }}</strong>
+            <div class="campo-modal-summary">
+                <div>
+                    <span>Valor líquido</span>
+                    <strong>{{ $money(data_get($snapshot, 'totals.net')) }}</strong>
                 </div>
-                <div style="padding:.65rem .75rem;border-radius:11px;background:var(--ui-color-surface-soft,#f2f4ef);border:1px solid var(--ui-color-border,#d9e0d7)">
-                    <small style="display:block;font-size:.7rem;color:var(--ui-color-text-secondary,#5a6a60)">Período</small>
-                    <strong style="font-size:.9rem">{{ $periodLabel }}</strong>
+                <div>
+                    <span>Período</span>
+                    <strong>{{ $periodLabel }}</strong>
                 </div>
             </div>
-            <label style="display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Observação (opcional)
-                <textarea class="bp-input" name="message" maxlength="1000" style="min-height:76px;width:100%;padding:.55rem .7rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:11px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit" placeholder="Mensagem opcional para a equipe contábil..."></textarea>
+            <label class="campo-modal-field">
+                <span>Observação (opcional)</span>
+                <textarea class="campo-modal-input" name="message" maxlength="1000" placeholder="Mensagem opcional para a equipe contábil..."></textarea>
             </label>
         </form>
         <x-slot:footer>
             <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
-            <button class="campo-modal-btn is-primary" type="submit" form="buyer-authorize-form">Confirmar autorização</button>
+            <button class="campo-modal-btn is-primary" type="submit" form="buyer-authorize-form">
+                <i class="ph ph-check-circle" aria-hidden="true"></i> Confirmar autorização
+            </button>
         </x-slot:footer>
     </x-campo-modal>
 
@@ -242,15 +258,18 @@
         variant="sheet"
         size="sm"
     >
-        <form id="buyer-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}" style="display:grid;gap:.7rem">
+        <form id="buyer-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}" style="display:grid;gap:.75rem">
             @csrf
-            <label for="buyer-correction-reason" style="display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">O que precisa ser corrigido?
-                <textarea id="buyer-correction-reason" name="reason" minlength="5" maxlength="1000" required style="min-height:105px;width:100%;padding:.6rem .75rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:11px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit" placeholder="Ex.: quantidade divergente no item tomate em 12/11..."></textarea>
+            <label class="campo-modal-field" for="buyer-correction-reason">
+                <span>O que precisa ser corrigido?</span>
+                <textarea class="campo-modal-input" id="buyer-correction-reason" name="reason" minlength="5" maxlength="1000" required placeholder="Ex.: quantidade divergente no item tomate em 12/11..."></textarea>
             </label>
         </form>
         <x-slot:footer>
             <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
-            <button class="campo-modal-btn is-primary" type="submit" form="buyer-correction-form">Enviar solicitação</button>
+            <button class="campo-modal-btn is-danger" type="submit" form="buyer-correction-form">
+                <i class="ph ph-warning-circle" aria-hidden="true"></i> Enviar solicitação
+            </button>
         </x-slot:footer>
     </x-campo-modal>
 @endif

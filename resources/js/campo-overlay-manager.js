@@ -19,8 +19,8 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
         '.campo-overlay.is-open',
         '.sgc-ui-popover.is-sheet',
         '[data-campo-modal][data-open="true"]',
-        '[role="dialog"][aria-modal="true"]:not([data-sgc-ui-popover])',
-        '[role="alertdialog"][aria-modal="true"]:not([data-sgc-ui-popover])',
+        '[role="dialog"][aria-modal="true"]:not([data-sgc-ui-popover]):not(.fi-modal):not([data-fi-modal-id])',
+        '[role="alertdialog"][aria-modal="true"]:not([data-sgc-ui-popover]):not(.fi-modal):not([data-fi-modal-id])',
         '.modal-overlay.open',
         '.pr-overlay.open',
         '.pam-modal.open',
@@ -59,6 +59,7 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
     function isVisibleOverlay(el) {
         if (!el || el.hidden || el.getAttribute?.('aria-hidden') === 'true') return false;
         if (el.classList?.contains('is-closing')) return false;
+        if (el.classList?.contains('fi-modal') || el.hasAttribute?.('data-fi-modal-id') || el.hasAttribute?.('x-cloak')) return false;
         if (el.closest?.('[hidden], [aria-hidden="true"], [inert]')) return false;
         try {
             const cs = window.getComputedStyle(el);
@@ -72,6 +73,15 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
                 || el.classList?.contains('is-sheet');
             if (!explicitlyOpen && Number(cs.opacity) === 0) {
                 return false;
+            }
+            if (!explicitlyOpen && el.tagName !== 'DIALOG') {
+                if (cs.position === 'static' || cs.position === 'relative') {
+                    return false;
+                }
+                const rect = el.getBoundingClientRect();
+                if (rect.width < 40 || rect.height < 40) {
+                    return false;
+                }
             }
         } catch {}
         return typeof el.getClientRects === 'function' ? el.getClientRects().length > 0 : true;
@@ -309,6 +319,7 @@ import { installSheetGestures, isDraggingSheet } from './campo-sheet-gestures.js
 
     window.addEventListener('pageshow', scheduleSync);
     window.addEventListener('pagehide', unlockScroll);
+    document.addEventListener('livewire:navigated', scheduleSync);
 
     window.SgcOverlayManager = Object.freeze({
         open,

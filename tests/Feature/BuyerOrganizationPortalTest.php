@@ -22,9 +22,11 @@ class BuyerOrganizationPortalTest extends TestCase
             'buyer.requests.store',
             'buyer.requests.show',
             'buyer.reports.distribution',
+            'buyer.reports.pdf',
             'buyer.reports.export',
             'buyer.billings.index',
             'buyer.billings.show',
+            'buyer.billings.documents.store',
             'buyer.billings.document',
             'accounting.data.processes.documents.store',
             'accounting.processes.documents.download',
@@ -50,7 +52,6 @@ class BuyerOrganizationPortalTest extends TestCase
         self::assertTrue($nav->has('billings'));
         self::assertTrue($nav->has('notifications'));
         self::assertTrue($nav->has('authorizations'));
-        self::assertFalse(Route::has('buyer.billings.documents.store'), 'O comprador não deve enviar notas fiscais pelo Portal de Compras.');
     }
 
     public function test_buyer_notification_events_and_limit_request_model_states(): void
@@ -105,17 +106,37 @@ class BuyerOrganizationPortalTest extends TestCase
         self::assertStringContainsString('ProductionDelivery::withoutGlobalScopes()', $buyerController);
         self::assertStringContainsString('$receipt->delivery_ids', $buyerController);
         self::assertStringContainsString('canRespondAuthorization', $buyerController);
-        self::assertStringNotContainsString('function storeBillingDocument', $buyerController);
+        self::assertStringContainsString('function storeBillingDocument', $buyerController);
+        self::assertStringContainsString('function exportReportPdf', $buyerController);
+        self::assertStringContainsString('resolveReceiptPeriod', $buyerController);
         self::assertStringContainsString('orWhereHas(\'authorizationRounds\')', $buyerController);
 
-        self::assertStringNotContainsString('buyer.billings.documents.store', $billingShow);
-        self::assertStringNotContainsString('bp-upload-box', $billingShow);
-        self::assertStringNotContainsString('accounting.processes.show', $billingShow);
-        self::assertStringContainsString('Notas fiscais e documentos recebidos', $billingShow);
+        self::assertStringContainsString('buyer.billings.documents.store', $billingShow);
+        self::assertStringContainsString('buyer-doc-upload-modal', $billingShow);
+        self::assertStringContainsString('autoPeriodLabel', $billingShow);
+        self::assertStringContainsString('Notas fiscais, comprovantes e documentos', $billingShow);
         self::assertStringContainsString('buyer-billing-authorize-modal', $billingShow);
         self::assertStringContainsString('buyer-billing-correction-modal', $billingShow);
         self::assertStringContainsString('buyer-doc-preview-modal', $billingShow);
         self::assertStringContainsString('data-sgc-pdf', $billingShow);
+        self::assertStringContainsString('campo-modal-btn', $billingShow);
+
+        $requestCreate = File::get(resource_path('views/buyer/request-create.blade.php'));
+        self::assertStringContainsString('request_mode', $requestCreate);
+        self::assertStringContainsString('customer_ids[]', $requestCreate);
+        self::assertStringContainsString('Pedido agrupado', $requestCreate);
+        self::assertStringContainsString('Individual por unidade', $requestCreate);
+
+        $notificationsView = File::get(resource_path('views/buyer/notifications.blade.php'));
+        self::assertStringContainsString('Não lidas', $notificationsView);
+        self::assertStringContainsString('Faturamentos', $notificationsView);
+        self::assertStringContainsString('Solicitações', $notificationsView);
+
+        $reportPdfView = File::get(resource_path('views/buyer/pdf/distribution-report.blade.php'));
+        self::assertStringContainsString('Relatório Completo de Distribuições', $reportPdfView);
+        self::assertStringContainsString('by_product', $reportPdfView);
+        self::assertStringContainsString('by_unit', $reportPdfView);
+        self::assertStringContainsString('deliveries', $reportPdfView);
 
         $billingIndex = File::get(resource_path('views/buyer/billings/index.blade.php'));
         self::assertStringNotContainsString('envie documentos/notas para revisão', $billingIndex);

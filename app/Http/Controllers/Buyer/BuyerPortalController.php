@@ -390,13 +390,16 @@ class BuyerPortalController extends Controller
         $project = $this->resolveProject($request, $request->route('project'));
         $organization = $this->authorizeProject($request, $project);
         $customers = $this->projectCustomers($project, $organization);
-        $customerIds = $customers->pluck('id')->all();
+        $customerIds = $customers->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         $validated = $request->validate([
+            'request_mode' => ['nullable', 'string', 'in:grouped,individual'],
             'customer_id' => ['nullable', 'integer', 'in:'.implode(',', $customerIds)],
+            'customer_ids' => ['nullable', 'array'],
+            'customer_ids.*' => ['integer', 'in:'.implode(',', $customerIds)],
             'reference_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'items' => ['required', 'array', 'min:1', 'max:40'],
+            'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.customer_id' => ['nullable', 'integer', 'in:'.implode(',', $customerIds)],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.001'],
@@ -404,25 +407,118 @@ class BuyerPortalController extends Controller
         ]);
 
         $tenantId = (int) $project->tenant_id;
+        $mode = ($validated['request_mode'] ?? 'individual') === 'grouped' ? 'grouped' : 'individual';
+        $selectedCustomerIds = collect($validated['customer_ids'] ?? [])
+            ->map(fn ($id): int => (int) $id)
+            ->filter()
+            ->unique()
+            ->values();
 
-        $buyerRequest = DB::transaction(function () use ($validated, $project, $organization, $pricingService, $tenantId) {
+        if ($selectedCustomerIds->isEmpty() && ! empty($validated['customer_id'])) {
+            $selectedCustomerIds = collect([(int) $validated['customer_id']]);
+        }
+
+        if ($mode === 'grouped' && $selectedCustomerIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'customer_ids' => 'Selecione ao menos uma unidade para enviar o pedido agrupado.',
+            ]);
+        }
+
+        $customersById = $customers->keyBy(fn (Customer $c): int => (int) $c->id);
+
+        $buyerRequest = DB::transaction(function () use ($validated, $project, $organization, $pricingService, $tenantId, $mode, $selectedCustomerIds, $customersById) {
+            $itemCustomerIds = collect($validated['items'])
+                ->map(fn (array $line): ?int => ! empty($line['customer_id']) ? (int) $line['customer_id'] : null)
+                ->filter()
+                ->unique()
+                ->values();
+
+            $requestCustomerId = match ($mode) {
+                'grouped' => $selectedCustomerIds->count() === 1 ? (int) $selectedCustomerIds->first() : null,
+                default => $itemCustomerIds->count() === 1
+                    ? (int) $itemCustomerIds->first()
+                    : ($selectedCustomerIds->count() === 1 ? (int) $selectedCustomerIds->first() : null),
+            };
+
+            $baseNotes = trim((string) ($validated['notes'] ?? ''));
+            if ($mode === 'grouped' && $selectedCustomerIds->count() > 1) {
+                $unitNames = $selectedCustomerIds
+                    ->map(fn (int $id) => $customersById->get($id)?->trade_name ?: $customersById->get($id)?->name)
+                    ->filter()
+                    ->implode(', ');
+                $modeNote = '[Pedido agrupado · Unidades: '.$unitNames.']';
+                $baseNotes = $baseNotes !== '' ? $modeNote."\n".$baseNotes : $modeNote;
+            } elseif ($mode === 'individual' && $itemCustomerIds->count() > 1) {
+                $modeNote = '[Pedido individual por unidade · '.$itemCustomerIds->count().' unidades]';
+                $baseNotes = $baseNotes !== '' ? $modeNote."\n".$baseNotes : $modeNote;
+            }
+
             $buyerRequest = BuyerRequest::create([
                 'tenant_id' => $tenantId,
                 'sales_project_id' => $project->id,
                 'organization_id' => $organization->id,
-                'customer_id' => $validated['customer_id'] ?? null,
+                'customer_id' => $requestCustomerId,
                 'created_by' => Auth::id(),
                 'reference_date' => $validated['reference_date'] ?? null,
-                'notes' => $validated['notes'] ?? null,
+                'notes' => $baseNotes !== '' ? $baseNotes : null,
                 'submitted_at' => now(),
             ]);
 
             foreach ($validated['items'] as $line) {
-                $customerId = $line['customer_id'] ?? $buyerRequest->customer_id;
+                $product = Product::where('tenant_id', $tenantId)->active()->findOrFail($line['product_id']);
+
+                if ($mode === 'grouped' && $selectedCustomerIds->count() > 1) {
+                    $resolvedCustomer = null;
+                    $resolvedPrice = null;
+                    foreach ($selectedCustomerIds as $cid) {
+                        $candidate = Customer::where('tenant_id', $tenantId)
+                            ->where('organization_id', $organization->id)
+                            ->find($cid);
+                        if (! $candidate || ! $this->productIsAvailableForCustomer($project, $candidate, $product)) {
+                            continue;
+                        }
+                        $candidatePrice = $pricingService->resolvePrice($product, $candidate, $project);
+                        if ($candidatePrice['source'] !== 'unpriced' && bccomp((string) $candidatePrice['sale_price'], '0', 4) !== 0) {
+                            $resolvedCustomer = $candidate;
+                            $resolvedPrice = $candidatePrice;
+                            break;
+                        }
+                    }
+
+                    if (! $resolvedCustomer || ! $resolvedPrice) {
+                        throw ValidationException::withMessages([
+                            'items' => 'O produto "'.$product->name.'" não está disponível ou não possui preço configurado nas unidades selecionadas.',
+                        ]);
+                    }
+
+                    BuyerRequestItem::create([
+                        'tenant_id' => $tenantId,
+                        'buyer_request_id' => $buyerRequest->id,
+                        'customer_id' => null,
+                        'product_id' => $product->id,
+                        'requested_quantity' => $line['quantity'],
+                        'unit_price_snapshot' => $resolvedPrice['sale_price'],
+                        'price_table_id' => $resolvedPrice['price_table_id'],
+                        'price_source' => $resolvedPrice['source'],
+                        'notes' => $line['notes'] ?? null,
+                    ]);
+
+                    continue;
+                }
+
+                $customerId = ! empty($line['customer_id'])
+                    ? (int) $line['customer_id']
+                    : ($requestCustomerId ?: (int) $selectedCustomerIds->first());
+
+                if (! $customerId) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Informe a unidade de destino para cada item do pedido.',
+                    ]);
+                }
+
                 $customer = Customer::where('tenant_id', $tenantId)
                     ->where('organization_id', $organization->id)
                     ->findOrFail($customerId);
-                $product = Product::where('tenant_id', $tenantId)->active()->findOrFail($line['product_id']);
 
                 if (! $this->productIsAvailableForCustomer($project, $customer, $product)) {
                     throw ValidationException::withMessages([
@@ -453,7 +549,7 @@ class BuyerPortalController extends Controller
             activity()
                 ->performedOn($buyerRequest)
                 ->causedBy(Auth::user())
-                ->withProperties(['tenant_id' => $tenantId, 'organization_id' => $organization->id])
+                ->withProperties(['tenant_id' => $tenantId, 'organization_id' => $organization->id, 'mode' => $mode])
                 ->log('Solicitação criada no portal da organização compradora');
 
             return $buyerRequest;
@@ -528,6 +624,13 @@ class BuyerPortalController extends Controller
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
+
+        $billings->getCollection()->transform(function (CustomerBillingReceipt $billing) {
+            $period = $this->resolveReceiptPeriod($billing);
+            $billing->setAttribute('auto_period_label', $period['label']);
+
+            return $billing;
+        });
 
         $projects = $this->projectsQuery($organization)->get(['id', 'title']);
 
@@ -710,6 +813,8 @@ class BuyerPortalController extends Controller
         $verificationUrl = $receipt->status !== CustomerReceiptStatus::DRAFT && $receipt->verificationIdentity
             ? route('financial-documents.show', $receipt->verificationIdentity->public_id)
             : null;
+        $periodInfo = $this->resolveReceiptPeriod($receipt, $distributions);
+        $autoPeriodLabel = $periodInfo['label'];
 
         return view('buyer.billings.show', compact(
             'organization',
@@ -729,7 +834,8 @@ class BuyerPortalController extends Controller
             'canRespondAuthorization',
             'canSubmitConference',
             'canManageUnits',
-            'verificationUrl'
+            'verificationUrl',
+            'autoPeriodLabel'
         ));
     }
 
@@ -916,6 +1022,111 @@ class BuyerPortalController extends Controller
         return back()->with('success', $conference->kindLabel().' registrada e enviada para análise.');
     }
 
+    public function storeBillingDocument(Request $request, TenantNotificationDispatcher $dispatcher)
+    {
+        $organization = $this->organization($request);
+        $receipt = $this->billingsQuery($organization)->findOrFail((int) $request->route('receipt'));
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf,xml,jpg,jpeg,png,webp', 'max:10240'],
+            'category' => ['required', 'string', 'in:payment_proof,commitment_note,delivery_attestation,invoice,other'],
+            'title' => ['nullable', 'string', 'max:160'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $file = $request->file('file');
+        $tenantId = (int) $organization->tenant_id;
+        $categoryMap = [
+            'payment_proof' => [DocumentCategory::COMPROVANTE, 'Comprovante de pagamento'],
+            'commitment_note' => [DocumentCategory::OUTRO, 'Nota de empenho'],
+            'delivery_attestation' => [DocumentCategory::DELIVERY_CONFERENCE_SIGNED, 'Atesto de entrega'],
+            'invoice' => [DocumentCategory::NOTA_FISCAL, 'Nota Fiscal'],
+            'other' => [DocumentCategory::OUTRO, 'Documento'],
+        ];
+        [$category, $defaultLabel] = $categoryMap[$validated['category']];
+        $originalName = $file->getClientOriginalName();
+        $extension = strtolower($file->getClientOriginalExtension() ?: pathinfo($originalName, PATHINFO_EXTENSION) ?: 'bin');
+        $mimeType = $file->getMimeType() ?: 'application/octet-stream';
+        $size = (int) $file->getSize();
+        $checksum = hash_file('sha256', $file->getRealPath());
+        $displayTitle = trim((string) ($validated['title'] ?? '')) ?: $defaultLabel.' — '.pathinfo($originalName, PATHINFO_FILENAME);
+        $noteParts = ['[origem:comprador]'];
+        if ($validated['category'] === 'commitment_note') {
+            $noteParts[] = 'Nota de empenho.';
+        }
+        if (filled($validated['notes'] ?? null)) {
+            $noteParts[] = trim((string) $validated['notes']);
+        }
+        $noteParts[] = 'sha256:'.$checksum;
+        $storedNotes = implode(' ', $noteParts);
+
+        $path = $file->store('tenant-'.$tenantId.'/billing-documents/'.$receipt->id, 'local');
+
+        try {
+            $document = Document::create([
+                'tenant_id' => $tenantId,
+                'name' => $displayTitle,
+                'original_name' => $originalName,
+                'category' => $category,
+                'disk' => 'local',
+                'path' => $path,
+                'mime_type' => $mimeType,
+                'size' => $size,
+                'extension' => $extension,
+                'documentable_type' => CustomerBillingReceipt::class,
+                'documentable_id' => $receipt->id,
+                'document_date' => now(),
+                'uploaded_by' => Auth::id(),
+                'notes' => $storedNotes,
+            ]);
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($path);
+            throw $e;
+        }
+
+        try {
+            if ($receipt->tenant && $receipt->project) {
+                app(TenantGoogleDriveService::class)->putDocument(
+                    $receipt->tenant,
+                    $document,
+                    'buyer_billing_document',
+                    ['Faturamentos', $receipt->project->driveFolderName(), str_replace('/', '-', $receipt->formatted_number), 'Documentos'],
+                    $document->original_name,
+                    Storage::disk('local')->get($path),
+                    $document->mime_type,
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Best-effort Google Drive backup failed for buyer billing document', ['error' => $e->getMessage(), 'document_id' => $document->id]);
+        }
+
+        activity()
+            ->performedOn($receipt)
+            ->causedBy(Auth::user())
+            ->withProperties([
+                'tenant_id' => $tenantId,
+                'organization_id' => $organization->id,
+                'document_id' => $document->id,
+                'origin' => 'buyer',
+                'category' => $validated['category'],
+            ])
+            ->log('Comprovante ou nota enviado pela organização compradora');
+
+        try {
+            $dispatcher->dispatchToConfiguredRoles('buyer.billing_document.uploaded', $tenantId, [
+                'title' => 'Documento enviado pela compradora',
+                'body' => "{$organization->name} anexou \"{$document->name}\" ({$defaultLabel}) no faturamento {$receipt->formatted_number}.",
+                'url' => route('accounting.processes.show', ['tenant' => $request->route('tenant'), 'receipt' => $receipt->id], false),
+                'entity_type' => 'customer_billing_receipt',
+                'entity_id' => $receipt->id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to notify accounting about buyer billing document', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Documento anexado com sucesso e compartilhado com a contabilidade.');
+    }
+
     public function downloadBillingDocument(Request $request, DocumentUploadService $documents)
     {
         $organization = $this->organization($request);
@@ -947,12 +1158,38 @@ class BuyerPortalController extends Controller
     public function notifications(Request $request)
     {
         $organization = $this->organization($request);
-        $notifications = $this->notificationsQuery($request, $organization)
-            ->latest()
-            ->paginate(20);
-        $unreadCount = $this->notificationsQuery($request, $organization)->whereNull('read_at')->count();
+        $filter = trim($request->string('filter')->toString());
+        if (! in_array($filter, ['all', 'unread', 'billings', 'requests'], true)) {
+            $filter = 'all';
+        }
 
-        return view('buyer.notifications', compact('organization', 'notifications', 'unreadCount'));
+        $baseQuery = $this->notificationsQuery($request, $organization);
+        $allForCounts = (clone $baseQuery)->get(['id', 'read_at', 'data']);
+        $isBilling = fn ($n): bool => (bool) preg_match('/fatur|nota|pagamento|cobran|billing|autoriz/i', json_encode($n->data, JSON_UNESCAPED_UNICODE) ?: '');
+        $isRequest = fn ($n): bool => (bool) preg_match('/pedido|solicita|request|limite|confer/i', json_encode($n->data, JSON_UNESCAPED_UNICODE) ?: '');
+
+        $filterCounts = [
+            'all' => $allForCounts->count(),
+            'unread' => $allForCounts->whereNull('read_at')->count(),
+            'billings' => $allForCounts->filter($isBilling)->count(),
+            'requests' => $allForCounts->filter($isRequest)->count(),
+        ];
+        $unreadCount = $filterCounts['unread'];
+
+        $filteredQuery = (clone $baseQuery);
+        if ($filter === 'unread') {
+            $filteredQuery->whereNull('read_at');
+        } elseif ($filter === 'billings') {
+            $ids = $allForCounts->filter($isBilling)->pluck('id')->all();
+            $filteredQuery->whereIn('id', $ids ?: ['__none__']);
+        } elseif ($filter === 'requests') {
+            $ids = $allForCounts->filter($isRequest)->pluck('id')->all();
+            $filteredQuery->whereIn('id', $ids ?: ['__none__']);
+        }
+
+        $notifications = $filteredQuery->latest()->paginate(20)->withQueryString();
+
+        return view('buyer.notifications', compact('organization', 'notifications', 'unreadCount', 'filter', 'filterCounts'));
     }
 
     public function markNotificationRead(Request $request)
@@ -982,49 +1219,59 @@ class BuyerPortalController extends Controller
         $customers = $this->projectCustomers($project, $organization);
         $customerId = $request->integer('customer_id');
         $search = trim($request->string('q')->toString());
+        $dateFrom = trim($request->string('date_from')->toString());
+        $dateTo = trim($request->string('date_to')->toString());
 
-        $rows = $this->filteredReportRows($fulfillment, $project, $organization, $customerId, $search);
-        $total = (float) $rows->sum('total_value');
-        $totalRequested = (float) $rows->sum('requested_quantity');
-        $totalDistributed = (float) $rows->sum('distributed_quantity');
-        $totalPending = (float) $rows->sum('pending_quantity');
+        $data = $this->buildReportPayload($fulfillment, $project, $organization, $customerId, $search, $dateFrom, $dateTo);
 
-        $byProduct = $rows->groupBy(fn ($r) => $r['product']?->id ?? 0)->map(function ($group) {
-            $first = $group->first();
-
-            return [
-                'name' => $first['product']?->name ?? 'Produto',
-                'unit' => $first['product']?->unit ?? 'un',
-                'requested' => (float) $group->sum('requested_quantity'),
-                'distributed' => (float) $group->sum('distributed_quantity'),
-                'total_value' => (float) $group->sum('total_value'),
-            ];
-        })->sortByDesc('total_value')->values();
-
-        $byCustomer = $rows->groupBy(fn ($r) => $r['customer']?->id ?? 0)->map(function ($group) {
-            $first = $group->first();
-
-            return [
-                'name' => $first['customer']?->trade_name ?: ($first['customer']?->name ?? 'Unidade'),
-                'total_value' => (float) $group->sum('total_value'),
-                'distributed' => (float) $group->sum('distributed_quantity'),
-            ];
-        })->sortByDesc('total_value')->values();
-
-        return view('buyer.report', compact(
+        return view('buyer.report', array_merge(compact(
             'organization',
             'project',
             'customers',
             'customerId',
             'search',
-            'rows',
-            'total',
-            'totalRequested',
-            'totalDistributed',
-            'totalPending',
-            'byProduct',
-            'byCustomer'
-        ));
+            'dateFrom',
+            'dateTo'
+        ), $data));
+    }
+
+    public function exportReportPdf(Request $request, BuyerRequestFulfillmentService $fulfillment, \App\Services\TemplatedPdfService $pdfService)
+    {
+        $project = $this->resolveProject($request, $request->route('project'));
+        $organization = $this->authorizeProject($request, $project);
+        $customers = $this->projectCustomers($project, $organization);
+        $customerId = $request->integer('customer_id');
+        $search = trim($request->string('q')->toString());
+        $dateFrom = trim($request->string('date_from')->toString());
+        $dateTo = trim($request->string('date_to')->toString());
+        $mode = trim($request->string('mode')->toString());
+        if (! in_array($mode, ['complete', 'by_product', 'by_unit', 'deliveries'], true)) {
+            $mode = 'complete';
+        }
+
+        $data = $this->buildReportPayload($fulfillment, $project, $organization, $customerId, $search, $dateFrom, $dateTo);
+        $selectedCustomer = $customerId > 0 ? $customers->firstWhere('id', $customerId) : null;
+        $tenant = $project->tenant;
+
+        $pdf = $pdfService->generateSystemPdf('buyer.pdf.distribution-report', array_merge($data, [
+            'tenant' => $tenant,
+            'organization' => $organization,
+            'project' => $project,
+            'mode' => $mode,
+            'selectedCustomerName' => $selectedCustomer ? ($selectedCustomer->trade_name ?: $selectedCustomer->name) : null,
+        ]), [
+            'title' => 'Relatório de Distribuições — '.$project->title,
+            'tenant' => $tenant,
+            'paper' => 'a4',
+            'orientation' => 'portrait',
+            'prefer_runtime_layout' => true,
+        ]);
+
+        $filename = 'relatorio-distribuicoes-'.$mode.'-'.$project->id.'.pdf';
+
+        return $request->boolean('preview')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 
     public function exportReport(Request $request, BuyerRequestFulfillmentService $fulfillment): StreamedResponse
@@ -1036,7 +1283,9 @@ class BuyerPortalController extends Controller
             $project,
             $organization,
             $request->integer('customer_id'),
-            trim($request->string('q')->toString())
+            trim($request->string('q')->toString()),
+            trim($request->string('date_from')->toString()),
+            trim($request->string('date_to')->toString()),
         );
 
         $filename = 'relatorio-distribuicao-'.$project->id.'-'.now()->format('Y-m-d').'.csv';
@@ -1062,8 +1311,98 @@ class BuyerPortalController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    private function filteredReportRows(BuyerRequestFulfillmentService $fulfillment, SalesProject $project, Organization $organization, int $customerId, string $search)
-    {
+    private function buildReportPayload(
+        BuyerRequestFulfillmentService $fulfillment,
+        SalesProject $project,
+        Organization $organization,
+        int $customerId,
+        string $search,
+        string $dateFrom = '',
+        string $dateTo = '',
+    ): array {
+        $rows = $this->filteredReportRows($fulfillment, $project, $organization, $customerId, $search, $dateFrom, $dateTo);
+        $total = (float) $rows->sum('total_value');
+        $totalRequested = (float) $rows->sum('requested_quantity');
+        $totalDistributed = (float) $rows->sum('distributed_quantity');
+        $totalPending = (float) $rows->sum('pending_quantity');
+
+        $deliveries = $rows
+            ->flatMap(fn ($r) => $r['distributions'] ?? collect())
+            ->sortBy([
+                fn ($d) => $d->delivery_date?->format('Y-m-d') ?? '0000-00-00',
+                fn ($d) => (int) $d->id,
+            ])
+            ->values();
+
+        $periodIsAuto = $dateFrom === '' || $dateTo === '';
+        $minDate = $dateFrom !== '' ? \Illuminate\Support\Carbon::parse($dateFrom) : null;
+        $maxDate = $dateTo !== '' ? \Illuminate\Support\Carbon::parse($dateTo) : null;
+
+        if ((! $minDate || ! $maxDate) && $deliveries->isNotEmpty()) {
+            $dates = $deliveries->pluck('delivery_date')->filter()->sort()->values();
+            if ($dates->isNotEmpty()) {
+                $minDate ??= \Illuminate\Support\Carbon::parse($dates->first());
+                $maxDate ??= \Illuminate\Support\Carbon::parse($dates->last());
+            }
+        }
+
+        $periodLabel = match (true) {
+            (bool) $minDate && (bool) $maxDate => $minDate->format('d/m/Y') === $maxDate->format('d/m/Y')
+                ? $minDate->format('d/m/Y')
+                : $minDate->format('d/m/Y').' a '.$maxDate->format('d/m/Y'),
+            (bool) $minDate => 'A partir de '.$minDate->format('d/m/Y'),
+            (bool) $maxDate => 'Até '.$maxDate->format('d/m/Y'),
+            default => 'Sem entregas no período',
+        };
+
+        $byProduct = $rows->groupBy(fn ($r) => $r['product']?->id ?? 0)->map(function ($group) {
+            $first = $group->first();
+
+            return [
+                'name' => $first['product']?->name ?? 'Produto',
+                'unit' => $first['product']?->unit ?? 'un',
+                'requested' => (float) $group->sum('requested_quantity'),
+                'distributed' => (float) $group->sum('distributed_quantity'),
+                'total_value' => (float) $group->sum('total_value'),
+            ];
+        })->sortByDesc('total_value')->values();
+
+        $byCustomer = $rows->groupBy(fn ($r) => $r['customer']?->id ?? 0)->map(function ($group) {
+            $first = $group->first();
+
+            return [
+                'name' => $first['customer']?->trade_name ?: ($first['customer']?->name ?? 'Unidade'),
+                'total_value' => (float) $group->sum('total_value'),
+                'distributed' => (float) $group->sum('distributed_quantity'),
+            ];
+        })->sortByDesc('total_value')->values();
+
+        return compact(
+            'rows',
+            'deliveries',
+            'total',
+            'totalRequested',
+            'totalDistributed',
+            'totalPending',
+            'byProduct',
+            'byCustomer',
+            'periodLabel',
+            'periodIsAuto',
+        );
+    }
+
+    private function filteredReportRows(
+        BuyerRequestFulfillmentService $fulfillment,
+        SalesProject $project,
+        Organization $organization,
+        int $customerId,
+        string $search,
+        string $dateFrom = '',
+        string $dateTo = '',
+    ) {
+        $from = $dateFrom !== '' ? \Illuminate\Support\Carbon::parse($dateFrom)->toDateString() : null;
+        $to = $dateTo !== '' ? \Illuminate\Support\Carbon::parse($dateTo)->toDateString() : null;
+
         return $fulfillment->organizationReport($project, $organization)
             ->when($customerId > 0, fn ($rows) => $rows->filter(fn ($r) => (int) ($r['customer']?->id ?? 0) === $customerId))
             ->when($search !== '', fn ($rows) => $rows->filter(function ($r) use ($search) {
@@ -1071,6 +1410,39 @@ class BuyerPortalController extends Controller
 
                 return str_contains($haystack, mb_strtolower($search));
             }))
+            ->when($from || $to, function ($rows) use ($from, $to) {
+                return $rows->map(function ($r) use ($from, $to) {
+                    $filtered = collect($r['distributions'] ?? [])->filter(function ($d) use ($from, $to): bool {
+                        $date = $d->delivery_date?->toDateString();
+                        if (! $date) {
+                            return false;
+                        }
+                        if ($from && $date < $from) {
+                            return false;
+                        }
+                        if ($to && $date > $to) {
+                            return false;
+                        }
+
+                        return true;
+                    })->values();
+
+                    if ($filtered->isEmpty()) {
+                        return null;
+                    }
+
+                    $distributed = (float) $filtered->sum('quantity');
+                    $requested = (float) $r['requested_quantity'];
+
+                    return array_merge($r, [
+                        'distributions' => $filtered,
+                        'distributed_quantity' => $distributed,
+                        'pending_quantity' => max(0, $requested - $distributed),
+                        'exceeded_quantity' => max(0, $distributed - $requested),
+                        'total_value' => (float) $filtered->sum(fn ($row) => (float) $row->quantity * (float) $row->unit_price),
+                    ]);
+                })->filter();
+            })
             ->values();
     }
 

@@ -621,12 +621,17 @@ class AccountingPortalController extends Controller
             'document_amount' => (string) ($line['document_amount'] ?? '0.00'),
         ])->values();
 
+        $periodBounds = $this->resolvePeriodBounds($receipt);
+
         return $this->privateJson([
             'process' => [
                 'id' => $receipt->id,
                 'number' => $receipt->formatted_number,
                 'issued_at' => $receipt->issued_at?->format('d/m/Y'),
-                'period' => $this->periodLabel($receipt),
+                'period' => $this->periodLabel($receipt, $periodBounds),
+                'period_from' => $periodBounds['from']?->format('d/m/Y'),
+                'period_to' => $periodBounds['to']?->format('d/m/Y'),
+                'period_is_auto' => $periodBounds['auto'],
                 'project' => $receipt->project ? [
                     'id' => $receipt->project->id,
                     'title' => $receipt->project->title,
@@ -1400,7 +1405,11 @@ class AccountingPortalController extends Controller
                 $isPdf = str_contains($mime, 'pdf') || $extension === 'PDF';
                 $isImage = str_starts_with($mime, 'image/');
                 $isXml = str_contains($mime, 'xml') || $extension === 'XML';
-                $cleanNotes = trim((string) preg_replace('/\s*sha256:[a-f0-9]+/i', '', (string) $document->notes));
+                $rawNotes = (string) $document->notes;
+                $isBuyerUpload = str_contains($rawNotes, '[origem:comprador]')
+                    || str_contains(mb_strtolower($rawNotes), '[origem: organização compradora]');
+                $cleanNotes = trim((string) preg_replace('/\s*\[origem:[^\]]+\]\s*/i', ' ', $rawNotes));
+                $cleanNotes = trim((string) preg_replace('/\s*sha256:[a-f0-9]+/i', '', $cleanNotes));
                 $baseUrl = $tenantSlug !== ''
                     ? route('accounting.processes.documents.download', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $document->id])
                     : null;
@@ -1409,6 +1418,8 @@ class AccountingPortalController extends Controller
                     'id' => $document->id,
                     'name' => $document->name ?: $document->original_name,
                     'category' => $document->category?->label() ?? 'Documento',
+                    'origin' => $isBuyerUpload ? 'buyer' : 'accounting',
+                    'origin_label' => $isBuyerUpload ? 'Organização compradora' : 'Contabilidade',
                     'mime_type' => $mime,
                     'extension' => $extension,
                     'size' => $document->formatted_size,
@@ -1663,10 +1674,51 @@ class AccountingPortalController extends Controller
         return compact('key', 'label', 'count', 'icon', 'tone', 'filters', 'url');
     }
 
-    private function periodLabel(CustomerBillingReceipt $receipt): string
+    /**
+     * @return array{from: ?\Illuminate\Support\Carbon, to: ?\Illuminate\Support\Carbon, auto: bool}
+     */
+    private function resolvePeriodBounds(CustomerBillingReceipt $receipt): array
     {
         if ($receipt->from_date && $receipt->to_date) {
-            return $receipt->from_date->format('d/m/Y').' a '.$receipt->to_date->format('d/m/Y');
+            return ['from' => $receipt->from_date, 'to' => $receipt->to_date, 'auto' => false];
+        }
+
+        $bounds = ProductionDelivery::withoutGlobalScopes()
+            ->where('tenant_id', $receipt->tenant_id)
+            ->where('billing_receipt_id', $receipt->id)
+            ->whereNotNull('delivery_date')
+            ->selectRaw('MIN(delivery_date) AS min_date, MAX(delivery_date) AS max_date')
+            ->first();
+
+        $minDate = $bounds?->min_date ? \Illuminate\Support\Carbon::parse($bounds->min_date) : $receipt->from_date;
+        $maxDate = $bounds?->max_date ? \Illuminate\Support\Carbon::parse($bounds->max_date) : $receipt->to_date;
+
+        return [
+            'from' => $minDate,
+            'to' => $maxDate,
+            'auto' => (bool) ($bounds?->min_date || $bounds?->max_date),
+        ];
+    }
+
+    /**
+     * @param  array{from: ?\Illuminate\Support\Carbon, to: ?\Illuminate\Support\Carbon, auto: bool}|null  $bounds
+     */
+    private function periodLabel(CustomerBillingReceipt $receipt, ?array $bounds = null): string
+    {
+        $bounds ??= $this->resolvePeriodBounds($receipt);
+
+        if ($bounds['from'] && $bounds['to']) {
+            return $bounds['from']->format('d/m/Y') === $bounds['to']->format('d/m/Y')
+                ? $bounds['from']->format('d/m/Y')
+                : $bounds['from']->format('d/m/Y').' a '.$bounds['to']->format('d/m/Y');
+        }
+
+        if ($bounds['from']) {
+            return 'A partir de '.$bounds['from']->format('d/m/Y');
+        }
+
+        if ($bounds['to']) {
+            return 'Até '.$bounds['to']->format('d/m/Y');
         }
 
         return $receipt->issued_at?->format('m/Y') ?? 'Sem período';

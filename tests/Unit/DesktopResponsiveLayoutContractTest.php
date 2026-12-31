@@ -13,14 +13,16 @@ class DesktopResponsiveLayoutContractTest extends TestCase
         $theme = file_get_contents(resource_path('css/theme.css'));
 
         $this->assertStringContainsString('--app-workspace-max: 1760px;', $layout);
-        $this->assertStringContainsString('--app-sidebar-width: 248px;', $layout);
-        $this->assertStringContainsString('--app-sidebar-compact-width: 72px;', $layout);
+        $this->assertStringContainsString('--app-sidebar-width: 244px;', $layout);
+        $this->assertStringContainsString('--app-sidebar-compact-width: 66px;', $layout);
+        $this->assertStringContainsString('app-nav-top', $layout);
         $this->assertStringContainsString('app-sidebar-tooltip', $layout);
         $this->assertStringContainsString('data-sidebar-tablet-open', $layout);
         $this->assertStringContainsString('app-nav-collapse-btn', $layout);
         $this->assertStringContainsString('flex-direction: row;', $layout);
         $this->assertStringContainsString('app-sidebar-backdrop', $layout);
         $this->assertStringNotContainsString('id="app-sidebar-toggle"', $layout);
+        $this->assertStringContainsString('app-nav-top', $nav);
         $this->assertStringContainsString('data-nav-label', $nav);
         $this->assertStringContainsString('data-sidebar-toggle', $nav);
         $this->assertStringContainsString('--ui-content: 110rem;', $theme);
@@ -90,6 +92,16 @@ class DesktopResponsiveLayoutContractTest extends TestCase
         $this->assertStringContainsString('.acc-dashboard-grid', $accCss);
         $this->assertStringContainsString('.acc-mobile-cards', $accCss);
         $this->assertStringNotContainsString('backdrop-filter: blur(', $accCss);
+        $this->assertStringNotContainsString('color: var(--acc-muted)', $accCss);
+        $this->assertStringContainsString('not(.cx-hero-pill--accent)', $accCss);
+
+        $overlaysCss = file_get_contents(resource_path('css/campo-overlays.css'));
+        $this->assertStringContainsString('.campo-modal-btn', $overlaysCss);
+        $this->assertStringContainsString('.campo-modal-btn.is-primary', $overlaysCss);
+        $this->assertStringContainsString('.campo-modal-summary', $overlaysCss);
+        $this->assertStringContainsString('.campo-modal-input', $overlaysCss);
+        $this->assertStringContainsString('padding-inline: 0 !important;', $overlaysCss);
+        $this->assertStringContainsString('color: var(--theme-on-accent, #102a1f) !important;', $campoV2);
 
         $this->assertStringContainsString('<x-campo.hero', $accIndex);
         $this->assertStringContainsString('<x-campo.card', $accIndex);

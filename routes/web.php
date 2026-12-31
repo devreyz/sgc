@@ -990,9 +990,11 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::post('/projects/{project}/requests', [BuyerPortalController::class, 'storeRequest'])->name('requests.store');
         Route::get('/requests/{buyerRequest}', [BuyerPortalController::class, 'showRequest'])->name('requests.show');
         Route::get('/projects/{project}/reports/distribution', [BuyerPortalController::class, 'reports'])->name('reports.distribution');
+        Route::get('/projects/{project}/reports/distribution/pdf', [BuyerPortalController::class, 'exportReportPdf'])->name('reports.pdf');
         Route::get('/projects/{project}/reports/distribution/export', [BuyerPortalController::class, 'exportReport'])->name('reports.export');
         Route::get('/billings', [BuyerPortalController::class, 'billings'])->name('billings.index');
         Route::get('/billings/{receipt}', [BuyerPortalController::class, 'showBilling'])->whereNumber('receipt')->name('billings.show');
+        Route::post('/billings/{receipt}/documents', [BuyerPortalController::class, 'storeBillingDocument'])->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('billings.documents.store');
         Route::get('/billings/{receipt}/documents/{document}', [BuyerPortalController::class, 'downloadBillingDocument'])->whereNumber(['receipt', 'document'])->name('billings.document');
         Route::post('/units/authorizations', [BuyerPortalController::class, 'storeUnitAuthorization'])->middleware('throttle.operations:20,1')->name('unit-authorizations.store');
         Route::post('/units/authorizations/{unitAuthorization}/revoke', [BuyerPortalController::class, 'revokeUnitAuthorization'])->middleware('throttle.operations:20,1')->whereNumber('unitAuthorization')->name('unit-authorizations.revoke');

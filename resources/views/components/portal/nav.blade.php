@@ -29,6 +29,24 @@
         data-sgc-nav="campo"
         aria-label="{{ $ariaLabel }}"
     >
+        <div class="app-nav-top">
+            <span class="app-nav-section-label">Navegação</span>
+            <button
+                type="button"
+                class="app-nav-collapse-btn"
+                data-sidebar-toggle
+                data-nav-label="Recolher menu"
+                aria-controls="app-portal-navigation"
+                aria-pressed="false"
+                aria-label="Recolher navegação"
+                title="Recolher navegação"
+            >
+                <span class="app-nav-icon" aria-hidden="true">
+                    <i class="ph ph-caret-double-left"></i>
+                </span>
+                <span class="app-nav-collapse-label">Recolher menu</span>
+            </button>
+        </div>
         @foreach($items as $item)
             @php
                 $key = $item['key'] ?? 'default';
@@ -125,22 +143,5 @@
                 </a>
             @endif
         @endforeach
-        <div class="app-nav-footer">
-            <button
-                type="button"
-                class="app-nav-collapse-btn"
-                data-sidebar-toggle
-                data-nav-label="Recolher menu"
-                aria-controls="app-portal-navigation"
-                aria-pressed="false"
-                aria-label="Recolher navegação"
-                title="Recolher navegação"
-            >
-                <span class="app-nav-icon" aria-hidden="true">
-                    <i class="ph ph-caret-double-left"></i>
-                </span>
-                <span class="app-nav-collapse-label">Recolher menu</span>
-            </button>
-        </div>
     </nav>
 @endif

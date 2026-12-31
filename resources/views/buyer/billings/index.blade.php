@@ -100,6 +100,9 @@
                     <div class="bp-meta-strip">
                         <span class="bp-meta-chip"><i class="ph ph-package" aria-hidden="true"></i> {{ $distCount }} dist.</span>
                         <span class="bp-meta-chip"><i class="ph ph-paperclip" aria-hidden="true"></i> {{ $docCount }} doc.</span>
+                        @if(filled($billing->auto_period_label))
+                            <span class="bp-meta-chip"><i class="ph ph-calendar-blank" aria-hidden="true"></i> {{ $billing->auto_period_label }}</span>
+                        @endif
                         @if($authRound)
                             <x-campo.pill :tone="$authRound->status->value === 'authorized' ? 'success' : ($authRound->status->value === 'sent' ? 'warning' : 'danger')">{{ $authRound->status->label() }}</x-campo.pill>
                         @endif

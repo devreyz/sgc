@@ -129,6 +129,11 @@ final class MemberCardPdf
             return null;
         }
 
+        $optimized = app(PdfImageOptimizer::class)->optimizeForPdf($file, 260, 260);
+        if ($optimized) {
+            return $optimized['data_uri'];
+        }
+
         $bytes = @file_get_contents($file);
         $size = $bytes === false ? false : @getimagesizefromstring($bytes);
         if (! $size || max($size[0], $size[1]) > 4096
@@ -144,7 +149,10 @@ final class MemberCardPdf
         $path = $associate->card_photo_path;
         if ($path && preg_match('~\Amember-photos/'.(int) $associate->tenant_id.'/[a-f0-9]{40}\.jpg\z~', $path)
             && Storage::disk('local')->exists($path)) {
-            return 'data:image/jpeg;base64,'.base64_encode(Storage::disk('local')->get($path));
+            $bytes = Storage::disk('local')->get($path);
+            $optimized = app(PdfImageOptimizer::class)->optimizeBytesForPdf($bytes, 'member-photo:'.$path, 260, 260);
+
+            return $optimized['data_uri'] ?? 'data:image/jpeg;base64,'.base64_encode($bytes);
         }
         return $this->localImage($user?->avatar);
     }

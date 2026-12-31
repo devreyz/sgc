@@ -745,6 +745,11 @@ HTMLDOC;
                 if (! is_file($logoPath)) {
                     continue;
                 }
+                $optimized = app(PdfImageOptimizer::class)->optimizeForPdf($logoPath, 240, 120);
+                if ($optimized) {
+                    return '<img src="'.$optimized['data_uri'].'" alt="'.e($tenant->name).'" style="max-height:50px;max-width:150px;">';
+                }
+
                 $extension = strtolower(pathinfo($logoPath, PATHINFO_EXTENSION));
                 $mime = match ($extension) {
                     'jpg', 'jpeg' => 'image/jpeg',

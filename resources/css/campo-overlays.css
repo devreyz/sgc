@@ -341,6 +341,194 @@ html.sgc-kb-open .sgc-ui-popover.is-sheet {
     max-height: calc(100dvh - var(--sgc-kb-height, 0px) - max(14px, env(safe-area-inset-top, 14px))) !important;
 }
 
+@media (max-width: 640px) {
+    .campo-overlay.is-sheet {
+        padding-inline: 0 !important;
+        padding-bottom: 0 !important;
+    }
+    .campo-overlay.is-sheet .campo-sheet {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        border-radius: 24px 24px 0 0;
+    }
+    .campo-modal-foot {
+        justify-content: stretch;
+    }
+    .campo-modal-foot .campo-modal-btn {
+        flex: 1 1 0;
+    }
+}
+
+/* ==================== BOTÕES E CAMPOS GLOBAIS DE MODAL / SHEET ==================== */
+.campo-modal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    min-height: 44px;
+    padding: 0.55rem 1.05rem;
+    border: 1px solid var(--ui-color-border-strong, #bbc9bd);
+    border-radius: 12px;
+    background: var(--ui-color-surface, #fffefb);
+    color: var(--ui-color-text, #1d2922);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 720;
+    line-height: 1.15;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.campo-modal-btn:hover {
+    background: var(--ui-color-surface-soft, #f0f5f1);
+    border-color: var(--ui-color-primary, #173c2e);
+    color: var(--ui-color-primary, #173c2e);
+}
+.campo-modal-btn:active {
+    transform: scale(0.985);
+}
+.campo-modal-btn.is-primary {
+    border-color: transparent;
+    background: var(--theme-gradient-brand, var(--ui-color-primary, #173c2e));
+    color: var(--theme-on-emerald, #ffffff);
+    box-shadow: var(--ui-shadow-primary, none);
+}
+.campo-modal-btn.is-primary:hover {
+    background: var(--theme-gradient-brand-hover, var(--ui-color-primary-strong, #214d3a));
+    color: var(--theme-on-emerald, #ffffff);
+    border-color: transparent;
+}
+.campo-modal-btn.is-accent {
+    border-color: transparent;
+    background: var(--theme-accent, #c7f464);
+    color: var(--theme-on-accent, #102a1f);
+    font-weight: 800;
+}
+.campo-modal-btn.is-accent:hover {
+    background: color-mix(in srgb, var(--theme-accent, #c7f464) 90%, #ffffff);
+    color: var(--theme-on-accent, #102a1f);
+}
+.campo-modal-btn.is-danger {
+    border-color: var(--ui-color-danger-border, #f0c2bc);
+    background: var(--ui-color-danger-soft, #f9e9e5);
+    color: var(--ui-color-danger-strong, #9d372a);
+}
+.campo-modal-btn.is-danger:hover {
+    background: var(--ui-color-danger, #a94a3b);
+    border-color: var(--ui-color-danger, #a94a3b);
+    color: #ffffff;
+}
+.campo-modal-btn:disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.campo-modal-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.6rem;
+    padding: 0.78rem 0.9rem;
+    border: 1px solid var(--ui-color-border, #d5e0d8);
+    border-radius: 14px;
+    background: var(--ui-color-surface-soft, #f2f5f0);
+}
+.campo-modal-summary > div {
+    display: grid;
+    gap: 0.14rem;
+    min-width: 0;
+}
+.campo-modal-summary span {
+    font-size: 0.72rem;
+    font-weight: 660;
+    color: var(--ui-color-text-secondary, #5a6a60);
+}
+.campo-modal-summary strong {
+    font-size: 0.98rem;
+    font-weight: 820;
+    color: var(--ui-color-text, #1d2922);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.campo-modal-field {
+    display: grid;
+    gap: 0.34rem;
+    font-size: 0.8rem;
+    font-weight: 720;
+    color: var(--ui-color-text, #1d2922);
+}
+.campo-modal-field small {
+    font-size: 0.73rem;
+    font-weight: 500;
+    color: var(--ui-color-text-secondary, #5a6a60);
+}
+.campo-modal-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--ui-color-border-strong, #bbc9bd);
+    border-radius: 12px;
+    background: var(--ui-color-surface, #fffefb);
+    color: var(--ui-color-text, #1d2922);
+    font: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.campo-modal-input:focus {
+    outline: none;
+    border-color: var(--theme-emerald-a, #173c2e);
+    box-shadow: 0 0 0 3px var(--theme-emerald-ring, rgba(23, 60, 46, 0.18));
+}
+textarea.campo-modal-input {
+    min-height: 88px;
+    resize: vertical;
+}
+.campo-modal-file {
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1.5px dashed var(--ui-color-border-strong, #bbc9bd);
+    border-radius: 12px;
+    background: var(--ui-color-surface-soft, #f2f5f0);
+    color: var(--ui-color-text, #1d2922);
+    font: inherit;
+    font-size: 0.84rem;
+}
+.campo-modal-file::file-selector-button {
+    margin-right: 0.7rem;
+    padding: 0.4rem 0.78rem;
+    border: 0;
+    border-radius: 9px;
+    background: var(--ui-color-primary, #173c2e);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 720;
+    cursor: pointer;
+}
+:is(html.dark, [data-theme="dark"]) .campo-modal-btn:not(.is-primary):not(.is-accent):not(.is-danger) {
+    background: var(--ui-color-surface-soft, #1a2d25);
+    border-color: var(--ui-color-border, #284237);
+    color: var(--ui-color-text, #eef5ef);
+}
+:is(html.dark, [data-theme="dark"]) .campo-modal-summary {
+    background: var(--ui-color-surface-soft, #1a2d25);
+    border-color: var(--ui-color-border, #284237);
+}
+:is(html.dark, [data-theme="dark"]) .campo-modal-input,
+:is(html.dark, [data-theme="dark"]) .campo-modal-file {
+    background: var(--ui-color-surface-soft, #1a2d25);
+    border-color: var(--ui-color-border-strong, #355447);
+    color: var(--ui-color-text, #eef5ef);
+    color-scheme: dark;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .campo-overlay,
     .campo-modal-card {

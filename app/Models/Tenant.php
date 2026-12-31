@@ -136,6 +136,17 @@ class Tenant extends Model
                 $tenant->slug = Str::slug($tenant->name);
             }
         });
+
+        // Optimize uploaded tenant logos to compact WebP (<= 512px) for fast web & PDF rendering
+        static::saving(function ($tenant) {
+            $optimizer = app(\App\Services\PdfImageOptimizer::class);
+
+            foreach (['logo', 'logo_dark'] as $field) {
+                if ($tenant->isDirty($field) && is_string($tenant->{$field}) && trim($tenant->{$field}) !== '') {
+                    $tenant->{$field} = $optimizer->optimizeLogoOnUpload($tenant->{$field});
+                }
+            }
+        });
     }
 
     /**

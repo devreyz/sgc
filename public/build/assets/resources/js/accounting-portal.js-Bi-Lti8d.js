@@ -1987,9 +1987,14 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const L=document.querySele
                                                             </span>
 
                                                             <div style="min-width:0;flex:1">
-                                                                <strong>
-                                                                    ${a(n.name)}
-                                                                </strong>
+                                                                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
+                                                                    <strong>
+                                                                        ${a(n.name)}
+                                                                    </strong>
+                                                                    <span class="acc-doc-origin ${n.origin==="buyer"?"is-buyer":"is-accounting"}">
+                                                                        ${a(n.origin_label||"Contabilidade")}
+                                                                    </span>
+                                                                </div>
 
                                                                 <span>
                                                                     ${a(n.category)}
@@ -1998,7 +2003,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const L=document.querySele
                                                                     ·
                                                                     ${a(n.date)}
                                                                 </span>
-                                                                ${n.notes?`<small style="display:block;margin-top:.15rem;color:var(--acc-muted)">${a(n.notes)}</small>`:""}
+                                                                ${n.notes?`<small style="display:block;margin-top:.15rem;color:var(--acc-secondary)">${a(n.notes)}</small>`:""}
                                                             </div>
                                                         </div>
                                                         <div style="display:flex;flex-wrap:wrap;gap:.35rem">
@@ -2078,7 +2083,7 @@ import"../../qr-scanner-core-CTBFOQOA.js";(function(){const L=document.querySele
                                                                 </table>
                                                             </div>`:""}
                                                     ${n.notes?`<small style="color:var(--acc-text)"><strong>Obs.:</strong> ${a(n.notes)}</small>`:""}
-                                                    ${n.review_notes?`<small style="color:var(--acc-muted)"><strong>Retorno:</strong> ${a(n.review_notes)}</small>`:""}
+                                                    ${n.review_notes?`<small style="color:var(--acc-secondary)"><strong>Retorno:</strong> ${a(n.review_notes)}</small>`:""}
                                                     ${n.can_review&&n.review_post_url?`<form class="acc-conference-review-form" data-acc-conference-review="${a(n.review_post_url)}">
                                                                 <textarea name="review_notes" rows="2" maxlength="1500" placeholder="Escreva um retorno para a organização compradora (opcional)..."></textarea>
                                                                 <div style="display:flex;flex-wrap:wrap;gap:.35rem">

@@ -250,18 +250,22 @@
         color: var(--theme-accent);
         font-size: .96rem;
     }
-    .cx-hero-pill--accent {
+    .cx-hero-pill--accent,
+    .cx-hero .cx-hero-pill--accent,
+    .cx-page .cx-hero-pill--accent {
         border-color: transparent;
         background: var(--theme-accent);
-        color: var(--theme-on-accent);
+        color: var(--theme-on-accent, #102a1f) !important;
         font-weight: 800;
     }
-    .cx-hero-pill--accent:hover {
+    .cx-hero-pill--accent:hover,
+    .cx-hero .cx-hero-pill--accent:hover {
         background: color-mix(in srgb, var(--theme-accent) 92%, #ffffff);
-        color: var(--theme-on-accent);
+        color: var(--theme-on-accent, #102a1f) !important;
     }
-    .cx-hero-pill--accent i {
-        color: var(--theme-on-accent);
+    .cx-hero-pill--accent :is(i, span),
+    .cx-hero .cx-hero-pill--accent :is(i, span) {
+        color: var(--theme-on-accent, #102a1f) !important;
     }
     .cx-hero-progress {
         display: grid;
@@ -720,15 +724,20 @@
         color: var(--cx-on-primary);
         transform: translateY(-1px);
     }
-    .cx-btn--accent {
+    .cx-btn--accent,
+    .cx-page .cx-btn--accent {
         border-color: transparent;
         background: var(--cx-accent);
-        color: var(--cx-on-accent);
+        color: var(--theme-on-accent, #102a1f) !important;
         font-weight: 800;
+    }
+    .cx-btn--accent :is(i, span),
+    .cx-page .cx-btn--accent :is(i, span) {
+        color: var(--theme-on-accent, #102a1f) !important;
     }
     .cx-btn--accent:hover {
         background: color-mix(in srgb, var(--cx-accent) 92%, #fff);
-        color: var(--cx-on-accent);
+        color: var(--theme-on-accent, #102a1f) !important;
         border-color: transparent;
     }
     .cx-btn--soft {

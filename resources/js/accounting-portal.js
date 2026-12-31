@@ -3436,9 +3436,14 @@ import './qr-scanner-core';
                                                             </span>
 
                                                             <div style="min-width:0;flex:1">
-                                                                <strong>
-                                                                    ${esc(document.name)}
-                                                                </strong>
+                                                                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
+                                                                    <strong>
+                                                                        ${esc(document.name)}
+                                                                    </strong>
+                                                                    <span class="acc-doc-origin ${document.origin === "buyer" ? "is-buyer" : "is-accounting"}">
+                                                                        ${esc(document.origin_label || "Contabilidade")}
+                                                                    </span>
+                                                                </div>
 
                                                                 <span>
                                                                     ${esc(document.category)}
@@ -3449,7 +3454,7 @@ import './qr-scanner-core';
                                                                 </span>
                                                                 ${
                                                                     document.notes
-                                                                        ? `<small style="display:block;margin-top:.15rem;color:var(--acc-muted)">${esc(document.notes)}</small>`
+                                                                        ? `<small style="display:block;margin-top:.15rem;color:var(--acc-secondary)">${esc(document.notes)}</small>`
                                                                         : ""
                                                                 }
                                                             </div>
@@ -3567,7 +3572,7 @@ import './qr-scanner-core';
                                                             : ""
                                                     }
                                                     ${conf.notes ? `<small style="color:var(--acc-text)"><strong>Obs.:</strong> ${esc(conf.notes)}</small>` : ""}
-                                                    ${conf.review_notes ? `<small style="color:var(--acc-muted)"><strong>Retorno:</strong> ${esc(conf.review_notes)}</small>` : ""}
+                                                    ${conf.review_notes ? `<small style="color:var(--acc-secondary)"><strong>Retorno:</strong> ${esc(conf.review_notes)}</small>` : ""}
                                                     ${
                                                         conf.can_review && conf.review_post_url
                                                             ? `<form class="acc-conference-review-form" data-acc-conference-review="${esc(conf.review_post_url)}">

@@ -22,9 +22,9 @@
     $balance = max(0, $totalNet - $totalPaid);
     $paidPct = $totalNet > 0 ? min(100, (int) round(($totalPaid / $totalNet) * 100)) : 0;
 
-    $periodLabel = ($receipt->from_date && $receipt->to_date)
+    $periodLabel = $autoPeriodLabel ?? (($receipt->from_date && $receipt->to_date)
         ? $receipt->from_date->format('d/m/Y').' a '.$receipt->to_date->format('d/m/Y')
-        : null;
+        : null);
 
     $latestAuthStatus = $latestAuthorization?->status?->value;
     $isDraft = $statusVal === 'draft';
@@ -454,13 +454,16 @@
         </section>
     @endif
 
-    {{-- NOTAS FISCAIS E DOCUMENTOS RECEBIDOS DA FORNECEDORA --}}
+    {{-- NOTAS FISCAIS, COMPROVANTES E DOCUMENTOS --}}
     <section class="bp-panel" id="documentos">
         <div class="bp-panel-head">
             <div>
-                <h2><i class="ph-fill ph-paperclip" aria-hidden="true"></i> Notas fiscais e documentos recebidos ({{ $documents->count() }})</h2>
-                <p>Notas fiscais, relação de entregas e anexos disponibilizados pela organização fornecedora através do Portal Contábil.</p>
+                <h2><i class="ph-fill ph-paperclip" aria-hidden="true"></i> Notas fiscais, comprovantes e documentos ({{ $documents->count() }})</h2>
+                <p>Consulte os documentos enviados pela fornecedora ou envie comprovantes de pagamento, notas de empenho e atestos deste faturamento.</p>
             </div>
+            <button type="button" class="bp-btn bp-btn--primary" data-buyer-open-modal="buyer-doc-upload-modal">
+                <i class="ph ph-cloud-arrow-up" aria-hidden="true"></i> Enviar comprovante / nota
+            </button>
         </div>
 
         @if($documents->isNotEmpty())
@@ -468,8 +471,11 @@
                 @foreach($documents as $doc)
                     @php
                         $ext = strtoupper((string) ($doc->extension ?: pathinfo((string) $doc->path, PATHINFO_EXTENSION) ?: 'ARQ'));
-                        $isPreviewable = str_contains((string) $doc->mime_type, 'pdf') || str_starts_with((string) $doc->mime_type, 'image/');
-                        $cleanNotes = trim((string) preg_replace('/\s*sha256:[a-f0-9]+/i', '', (string) $doc->notes));
+                        $rawNotes = (string) $doc->notes;
+                        $isBuyerDoc = str_contains($rawNotes, '[origem:comprador]')
+                            || str_contains(mb_strtolower($rawNotes), '[origem: organização compradora]');
+                        $cleanNotes = trim((string) preg_replace('/\s*\[origem:[^\]]+\]\s*/i', ' ', $rawNotes));
+                        $cleanNotes = trim((string) preg_replace('/\s*sha256:[a-f0-9]+/i', '', $cleanNotes));
                     @endphp
                     <div class="bp-item" style="flex-direction:column;align-items:stretch;gap:.55rem">
                         <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start">
@@ -477,7 +483,10 @@
                                 <strong>{{ $doc->name ?: ($doc->original_name ?: 'Documento #'.$doc->id) }}</strong>
                                 <small>{{ $ext }} · {{ $doc->formatted_size }} · {{ ($doc->document_date ?? $doc->created_at)?->format('d/m/Y') }}</small>
                             </div>
-                            <span class="bp-badge is-info">{{ $doc->category?->label() ?? 'Documento' }}</span>
+                            <div style="display:flex;flex-wrap:wrap;gap:.3rem;justify-content:flex-end">
+                                <span class="bp-badge {{ $isBuyerDoc ? 'is-info' : 'is-success' }}">{{ $isBuyerDoc ? 'Compradora' : 'Contabilidade' }}</span>
+                                <span class="bp-badge">{{ $doc->category?->label() ?? 'Documento' }}</span>
+                            </div>
                         </div>
                         @if($cleanNotes !== '')
                             <small style="margin:0;color:var(--bp-muted)">{{ $cleanNotes }}</small>
@@ -507,7 +516,7 @@
                 @endforeach
             </div>
         @else
-            <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhuma nota fiscal ou documento foi disponibilizado pela organização fornecedora para este faturamento ainda.</p>
+            <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhuma nota fiscal ou comprovante anexado ainda. Clique em <strong>Enviar comprovante / nota</strong> para compartilhar com a contabilidade.</p>
         @endif
     </section>
 
@@ -569,23 +578,32 @@
     >
         <form id="buyer-billing-authorize-form" method="POST" action="{{ route('buyer.authorizations.authorize', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" style="display:grid;gap:.85rem">
             @csrf
-            <div class="bp-grid-2" style="gap:.55rem">
-                <div style="padding:.65rem .75rem;border-radius:11px;background:var(--ui-color-surface-soft,#f2f4ef);border:1px solid var(--ui-color-border,#d9e0d7)">
-                    <small style="display:block;font-size:.7rem;color:var(--ui-color-text-secondary,#5a6a60)">Valor líquido</small>
-                    <strong style="font-size:1rem;font-variant-numeric:tabular-nums">{{ $money($totalNet) }}</strong>
+            <div class="campo-modal-summary">
+                <div>
+                    <span>Valor líquido</span>
+                    <strong>{{ $money($totalNet) }}</strong>
                 </div>
-                <div style="padding:.65rem .75rem;border-radius:11px;background:var(--ui-color-surface-soft,#f2f4ef);border:1px solid var(--ui-color-border,#d9e0d7)">
-                    <small style="display:block;font-size:.7rem;color:var(--ui-color-text-secondary,#5a6a60)">Versão</small>
-                    <strong style="font-size:.9rem">Versão {{ $pendingAuthorization->sequence }}</strong>
+                <div>
+                    <span>Versão</span>
+                    <strong>Versão {{ $pendingAuthorization->sequence }}</strong>
                 </div>
+                @if($periodLabel)
+                    <div>
+                        <span>Período</span>
+                        <strong>{{ $periodLabel }}</strong>
+                    </div>
+                @endif
             </div>
-            <label style="display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Observação (opcional)
-                <textarea class="bp-input" name="message" maxlength="1000" style="min-height:76px;width:100%;padding:.55rem .7rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:11px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit" placeholder="Mensagem opcional para a equipe contábil..."></textarea>
+            <label class="campo-modal-field">
+                <span>Observação (opcional)</span>
+                <textarea class="campo-modal-input" name="message" maxlength="1000" placeholder="Mensagem opcional para a equipe contábil..."></textarea>
             </label>
         </form>
         <x-slot:footer>
             <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
-            <button class="campo-modal-btn is-primary" type="submit" form="buyer-billing-authorize-form">Confirmar autorização</button>
+            <button class="campo-modal-btn is-primary" type="submit" form="buyer-billing-authorize-form">
+                <i class="ph ph-check-circle" aria-hidden="true"></i> Confirmar autorização
+            </button>
         </x-slot:footer>
     </x-campo-modal>
 
@@ -597,18 +615,63 @@
         variant="sheet"
         size="sm"
     >
-        <form id="buyer-billing-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" style="display:grid;gap:.7rem">
+        <form id="buyer-billing-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" style="display:grid;gap:.75rem">
             @csrf
-            <label for="buyer-billing-correction-reason" style="display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">O que precisa ser corrigido?
-                <textarea id="buyer-billing-correction-reason" name="reason" minlength="5" maxlength="1000" required style="min-height:105px;width:100%;padding:.6rem .75rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:11px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit" placeholder="Ex.: quantidade divergente no item tomate em 12/11..."></textarea>
+            <label class="campo-modal-field" for="buyer-billing-correction-reason">
+                <span>O que precisa ser corrigido?</span>
+                <textarea class="campo-modal-input" id="buyer-billing-correction-reason" name="reason" minlength="5" maxlength="1000" required placeholder="Ex.: quantidade divergente no item tomate em 12/11..."></textarea>
             </label>
         </form>
         <x-slot:footer>
             <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
-            <button class="campo-modal-btn is-primary" type="submit" form="buyer-billing-correction-form">Enviar solicitação</button>
+            <button class="campo-modal-btn is-danger" type="submit" form="buyer-billing-correction-form">
+                <i class="ph ph-warning-circle" aria-hidden="true"></i> Enviar solicitação
+            </button>
         </x-slot:footer>
     </x-campo-modal>
 @endif
+
+<x-campo-modal
+    id="buyer-doc-upload-modal"
+    title="Enviar comprovante ou nota"
+    subtitle="Anexe comprovantes de pagamento, notas de empenho ou atestos referentes a esta folha de faturamento."
+    icon="ph-cloud-arrow-up"
+    variant="sheet"
+    size="md"
+>
+    <form id="buyer-doc-upload-form" method="POST" enctype="multipart/form-data" action="{{ route('buyer.billings.documents.store', ['tenant' => $tenantSlug, 'receipt' => $receipt->id]) }}" style="display:grid;gap:.8rem">
+        @csrf
+        <label class="campo-modal-field">
+            <span>Tipo de documento</span>
+            <select class="campo-modal-input" name="category" required>
+                <option value="payment_proof">Comprovante de pagamento</option>
+                <option value="commitment_note">Nota de empenho</option>
+                <option value="delivery_attestation">Atesto de entrega assinado</option>
+                <option value="invoice">Nota fiscal</option>
+                <option value="other">Outro documento</option>
+            </select>
+        </label>
+        <label class="campo-modal-field">
+            <span>Identificação (opcional)</span>
+            <input class="campo-modal-input" type="text" name="title" maxlength="160" placeholder="Ex.: Comprovante PIX 30/12 ou NE 2026/014">
+        </label>
+        <label class="campo-modal-field">
+            <span>Arquivo</span>
+            <input class="campo-modal-file" type="file" name="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp" required>
+            <small>Formatos aceitos: PDF, XML, JPG, PNG ou WEBP (até 10 MB).</small>
+        </label>
+        <label class="campo-modal-field">
+            <span>Observação (opcional)</span>
+            <textarea class="campo-modal-input" name="notes" maxlength="1000" placeholder="Detalhes para a equipe contábil..."></textarea>
+        </label>
+    </form>
+    <x-slot:footer>
+        <button class="campo-modal-btn" type="button" data-campo-modal-close>Cancelar</button>
+        <button class="campo-modal-btn is-primary" type="submit" form="buyer-doc-upload-form">
+            <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar documento
+        </button>
+    </x-slot:footer>
+</x-campo-modal>
 
 <x-campo-modal
     id="buyer-doc-preview-modal"
@@ -641,22 +704,22 @@
             <input type="hidden" name="customer_billing_receipt_id" value="{{ $receipt->id }}">
             <input type="hidden" name="sales_project_id" value="{{ $receipt->sales_project_id }}">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.6rem">
-                <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Unidade recebedora
-                    <select name="customer_id" required style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
+                <label class="campo-modal-field"><span>Unidade recebedora</span>
+                    <select class="campo-modal-input" name="customer_id" required>
                         @foreach($orgCustomers as $oc)
                             <option value="{{ $oc->id }}" @selected((int) $receipt->customer_id === (int) $oc->id)>{{ $oc->trade_name ?: $oc->name }}</option>
                         @endforeach
                     </select>
                 </label>
-                <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Tipo de registro
-                    <select name="kind" required style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
+                <label class="campo-modal-field"><span>Tipo de registro</span>
+                    <select class="campo-modal-input" name="kind" required>
                         <option value="delivery_report">Informar o que foi entregue</option>
                         <option value="conference_request">Solicitar conferência</option>
                         <option value="correction_request">Solicitar correção</option>
                     </select>
                 </label>
-                <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Data da entrega
-                    <input type="date" name="delivery_date" value="{{ now()->toDateString() }}" style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
+                <label class="campo-modal-field"><span>Data da entrega</span>
+                    <input class="campo-modal-input" type="date" name="delivery_date" value="{{ now()->toDateString() }}">
                 </label>
             </div>
 
@@ -677,8 +740,8 @@
                 </div>
             @endif
 
-            <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Observações / divergências
-                <textarea name="notes" maxlength="2000" style="min-height:76px;padding:.55rem .7rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit" placeholder="Descreva diferenças, faltas, avarias ou o pedido de conferência..."></textarea>
+            <label class="campo-modal-field"><span>Observações / divergências</span>
+                <textarea class="campo-modal-input" name="notes" maxlength="2000" placeholder="Descreva diferenças, faltas, avarias ou o pedido de conferência..."></textarea>
             </label>
         </form>
         <x-slot:footer>
