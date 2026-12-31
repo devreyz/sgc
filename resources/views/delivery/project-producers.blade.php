@@ -267,8 +267,134 @@
 
     .pr-values {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: .45rem;
+    }
+    .pr-profile-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        border: 1px solid var(--pr-border);
+        border-radius: 10px;
+        background: var(--pr-soft);
+        color: var(--pr-secondary);
+        font-size: 1rem;
+        text-decoration: none;
+        transition: border-color .14s ease, color .14s ease, background-color .14s ease;
+    }
+    .pr-profile-btn:hover {
+        border-color: var(--pr-primary-border);
+        background: var(--pr-primary-soft);
+        color: var(--pr-primary);
+    }
+    .pr-card-receipts {
+        border: 1px solid var(--pr-border);
+        border-radius: 12px;
+        background: var(--pr-soft);
+        overflow: hidden;
+    }
+    .pr-card-receipts > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        min-height: 38px;
+        padding: .42rem .68rem;
+        cursor: pointer;
+        list-style: none;
+        font-size: .74rem;
+        font-weight: 720;
+        color: var(--pr-text);
+    }
+    .pr-card-receipts > summary::-webkit-details-marker { display: none; }
+    .pr-card-receipts > summary:hover { background: color-mix(in srgb, var(--pr-primary-soft) 55%, var(--pr-soft)); }
+    .pr-card-receipts-meta {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--pr-secondary);
+        font-weight: 600;
+        font-size: .71rem;
+    }
+    .pr-card-receipts[open] > summary {
+        border-bottom: 1px solid var(--pr-border);
+    }
+    .pr-card-receipts[open] .pr-caret { transform: rotate(180deg); }
+    .pr-caret {
+        flex: 0 0 auto;
+        font-size: .82rem;
+        color: var(--pr-secondary);
+        transition: transform .15s ease;
+    }
+    .pr-mini-table-wrap {
+        overflow-x: auto;
+        background: var(--pr-surface);
+    }
+    .pr-mini-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: .72rem;
+    }
+    .pr-mini-table th {
+        padding: .38rem .52rem;
+        text-align: left;
+        font-size: .64rem;
+        font-weight: 780;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+        color: var(--pr-secondary);
+        background: var(--pr-soft);
+        border-bottom: 1px solid var(--pr-border);
+        white-space: nowrap;
+    }
+    .pr-mini-table td {
+        padding: .46rem .52rem;
+        border-bottom: 1px solid var(--pr-border);
+        color: var(--pr-text);
+        vertical-align: middle;
+    }
+    .pr-mini-table tr:last-child td { border-bottom: 0; }
+    .pr-mini-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pr-mini-num-strong { font-weight: 780; }
+    .pr-mini-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: .28rem;
+        white-space: nowrap;
+    }
+    .pr-mini-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .22rem;
+        min-height: 28px;
+        padding: .18rem .48rem;
+        border: 1px solid var(--pr-border-strong);
+        border-radius: 8px;
+        background: var(--pr-surface);
+        color: var(--pr-text);
+        font: inherit;
+        font-size: .68rem;
+        font-weight: 720;
+        cursor: pointer;
+    }
+    .pr-mini-btn:hover {
+        border-color: var(--pr-primary-border);
+        background: var(--pr-primary-soft);
+        color: var(--pr-primary);
+    }
+    .pr-mini-btn.is-primary {
+        border-color: transparent;
+        background: var(--ui-color-primary, #173c2e);
+        color: var(--theme-on-emerald, #ffffff);
+    }
+    html[data-theme="dark"] .pr-mini-btn.is-primary {
+        background: var(--theme-accent, #c7f464);
+        color: var(--theme-on-accent, #102a1f);
     }
     .pr-value {
         display: grid;
@@ -303,13 +429,17 @@
 
     .pr-card-actions {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: .48rem;
-        padding-top: .15rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .45rem;
+        padding-top: .1rem;
+    }
+    .pr-card-actions.is-single {
+        grid-template-columns: 1fr;
     }
     .pr-card-actions .cx-btn {
-        min-height: 40px;
-        font-size: .79rem;
+        min-height: 38px;
+        padding: .34rem .62rem;
+        font-size: .77rem;
     }
 
     /* Loading & empty */
@@ -377,32 +507,36 @@
     .pr-sheet-tabs {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: .3rem;
-        padding: .3rem;
-        margin: 0 0 .85rem;
+        gap: .25rem;
+        padding: .24rem;
+        margin: 0 0 .58rem;
         border: 1px solid var(--pr-border);
-        border-radius: 14px;
+        border-radius: 12px;
         background: var(--pr-soft);
     }
     .pr-sheet-tab {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: .32rem;
-        min-height: 38px;
-        padding: .32rem .5rem;
+        gap: .26rem;
+        min-height: 36px;
+        padding: .28rem .35rem;
         border: 0;
-        border-radius: 10px;
+        border-radius: 9px;
         background: transparent;
         color: var(--pr-secondary);
         font: inherit;
-        font-size: .78rem;
+        font-size: .74rem;
         font-weight: 740;
         cursor: pointer;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         transition: background-color .15s ease, color .15s ease;
+    }
+    .pr-sheet-tab i {
+        flex: 0 0 auto;
+        font-size: .92rem;
     }
     .pr-sheet-tab:hover { color: var(--pr-text); }
     .pr-sheet-tab.is-active {
@@ -417,7 +551,7 @@
 
     .pr-sheet-summary {
         display: grid;
-        gap: .08rem;
+        gap: .06rem;
         min-width: 0;
         flex: 1 1 140px;
     }
@@ -427,7 +561,7 @@
         color: var(--pr-secondary);
     }
     .pr-sheet-summary strong {
-        font-size: .9rem;
+        font-size: .88rem;
         font-weight: 820;
         color: var(--pr-text);
         font-variant-numeric: tabular-nums;
@@ -436,22 +570,40 @@
     .pr-modal-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: .48rem;
+        gap: .45rem;
         align-items: center;
     }
     @media (max-width: 640px) {
+        .pr-overlay .campo-modal-head {
+            padding: .72rem .9rem;
+        }
+        .pr-overlay .campo-modal-body {
+            padding: .68rem .85rem;
+        }
         .pr-overlay .campo-modal-foot {
             flex-direction: column;
             align-items: stretch;
-            gap: .55rem;
+            gap: .42rem;
+            padding: .58rem .85rem calc(.62rem + env(safe-area-inset-bottom, 0px));
+        }
+        .pr-sheet-summary {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
         }
         .pr-modal-actions {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             width: 100%;
+            gap: .42rem;
         }
         .pr-modal-actions .campo-modal-btn {
             width: 100%;
+            min-height: 40px;
+            padding: .42rem .75rem;
+            font-size: .82rem;
         }
         .pr-modal-actions .campo-modal-btn:only-child,
         .pr-modal-actions .campo-modal-btn[hidden] + .campo-modal-btn {
@@ -555,9 +707,9 @@
     .pr-columns,
     .pr-issues {
         overflow: hidden;
-        margin-bottom: .78rem;
+        margin-bottom: .55rem;
         border: 1px solid var(--pr-border);
-        border-radius: 16px;
+        border-radius: 14px;
         background: var(--pr-surface);
     }
     .pr-columns > summary,
@@ -566,10 +718,10 @@
         align-items: center;
         justify-content: space-between;
         gap: .5rem;
-        min-height: 46px;
-        padding: .62rem .9rem;
+        min-height: 40px;
+        padding: .48rem .78rem;
         color: var(--pr-text);
-        font-size: .82rem;
+        font-size: .8rem;
         font-weight: 760;
         cursor: pointer;
         list-style: none;
@@ -676,25 +828,25 @@
     .pr-document-summary {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: .55rem;
-        margin-bottom: .85rem;
+        gap: .42rem;
+        margin-bottom: .58rem;
     }
     .pr-document-summary > div {
-        padding: .75rem .85rem;
+        padding: .52rem .68rem;
         border: 1px solid var(--pr-border);
-        border-radius: 14px;
+        border-radius: 12px;
         background: var(--pr-soft);
     }
     .pr-document-summary small {
         display: block;
-        font-size: .72rem;
+        font-size: .68rem;
         font-weight: 660;
         color: var(--pr-secondary);
     }
     .pr-document-summary strong {
         display: block;
-        margin-top: .16rem;
-        font-size: 1.24rem;
+        margin-top: .08rem;
+        font-size: 1.08rem;
         font-weight: 840;
         color: var(--pr-text);
         font-variant-numeric: tabular-nums;
@@ -709,8 +861,8 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: .55rem;
-        margin: .85rem 0 .6rem;
+        gap: .35rem .55rem;
+        margin: .52rem 0 .45rem;
     }
     .pr-section-head h3 {
         margin: 0;
@@ -1085,14 +1237,11 @@
         .pr-values {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        .pr-value:first-child {
-            grid-column: 1 / -1;
-        }
         .pr-document-summary {
-            gap: .4rem;
+            gap: .36rem;
         }
         .pr-document-summary > div {
-            padding: .62rem .55rem;
+            padding: .48rem .52rem;
         }
         .pr-documents,
         .pr-inspection-filters {
@@ -1230,6 +1379,7 @@
     aria-labelledby="pr-modal-title"
     aria-hidden="true"
     data-campo-modal
+    data-back-history
     hidden
 >
     <section class="campo-modal-card campo-sheet is-lg pr-sheet">
@@ -1265,11 +1415,11 @@
                 </button>
                 <button type="button" class="pr-sheet-tab" role="tab" aria-selected="false" data-sheet-tab="selection">
                     <i class="ph-duotone ph-plus-circle" aria-hidden="true"></i>
-                    <span>Selecionar / Criar</span>
+                    <span>Criar</span>
                 </button>
                 <button type="button" class="pr-sheet-tab" role="tab" aria-selected="false" data-sheet-tab="inspection">
-                    <i class="ph-duotone ph-list-magnifying-glass" aria-hidden="true"></i>
-                    <span>Distribuições</span>
+                    <i class="ph-duotone ph-truck" aria-hidden="true"></i>
+                    <span>Entregas</span>
                 </button>
             </nav>
 
@@ -1377,12 +1527,8 @@
                 <div class="pr-section-head">
                     <div>
                         <h3>Histórico de comprovantes</h3>
-                        <p>Consulte as distribuições, visualize o PDF ou atualize o visual sem alterar a validação.</p>
+                        <p>Visualize o PDF, confira os itens ou atualize a aparência sem alterar a validação.</p>
                     </div>
-                    <button class="pr-btn" type="button" data-inspect-distributions="all">
-                        <i class="ph-duotone ph-list-magnifying-glass" aria-hidden="true"></i>
-                        <span>Todas as distribuições</span>
-                    </button>
                 </div>
 
                 <div class="pr-receipts" id="pr-receipts"></div>
@@ -1462,6 +1608,8 @@
     icon="ph-warning-circle"
     variant="modal"
     size="sm"
+    data-back-history
+    style="z-index: 9600;"
 >
     <p id="pr-confirm-message" style="margin:0;font-size:.88rem;line-height:1.5;color:var(--ui-color-text-secondary,#5a6a60)"></p>
     <x-slot:footer>
@@ -1552,15 +1700,15 @@
     }
 
     function closeConfirmDirect(value = false) {
-        if (confirmModal && isOverlayOpen(confirmModal)) {
-            hideOverlay(confirmModal);
-        }
-        $('pr-confirm-ok').onclick = null;
-        $('pr-confirm-cancel').onclick = null;
-
         const resolver = state.confirmResolver;
         state.confirmResolver = null;
         state.confirmDecision = null;
+        $('pr-confirm-ok').onclick = null;
+        $('pr-confirm-cancel').onclick = null;
+
+        if (confirmModal && isOverlayOpen(confirmModal)) {
+            hideOverlay(confirmModal);
+        }
         resolver?.(value);
     }
 
@@ -1612,17 +1760,17 @@
         const covered = Math.max(0, Number(row.deliveries || 0) - Number(row.pending_distributions || 0));
         const percent = row.deliveries > 0 ? Math.min(100, Math.round(covered / row.deliveries * 100)) : 0;
         const receipt = row.latest_receipt;
+        const receipts = Array.isArray(row.receipts) ? row.receipts : [];
+        const hasReceipts = receipts.length > 0 || Number(row.receipt_count || 0) > 0;
+        const pendingCount = Number(row.pending_distributions || 0);
+        const isObsolete = ['obsolete', 'cancelled'].includes(receipt?.status);
         const status = receipt
             ? badge(receipt.status, receipt.status_label, receipt.is_locked)
             : '<span class="pr-badge">Sem comprovante</span>';
-        const actionLabel = ['obsolete','cancelled'].includes(receipt?.status)
-            ? 'Revisar comprovante'
-            : row.pending_distributions > 0
-                ? `Incluir ${row.pending_distributions} pendente(s)`
-                : receipt ? 'Abrir comprovantes' : 'Criar comprovante';
-        const cardTone = ['obsolete','cancelled'].includes(receipt?.status)
+
+        const cardTone = isObsolete
             ? 'is-danger'
-            : Number(row.pending_distributions || 0) > 0
+            : pendingCount > 0
                 ? 'is-warning'
                 : receipt?.status === 'paid'
                     ? 'is-success'
@@ -1630,16 +1778,72 @@
                         ? 'is-info'
                         : receipt ? 'is-emerald' : '';
 
+        const primaryLabel = isObsolete
+            ? 'Revisar'
+            : pendingCount > 0
+                ? `+ Incluir ${pendingCount}`
+                : hasReceipts ? '+ Novo' : '+ Criar comprovante';
+        const primaryTab = isObsolete ? 'overview' : 'selection';
+        const profileUrl = `/${encodeURIComponent(tenant)}/delivery/projects/${project}/associates/${row.associate_id}`;
+        const safeName = esc(row.name);
+
+        const receiptsTableHtml = receipts.length ? `
+            <details class="pr-card-receipts">
+                <summary>
+                    <span style="display:inline-flex;align-items:center;gap:.35rem;flex:0 0 auto">
+                        <i class="ph-duotone ph-receipt" style="color:var(--pr-primary);font-size:.96rem" aria-hidden="true"></i>
+                        Comprovantes (${receipts.length})
+                    </span>
+                    <span class="pr-card-receipts-meta">Último: ${esc(receipts[0].number)} · ${esc(receipts[0].issued_at)}</span>
+                    <i class="ph ph-caret-down pr-caret" aria-hidden="true"></i>
+                </summary>
+                <div class="pr-mini-table-wrap">
+                    <table class="pr-mini-table">
+                        <thead>
+                            <tr>
+                                <th>Nº / Emissão</th>
+                                <th class="pr-mini-num">Valor</th>
+                                <th>Status</th>
+                                <th class="pr-mini-num">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${receipts.map(r => `
+                                <tr>
+                                    <td>
+                                        <strong style="display:block;font-weight:780">${esc(r.number)}</strong>
+                                        <small style="color:var(--pr-secondary);font-size:.66rem">${esc(r.issued_at)} · ${Number(r.distribution_count || 0)} itens</small>
+                                    </td>
+                                    <td class="pr-mini-num pr-mini-num-strong">${money(r.total_net_value)}</td>
+                                    <td>${badge(r.status, r.status_label, r.is_locked)}</td>
+                                    <td class="pr-mini-num">
+                                        <div class="pr-mini-actions">
+                                            ${r.reprint_url ? `<button type="button" class="pr-mini-btn is-primary" data-quick-reprint="${esc(r.reprint_url)}" data-quick-title="Comprovante ${esc(r.number)}" title="Abrir PDF"><i class="ph ph-file-pdf" aria-hidden="true"></i> PDF</button>` : ''}
+                                            <button type="button" class="pr-mini-btn" data-open-receipt-inspect="${r.id}" data-associate-id="${row.associate_id}" data-associate-name="${safeName}" title="Ver itens"><i class="ph ph-list-magnifying-glass" aria-hidden="true"></i> Itens</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </details>` : '';
+
         return `<article class="pr-card ${cardTone}">
             <div class="pr-card-head">
                 <div class="pr-person">
                     <div class="pr-avatar">${esc(initials(row.name))}</div>
                     <div class="pr-person-copy">
-                        <h2>${esc(row.name)}</h2>
-                        <div class="pr-sub">${row.registration && row.registration !== '-' ? `Matrícula ${esc(row.registration)} · ` : ''}${row.receipt_count} comprovante(s)</div>
+                        <h2>${safeName}</h2>
+                        <div class="pr-sub">${row.registration && row.registration !== '-' ? `Mat. ${esc(row.registration)} · ` : ''}${row.receipt_count} comprovante(s)</div>
                     </div>
                 </div>
-                ${status}
+                <div style="display:flex;align-items:center;gap:.35rem;flex:0 0 auto">
+                    ${status}
+                    <a class="pr-profile-btn" href="${profileUrl}" aria-label="Ver cadastro de ${safeName}" title="Ver cadastro">
+                        <i class="ph-duotone ph-user" aria-hidden="true"></i>
+                    </a>
+                </div>
             </div>
             <div class="pr-progress-wrap">
                 <div class="pr-progress-meta">
@@ -1651,18 +1855,18 @@
                 </div>
             </div>
             <div class="pr-values">
-                <div class="pr-value"><span>Qtd. entregue</span><strong>${qty(row.quantity)}</strong></div>
                 <div class="pr-value is-net"><span>Valor líquido</span><strong>${money(row.net_value)}</strong></div>
-                <div class="pr-value is-pending"><span>A incluir</span><strong>${row.pending_distributions}</strong></div>
+                <div class="pr-value is-pending"><span>A incluir</span><strong>${pendingCount} pendente(s)</strong></div>
             </div>
-            <div class="pr-card-actions">
-                <a class="cx-btn" href="/${encodeURIComponent(tenant)}/delivery/projects/${project}/associates/${row.associate_id}">
-                    <i class="ph-duotone ph-user" aria-hidden="true"></i>
-                    <span>Cadastro</span>
-                </a>
-                <button class="cx-btn cx-btn--primary" type="button" data-open-receipts="${row.associate_id}" data-associate-name="${esc(row.name)}">
-                    <i class="ph ph-receipt" aria-hidden="true"></i>
-                    <span>${esc(actionLabel)}</span>
+            ${receiptsTableHtml}
+            <div class="pr-card-actions ${hasReceipts ? '' : 'is-single'}">
+                ${hasReceipts ? `<button class="cx-btn" type="button" data-open-receipts="${row.associate_id}" data-associate-name="${safeName}" data-open-tab="overview">
+                    <i class="ph-duotone ph-receipt" aria-hidden="true"></i>
+                    <span>Comprovantes (${row.receipt_count})</span>
+                </button>` : ''}
+                <button class="cx-btn cx-btn--primary" type="button" data-open-receipts="${row.associate_id}" data-associate-name="${safeName}" data-open-tab="${primaryTab}">
+                    <i class="ph ${isObsolete ? 'ph-warning-circle' : 'ph-plus-circle'}" aria-hidden="true"></i>
+                    <span>${esc(primaryLabel)}</span>
                 </button>
             </div>
         </article>`;
@@ -1815,7 +2019,7 @@
         setModalView('overview');
     }
 
-    async function openModal(associateId, name) {
+    async function openModal(associateId, name, initialView = null, inspectReceiptId = null) {
         state.associateId = Number(associateId);
         state.associateName = name;
         state.receiptId = null;
@@ -1832,8 +2036,15 @@
         try {
             state.check = await json(`/${tenant}/delivery/projects/${project}/associates/${state.associateId}/receipt-check`);
             renderFeeColumns();
-            if (state.check.has_receipts) renderReceipts();
-            else await openSelection();
+            if (initialView === 'inspection') {
+                await openInspection(inspectReceiptId);
+            } else if (initialView === 'selection') {
+                await openSelection();
+            } else if (initialView === 'overview' || state.check.has_receipts) {
+                renderReceipts();
+            } else {
+                await openSelection();
+            }
         } catch (error) {
             closeModal();
             toast(error.message, 'error');
@@ -2248,6 +2459,8 @@
 
     async function refreshDocument(url, button) {
         if (state.busy) return;
+        const associateId = state.associateId;
+        const associateName = state.associateName;
         const confirmed = await confirmAction('Aplicar as configurações de aparência atuais? O código de validação, os valores e os pagamentos serão preservados.');
         if (!confirmed) return;
         state.busy = true;
@@ -2255,10 +2468,34 @@
         try {
             await flushPrintPreferencesIfNeeded();
             const data = await json(url, { method:'POST' });
-            toast(data.message);
+            if (!data.reprint_url) {
+                throw new Error('O comprovante foi atualizado, mas o endereço do PDF não foi retornado.');
+            }
+            const refreshPdfUrl = new URL(data.reprint_url, window.location.origin);
+            refreshPdfUrl.searchParams.set('preview', '1');
+            refreshPdfUrl.searchParams.set('refresh_document', '1');
+            refreshPdfUrl.searchParams.set('_', String(Date.now()));
             window.SgcNavigation?.show('Atualizando documento', 'Aplicando o layout atual do PDF');
-            await openReceiptPdf(data.reprint_url, `Comprovante · ${root.dataset.projectTitle}`, 'O comprovante foi atualizado, mas não foi possível abrir o PDF atualizado.');
-            await openModal(state.associateId, state.associateName);
+            await openReceiptPdf(
+                refreshPdfUrl.toString(),
+                `Comprovante · ${root.dataset.projectTitle}`,
+                'O comprovante foi atualizado, mas não foi possível abrir o PDF atualizado.'
+            );
+            window.SgcNavigation?.hide();
+            toast(data.message || 'Comprovante atualizado.');
+
+            if (associateId && isOverlayOpen(overlay) && state.associateId === associateId) {
+                try {
+                    const refreshed = await json(`/${tenant}/delivery/projects/${project}/associates/${associateId}/receipt-check`);
+                    if (state.associateId === associateId) {
+                        state.associateName = associateName || state.associateName;
+                        state.check = refreshed;
+                        renderFeeColumns();
+                        renderReceipts();
+                    }
+                } catch {}
+            }
+            loadProducers();
         } catch (error) {
             window.SgcNavigation?.hide();
             toast(error.message, 'error');
@@ -2269,19 +2506,17 @@
     }
 
     function confirmAction(message) {
+        if (state.confirmResolver) {
+            closeConfirmDirect(false);
+        }
         return new Promise(resolve => {
             state.confirmResolver = resolve;
             state.confirmDecision = null;
             $('pr-confirm-message').textContent = message;
             showOverlay(confirmModal);
-            pushLayer('confirm');
 
             const finish = value => {
                 state.confirmDecision = value;
-                if (currentLayer() === 'confirm') {
-                    history.back();
-                    return;
-                }
                 closeConfirmDirect(value);
             };
 
@@ -2364,6 +2599,16 @@
         syncCloseObserver.observe(overlay, { attributes: true, attributeFilter: ['class', 'hidden'] });
     }
 
+    // Garante resolução da Promise se #pr-confirm for fechado via botão X, backdrop ou Escape
+    if (confirmModal) {
+        const syncConfirmCloseObserver = new MutationObserver(() => {
+            if (!confirmModal.classList.contains('is-open') && state.confirmResolver) {
+                closeConfirmDirect(false);
+            }
+        });
+        syncConfirmCloseObserver.observe(confirmModal, { attributes: true, attributeFilter: ['class', 'hidden'] });
+    }
+
     // Abas internas do sheet (navegação em 1 toque)
     document.querySelectorAll('#pr-sheet-tabs [data-sheet-tab]').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -2380,6 +2625,20 @@
     });
 
     root.addEventListener('click', event => {
+        const quickPdf = event.target.closest('[data-quick-reprint]');
+        if (quickPdf) {
+            quickPdf.disabled = true;
+            window.SgcNavigation?.show('Abrindo documento', 'Preparando o comprovante');
+            openReceiptPdf(quickPdf.dataset.quickReprint, quickPdf.dataset.quickTitle || `Comprovante · ${root.dataset.projectTitle}`)
+                .catch(error => { window.SgcNavigation?.hide(); toast(error.message, 'error'); })
+                .finally(() => { quickPdf.disabled = false; });
+            return;
+        }
+        const inspectBtn = event.target.closest('[data-open-receipt-inspect]');
+        if (inspectBtn) {
+            openModal(inspectBtn.dataset.associateId, inspectBtn.dataset.associateName, 'inspection', Number(inspectBtn.dataset.openReceiptInspect));
+            return;
+        }
         const summary = event.target.closest('[data-summary-filter]');
         if (summary) {
             state.filter = summary.dataset.summaryFilter;
@@ -2389,7 +2648,7 @@
             return;
         }
         const open = event.target.closest('[data-open-receipts]');
-        if (open) openModal(open.dataset.openReceipts, open.dataset.associateName);
+        if (open) openModal(open.dataset.openReceipts, open.dataset.associateName, open.dataset.openTab || null);
     });
 
     $('pr-clear-filters')?.addEventListener('click', () => {
@@ -2492,10 +2751,14 @@
 
     window.addEventListener('popstate', () => {
         const layer = currentLayer();
-        if (confirmModal && isOverlayOpen(confirmModal) && layer !== 'confirm') {
-            closeConfirmDirect(state.confirmDecision ?? false);
+        if (confirmModal && isOverlayOpen(confirmModal)) {
+            closeConfirmDirect(false);
+            if (overlay && isOverlayOpen(overlay) && currentLayer() !== 'sheet') {
+                pushLayer('sheet');
+            }
+            return;
         }
-        if (overlay && isOverlayOpen(overlay) && layer !== 'sheet' && !(confirmModal && isOverlayOpen(confirmModal))) {
+        if (overlay && isOverlayOpen(overlay) && layer !== 'sheet') {
             closeModal({ fromHistory: true });
         }
     });

@@ -30,6 +30,7 @@ class ProductionDelivery extends Model
         'parent_delivery_id',
         'sales_project_id',
         'project_demand_id',
+        'buyer_request_id',
         'associate_id',
         'customer_id',
         'product_id',
@@ -98,6 +99,11 @@ class ProductionDelivery extends Model
     public function parentDelivery(): BelongsTo
     {
         return $this->belongsTo(ProductionDelivery::class, 'parent_delivery_id');
+    }
+
+    public function buyerRequest(): BelongsTo
+    {
+        return $this->belongsTo(BuyerRequest::class, 'buyer_request_id');
     }
 
     /**

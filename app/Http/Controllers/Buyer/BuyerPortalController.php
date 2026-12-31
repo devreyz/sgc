@@ -556,10 +556,26 @@ class BuyerPortalController extends Controller
         });
 
         try {
+            $tenantSlug = is_object($request->route('tenant'))
+                ? $request->route('tenant')->slug
+                : (string) $request->route('tenant');
+            $manageUrl = route('delivery.buyer-requests.show', [
+                'tenant' => $tenantSlug,
+                'buyerRequest' => $buyerRequest->id,
+            ], false);
+            $itemCount = count($validated['items']);
+
             $dispatcher->dispatchToConfiguredRoles('buyer_request.created', $tenantId, [
-                'title' => 'Novo pedido recebido',
-                'body' => "{$organization->name} enviou o pedido #{$buyerRequest->id} no projeto {$project->title}.",
-                'url' => route('delivery.projects.show', ['tenant' => $request->route('tenant'), 'project' => $project->id], false),
+                'title' => 'Nova solicitação de compra #'.$buyerRequest->id,
+                'body' => "{$organization->name} enviou o pedido #{$buyerRequest->id} ({$itemCount} item(ns)) no projeto {$project->title}.",
+                'url' => $manageUrl,
+                'role_urls' => [
+                    'admin' => $manageUrl,
+                    'registrador_entregas' => $manageUrl,
+                ],
+                'icon' => 'shopping-bag',
+                'action_label' => 'Ver solicitação',
+                'action_icon' => 'arrow-right',
                 'entity_type' => 'buyer_request',
                 'entity_id' => $buyerRequest->id,
             ]);

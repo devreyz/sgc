@@ -218,4 +218,41 @@ class BuyerOrganizationPortalTest extends TestCase
         self::assertStringContainsString('async fetchFile(', $appJs);
         self::assertStringContainsString('data-sgc-export', $appJs);
     }
+
+    public function test_buyer_request_notifications_cutoff_forwarding_and_hub_alerts(): void
+    {
+        foreach ([
+            'delivery.buyer-requests.index',
+            'delivery.buyer-requests.show',
+            'delivery.buyer-requests.forward',
+            'delivery.buyer-requests.workflow',
+        ] as $routeName) {
+            self::assertTrue(Route::has($routeName), "Rota ausente: {$routeName}");
+        }
+
+        self::assertSame('high', NotificationEventCatalog::get('buyer_request.created')['priority']);
+        self::assertNotNull(NotificationEventCatalog::get('buyer_request.forwarded'));
+        self::assertNotNull(NotificationEventCatalog::get('buyer_request.updated'));
+
+        $deliveryNav = collect(PortalNavigation::make('delivery', 'dashboard', 'org-teste')['items'])->keyBy('key');
+        self::assertTrue($deliveryNav->has('requests'));
+
+        $buyerController = File::get(app_path('Http/Controllers/Buyer/BuyerPortalController.php'));
+        self::assertStringContainsString('delivery.buyer-requests.show', $buyerController);
+        self::assertStringNotContainsString("route('delivery.projects.show'", $buyerController);
+
+        $fulfillment = File::get(app_path('Services/BuyerRequestFulfillmentService.php'));
+        self::assertStringContainsString('function distributedQuantityForRequest', $fulfillment);
+        self::assertStringContainsString("where('created_at', '>=', \$cutoffAt)", $fulfillment);
+        self::assertStringContainsString("'progress_percent'", $fulfillment);
+
+        $requestShow = File::get(resource_path('views/buyer/request-show.blade.php'));
+        self::assertStringNotContainsString("@if(session('success'))", $requestShow);
+        self::assertStringContainsString('progress_percent', $requestShow);
+
+        $hubView = File::get(resource_path('views/hub.blade.php'));
+        $hubActivity = File::get(app_path('Services/HubActivity.php'));
+        self::assertStringContainsString('data-home-operational-alerts', $hubView);
+        self::assertStringContainsString('function operationalAlerts', $hubActivity);
+    }
 }

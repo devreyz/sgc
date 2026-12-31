@@ -328,6 +328,10 @@ body.dp-dialog-open { overflow: hidden !important; }
             <p>Acompanhe os registros ativos e avance nas etapas de cada projeto.</p>
         </div>
         <div class="dp-intro-actions" aria-label="Ações rápidas do portal">
+            <a class="dp-intro-link" href="{{ route('delivery.buyer-requests.index', ['tenant' => $currentTenant->slug]) }}">
+                <i class="ph ph-clipboard-text" aria-hidden="true"></i>
+                Solicitações @if(($pendingBuyerRequestsCount ?? 0) > 0)<span style="display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--dp-amber);color:#fff;font-size:11px;font-weight:800">{{ $pendingBuyerRequestsCount }}</span>@endif
+            </a>
             @if(config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
                 <a class="dp-intro-link" href="{{ route('pre-distributions.index', ['tenant' => $currentTenant->slug]) }}">
                     <svg class="dp-icon small" aria-hidden="true"><use href="#dp-i-list-checks"></use></svg>
@@ -341,6 +345,19 @@ body.dp-dialog-open { overflow: hidden !important; }
         </div>
     </header>
     @include('dot.shortcuts', ['commands' => ['Saldo de hoje' => 'Saldo de hoje', 'Nova entrega' => 'Registrar entrega', 'Distribuir' => 'Distribuir']])
+
+    @if(($pendingBuyerRequestsCount ?? 0) > 0)
+        <a href="{{ route('delivery.buyer-requests.index', ['tenant' => $currentTenant->slug]) }}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border:1px solid color-mix(in srgb,var(--dp-amber) 35%,var(--dp-border));border-radius:var(--ui-radius-card,1.25rem);background:var(--dp-amber-soft);color:var(--dp-ink);text-decoration:none">
+            <span style="display:flex;align-items:center;gap:10px;min-width:0">
+                <i class="ph-duotone ph-bell-ringing" style="font-size:22px;color:var(--dp-amber);flex:0 0 auto" aria-hidden="true"></i>
+                <span style="min-width:0">
+                    <strong style="display:block;font-size:14px">{{ $pendingBuyerRequestsCount }} {{ $pendingBuyerRequestsCount === 1 ? 'solicitação de compra aguardando atendimento' : 'solicitações de compra aguardando atendimento' }}</strong>
+                    <small style="color:var(--dp-sub);font-size:12.5px">Clique para revisar os itens pedidos e encaminhar ao registrador responsável.</small>
+                </span>
+            </span>
+            <span class="btn" style="flex:0 0 auto">Ver solicitações →</span>
+        </a>
+    @endif
 
 
     {{-- =========================================================

@@ -48,7 +48,7 @@ final class HubActivity
         $canServices = $this->canViewOrgServices($user, $tenant->id);
         $canDeliveries = $this->canViewOrgDeliveries($user, $tenant->id);
 
-        if (! $canServices && ! $isAdmin) {
+        if (! $canServices && ! $isAdmin && ! $canDeliveries) {
             return null;
         }
 
@@ -140,6 +140,99 @@ final class HubActivity
         }
 
         return $metrics ?: null;
+    }
+
+    public function operationalAlerts(User $user, Tenant $tenant): array
+    {
+        $isAdmin = $user->hasRoleInTenant(['super_admin', 'admin'], $tenant->id);
+        $isRegistrar = $user->hasRoleInTenant('registrador_entregas', $tenant->id);
+        $isFinance = $user->hasRoleInTenant(['tesoureiro', 'financeiro'], $tenant->id);
+
+        if (! $isAdmin && ! $isRegistrar && ! $isFinance) {
+            return ['allowed' => false, 'total' => 0];
+        }
+
+        $buyerRequestsCount = 0;
+        $pendingTriageCount = 0;
+        $assignedToMeCount = 0;
+        $recentRequests = [];
+
+        if (($isAdmin || $isRegistrar) && Schema::hasTable('buyer_requests')) {
+            $hasWorkflow = Schema::hasColumn('buyer_requests', 'workflow_status');
+            $hasAssigned = Schema::hasColumn('buyer_requests', 'assigned_to');
+
+            $openRequests = \App\Models\BuyerRequest::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->whereNull('deleted_at')
+                ->where('status', '!=', \App\Models\BuyerRequest::STATUS_CANCELLED)
+                ->when($hasWorkflow, fn ($q) => $q->where(fn ($sub) => $sub->whereNull('workflow_status')->orWhereIn('workflow_status', [
+                    \App\Models\BuyerRequest::WORKFLOW_PENDING,
+                    \App\Models\BuyerRequest::WORKFLOW_FORWARDED,
+                    \App\Models\BuyerRequest::WORKFLOW_IN_PROGRESS,
+                ])))
+                ->when(! $hasWorkflow, fn ($q) => $q->whereIn('status', [
+                    \App\Models\BuyerRequest::STATUS_OPEN,
+                    \App\Models\BuyerRequest::STATUS_PARTIALLY_FULFILLED,
+                    \App\Models\BuyerRequest::STATUS_EXCEEDED,
+                ]));
+
+            $buyerRequestsCount = (clone $openRequests)->count();
+            $pendingTriageCount = $hasWorkflow
+                ? (clone $openRequests)->where(fn ($sub) => $sub->whereNull('workflow_status')->orWhere('workflow_status', \App\Models\BuyerRequest::WORKFLOW_PENDING))->count()
+                : $buyerRequestsCount;
+            $assignedToMeCount = ($hasAssigned)
+                ? (clone $openRequests)->where('assigned_to', $user->id)->count()
+                : 0;
+
+            $recentRequests = (clone $openRequests)
+                ->with(['organization:id,name,short_name', 'salesProject:id,title'])
+                ->latest('id')
+                ->limit(3)
+                ->get()
+                ->map(fn (\App\Models\BuyerRequest $req): array => [
+                    'id' => $req->id,
+                    'organization_name' => $req->organization?->short_name ?: ($req->organization?->name ?: 'Organização'),
+                    'project_title' => $req->salesProject?->title ?: 'Projeto',
+                    'workflow_label' => $hasWorkflow ? $req->workflowLabel() : $req->statusLabel(),
+                    'workflow_tone' => $hasWorkflow ? $req->workflowTone() : $req->statusTone(),
+                    'created_human' => $req->created_at?->diffForHumans() ?? '',
+                    'url' => \Illuminate\Support\Facades\Route::has('delivery.buyer-requests.show')
+                        ? route('delivery.buyer-requests.show', ['tenant' => $tenant->slug, 'buyerRequest' => $req->id])
+                        : '#',
+                ])
+                ->all();
+        }
+
+        $limitRequestsCount = Schema::hasTable('buyer_project_limit_requests')
+            ? \App\Models\BuyerProjectLimitRequest::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where('status', \App\Models\BuyerProjectLimitRequest::STATUS_PENDING)
+                ->count()
+            : 0;
+
+        $conferencesCount = ($isAdmin || $isRegistrar) && Schema::hasTable('buyer_delivery_conferences')
+            ? \App\Models\BuyerDeliveryConference::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->whereIn('status', ['pending', 'in_review'])
+                ->count()
+            : 0;
+
+        return [
+            'allowed' => true,
+            'total' => $buyerRequestsCount + $limitRequestsCount + $conferencesCount,
+            'buyer_requests_count' => $buyerRequestsCount,
+            'pending_triage_count' => $pendingTriageCount,
+            'assigned_to_me_count' => $assignedToMeCount,
+            'limit_requests_count' => $limitRequestsCount,
+            'conferences_count' => $conferencesCount,
+            'recent_requests' => $recentRequests,
+            'manage_requests_url' => \Illuminate\Support\Facades\Route::has('delivery.buyer-requests.index')
+                ? route('delivery.buyer-requests.index', ['tenant' => $tenant->slug])
+                : null,
+            'limit_requests_url' => \Illuminate\Support\Facades\Route::has('delivery.buyer-limit-requests.index')
+                ? route('delivery.buyer-limit-requests.index', ['tenant' => $tenant->slug])
+                : null,
+        ];
     }
 
     private function deliveryPortalUrl(User $user, Tenant $tenant, bool $personal): string

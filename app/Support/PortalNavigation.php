@@ -104,8 +104,9 @@ class PortalNavigation
                 : [
                     ['key' => 'dashboard', 'label' => 'Resumo entregas', 'mobile_label' => 'Resumo', 'route' => 'delivery.dashboard', 'icon' => 'chart-pie-slice'],
                     ['key' => 'projects', 'label' => 'Projetos', 'route' => 'delivery.projects-list', 'icon' => 'folder-open'],
+                    ['key' => 'requests', 'label' => 'Solicitações', 'mobile_label' => 'Pedidos', 'route' => 'delivery.buyer-requests.index', 'icon' => 'clipboard-text'],
                     ...((config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
-                        ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'clipboard-text']] : []),
+                        ? [['key' => 'pre-distributions', 'label' => 'Pré-distribuições', 'mobile_label' => 'Pré-dist.', 'route' => 'pre-distributions.index', 'icon' => 'list-checks', 'mobile' => false]] : []),
                     ...($tenantSlug ? [['key' => 'notices', 'label' => 'Avisos', 'route' => 'notifications.index', 'icon' => 'bell']] : []),
                     ['key' => 'hub', 'label' => 'Hub de ferramentas', 'mobile_label' => 'Mais', 'route' => 'home', 'icon' => 'squares-four'],
                 ],

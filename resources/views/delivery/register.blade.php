@@ -3885,6 +3885,26 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
 
 
 <div class="reg-page">
+    @if(!empty($linkedBuyerRequest) && !empty($linkedBuyerRequestSummary))
+        <details open style="grid-column:1 / -1;border:1px solid color-mix(in srgb,var(--ui-color-primary,#173d32) 28%,var(--color-border));border-radius:16px;background:var(--color-surface);padding:.8rem 1rem">
+            <summary style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;cursor:pointer;list-style:none;font-weight:750;font-size:.9rem;color:var(--color-text)">
+                <span style="display:inline-flex;align-items:center;gap:.45rem">
+                    <i class="ph-duotone ph-clipboard-text" style="color:var(--ui-color-primary,#173d32);font-size:1.15rem" aria-hidden="true"></i>
+                    Atendendo Solicitação #{{ $linkedBuyerRequest->id }} · {{ $linkedBuyerRequest->organization?->short_name ?: $linkedBuyerRequest->organization?->name }}
+                </span>
+                <a href="{{ route('delivery.buyer-requests.show', ['tenant' => $currentTenant->slug, 'buyerRequest' => $linkedBuyerRequest->id]) }}" style="font-size:.78rem;color:var(--ui-color-primary,#173d32);text-decoration:none;font-weight:700">Ver detalhes →</a>
+            </summary>
+            <div style="margin-top:.65rem;display:flex;flex-wrap:wrap;gap:.45rem">
+                @foreach(($linkedBuyerRequestSummary['items'] ?? []) as $itemRow)
+                    <span style="display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .65rem;border-radius:999px;border:1px solid var(--color-border);background:var(--ui-color-surface-soft,#f2f6f3);font-size:.78rem">
+                        <strong>{{ $itemRow['product']?->name }}</strong>
+                        @if($itemRow['customer'])<small style="opacity:.75">({{ $itemRow['customer']->trade_name ?: $itemRow['customer']->name }})</small>@endif
+                        <span>· Pend.: <strong>{{ number_format((float) $itemRow['pending_quantity'], 3, ',', '.') }} {{ $itemRow['product']?->unit }}</strong></span>
+                    </span>
+                @endforeach
+            </div>
+        </details>
+    @endif
 
    
     

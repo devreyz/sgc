@@ -20,6 +20,12 @@ class BuyerRequest extends Model
     public const STATUS_EXCEEDED = 'exceeded';
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const WORKFLOW_PENDING = 'pending';
+    public const WORKFLOW_FORWARDED = 'forwarded';
+    public const WORKFLOW_IN_PROGRESS = 'in_progress';
+    public const WORKFLOW_COMPLETED = 'completed';
+    public const WORKFLOW_CANCELLED = 'cancelled';
+
     protected $fillable = [
         'tenant_id',
         'sales_project_id',
@@ -27,6 +33,11 @@ class BuyerRequest extends Model
         'customer_id',
         'created_by',
         'status',
+        'workflow_status',
+        'assigned_to',
+        'forwarded_by',
+        'forwarded_at',
+        'handled_notes',
         'enforce_request_limits',
         'reference_date',
         'notes',
@@ -39,13 +50,14 @@ class BuyerRequest extends Model
             'enforce_request_limits' => 'boolean',
             'reference_date' => 'date',
             'submitted_at' => 'datetime',
+            'forwarded_at' => 'datetime',
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['sales_project_id', 'organization_id', 'customer_id', 'status', 'notes'])
+            ->logOnly(['sales_project_id', 'organization_id', 'customer_id', 'status', 'workflow_status', 'assigned_to', 'notes', 'handled_notes'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }
@@ -70,6 +82,16 @@ class BuyerRequest extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function forwarder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'forwarded_by');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(BuyerRequestItem::class);
@@ -83,6 +105,39 @@ class BuyerRequest extends Model
             self::STATUS_EXCEEDED => 'Excedida',
             self::STATUS_CANCELLED => 'Cancelada',
             default => 'Aberta',
+        };
+    }
+
+    public function statusTone(): string
+    {
+        return match ($this->status) {
+            self::STATUS_FULFILLED => 'success',
+            self::STATUS_PARTIALLY_FULFILLED => 'warning',
+            self::STATUS_EXCEEDED => 'danger',
+            self::STATUS_CANCELLED => 'neutral',
+            default => 'info',
+        };
+    }
+
+    public function workflowLabel(): string
+    {
+        return match ($this->workflow_status ?: self::WORKFLOW_PENDING) {
+            self::WORKFLOW_FORWARDED => 'Encaminhada ao registrador',
+            self::WORKFLOW_IN_PROGRESS => 'Em atendimento',
+            self::WORKFLOW_COMPLETED => 'Concluída',
+            self::WORKFLOW_CANCELLED => 'Cancelada',
+            default => 'Aguardando triagem',
+        };
+    }
+
+    public function workflowTone(): string
+    {
+        return match ($this->workflow_status ?: self::WORKFLOW_PENDING) {
+            self::WORKFLOW_FORWARDED => 'info',
+            self::WORKFLOW_IN_PROGRESS => 'emerald',
+            self::WORKFLOW_COMPLETED => 'success',
+            self::WORKFLOW_CANCELLED => 'neutral',
+            default => 'warning',
         };
     }
 }

@@ -556,13 +556,24 @@ class DeliveryRegistrationController extends Controller
 
         $currentTenant = $this->currentTenant();
 
+        $pendingBuyerRequestsCount = 0;
+        if (Schema::hasTable('buyer_requests')) {
+            $hasWorkflowColumn = Schema::hasColumn('buyer_requests', 'workflow_status');
+            $pendingBuyerRequestsCount = \App\Models\BuyerRequest::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->whereNull('deleted_at')
+                ->when($hasWorkflowColumn, fn ($q) => $q->where(fn ($sub) => $sub->whereNull('workflow_status')->orWhereIn('workflow_status', [\App\Models\BuyerRequest::WORKFLOW_PENDING, \App\Models\BuyerRequest::WORKFLOW_FORWARDED])))
+                ->when(! $hasWorkflowColumn, fn ($q) => $q->where('status', \App\Models\BuyerRequest::STATUS_OPEN))
+                ->count();
+        }
+
         $customers = Customer::where('tenant_id', $tenantId)
             ->where('status', true)
             ->orderBy('name')
             ->with('organization:id,name,short_name')
             ->get(['id', 'name', 'trade_name', 'organization_id']);
 
-        return view('delivery.dashboard', compact('projects', 'stats', 'currentTenant', 'customers'));
+        return view('delivery.dashboard', compact('projects', 'stats', 'currentTenant', 'customers', 'pendingBuyerRequestsCount'));
     }
 
     /**
@@ -633,8 +644,24 @@ class DeliveryRegistrationController extends Controller
 
         $currentTenant = $this->currentTenant();
 
+        $linkedBuyerRequest = null;
+        $linkedBuyerRequestSummary = null;
+        $buyerRequestId = $request->integer('buyer_request');
+        if ($buyerRequestId > 0 && Schema::hasTable('buyer_requests')) {
+            $linkedBuyerRequest = \App\Models\BuyerRequest::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->where('sales_project_id', $project->id)
+                ->whereNull('deleted_at')
+                ->with(['organization:id,name,short_name', 'customer:id,name,trade_name', 'items.product:id,name,unit', 'items.customer:id,name,trade_name'])
+                ->find($buyerRequestId);
+            if ($linkedBuyerRequest) {
+                $linkedBuyerRequestSummary = app(BuyerRequestFulfillmentService::class)->summaryForRequest($linkedBuyerRequest);
+            }
+        }
+
         return view('delivery.register', compact(
-            'projects', 'associates', 'currentTenant', 'selectedProject', 'customers', 'customerPriceReferences'
+            'projects', 'associates', 'currentTenant', 'selectedProject', 'customers', 'customerPriceReferences',
+            'linkedBuyerRequest', 'linkedBuyerRequestSummary'
         ));
     }
 
@@ -3330,6 +3357,7 @@ class DeliveryRegistrationController extends Controller
             ->where('sales_project_id', $project->id)
             ->whereIn('associate_id', $associateIds ?: [0])
             ->with('project')
+            ->withCount('distributions')
             ->orderByDesc('receipt_year')
             ->orderByDesc('receipt_number')
             ->orderByDesc('issued_at')
@@ -3368,6 +3396,25 @@ class DeliveryRegistrationController extends Controller
                 'pending_distributions' => (int) $row->pending_distributions,
                 'receipt_count' => $associateReceipts->count(),
                 'has_locked_receipt' => $hasLockedReceipt,
+                'receipts' => $associateReceipts->map(fn (AssociateReceipt $receipt): array => [
+                    'id' => $receipt->id,
+                    'number' => $receipt->formatted_number,
+                    'issued_at' => $receipt->issued_at?->format('d/m/Y') ?? '-',
+                    'status' => $receipt->status?->value ?? 'draft',
+                    'status_label' => $receipt->status?->getLabel() ?? 'Rascunho',
+                    'total_net_value' => (float) ($receipt->total_net ?? 0),
+                    'distribution_count' => $receipt->status === ReceiptStatus::CANCELLED
+                        ? count($receipt->delivery_ids ?? [])
+                        : (int) ($receipt->distributions_count ?? 0),
+                    'is_locked' => in_array((int) $receipt->id, $lockedReceiptIds, true) || $receipt->isLocked(),
+                    'reprint_url' => in_array($receipt->status?->value, ['obsolete', 'cancelled'], true)
+                        ? null
+                        : route('delivery.projects.receipt-reprint', [
+                            'tenant' => $tenantSlug,
+                            'project' => $project->id,
+                            'receipt' => $receipt->id,
+                        ]).'?preview=1',
+                ])->values()->all(),
                 'latest_receipt' => $latestReceipt ? [
                     'id' => $latestReceipt->id,
                     'number' => $latestReceipt->formatted_number,
@@ -4231,6 +4278,7 @@ class DeliveryRegistrationController extends Controller
                 'project' => $projectId,
                 'receipt' => $receipt->id,
                 'preview' => 1,
+                'refresh_document' => 1,
             ]),
         ]);
     }
@@ -4509,7 +4557,7 @@ class DeliveryRegistrationController extends Controller
         $receiptLabel = str_replace('/', '-', $receipt->formatted_number);
         $filename = "comprovante-{$receiptLabel}-{$safeName}.pdf";
 
-        if ($archivedResponse = $this->currentReceiptFromDrive($request, $receipt, $project, $filename)) {
+        if (! $request->boolean('refresh_document') && ($archivedResponse = $this->currentReceiptFromDrive($request, $receipt, $project, $filename))) {
             return $archivedResponse;
         }
 

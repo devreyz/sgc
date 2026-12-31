@@ -141,6 +141,10 @@ class DesktopResponsiveLayoutContractTest extends TestCase
         $this->assertStringContainsString('campo-overlay is-sheet', $producers);
         $this->assertStringContainsString('SgcOverlayManager', $producers);
         $this->assertStringContainsString('pr-sheet-tabs', $producers);
+        $this->assertStringContainsString('pr-card-receipts', $producers);
+        $this->assertStringContainsString('pr-mini-table', $producers);
+        $this->assertStringContainsString('data-quick-reprint', $producers);
+        $this->assertStringContainsString('data-open-tab', $producers);
         $this->assertStringNotContainsString('unpkg.com/@phosphor-icons', $producers);
         $this->assertStringNotContainsString('overlay.style.opacity', $sheetGestures);
     }

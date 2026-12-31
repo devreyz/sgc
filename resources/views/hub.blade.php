@@ -310,6 +310,96 @@
         </section>
     @endif
 
+    @if(! empty($operationalAlerts['allowed']) && ($operationalAlerts['total'] ?? 0) > 0)
+        <style>
+            .home-alerts-panel{display:grid;gap:.75rem;padding:.95rem 1rem;border-radius:18px;border:1px solid color-mix(in srgb,var(--ui-color-warning,#b45309) 30%,var(--ui-color-border,#d5e0d8));background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#13251d);box-shadow:var(--ui-shadow-xs,0 2px 8px rgb(15 41 31/.04))}
+            .home-alerts-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+            .home-alerts-title{display:flex;align-items:center;gap:.55rem;min-width:0}
+            .home-alerts-title i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--ui-color-warning-soft,#fef3c7);color:var(--ui-color-warning,#b45309);font-size:1.15rem;flex:0 0 auto}
+            .home-alerts-title h3{margin:0;font-size:.96rem;font-weight:800;line-height:1.2}
+            .home-alerts-title small{display:block;font-size:.73rem;color:var(--ui-color-text-secondary,#4f6459)}
+            .home-alerts-link{display:inline-flex;align-items:center;gap:.3rem;font-size:.78rem;font-weight:750;color:var(--ui-color-primary,#173d32);text-decoration:none;white-space:nowrap}
+            :is(html.dark,[data-theme="dark"]) .home-alerts-link{color:var(--theme-accent,#cfe866)}
+            .home-alerts-pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.45rem}
+            .home-alert-pill{display:flex;align-items:center;gap:.5rem;padding:.58rem .7rem;border-radius:12px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface-soft,#f4f7f5);color:inherit;text-decoration:none;font-size:.78rem;transition:border-color .14s ease,transform .14s ease}
+            .home-alert-pill:hover{border-color:var(--ui-color-primary,#173d32);transform:translateY(-1px)}
+            .home-alert-pill strong{font-size:1rem;font-weight:820;font-variant-numeric:tabular-nums;line-height:1}
+            .home-alert-pill span{color:var(--ui-color-text-secondary,#4f6459);line-height:1.15}
+            .home-alerts-list{display:grid;gap:.4rem}
+            .home-alert-item{display:flex;align-items:center;justify-content:space-between;gap:.65rem;padding:.6rem .75rem;border-radius:12px;border:1px solid var(--ui-color-border,#d5e0d8);background:var(--ui-color-surface,#fff);color:inherit;text-decoration:none;transition:border-color .14s ease}
+            .home-alert-item:hover{border-color:var(--ui-color-primary,#173d32)}
+            .home-alert-item-main{min-width:0;display:grid;gap:.12rem}
+            .home-alert-item-main strong{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .home-alert-item-main small{font-size:.72rem;color:var(--ui-color-text-secondary,#4f6459);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .home-alert-badge{flex:0 0 auto;padding:.24rem .55rem;border-radius:999px;font-size:.69rem;font-weight:750;background:var(--ui-color-warning-soft,#fef3c7);color:var(--ui-color-warning,#b45309);white-space:nowrap}
+            .home-alert-badge.is-info{background:var(--ui-color-info-soft,#e0f2fe);color:var(--ui-color-info,#0369a1)}
+            .home-alert-badge.is-emerald,.home-alert-badge.is-success{background:var(--ui-color-success-soft,#dcfce7);color:var(--ui-color-success-strong,#15803d)}
+        </style>
+        <section class="home-alerts-panel" aria-label="Alertas operacionais" data-home-operational-alerts>
+            <div class="home-alerts-head">
+                <div class="home-alerts-title">
+                    <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
+                    <div>
+                        <h3>Alertas operacionais ({{ $operationalAlerts['total'] }})</h3>
+                        <small>Solicitações de compra, limites e conferências aguardando ação.</small>
+                    </div>
+                </div>
+                @if(! empty($operationalAlerts['manage_requests_url']))
+                    <a class="home-alerts-link" href="{{ $operationalAlerts['manage_requests_url'] }}">
+                        Gerenciar solicitações <i class="ph ph-arrow-right" aria-hidden="true"></i>
+                    </a>
+                @endif
+            </div>
+
+            <div class="home-alerts-pills">
+                @if(($operationalAlerts['buyer_requests_count'] ?? 0) > 0 && ! empty($operationalAlerts['manage_requests_url']))
+                    <a class="home-alert-pill" href="{{ $operationalAlerts['manage_requests_url'] }}">
+                        <strong>{{ $operationalAlerts['buyer_requests_count'] }}</strong>
+                        <span>{{ $operationalAlerts['buyer_requests_count'] === 1 ? 'Solicitação aberta' : 'Solicitações abertas' }}</span>
+                    </a>
+                @endif
+                @if(($operationalAlerts['pending_triage_count'] ?? 0) > 0 && ! empty($operationalAlerts['manage_requests_url']))
+                    <a class="home-alert-pill" href="{{ $operationalAlerts['manage_requests_url'] }}?workflow=pending">
+                        <strong>{{ $operationalAlerts['pending_triage_count'] }}</strong>
+                        <span>Aguardando triagem</span>
+                    </a>
+                @endif
+                @if(($operationalAlerts['assigned_to_me_count'] ?? 0) > 0 && ! empty($operationalAlerts['manage_requests_url']))
+                    <a class="home-alert-pill" href="{{ $operationalAlerts['manage_requests_url'] }}?workflow=forwarded">
+                        <strong>{{ $operationalAlerts['assigned_to_me_count'] }}</strong>
+                        <span>Para você</span>
+                    </a>
+                @endif
+                @if(($operationalAlerts['limit_requests_count'] ?? 0) > 0 && ! empty($operationalAlerts['limit_requests_url']))
+                    <a class="home-alert-pill" href="{{ $operationalAlerts['limit_requests_url'] }}">
+                        <strong>{{ $operationalAlerts['limit_requests_count'] }}</strong>
+                        <span>Propostas de limite</span>
+                    </a>
+                @endif
+                @if(($operationalAlerts['conferences_count'] ?? 0) > 0 && ! empty($operationalAlerts['limit_requests_url']))
+                    <a class="home-alert-pill" href="{{ $operationalAlerts['limit_requests_url'] }}">
+                        <strong>{{ $operationalAlerts['conferences_count'] }}</strong>
+                        <span>Conferências pendentes</span>
+                    </a>
+                @endif
+            </div>
+
+            @if(! empty($operationalAlerts['recent_requests']))
+                <div class="home-alerts-list">
+                    @foreach($operationalAlerts['recent_requests'] as $reqAlert)
+                        <a class="home-alert-item" href="{{ $reqAlert['url'] }}">
+                            <div class="home-alert-item-main">
+                                <strong>#{{ $reqAlert['id'] }} · {{ $reqAlert['organization_name'] }}</strong>
+                                <small>{{ $reqAlert['project_title'] }} · {{ $reqAlert['created_human'] }}</small>
+                            </div>
+                            <span class="home-alert-badge is-{{ $reqAlert['workflow_tone'] }}">{{ $reqAlert['workflow_label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
+
     {{-- 3. Grade principal: Painel operacional à esquerda + Acesso rápido à direita no desktop --}}
     <div class="home-dashboard-grid">
         <div class="home-dashboard-main">

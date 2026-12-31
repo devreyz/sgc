@@ -80,6 +80,7 @@ class HubController extends Controller
         $deliveryScope = $this->resolveDeliveryScope($request, $user, $currentTenant->id, $activityService);
         $agendaScope = $this->resolveAgendaScope($request, $user, $currentTenant->id, $activityService);
         $orgOverview = $activityService->organizationOverview($user, $currentTenant);
+        $operationalAlerts = $activityService->operationalAlerts($user, $currentTenant);
         $today = CarbonImmutable::today('America/Sao_Paulo');
         $agendaMonth = $agendaScope['allowed']
             ? $activityService->agendaMonth($user, $currentTenant, $agendaScope['organization'], $today)
@@ -97,6 +98,7 @@ class HubController extends Controller
             'agendaMonth',
             'agendaScope',
             'orgOverview',
+            'operationalAlerts',
             'showBillingTotals',
         ));
     }

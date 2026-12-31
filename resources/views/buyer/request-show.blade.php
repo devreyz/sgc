@@ -10,7 +10,10 @@
     $bentoNavigation = \App\Support\PortalNavigation::make('buyer', 'projects', $tenantSlug);
     $reqQty = (float) ($summary['requested'] ?? 0);
     $distQty = (float) ($summary['distributed'] ?? 0);
-    $fulfilledPct = $reqQty > 0 ? min(100, (int) round(($distQty / $reqQty) * 100)) : 0;
+    $fulfilledPct = isset($summary['progress_percent'])
+        ? (int) $summary['progress_percent']
+        : ($reqQty > 0 ? min(100, (int) round(($distQty / $reqQty) * 100)) : 0);
+    $hasWorkflowColumn = \Illuminate\Support\Facades\Schema::hasColumn('buyer_requests', 'workflow_status');
 
     $itemsCollection = collect($summary['items'] ?? []);
     $distinctUnitIds = $itemsCollection->map(fn ($row) => $row['customer']?->id)->filter()->unique();
@@ -28,10 +31,6 @@
 
 @section('content')
 <main class="cx-page buyer-page">
-    @if(session('success'))
-        <div class="cx-alert cx-tone-success" role="status"><i class="ph-duotone ph-check-circle" aria-hidden="true"></i> {{ session('success') }}</div>
-    @endif
-
     <x-campo.hero
         :back-url="route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $buyerRequest->salesProject])"
         :back-label="$buyerRequest->salesProject?->title ?: 'Projeto'"
@@ -41,7 +40,10 @@
         <x-slot:side>
             <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center">
                 <x-campo.pill :tone="$modeTone" lg>{{ $modeLabel }}</x-campo.pill>
-                <x-campo.pill tone="info" dot lg>{{ $buyerRequest->statusLabel() }}</x-campo.pill>
+                <x-campo.pill :tone="$buyerRequest->statusTone()" dot lg>{{ $buyerRequest->statusLabel() }}</x-campo.pill>
+                @if($hasWorkflowColumn)
+                    <x-campo.pill :tone="$buyerRequest->workflowTone()" lg>{{ $buyerRequest->workflowLabel() }}</x-campo.pill>
+                @endif
             </div>
         </x-slot:side>
         @if($reqQty > 0)
@@ -63,6 +65,16 @@
         <x-campo.stat label="Pendente" :value="number_format($summary['pending'], 3, ',', '.')" icon="clock" tone="warning" />
         <x-campo.stat label="Valor atendido" :value="'R$ '.number_format((float) $summary['total_value'], 2, ',', '.')" icon="currency-circle-dollar" tone="emerald" />
     </x-campo.stat-strip>
+
+    @if(!empty($buyerRequest->handled_notes))
+        <div class="cx-alert cx-tone-info" role="note" style="align-items:flex-start">
+            <i class="ph-duotone ph-chat-circle-text" aria-hidden="true" style="font-size:1.15rem;margin-top:.1rem"></i>
+            <div>
+                <strong style="display:block;font-size:.82rem;margin-bottom:.15rem">Retorno da organização</strong>
+                <span style="font-size:.85rem">{!! nl2br(e($buyerRequest->handled_notes)) !!}</span>
+            </div>
+        </div>
+    @endif
 
     @if($isIndividualMulti)
         <x-campo.card :title="'Itens por unidade ('.$distinctUnitIds->count().' unidades)'" subtitle="Cada unidade exibe suas quantidades solicitadas e atendidas." icon="buildings" tone="emerald">

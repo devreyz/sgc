@@ -1009,8 +1009,12 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::post('/authorizations/{billingAuthorization}/request-correction', [BuyerBillingAuthorizationController::class, 'requestCorrection'])->middleware('throttle.operations:20,1')->whereNumber('billingAuthorization')->name('authorizations.request-correction');
     });
 
-    // Aprovação de propostas de limites vindas de organizações compradoras
+    // Aprovação de propostas de limites e gestão/encaminhamento de solicitações de compras
     Route::middleware(['any.role:admin,tesoureiro,financeiro,registrador_entregas'])->prefix('delivery')->name('delivery.')->group(function () {
+        Route::get('/buyer-requests', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'index'])->name('buyer-requests.index');
+        Route::get('/buyer-requests/{buyerRequest}', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'show'])->whereNumber('buyerRequest')->name('buyer-requests.show');
+        Route::post('/buyer-requests/{buyerRequest}/forward', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'forward'])->whereNumber('buyerRequest')->middleware('throttle.operations:20,1')->name('buyer-requests.forward');
+        Route::post('/buyer-requests/{buyerRequest}/workflow', [\App\Http\Controllers\Delivery\BuyerRequestManagementController::class, 'updateWorkflow'])->whereNumber('buyerRequest')->middleware('throttle.operations:20,1')->name('buyer-requests.workflow');
         Route::get('/buyer-limit-requests', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'index'])->name('buyer-limit-requests.index');
         Route::post('/buyer-limit-requests/{limitRequest}/review', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'review'])->whereNumber('limitRequest')->name('buyer-limit-requests.review');
         Route::post('/projects/{project}/organizations/{organization}/limit-permission', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'togglePermission'])->whereNumber(['project', 'organization'])->name('buyer-limit-requests.permission');

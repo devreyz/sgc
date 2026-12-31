@@ -17,13 +17,17 @@ class BuyerRequestFulfillmentService
     {
         $items = $request->items()->with(['product', 'customer'])->get();
         $summaries = $items->map(fn (BuyerRequestItem $item) => $this->summaryForItem($item));
+        $requested = (float) $summaries->sum('requested_quantity');
+        $attended = (float) $summaries->sum(fn (array $row) => min((float) $row['requested_quantity'], (float) $row['distributed_quantity']));
 
         return [
             'items' => $summaries,
-            'requested' => (float) $summaries->sum('requested_quantity'),
+            'requested' => $requested,
+            'attended' => $attended,
             'distributed' => (float) $summaries->sum('distributed_quantity'),
             'pending' => (float) $summaries->sum('pending_quantity'),
             'exceeded' => (float) $summaries->sum('exceeded_quantity'),
+            'progress_percent' => $requested > 0 ? min(100, (int) round(($attended / $requested) * 100)) : 0,
             'total_value' => (float) $summaries->sum('total_value'),
         ];
     }
@@ -32,10 +36,8 @@ class BuyerRequestFulfillmentService
     {
         $request = $item->buyerRequest;
         $customerId = $item->customer_id ?: $request->customer_id;
-        $distributed = $this->distributedQuantity(
-            (int) $request->tenant_id,
-            (int) $request->sales_project_id,
-            (int) $request->organization_id,
+        $distributed = $this->distributedQuantityForRequest(
+            $request,
             (int) $item->product_id,
             $customerId ? (int) $customerId : null
         );
@@ -76,8 +78,25 @@ class BuyerRequestFulfillmentService
             default => BuyerRequest::STATUS_PARTIALLY_FULFILLED,
         };
 
+        $updates = [];
         if ($request->status !== $status) {
-            $request->forceFill(['status' => $status])->save();
+            $updates['status'] = $status;
+        }
+
+        if (Schema::hasColumn('buyer_requests', 'workflow_status')) {
+            $currentWorkflow = $request->workflow_status ?: BuyerRequest::WORKFLOW_PENDING;
+            if ($currentWorkflow !== BuyerRequest::WORKFLOW_CANCELLED) {
+                if ($status === BuyerRequest::STATUS_FULFILLED && $currentWorkflow !== BuyerRequest::WORKFLOW_COMPLETED) {
+                    $updates['workflow_status'] = BuyerRequest::WORKFLOW_COMPLETED;
+                } elseif (in_array($status, [BuyerRequest::STATUS_PARTIALLY_FULFILLED, BuyerRequest::STATUS_EXCEEDED], true)
+                    && in_array($currentWorkflow, [BuyerRequest::WORKFLOW_PENDING, BuyerRequest::WORKFLOW_FORWARDED], true)) {
+                    $updates['workflow_status'] = BuyerRequest::WORKFLOW_IN_PROGRESS;
+                }
+            }
+        }
+
+        if ($updates !== []) {
+            $request->forceFill($updates)->save();
         }
 
         return $request->refresh();
@@ -93,18 +112,58 @@ class BuyerRequestFulfillmentService
             ->each(fn (BuyerRequest $request) => $this->updateStatus($request));
     }
 
+    public function distributedQuantityForRequest(
+        BuyerRequest $request,
+        int $productId,
+        ?int $customerId = null
+    ): float {
+        $hasLinkColumn = Schema::hasColumn('production_deliveries', 'buyer_request_id');
+        $cutoffAt = $request->submitted_at ?: $request->created_at;
+
+        $baseQuery = ProductionDelivery::where('tenant_id', (int) $request->tenant_id)
+            ->where('sales_project_id', (int) $request->sales_project_id)
+            ->where('product_id', $productId)
+            ->whereNotNull('parent_delivery_id')
+            ->where('status', 'approved')
+            ->whereHas('customer', function ($query) use ($request, $customerId) {
+                $query->where('organization_id', (int) $request->organization_id);
+                if ($customerId) {
+                    $query->whereKey($customerId);
+                }
+            });
+
+        if ($hasLinkColumn) {
+            $linkedQuery = (clone $baseQuery)->where('buyer_request_id', (int) $request->id);
+            if ($linkedQuery->exists()) {
+                return (float) $linkedQuery->sum('quantity');
+            }
+
+            $baseQuery->whereNull('buyer_request_id');
+        }
+
+        // Entregas realizadas antes da criação/envio da solicitação nunca podem
+        // ser contabilizadas como atendimento deste pedido.
+        if ($cutoffAt) {
+            $baseQuery->where('created_at', '>=', $cutoffAt);
+        }
+
+        return (float) $baseQuery->sum('quantity');
+    }
+
     public function distributedQuantity(
         int $tenantId,
         int $projectId,
         int $organizationId,
         int $productId,
-        ?int $customerId = null
+        ?int $customerId = null,
+        ?\DateTimeInterface $since = null
     ): float {
         return (float) ProductionDelivery::where('tenant_id', $tenantId)
             ->where('sales_project_id', $projectId)
             ->where('product_id', $productId)
             ->whereNotNull('parent_delivery_id')
             ->where('status', 'approved')
+            ->when($since, fn ($query) => $query->where('created_at', '>=', $since))
             ->whereHas('customer', function ($query) use ($organizationId, $customerId) {
                 $query->where('organization_id', $organizationId);
 
@@ -151,8 +210,17 @@ class BuyerRequestFulfillmentService
         int $productId,
         ?int $customerId = null
     ): float {
+        $earliestRequest = BuyerRequest::where('tenant_id', $tenantId)
+            ->where('sales_project_id', $projectId)
+            ->where('organization_id', $organizationId)
+            ->where('status', '!=', BuyerRequest::STATUS_CANCELLED)
+            ->orderByRaw('COALESCE(submitted_at, created_at) asc')
+            ->first(['submitted_at', 'created_at']);
+
+        $since = $earliestRequest?->submitted_at ?: $earliestRequest?->created_at;
+
         return max(0, $this->requestedQuantity($tenantId, $projectId, $organizationId, $productId, $customerId)
-            - $this->distributedQuantity($tenantId, $projectId, $organizationId, $productId, $customerId));
+            - $this->distributedQuantity($tenantId, $projectId, $organizationId, $productId, $customerId, $since));
     }
 
     public function limitIsEnabled(SalesProject $project, Organization $organization): bool
