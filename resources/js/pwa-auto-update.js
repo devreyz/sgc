@@ -30,6 +30,10 @@ export function shouldCheckNow({
     return (now - lastCheckedAt) >= minIntervalMs;
 }
 
+export function isAuthFlowPath(pathname) {
+    return /^(?:\/identity(?:\/|$)|\/login(?:\/|$)|\/auth\/|\/acesso\/)/i.test(String(pathname || ''));
+}
+
 export function isLoopGuarded(lastReloadRecord, targetBuild, now = Date.now(), cooldownMs = UPDATE_LOOP_COOLDOWN_MS) {
     if (!lastReloadRecord || typeof lastReloadRecord !== 'object') return false;
     const build = typeof targetBuild === 'string' ? targetBuild.trim() : '';
@@ -126,6 +130,8 @@ export function installPwaAutoUpdater() {
     document.addEventListener('reset', clearDirty, true);
 
     function isUserBusy() {
+        if (isAuthFlowPath(window.location.pathname)) return true;
+        if (document.querySelector('[data-busy="true"], [aria-busy="true"]')) return true;
         if (document.querySelector('form[aria-busy="true"]')) return true;
         if (document.querySelector('form[data-sgc-dirty="1"]')) return true;
         if (document.querySelector('.campo-overlay.is-open, dialog[open]')) return true;
@@ -420,14 +426,17 @@ export function installPwaAutoUpdater() {
         handleUpdateDetected(`preload-${Date.now()}`);
     });
 
-    bindServiceWorker();
-    window.setTimeout(() => checkNow({ force: true }), 3000);
-    window.setInterval(() => checkNow({ force: false }), UPDATE_CHECK_INTERVAL_MS);
-    window.addEventListener('online', () => checkNow({ force: true }));
-    window.addEventListener('focus', () => checkNow({ force: false }));
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) checkNow({ force: false });
-    });
+    const inAuthFlow = isAuthFlowPath(window.location.pathname);
+    if (!inAuthFlow) {
+        bindServiceWorker();
+        window.setTimeout(() => checkNow({ force: true }), 3000);
+        window.setInterval(() => checkNow({ force: false }), UPDATE_CHECK_INTERVAL_MS);
+        window.addEventListener('online', () => checkNow({ force: true }));
+        window.addEventListener('focus', () => checkNow({ force: false }));
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) checkNow({ force: false });
+        });
+    }
 
     const api = Object.freeze({
         checkNow,

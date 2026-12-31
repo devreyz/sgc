@@ -15,7 +15,52 @@
     const DEVICE_ENROLLED_KEY = `sgc.passkey.device.enrolled.v1:${currentUserId}`;
     const DEVICE_MISSING_KEY = `sgc.passkey.device.missing.v1:${currentUserId}`;
     const DEVICE_LOCK_CACHE_KEY = `sgc.device_lock.registered.v1:${currentUserId}`;
+    const AUTO_START_COOLDOWN_KEY = `sgc.identity.autostart.v1:${currentUserId}`;
+    const RATE_LIMIT_UNTIL_KEY = `sgc.identity.ratelimit.v1:${currentUserId}`;
+    const AUTO_START_COOLDOWN_MS = 20000;
+    const RATE_LIMIT_COOLDOWN_MS = 45000;
     if (!status) return;
+
+    function markAutoStartAttempted() {
+        try {
+            sessionStorage.setItem(AUTO_START_COOLDOWN_KEY, String(Date.now()));
+        } catch {}
+    }
+
+    function isAutoStartCoolingDown() {
+        try {
+            const raw = Number(sessionStorage.getItem(AUTO_START_COOLDOWN_KEY) || 0);
+            return raw > 0 && (Date.now() - raw) < AUTO_START_COOLDOWN_MS;
+        } catch {
+            return false;
+        }
+    }
+
+    function markRateLimited() {
+        try {
+            sessionStorage.setItem(RATE_LIMIT_UNTIL_KEY, String(Date.now() + RATE_LIMIT_COOLDOWN_MS));
+        } catch {}
+    }
+
+    function isRateLimited() {
+        try {
+            const until = Number(sessionStorage.getItem(RATE_LIMIT_UNTIL_KEY) || 0);
+            if (until > Date.now()) {
+                return true;
+            }
+            if (until > 0) {
+                sessionStorage.removeItem(RATE_LIMIT_UNTIL_KEY);
+            }
+        } catch {}
+        return false;
+    }
+
+    function clearAttemptGuards() {
+        try {
+            sessionStorage.removeItem(AUTO_START_COOLDOWN_KEY);
+            sessionStorage.removeItem(RATE_LIMIT_UNTIL_KEY);
+        } catch {}
+    }
 
     function markDeviceEnrolled() {
         try {
@@ -232,6 +277,7 @@
     function cancelActiveAttempt(message = 'Confirmação cancelada. Tente novamente quando quiser.') {
         activeAttemptId += 1;
         window.clearTimeout(autoStartTimer);
+        window.SgcPasskeys?.cancel?.();
         void clearPendingNative();
         resetConfirmationState(message, 'info');
     }
@@ -264,7 +310,10 @@
             const result = await response.json().catch(() => ({}));
             if (!response.ok) {
                 const error = new Error(result.message || 'Não foi possível confirmar sua identidade.');
-                error.code = result.code || null;
+                error.status = response.status;
+                error.code = response.status === 429
+                    ? (result.code || 'TOO_MANY_ATTEMPTS')
+                    : (result.code || null);
                 throw error;
             }
             return result;
@@ -294,6 +343,13 @@
         const name = error?.name || '';
         if (navigator.onLine === false) {
             return { message: 'Sem conexão com a internet. Conecte-se e tente novamente.', type: 'error' };
+        }
+        if (error?.status === 429 || code === 'TOO_MANY_ATTEMPTS' || /too many attempts/i.test(String(error?.message || ''))) {
+            markRateLimited();
+            return {
+                message: 'Muitas tentativas em sequência. Aguarde alguns instantes antes de tentar novamente ou confirme com outro método.',
+                type: 'error',
+            };
         }
         if (code === 'SIGN_IN_CANCELLED' || name === 'UserCancelledError') {
             return { message: 'Confirmação cancelada. Tente novamente quando quiser.', type: 'info' };
@@ -453,6 +509,7 @@
                 throw new Error('Não foi possível abrir o Sinorb.');
             }
 
+            clearAttemptGuards();
             if (withPasskey) {
                 markDeviceEnrolled();
                 passkeyStage('success', 'Acesso liberado. Abrindo o Sinorb…', 'Identidade confirmada');
@@ -640,10 +697,13 @@
                 deviceLockBtn.classList.add('is-primary');
                 if (noPasskeyHint) noPasskeyHint.hidden = true;
                 deviceLockProbeDone = true;
-                if (deviceLockBtn.dataset.autoStart !== 'false' && !pending && !attemptedPasskey && !nativePluginLocked) {
+                if (deviceLockBtn.dataset.autoStart !== 'false' && !pending && !attemptedPasskey && !nativePluginLocked && !isAutoStartCoolingDown() && !isRateLimited()) {
                     autoStarted = true;
                     autoStartTimer = window.setTimeout(() => {
-                        if (!attemptedPasskey && !pending && !nativePluginLocked) deviceLock();
+                        if (!attemptedPasskey && !pending && !nativePluginLocked && !isAutoStartCoolingDown() && !isRateLimited()) {
+                            markAutoStartAttempted();
+                            deviceLock();
+                        }
                     }, AUTO_START_DELAY_MS);
                 }
                 return;
@@ -667,6 +727,7 @@
     window.addEventListener('pagehide', () => {
         window.clearTimeout(autoStartTimer);
         window.clearTimeout(redirectTimer);
+        window.SgcPasskeys?.cancel?.();
         if (activeAbortController) {
             try { activeAbortController.abort(); } catch {}
             activeAbortController = null;
@@ -692,10 +753,18 @@
             setStatus('Nenhuma passkey encontrada neste aparelho. Confirme com outro método acima e depois ative uma passkey em Segurança e acesso.', 'info');
             return;
         }
+        if (isRateLimited()) {
+            setStatus('Muitas tentativas em sequência. Aguarde alguns instantes antes de tentar novamente ou confirme com outro método.', 'error');
+            return;
+        }
+        if (isAutoStartCoolingDown()) return;
         if (!nativeAuth()?.passkeySignIn && !window.SgcPasskeys?.isSupported()) return;
         autoStarted = true;
         autoStartTimer = window.setTimeout(() => {
-            if (!attemptedPasskey && !pending && !nativePluginLocked) passkey();
+            if (!attemptedPasskey && !pending && !nativePluginLocked && !isAutoStartCoolingDown() && !isRateLimited()) {
+                markAutoStartAttempted();
+                passkey();
+            }
         }, AUTO_START_DELAY_MS);
     }
 

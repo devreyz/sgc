@@ -101,7 +101,7 @@
         --pd-slate-soft: var(--ui-color-surface-soft);
 
         display: grid;
-        width: min(100%, 1280px);
+        width: min(100%, var(--app-workspace-max, 1760px));
         min-width: 0;
         grid-column: 1 / -1;
         gap: .82rem;

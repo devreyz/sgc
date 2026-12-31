@@ -40,7 +40,7 @@
 
     display: grid;
     grid-column: 1 / -1;
-    width: min(100%, 1460px);
+    width: min(100%, var(--app-workspace-max, 1760px));
     min-width: 0;
     margin: 0 auto;
     gap: 22px;
@@ -585,7 +585,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
     --ow-violet-border: var(--ui-color-violet-border, var(--ui-color-violet-border));
     display: grid;
     grid-column: 1 / -1;
-    width: min(100%, 1390px);
+    width: min(100%, var(--app-workspace-max, 1760px));
     min-width: 0;
     margin-inline: auto;
     gap: .88rem;
@@ -922,7 +922,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
 }
 .svc-create *, .svc-create *::before, .svc-create *::after,
 .svc-dialog *, .svc-dialog *::before, .svc-dialog *::after { box-sizing: border-box; }
-.svc-create { display:grid; grid-column:1/-1; width:min(100%,1216px); min-width:0; gap:1.1rem; margin:0 auto; padding-bottom:1.5rem; }
+.svc-create { display:grid; grid-column:1/-1; width:min(100%,var(--app-workspace-max, 1760px)); min-width:0; gap:1.1rem; margin:0 auto; padding-bottom:1.5rem; }
 .svc-create :is(h1,h2,p), .svc-dialog :is(h2,p) { margin:0; }
 .svc-create a { color:inherit; text-decoration:none; }
 .svc-create :is(button,input,textarea,select), .svc-dialog :is(button,input,textarea,select) { font:inherit; }

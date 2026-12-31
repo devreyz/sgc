@@ -13,6 +13,8 @@ import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.URLUtil;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebHistoryItem;
 import android.webkit.WebView;
@@ -20,6 +22,12 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
@@ -111,6 +119,57 @@ public class MainActivity extends BridgeActivity {
             }
 
             getBridge().setWebViewClient(new NavigationWebViewClient(getBridge(), navigationEngine, this));
+
+            webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+                if (url == null || !url.startsWith(APP_ORIGIN)) return;
+                String guessedName = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                String resolvedMime = DownloadedFilesStore.normalizeMime(mimetype, guessedName);
+                showNavigationLoading("Baixando arquivo…");
+                new Thread(() -> {
+                    HttpURLConnection conn = null;
+                    try {
+                        conn = (HttpURLConnection) new URL(url).openConnection();
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(30000);
+                        String cookie = CookieManager.getInstance().getCookie(url);
+                        if (cookie != null && !cookie.isBlank()) conn.setRequestProperty("Cookie", cookie);
+                        if (userAgent != null && !userAgent.isBlank()) conn.setRequestProperty("User-Agent", userAgent);
+                        int code = conn.getResponseCode();
+                        if (code < 200 || code >= 300) throw new IllegalStateException("HTTP " + code);
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int total = 0;
+                        try (InputStream in = conn.getInputStream()) {
+                            int n;
+                            while ((n = in.read(buf)) > 0) {
+                                total += n;
+                                if (total > 35 * 1024 * 1024) throw new IllegalStateException("Arquivo excede 35 MB.");
+                                out.write(buf, 0, n);
+                            }
+                        }
+                        String headerMime = conn.getContentType();
+                        String headerDisp = conn.getHeaderField("Content-Disposition");
+                        String finalName = URLUtil.guessFileName(url, headerDisp != null ? headerDisp : contentDisposition, headerMime != null ? headerMime : resolvedMime);
+                        String finalMime = DownloadedFilesStore.normalizeMime(headerMime != null ? headerMime : resolvedMime, finalName);
+                        String folder = "application/pdf".equalsIgnoreCase(finalMime) ? "Documentos" : "Exportacoes";
+                        DownloadedFilesStore.SavedFile saved = DownloadedFilesStore.saveFile(this, out.toByteArray(), finalName, finalMime, folder, null);
+                        DownloadNotificationHelper.showDownloadComplete(this, saved);
+                        runOnUiThread(() -> {
+                            hideNavigationLoading();
+                            Toast.makeText(this, "Arquivo salvo em Downloads/SGC", Toast.LENGTH_SHORT).show();
+                            openDownloadedFromListener(saved);
+                        });
+                    } catch (Exception ignored) {
+                        runOnUiThread(() -> {
+                            hideNavigationLoading();
+                            Toast.makeText(this, "Não foi possível baixar o arquivo.", Toast.LENGTH_SHORT).show();
+                        });
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                }).start();
+            });
 
             boolean openedLink = openAppLink(webView, getIntent()) || openNotificationRoute(webView, getIntent());
             if (!openedLink && savedInstanceState == null && !isOnboardingComplete()) {
@@ -280,6 +339,37 @@ public class MainActivity extends BridgeActivity {
         // Ao retornar do visualizador de PDF, nenhuma tela de carregamento
         // pode permanecer por cima do WebView.
         hideNavigationLoading();
+    }
+
+    private void openDownloadedFromListener(DownloadedFilesStore.SavedFile saved) {
+        if ("application/pdf".equalsIgnoreCase(saved.mimeType())) {
+            Intent intent = new Intent(this, PdfViewerActivity.class);
+            intent.putExtra(PdfViewerActivity.EXTRA_CONTENT_URI, saved.uri().toString());
+            intent.putExtra(PdfViewerActivity.EXTRA_FILE_NAME, saved.fileName());
+            intent.putExtra(PdfViewerActivity.EXTRA_TITLE, saved.title());
+            intent.putExtra(PdfViewerActivity.EXTRA_RELATIVE_PATH, saved.relativePath());
+            startActivity(intent);
+            return;
+        }
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(saved.uri(), saved.mimeType());
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(view);
+        } catch (Exception ignored) {
+            try {
+                Intent viewText = new Intent(Intent.ACTION_VIEW);
+                viewText.setDataAndType(saved.uri(), "text/plain");
+                viewText.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(viewText);
+            } catch (Exception ignoredAgain) {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType(saved.mimeType());
+                share.putExtra(Intent.EXTRA_STREAM, saved.uri());
+                share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(share, "Abrir ou enviar arquivo"));
+            }
+        }
     }
 
     private int dp(int value) {

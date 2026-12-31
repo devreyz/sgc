@@ -79,8 +79,18 @@ function csrfRequestOptions(input, init, token) {
     return { ...init, credentials: init.credentials || 'same-origin', headers };
 }
 
+let identityReloadTriggered = false;
+
+function isAuthFlowLocation() {
+    return /^(?:\/identity(?:\/|$)|\/login(?:\/|$)|\/auth\/|\/acesso\/)/i.test(window.location.pathname || '');
+}
+
 function lockStaleApp(response) {
     if (response.status === 423 && response.headers.get('X-SGC-Identity-Required') === 'app') {
+        if (isAuthFlowLocation() || identityReloadTriggered) {
+            return response;
+        }
+        identityReloadTriggered = true;
         location.reload();
     }
     return response;
@@ -644,6 +654,64 @@ window.SgcDocuments = {
         }
         downloadInBrowser(blob, fileName);
     },
+    async saveFile(blob, fileName, options = {}) {
+        const native = window.Capacitor?.Plugins?.NativeDocument;
+        const mimeType = options.mimeType || blob?.type || (/\.csv$/i.test(fileName) ? 'text/csv;charset=utf-8' : 'application/octet-stream');
+        const title = options.title || documentTitle(fileName);
+        if (isNativeAndroid() && native?.saveAndOpenFile) {
+            const result = await native.saveAndOpenFile({
+                base64: await base64FromBlob(blob),
+                fileName,
+                mimeType,
+                title,
+                relativePath: options.relativePath || 'Exportacoes',
+                open: options.open !== false,
+                share: Boolean(options.share),
+            });
+            window.appToast?.('Arquivo salvo em Downloads/SGC.', 'success');
+            return result;
+        }
+        const file = new File([blob], fileName, { type: mimeType.split(';')[0] || 'application/octet-stream' });
+        if (isSgcAndroidApp() && navigator.share && navigator.canShare?.({ files: [file] })) {
+            await navigator.share({ title, files: [file] });
+            return { shared: true };
+        }
+        downloadInBrowser(blob, fileName);
+        return { downloaded: true };
+    },
+    async fetchFile(url, title = 'Arquivo Sinorb', options = {}) {
+        const headers = new Headers(options.headers);
+        if (!headers.has('Accept')) headers.set('Accept', 'text/csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, application/xml, application/pdf, */*');
+        headers.set('Cache-Control', 'no-cache');
+        headers.set('Pragma', 'no-cache');
+        const response = await fetch(url, {
+            ...options,
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers,
+        });
+        const type = response.headers.get('content-type') || '';
+        if (!response.ok) {
+            const error = type.includes('application/json') ? await response.json().catch(() => null) : null;
+            throw new Error(error?.message || 'Não foi possível exportar o arquivo.');
+        }
+        const disposition = response.headers.get('content-disposition') || '';
+        const matchUtf8 = /filename\*\s*=\s*UTF-8''([^;\r\n]+)/i.exec(disposition);
+        const matchPlain = /filename\s*=\s*"?([^";\r\n]+)"?/i.exec(disposition);
+        let fileName = matchUtf8
+            ? decodeURIComponent(matchUtf8[1].trim())
+            : matchPlain
+                ? matchPlain[1].trim()
+                : (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'exportacao-sinorb') + (type.includes('csv') ? '.csv' : '');
+        if (!/\.[a-z0-9]{2,5}$/i.test(fileName) && type.includes('csv')) fileName += '.csv';
+        return {
+            blob: await response.blob(),
+            fileName,
+            mimeType: type || (/\.csv$/i.test(fileName) ? 'text/csv;charset=utf-8' : 'application/octet-stream'),
+            title: documentText(response.headers.get('x-sgc-document-title')) || documentTitle(fileName, title),
+            relativePath: documentText(response.headers.get('x-sgc-document-path')) || 'Exportacoes',
+        };
+    },
     async openFileManager() {
         const native = window.Capacitor?.Plugins?.NativeDocument;
         if (native?.openFileManager) {
@@ -668,6 +736,64 @@ window.SgcDocuments = {
             return;
         }
         downloadInBrowser(blob, fileName);
+    },
+    async saveFile(blob, fileName, options = {}) {
+        const native = window.Capacitor?.Plugins?.NativeDocument;
+        const mimeType = options.mimeType || blob?.type || (/\.csv$/i.test(fileName) ? 'text/csv;charset=utf-8' : 'application/octet-stream');
+        const title = options.title || documentTitle(fileName);
+        if (isNativeAndroid() && native?.saveAndOpenFile) {
+            const result = await native.saveAndOpenFile({
+                base64: await base64FromBlob(blob),
+                fileName,
+                mimeType,
+                title,
+                relativePath: options.relativePath || 'Exportacoes',
+                open: options.open !== false,
+                share: Boolean(options.share),
+            });
+            window.appToast?.('Arquivo salvo em Downloads/SGC.', 'success');
+            return result;
+        }
+        const file = new File([blob], fileName, { type: mimeType.split(';')[0] || 'application/octet-stream' });
+        if (isSgcAndroidApp() && navigator.share && navigator.canShare?.({ files: [file] })) {
+            await navigator.share({ title, files: [file] });
+            return { shared: true };
+        }
+        downloadInBrowser(blob, fileName);
+        return { downloaded: true };
+    },
+    async fetchFile(url, title = 'Arquivo Sinorb', options = {}) {
+        const headers = new Headers(options.headers);
+        if (!headers.has('Accept')) headers.set('Accept', 'text/csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, application/xml, application/pdf, */*');
+        headers.set('Cache-Control', 'no-cache');
+        headers.set('Pragma', 'no-cache');
+        const response = await fetch(url, {
+            ...options,
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers,
+        });
+        const type = response.headers.get('content-type') || '';
+        if (!response.ok) {
+            const error = type.includes('application/json') ? await response.json().catch(() => null) : null;
+            throw new Error(error?.message || 'Não foi possível exportar o arquivo.');
+        }
+        const disposition = response.headers.get('content-disposition') || '';
+        const matchUtf8 = /filename\*\s*=\s*UTF-8''([^;\r\n]+)/i.exec(disposition);
+        const matchPlain = /filename\s*=\s*"?([^";\r\n]+)"?/i.exec(disposition);
+        let fileName = matchUtf8
+            ? decodeURIComponent(matchUtf8[1].trim())
+            : matchPlain
+                ? matchPlain[1].trim()
+                : (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'exportacao-sinorb') + (type.includes('csv') ? '.csv' : '');
+        if (!/\.[a-z0-9]{2,5}$/i.test(fileName) && type.includes('csv')) fileName += '.csv';
+        return {
+            blob: await response.blob(),
+            fileName,
+            mimeType: type || (/\.csv$/i.test(fileName) ? 'text/csv;charset=utf-8' : 'application/octet-stream'),
+            title: documentText(response.headers.get('x-sgc-document-title')) || documentTitle(fileName, title),
+            relativePath: documentText(response.headers.get('x-sgc-document-path')) || 'Exportacoes',
+        };
     },
     async printPdf(blob, fileName = 'documento-sgc.pdf') {
         // O visualizador nativo contém a ação de impressão; no navegador o
@@ -748,8 +874,8 @@ function isSameWindowTarget(target) {
     return !name || name.toLowerCase() === '_self';
 }
 
-const excludedNavigation = '[data-sgc-no-navigation-loading], [data-sgc-pdf], [data-sgc-pdf-form]';
-const documentNavigation = /\/(?:pdf|print|preview|reprint|billing-sheet|download)(?:\/|$)|\.pdf$/i;
+const excludedNavigation = '[data-sgc-no-navigation-loading], [data-sgc-pdf], [data-sgc-pdf-form], [data-sgc-export]';
+const documentNavigation = /\/(?:pdf|print|preview|reprint|billing-sheet|download|export)(?:\/|$)|\.(?:pdf|csv|xlsx)$/i;
 document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0
         || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -805,7 +931,18 @@ function installLivewirePdfDownloadBridge() {
     HTMLAnchorElement.prototype.click = function sgcPdfAwareClick() {
         const fileName = String(this.download || '');
         const isPdfBlob = this.href.startsWith('blob:') && /\.pdf$/i.test(fileName);
+        const isExportBlob = this.href.startsWith('blob:') && /\.(?:csv|xlsx|xls|xml|txt)$/i.test(fileName);
         const usesAppViewer = isNativeAndroid() || isInstalledPwa() || isMobileBrowser();
+        if (isNativeAndroid() && isExportBlob && this.dataset.sgcDirectDownload !== 'true') {
+            fetch(this.href)
+                .then((response) => response.blob())
+                .then((blob) => window.SgcDocuments.saveFile(blob, fileName || 'exportacao-sinorb.csv', {
+                    relativePath: 'Exportacoes',
+                    open: true,
+                }))
+                .catch(() => originalClick.call(this));
+            return undefined;
+        }
         if (!usesAppViewer || !isPdfBlob || this.dataset.sgcDirectDownload === 'true') {
             return originalClick.call(this);
         }
@@ -969,6 +1106,38 @@ document.addEventListener('click', async (event) => {
         window.appToast?.(error.message || 'Não foi possível abrir o documento.', 'error');
     } finally {
         delete link.dataset.sgcPdfHandled;
+    }
+});
+
+document.addEventListener('click', async (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || link.dataset.sgcExportHandled === 'true') return;
+    if (!isSgcAndroidApp()) return;
+    const href = new URL(link.href, window.location.href);
+    if (href.origin !== window.location.origin) return;
+    const isExport = link.matches('[data-sgc-export]')
+        || /\/export(?:[/?]|$)|\.csv(?:[?]|$)/i.test(href.pathname)
+        || href.searchParams.get('format') === 'csv'
+        || (link.hasAttribute('download') && /\.(?:csv|xlsx|xls|xml|txt)$/i.test(link.getAttribute('download') || ''));
+    if (!isExport) return;
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    link.dataset.sgcExportHandled = 'true';
+    showNavigationLoading('Exportando arquivo', 'Preparando o download');
+    try {
+        const exported = await window.SgcDocuments.fetchFile(href.toString(), link.getAttribute('title') || link.textContent?.trim() || 'Exportação Sinorb');
+        await window.SgcDocuments.saveFile(exported.blob, exported.fileName, {
+            mimeType: exported.mimeType,
+            title: exported.title,
+            relativePath: exported.relativePath,
+            open: true,
+        });
+    } catch (error) {
+        window.appToast?.(error.message || 'Não foi possível exportar o arquivo.', 'error');
+    } finally {
+        hideNavigationLoading();
+        delete link.dataset.sgcExportHandled;
     }
 });
 

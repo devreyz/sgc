@@ -110,12 +110,13 @@
             --app-radius-lg: 13px;
             --app-radius-xl: 16px;
             --app-content-max: 100%;
-            --app-workspace-max: 1360px;
+            --app-workspace-max: 1760px;
             --app-header-height: 72px;
             --app-header-rendered-height: var(--app-header-height);
             --app-sticky-gap: .75rem;
             --app-sticky-top: calc(var(--app-header-rendered-height) + var(--app-sticky-gap));
-            --app-sidebar-width: 244px;
+            --app-sidebar-width: 248px;
+            --app-sidebar-compact-width: 72px;
             --app-mobile-nav-height: 65px;
             --app-mobile-nav-clearance: 18px;
             --app-mobile-nav-max-width: 760px;
@@ -1205,15 +1206,18 @@
         }
 
         .bento-container > :is(main, article, section, .bento-grid, .service-grid,
+            .campo-home, .campo-home--dashboard, .buyer-page, .associate-dashboard, .member-home,
             .delivery-campo, .delivery-simulator, .delivery-dashboard,
             .services-campo, .svc-create, .svc-dashboard, .orders-page,
+            .sg-orders, .cm-page, .dossier-page, .acc-shell, .pd-shell, .sgc-page,
             .service-finance, .expenses-page, .expense-detail, .service-order,
             .price-portal, .drive-portal, .member-page, .fin-shell, .qv-shell,
+            .ca-page, .profile-shell, .campo-security, .notifications-shell, .wallet-page,
             .campo-invitations, .notify-settings, .col-span-full, .fc-show,
             [class$="-page"], [class*="-page "], [class$="-shell"], [class*="-shell "],
             [class$="-workspace"], [class*="-workspace "]) {
             width: 100%;
-            max-width: var(--app-workspace-max, 1360px);
+            max-width: var(--app-workspace-max, 1760px);
             margin-inline: auto;
         }
 
@@ -3117,79 +3121,320 @@
         .app-alert-success p, .app-alert-error p { color: inherit; }
 
         .app-sidebar-toggle { display: none; }
-        @media (min-width: 1200px) {
+        .app-nav-footer { display: none; }
+        .app-sidebar-tooltip {
+            position: fixed;
+            z-index: 980;
+            pointer-events: none;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--sgc-rail-divider, rgba(255, 255, 255, .14));
+            background: var(--sgc-rail, #14251e);
+            color: var(--sgc-rail-text, #f5f9f6);
+            font-size: .8rem;
+            font-weight: 680;
+            line-height: 1.2;
+            letter-spacing: -.01em;
+            white-space: nowrap;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, .24);
+            transform: translateY(-50%);
+            opacity: 0;
+            transition: opacity 120ms ease;
+        }
+        .app-sidebar-tooltip.is-visible { opacity: 1; }
+        .app-sidebar-tooltip::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: -5px;
+            width: 8px;
+            height: 8px;
+            background: inherit;
+            border-left: 1px solid var(--sgc-rail-divider, rgba(255, 255, 255, .14));
+            border-bottom: 1px solid var(--sgc-rail-divider, rgba(255, 255, 255, .14));
+            transform: translateY(-50%) rotate(45deg);
+        }
+        @media (min-width: 768px) {
             .app-sidebar-toggle { display: inline-grid; place-items: center; }
             .app-sidebar-toggle[aria-pressed="true"] {
-                color: var(--sgc-on-accent);
-                background: var(--sgc-accent);
+                background: var(--app-surface-soft);
+                border-color: var(--app-border-strong);
+                color: var(--app-text);
             }
-            html[data-sidebar-compact="true"] { --app-sidebar-width: 88px; }
             .nav-tabs {
-                top: var(--app-header-rendered-height); bottom: 0; left: 0;
-                width: var(--app-sidebar-width); max-width: none;
-                border: 0; border-right: 1px solid var(--sgc-rail-divider);
-                border-radius: 0; box-shadow: none; padding: 20px 12px;
-                gap: 4px; backdrop-filter: none;
-                transition: width 180ms cubic-bezier(.22, 1, .36, 1), padding 180ms cubic-bezier(.22, 1, .36, 1);
+                position: fixed;
+                z-index: calc(var(--app-layer-navigation) + 10);
+                top: var(--app-header-rendered-height);
+                bottom: 0;
+                left: 0;
+                right: auto;
+                height: auto;
+                display: flex;
+                flex-direction: column;
+                border: 0;
+                border-right: 1px solid var(--sgc-rail-divider);
+                border-radius: 0;
+                box-shadow: none;
+                backdrop-filter: none;
+                overflow-y: auto;
+                overflow-x: hidden;
+                scrollbar-width: none;
+                overscroll-behavior: contain;
+                transition:
+                    width 200ms cubic-bezier(.22, 1, .36, 1),
+                    padding 200ms cubic-bezier(.22, 1, .36, 1),
+                    box-shadow 200ms ease;
             }
-            .nav-tabs::before { display: block; }
-            .nav-tabs .nav-tab { min-height: 45px; border-radius: 10px; padding: 8px 12px; gap: 10px; }
-            .nav-tabs .app-nav-icon { width: 25px; height: 28px; }
+            .nav-tabs::-webkit-scrollbar { display: none; }
+            .nav-tabs form { display: block; width: 100%; }
+            .nav-tabs .nav-tab {
+                position: relative;
+                display: flex;
+                align-items: center;
+                border: 1px solid transparent;
+                border-radius: 11px;
+                transition:
+                    background-color 140ms ease,
+                    color 140ms ease,
+                    border-color 140ms ease,
+                    width 180ms ease;
+            }
+            .nav-tabs .nav-tab::after { display: none; }
+            .nav-tabs .nav-tab.active::before {
+                content: "";
+                position: absolute;
+                top: 50%;
+                width: 3px;
+                border-radius: 999px;
+                background: var(--theme-accent);
+                transform: translateY(-50%);
+                pointer-events: none;
+            }
+            /* Itens marcados mobile=false continuam disponíveis em tablet/desktop. */
+            .nav-tabs .nav-tab-mobile-hidden { display: flex !important; }
+            .app-nav-footer {
+                display: block;
+                margin-top: auto;
+                padding-top: 10px;
+                border-top: 1px solid var(--sgc-rail-divider);
+                width: 100%;
+                flex: 0 0 auto;
+            }
+            .app-nav-collapse-btn {
+                display: flex;
+                width: 100%;
+                min-height: 42px;
+                align-items: center;
+                gap: 10px;
+                padding: 0 11px;
+                border: 1px solid transparent;
+                border-radius: 11px;
+                background: transparent;
+                color: var(--sgc-rail-muted);
+                font-size: .82rem;
+                font-weight: 620;
+                cursor: pointer;
+                transition: background-color 140ms ease, color 140ms ease;
+            }
+            .app-nav-collapse-btn:hover,
+            .app-nav-collapse-btn:focus-visible {
+                background: var(--sgc-rail-hover);
+                color: var(--sgc-rail-text);
+                outline: none;
+            }
+            .app-nav-collapse-btn .app-nav-icon {
+                display: grid;
+                place-items: center;
+                width: 22px;
+                height: 22px;
+                flex: 0 0 22px;
+                background: transparent;
+                color: inherit;
+                transition: transform 180ms cubic-bezier(.22, 1, .36, 1);
+            }
+            .app-nav-collapse-label {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+        @media (min-width: 1200px) {
+            html[data-sidebar-compact="true"] { --app-sidebar-width: var(--app-sidebar-compact-width); }
+            .nav-tabs {
+                width: var(--app-sidebar-width);
+                max-width: none;
+                padding: 14px 10px;
+                gap: 3px;
+            }
+            .nav-tabs::before {
+                display: block;
+                padding: 2px 10px 8px;
+                color: var(--sgc-rail-muted) !important;
+                content: "Navegação" !important;
+                font-size: .64rem;
+                font-weight: 760;
+                letter-spacing: .08em;
+                opacity: .7;
+                text-transform: uppercase;
+            }
+            .nav-tabs .nav-tab {
+                width: 100%;
+                min-height: 44px;
+                height: 44px;
+                padding: 0 11px;
+                gap: 11px;
+                font-size: .845rem;
+                font-weight: 640;
+                justify-content: flex-start;
+                text-align: left;
+            }
+            .nav-tabs .nav-tab.active::before { left: -10px; height: 20px; }
+            .nav-tabs .app-nav-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+            .nav-tabs .app-nav-icon > i,
+            .nav-tabs .app-nav-icon > svg { width: 20px; height: 20px; font-size: 20px; }
             body.has-app-nav .bento-container {
                 margin-left: var(--app-sidebar-width);
                 margin-right: 0;
-                padding: 1.35rem clamp(1.25rem, 2.6vw, 2.4rem) 3rem;
-                transition: margin-left 180ms cubic-bezier(.22, 1, .36, 1);
+                padding: 1.15rem clamp(1rem, 1.8vw, 1.85rem) 2.5rem;
+                transition: margin-left 200ms cubic-bezier(.22, 1, .36, 1);
             }
-            html[data-sidebar-compact="true"] .nav-tabs { padding: 14px 6px; gap: 5px; overflow-y: auto; overflow-x: hidden; }
-            html[data-sidebar-compact="true"] .nav-tabs::before,
-            html[data-sidebar-compact="true"] .nav-tabs .nav-tab::after { display: none; }
+            html[data-sidebar-compact="true"] .nav-tabs {
+                padding: 12px 10px;
+                gap: 6px;
+                align-items: center;
+            }
+            html[data-sidebar-compact="true"] .nav-tabs::before { display: none; }
+            html[data-sidebar-compact="true"] .nav-tabs form { display: flex; justify-content: center; }
             html[data-sidebar-compact="true"] .nav-tabs .nav-tab {
-                display: flex; width: 100%; min-width: 0; min-height: 56px;
-                flex-direction: column; justify-content: center; align-items: center;
-                gap: 4px; padding: 7px 4px; text-align: center;
+                display: grid;
+                place-items: center;
+                width: 46px;
+                height: 46px;
+                min-height: 46px;
+                margin-inline: auto;
+                padding: 0;
+                gap: 0;
+                border-radius: 13px;
             }
-            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: none; }
-            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--short { display: block; }
-            html[data-sidebar-compact="true"] .nav-tabs .app-nav-label {
-                display: block; width: 100%; max-width: 100%;
-                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-                font-size: .68rem; line-height: 1.2;
+            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.active::before {
+                left: -13px;
+                height: 22px;
             }
+            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon { width: 24px; height: 24px; }
+            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon > i,
+            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; }
+            html[data-sidebar-compact="true"] .nav-tabs .app-nav-label { display: none !important; }
+            html[data-sidebar-compact="true"] .app-nav-collapse-btn {
+                display: grid;
+                place-items: center;
+                width: 46px;
+                height: 46px;
+                min-height: 46px;
+                margin-inline: auto;
+                padding: 0;
+                gap: 0;
+                border-radius: 13px;
+            }
+            html[data-sidebar-compact="true"] .app-nav-collapse-btn .app-nav-icon { transform: rotate(180deg); }
+            html[data-sidebar-compact="true"] .app-nav-collapse-label { display: none; }
         }
         @media (min-width: 768px) and (max-width: 1199px) {
             .nav-tabs {
-                position: fixed; top: var(--app-header-rendered-height); bottom: 0; left: 0; right: auto;
-                width: 88px; max-width: 88px; height: auto;
-                display: grid; grid-auto-flow: row; grid-template-columns: 1fr; grid-auto-columns: auto;
-                align-content: start; gap: 5px; padding: 14px 6px;
-                border: 0; border-right: 1px solid var(--sgc-rail-divider);
-                border-radius: 0; box-shadow: none; backdrop-filter: none;
-                overflow-y: auto; overflow-x: hidden;
+                width: var(--app-sidebar-compact-width);
+                max-width: var(--app-sidebar-compact-width);
+                padding: 12px 10px;
+                gap: 6px;
+                align-items: center;
             }
             .nav-tabs::before { display: none; }
-            .nav-tabs form { display: block; width: 100%; }
+            .nav-tabs form { display: flex; justify-content: center; }
             .nav-tabs .nav-tab {
-                display: flex; width: 100%; min-width: 0; min-height: 56px;
-                flex-direction: column; justify-content: center; align-items: center;
-                gap: 4px; padding: 7px 4px; border-radius: 10px;
-                font-size: .68rem; text-align: center;
+                display: grid;
+                place-items: center;
+                width: 46px;
+                height: 46px;
+                min-height: 46px;
+                margin-inline: auto;
+                padding: 0;
+                gap: 0;
+                border-radius: 13px;
             }
-            .nav-tabs .app-nav-icon { display: grid; place-items: center; width: 26px; height: 26px; }
-            .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: none; }
-            .nav-tabs .nav-tab.has-short-label .app-nav-label--short { display: block; }
-            .nav-tabs .app-nav-label {
-                display: block; width: 100%; max-width: 100%;
-                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-                font-size: .68rem; line-height: 1.2;
+            .nav-tabs .nav-tab.active::before { left: -13px; height: 22px; }
+            .nav-tabs .app-nav-icon { display: grid; place-items: center; width: 24px; height: 24px; }
+            .nav-tabs .app-nav-icon > i,
+            .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; }
+            .nav-tabs .app-nav-label { display: none !important; }
+            .app-nav-collapse-btn {
+                display: grid;
+                place-items: center;
+                width: 46px;
+                height: 46px;
+                min-height: 46px;
+                margin-inline: auto;
+                padding: 0;
+                gap: 0;
+                border-radius: 13px;
             }
-            .nav-tabs .nav-tab::after { display: none; }
-            /* Itens marcados mobile=false continuam disponíveis no tablet. */
-            .nav-tabs .nav-tab-mobile-hidden { display: flex !important; }
+            .app-nav-collapse-btn .app-nav-icon { transform: rotate(180deg); }
+            .app-nav-collapse-label { display: none; }
+            html[data-sidebar-tablet-open="true"] .nav-tabs {
+                width: var(--app-sidebar-width);
+                max-width: var(--app-sidebar-width);
+                padding: 14px 10px;
+                gap: 3px;
+                align-items: stretch;
+                box-shadow: 16px 0 40px rgba(0, 0, 0, .22);
+                z-index: calc(var(--app-layer-drawer) - 20);
+            }
+            html[data-sidebar-tablet-open="true"] .nav-tabs::before {
+                display: block;
+                padding: 2px 10px 8px;
+                color: var(--sgc-rail-muted) !important;
+                content: "Navegação" !important;
+                font-size: .64rem;
+                font-weight: 760;
+                letter-spacing: .08em;
+                opacity: .7;
+                text-transform: uppercase;
+            }
+            html[data-sidebar-tablet-open="true"] .nav-tabs form { display: block; }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab {
+                display: flex;
+                width: 100%;
+                height: 44px;
+                min-height: 44px;
+                margin-inline: 0;
+                padding: 0 11px;
+                gap: 11px;
+                justify-content: flex-start;
+                text-align: left;
+                font-size: .845rem;
+                font-weight: 640;
+                border-radius: 11px;
+            }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.active::before { left: -10px; height: 20px; }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .app-nav-label { display: inline !important; }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--short { display: none !important; }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: inline !important; }
+            html[data-sidebar-tablet-open="true"] .app-nav-collapse-btn {
+                display: flex;
+                width: 100%;
+                height: auto;
+                min-height: 42px;
+                padding: 0 11px;
+                gap: 10px;
+                justify-content: flex-start;
+                border-radius: 11px;
+            }
+            html[data-sidebar-tablet-open="true"] .app-nav-collapse-btn .app-nav-icon { transform: none; }
+            html[data-sidebar-tablet-open="true"] .app-nav-collapse-label { display: inline; }
             body.has-app-nav .bento-container {
-                margin-left: 88px; margin-right: 0;
-                width: auto; max-width: none;
-                padding: 1.15rem clamp(1rem, 2.2vw, 1.65rem) 2.5rem;
+                margin-left: var(--app-sidebar-compact-width);
+                margin-right: 0;
+                width: auto;
+                max-width: none;
+                padding: 1rem clamp(.9rem, 1.6vw, 1.4rem) 2.25rem;
             }
         }
         @media (max-width: 767px) {
@@ -3888,16 +4133,119 @@
     @if($hasBentoNavigation)
         <script>
             (() => {
-                const button = document.getElementById('app-sidebar-toggle');
                 const root = document.documentElement;
-                const update = () => button.setAttribute('aria-pressed', String(root.dataset.sidebarCompact === 'true'));
-                button.addEventListener('click', () => {
-                    const compact = root.dataset.sidebarCompact !== 'true';
-                    root.dataset.sidebarCompact = String(compact);
-                    try { localStorage.setItem('sgc-sidebar-compact', compact ? '1' : '0'); } catch {}
-                    update();
+                const nav = document.querySelector('#app-portal-navigation .nav-tabs');
+                const headerToggle = document.getElementById('app-sidebar-toggle');
+                const toggles = Array.from(document.querySelectorAll('#app-sidebar-toggle, [data-sidebar-toggle]'));
+                const isDesktop = () => window.innerWidth >= 1200;
+                const isTablet = () => window.innerWidth >= 768 && window.innerWidth < 1200;
+                const isCompactNow = () => (isDesktop() && root.dataset.sidebarCompact === 'true')
+                    || (isTablet() && root.dataset.sidebarTabletOpen !== 'true');
+
+                const tooltip = document.createElement('div');
+                tooltip.id = 'app-sidebar-tooltip';
+                tooltip.className = 'app-sidebar-tooltip';
+                tooltip.setAttribute('role', 'tooltip');
+                tooltip.hidden = true;
+                document.body.appendChild(tooltip);
+
+                let activeTooltipTarget = null;
+                const hideTooltip = () => {
+                    activeTooltipTarget = null;
+                    tooltip.classList.remove('is-visible');
+                    tooltip.hidden = true;
+                };
+                const showTooltip = (target) => {
+                    if (!isCompactNow()) { hideTooltip(); return; }
+                    const label = target.dataset.navLabel || target.getAttribute('aria-label') || '';
+                    if (!label) { hideTooltip(); return; }
+                    activeTooltipTarget = target;
+                    tooltip.textContent = label;
+                    tooltip.hidden = false;
+                    const rect = target.getBoundingClientRect();
+                    tooltip.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+                    tooltip.style.left = `${Math.round(rect.right + 10)}px`;
+                    requestAnimationFrame(() => {
+                        if (activeTooltipTarget === target) tooltip.classList.add('is-visible');
+                    });
+                };
+
+                const syncTitlesAndButtons = () => {
+                    const compact = isCompactNow();
+                    const actionLabel = compact ? 'Expandir menu lateral' : 'Recolher menu lateral';
+                    toggles.forEach(btn => {
+                        btn.setAttribute('aria-pressed', String(compact));
+                        btn.setAttribute('aria-label', actionLabel);
+                        if (compact) {
+                            btn.dataset.navLabel = 'Expandir menu';
+                            btn.removeAttribute('title');
+                        } else {
+                            btn.dataset.navLabel = 'Recolher menu';
+                            btn.setAttribute('title', actionLabel);
+                        }
+                    });
+                    if (nav) {
+                        nav.querySelectorAll('.nav-tab').forEach(item => {
+                            const label = item.dataset.navLabel || item.getAttribute('title') || '';
+                            if (!item.dataset.navLabel && label) item.dataset.navLabel = label;
+                            if (compact) {
+                                item.removeAttribute('title');
+                            } else if (label) {
+                                item.setAttribute('title', label);
+                            }
+                        });
+                    }
+                    if (!compact) hideTooltip();
+                };
+
+                const toggleSidebar = () => {
+                    hideTooltip();
+                    if (isDesktop()) {
+                        const compact = root.dataset.sidebarCompact !== 'true';
+                        root.dataset.sidebarCompact = String(compact);
+                        try { localStorage.setItem('sgc-sidebar-compact', compact ? '1' : '0'); } catch {}
+                    } else if (isTablet()) {
+                        const open = root.dataset.sidebarTabletOpen !== 'true';
+                        root.dataset.sidebarTabletOpen = String(open);
+                    }
+                    syncTitlesAndButtons();
+                };
+
+                toggles.forEach(btn => btn.addEventListener('click', toggleSidebar));
+
+                if (nav) {
+                    nav.querySelectorAll('.nav-tab, [data-sidebar-toggle]').forEach(item => {
+                        item.addEventListener('pointerenter', () => showTooltip(item));
+                        item.addEventListener('pointerleave', hideTooltip);
+                        item.addEventListener('focusin', () => showTooltip(item));
+                        item.addEventListener('focusout', hideTooltip);
+                        item.addEventListener('click', hideTooltip);
+                    });
+                    nav.addEventListener('scroll', hideTooltip, { passive: true });
+                }
+
+                document.addEventListener('click', (event) => {
+                    if (!isTablet() || root.dataset.sidebarTabletOpen !== 'true') return;
+                    if (nav?.contains(event.target) || headerToggle?.contains(event.target)) return;
+                    root.dataset.sidebarTabletOpen = 'false';
+                    syncTitlesAndButtons();
                 });
-                update();
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && isTablet() && root.dataset.sidebarTabletOpen === 'true') {
+                        root.dataset.sidebarTabletOpen = 'false';
+                        syncTitlesAndButtons();
+                        headerToggle?.focus({ preventScroll: true });
+                    }
+                });
+
+                window.addEventListener('resize', () => {
+                    hideTooltip();
+                    if (isDesktop()) root.dataset.sidebarTabletOpen = 'false';
+                    syncTitlesAndButtons();
+                }, { passive: true });
+
+                syncTitlesAndButtons();
             })();
         </script>
     @endif

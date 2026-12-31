@@ -29,7 +29,7 @@
         --notify-info: var(--color-info, var(--ui-color-info));
 
         display: grid;
-        width: min(100%, 1040px);
+        width: min(100%, 1480px);
         min-width: 0;
         grid-column: 1 / -1;
         gap: .78rem;

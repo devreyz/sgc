@@ -8,6 +8,9 @@
     $routeTenant = request()->route('tenant');
     $tenantSlug = is_object($routeTenant) ? $routeTenant->slug : $routeTenant;
     $bentoNavigation = \App\Support\PortalNavigation::make('buyer', 'dashboard', $tenantSlug);
+    $totalNet = (float) ($billingStats['total_net'] ?? 0);
+    $totalPaid = (float) ($billingStats['total_paid'] ?? 0);
+    $paidPct = $totalNet > 0 ? min(100, (int) round(($totalPaid / $totalNet) * 100)) : 0;
 @endphp
 
 @include('buyer._campo')
@@ -36,7 +39,51 @@
             <div class="bp-hero-kpi"><span>Faturamentos</span><strong>{{ $billingStats['count'] ?? 0 }}</strong></div>
             <div class="bp-hero-kpi"><span>Autorizações pend.</span><strong>{{ $pendingAuthorizationsCount ?? 0 }}</strong></div>
         </div>
+        @if($totalNet > 0)
+            <div class="bp-progress">
+                <div class="bp-progress-meta"><span>Financeiro: R$ {{ number_format($totalPaid, 2, ',', '.') }} de R$ {{ number_format($totalNet, 2, ',', '.') }}</span><strong>{{ $paidPct }}% pago</strong></div>
+                <div class="bp-progress-track"><span class="bp-progress-fill" style="width:{{ $paidPct }}%"></span></div>
+            </div>
+        @endif
     </header>
+
+    @if(($pendingAuthorizationsCount ?? 0) > 0)
+        <div class="bp-callout is-warning">
+            <div class="bp-callout-body">
+                <i class="ph-fill ph-seal-warning" aria-hidden="true"></i>
+                <div>
+                    <strong>{{ $pendingAuthorizationsCount }} {{ $pendingAuthorizationsCount === 1 ? 'cobrança aguarda' : 'cobranças aguardam' }} sua análise</strong>
+                    <span>Revise os itens, valores e anexos para autorizar o faturamento ou solicitar correção.</span>
+                </div>
+            </div>
+            <a class="bp-btn bp-btn--primary" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug]) }}">
+                <i class="ph ph-seal-check" aria-hidden="true"></i> Analisar agora
+            </a>
+        </div>
+    @endif
+
+    <nav class="bp-quick-grid" aria-label="Atalhos rápidos">
+        <a class="bp-quick-tile" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">
+            <span class="bp-quick-icon"><i class="ph-fill ph-folder-open" aria-hidden="true"></i></span>
+            <strong>Projetos</strong>
+            <small>Pedidos e relatórios</small>
+        </a>
+        <a class="bp-quick-tile" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">
+            <span class="bp-quick-icon"><i class="ph-fill ph-receipt" aria-hidden="true"></i></span>
+            <strong>Faturamentos</strong>
+            <small>Notas e distribuições</small>
+        </a>
+        <a class="bp-quick-tile" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug]) }}">
+            <span class="bp-quick-icon"><i class="ph-fill ph-seal-check" aria-hidden="true"></i></span>
+            <strong>Autorizações</strong>
+            <small>{{ $pendingAuthorizationsCount ?? 0 }} pendente(s)</small>
+        </a>
+        <a class="bp-quick-tile" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">
+            <span class="bp-quick-icon"><i class="ph-fill ph-bell" aria-hidden="true"></i></span>
+            <strong>Avisos</strong>
+            <small>{{ $unreadNotificationsCount ?? 0 }} não lido(s)</small>
+        </a>
+    </nav>
 
     <div class="bp-grid-2">
         <section class="bp-panel">
@@ -63,10 +110,13 @@
                 <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">Ver todos</a>
             </div>
             @forelse($recentBillings as $billing)
+                @php
+                    $bAuth = $billing->latestAuthorizationRound;
+                @endphp
                 <a class="bp-item" href="{{ route('buyer.billings.show', ['tenant' => $tenantSlug, 'receipt' => $billing->id]) }}">
                     <div class="min-w-0">
                         <strong>{{ $billing->formatted_number ?? ('Fatura #'.$billing->id) }}</strong>
-                        <small>{{ $billing->project?->title }} · {{ $billing->issued_at?->format('d/m/Y') }}</small>
+                        <small>{{ $billing->project?->title }} · {{ $billing->issued_at?->format('d/m/Y') }}@if($bAuth) · {{ $bAuth->status->label() }}@endif</small>
                     </div>
                     <strong style="font-variant-numeric:tabular-nums;white-space:nowrap">R$ {{ number_format((float) $billing->total_net, 2, ',', '.') }}</strong>
                 </a>

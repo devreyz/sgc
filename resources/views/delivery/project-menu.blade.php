@@ -20,7 +20,7 @@
     $statusLabels = ['planned' => 'Planejado', 'calculated' => 'Calculado', 'awaiting_validation' => 'Aguardando validação', 'approved' => 'Aprovado', 'in_execution' => 'Em execução', 'finalized' => 'Finalizado'];
 @endphp
 <style>
-.menu-plan{display:grid;gap:1rem;width:100%;max-width:1280px;margin:auto;color:var(--ui-color-text)}
+.menu-plan{display:grid;gap:1rem;width:100%;max-width:var(--app-workspace-max,1760px);margin:auto;color:var(--ui-color-text)}
 .menu-plan section,.menu-plan details{position:relative;padding:1.15rem 1.25rem;margin:0;background:var(--ui-color-surface);border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-card,1.25rem);box-shadow:var(--ui-shadow-sm);overflow:hidden}
 .menu-plan section:first-of-type::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--theme-gradient-accent-bar,var(--ui-color-accent))}
 .menu-plan details{margin:.65rem 0;padding:.9rem 1rem;background:var(--ui-color-surface-soft)}

@@ -24,7 +24,7 @@
                 <p>Acompanhe quantidades solicitadas, entregues, saldos e valores consolidados.</p>
             </div>
             <div class="bp-hero-actions">
-                <a class="bp-btn bp-btn--accent" href="{{ route('buyer.reports.export', ['tenant' => $tenantSlug, 'project' => $project, 'customer_id' => $customerId ?: null, 'q' => $search ?: null]) }}">
+                <a class="bp-btn bp-btn--accent" data-sgc-export href="{{ route('buyer.reports.export', ['tenant' => $tenantSlug, 'project' => $project, 'customer_id' => $customerId ?: null, 'q' => $search ?: null]) }}">
                     <i class="ph ph-download-simple" aria-hidden="true"></i> Exportar CSV
                 </a>
                 <button type="button" class="bp-btn bp-btn--ghost-hero" onclick="window.print()">

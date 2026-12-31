@@ -128,5 +128,5 @@
     <link rel="stylesheet" href="{{ asset('assets/identity-passkey-progress.css') }}?v=4">
 @endpush
 @push('scripts')
-    @if($hasPasskey || $hasGoogle || ($hasDeviceLock ?? false))<script src="{{ asset('assets/identity-passkey.js') }}?v=7" defer></script>@endif
+    @if($hasPasskey || $hasGoogle || ($hasDeviceLock ?? false))<script src="{{ asset('assets/identity-passkey.js') }}?v=8" defer></script>@endif
 @endpush

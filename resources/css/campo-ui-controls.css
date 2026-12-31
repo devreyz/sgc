@@ -112,6 +112,8 @@
     inset: 0;
     z-index: 100190;
     background: var(--ui-color-backdrop, rgb(10 24 18 / .52));
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
 }
 .sgc-ui-backdrop[hidden] {
     display: none !important;
@@ -307,6 +309,22 @@ html.sgc-ui-popover-open {
     min-height: 274px;
     display: grid;
     align-content: start;
+    touch-action: pan-y;
+    overflow: hidden;
+}
+.sgc-cal-slide-next {
+    animation: sgcCalSlideFromRight .17s cubic-bezier(.22, 1, .36, 1);
+}
+.sgc-cal-slide-prev {
+    animation: sgcCalSlideFromLeft .17s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes sgcCalSlideFromRight {
+    from { opacity: .62; transform: translate3d(26px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sgcCalSlideFromLeft {
+    from { opacity: .62; transform: translate3d(-26px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .sgc-cal-week {

@@ -72,7 +72,7 @@
 
         display: grid;
         grid-column: 1 / -1;
-        width: min(100%, 1080px);
+        width: min(100%, var(--app-workspace-max, 1760px));
         max-width: 100%;
         min-width: 0;
         gap: clamp(12px, 2vw, 16px);
@@ -702,7 +702,7 @@
         background: var(--ui-color-surface, #fffefb);
         box-shadow: 0 -8px 24px rgba(15, 35, 24, .1);
     }
-    .sim-action-inner { display: flex; width: min(100%, 1080px); gap: 9px; align-items: center; justify-content: flex-end; margin: 0 auto; }
+    .sim-action-inner { display: flex; width: min(100%, var(--app-workspace-max, 1760px)); gap: 9px; align-items: center; justify-content: flex-end; margin: 0 auto; }
     .sim-button {
         display: inline-flex;
         min-height: 46px;

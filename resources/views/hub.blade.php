@@ -285,32 +285,6 @@
         </div>
     </section>
 
-    {{-- 2. Acesso rápido — até 2 linhas (7 atalhos mais úteis + botão "Mais" que abre Bottom Sheet agrupado) --}}
-    @if($suggestedPortals->isNotEmpty())
-        <section class="home-block home-quick" aria-labelledby="home-quick-title" data-home-quick>
-            <div class="home-block-head">
-                <h2 id="home-quick-title">Acesso rápido</h2>
-                <button type="button" class="home-link home-link-btn" data-open-tools-sheet>Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
-            </div>
-            <nav class="home-quickgrid" aria-label="Acessos rápidos" data-home-quickgrid>
-                @foreach($suggestedPortals as $portal)
-                    @php
-                        [$label, $icon] = $quickLabels[$portal['key'] ?? '']
-                            ?? [\Illuminate\Support\Str::of($portal['name'])->before(' ')->toString(), $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
-                    @endphp
-                    <a class="home-quicktile" href="{{ $portal['url'] }}" data-home-quick-portal data-portal-key="{{ $portal['key'] }}" @if($loop->index >= 7) hidden @endif>
-                        <span class="home-quicktile__icon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
-                        <strong>{{ $label }}</strong>
-                    </a>
-                @endforeach
-                <button type="button" class="home-quicktile is-more" data-open-tools-sheet aria-haspopup="dialog" aria-controls="home-tools-sheet">
-                    <span class="home-quicktile__icon"><i class="ph-duotone ph-squares-four" aria-hidden="true"></i></span>
-                    <strong>Mais</strong>
-                </button>
-            </nav>
-        </section>
-    @endif
-
     {{-- 2b. Resumo rápido da organização (apenas Admin / Gestão de Serviços) --}}
     @if(! empty($orgOverview))
         <section class="home-org-overview" aria-label="Resumo da organização" data-home-org-overview>
@@ -336,9 +310,11 @@
         </section>
     @endif
 
-    {{-- 3. Painel operacional promovido (Entregas | Agenda | Financeiro) --}}
-    @if($activityTabs)
-        <div class="home-activity-stack home-activity home-rings" data-home-activity>
+    {{-- 3. Grade principal: Painel operacional à esquerda + Acesso rápido à direita no desktop --}}
+    <div class="home-dashboard-grid">
+        <div class="home-dashboard-main">
+            @if($activityTabs)
+                <div class="home-activity-stack home-activity home-rings" data-home-activity>
             @if(count($activityTabs) > 1)
                 <div class="home-activity-tabs" role="tablist" aria-label="Atividade">
                     @foreach($activityTabs as $key => $label)
@@ -514,6 +490,35 @@
             @endif
         </section>
     @endif
+        </div>
+
+        @if($suggestedPortals->isNotEmpty())
+            <aside class="home-dashboard-side">
+                <section class="home-block home-quick" aria-labelledby="home-quick-title" data-home-quick>
+                    <div class="home-block-head">
+                        <h2 id="home-quick-title">Acesso rápido</h2>
+                        <button type="button" class="home-link home-link-btn" data-open-tools-sheet>Ver todas <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+                    </div>
+                    <nav class="home-quickgrid" aria-label="Acessos rápidos" data-home-quickgrid>
+                        @foreach($suggestedPortals as $portal)
+                            @php
+                                [$label, $icon] = $quickLabels[$portal['key'] ?? '']
+                                    ?? [\Illuminate\Support\Str::of($portal['name'])->before(' ')->toString(), $portalIcons[$portal['icon'] ?? ''] ?? 'ph-squares-four'];
+                            @endphp
+                            <a class="home-quicktile" href="{{ $portal['url'] }}" data-home-quick-portal data-portal-key="{{ $portal['key'] }}" @if($loop->index >= 7) hidden @endif>
+                                <span class="home-quicktile__icon"><i class="ph-duotone {{ $icon }}" aria-hidden="true"></i></span>
+                                <strong>{{ $label }}</strong>
+                            </a>
+                        @endforeach
+                        <button type="button" class="home-quicktile is-more" data-open-tools-sheet aria-haspopup="dialog" aria-controls="home-tools-sheet">
+                            <span class="home-quicktile__icon"><i class="ph-duotone ph-squares-four" aria-hidden="true"></i></span>
+                            <strong>Mais</strong>
+                        </button>
+                    </nav>
+                </section>
+            </aside>
+        @endif
+    </div>
 
     {{-- Bottom Sheet Agrupado de Ferramentas --}}
     <x-campo-modal

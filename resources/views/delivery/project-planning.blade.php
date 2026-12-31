@@ -20,7 +20,7 @@
     $num = fn($value) => $value === null ? 'Não calculável' : number_format((float) $value, 4, ',', '.');
 @endphp
 <style>
-.planning{display:grid;gap:1rem;width:100%;max-width:1280px;margin:auto;color:var(--ui-color-text)}
+.planning{display:grid;gap:1rem;width:100%;max-width:var(--app-workspace-max,1760px);margin:auto;color:var(--ui-color-text)}
 .planning section,.planning details{position:relative;padding:1.15rem 1.25rem;margin:0;background:var(--ui-color-surface);border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-card,1.25rem);box-shadow:var(--ui-shadow-sm);overflow:hidden}
 .planning section:first-of-type::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--theme-gradient-accent-bar,var(--ui-color-accent))}
 .planning details{margin:.65rem 0;padding:.9rem 1rem;background:var(--ui-color-surface-soft)}

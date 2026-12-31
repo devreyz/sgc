@@ -122,7 +122,7 @@
 
     display: grid;
     grid-column: 1 / -1;
-    width: min(100%, 1140px);
+    width: min(100%, var(--app-workspace-max, 1760px));
     max-width: 100%;
     min-width: 0;
     gap: clamp(12px, 2vw, 18px);

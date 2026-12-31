@@ -16,7 +16,7 @@
     --member-on-brand: var(--theme-on-emerald, var(--ui-color-surface));
     --member-accent: var(--theme-accent, var(--ui-color-accent));
     --member-on-accent: var(--theme-on-accent, var(--ui-color-text));
-    width: min(100%, 1160px);
+    width: min(100%, var(--app-workspace-max, 1760px));
     min-width: 0;
     margin-inline: auto;
     display: grid;
@@ -336,7 +336,7 @@ html[data-theme="dark"] .member-page .portal-page-button:hover:not(:disabled):no
 @keyframes member-loading { to { opacity: .48; } }
 
 .member-page:is(.project-workspace,.project-details-page,.delivery-simulator) {
-    width: min(100%, 1160px);
+    width: min(100%, var(--app-workspace-max, 1760px));
     max-width: 100%;
 }
 .member-page :is(.project-head,.sim-header,.pd-hero,.pd-surface) { border-radius: var(--ui-radius-card, 1.25rem); }

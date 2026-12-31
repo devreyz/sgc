@@ -1,5 +1,6 @@
 package br.rzin.sgc;
 
+import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.os.Build;
@@ -127,6 +128,123 @@ public class NativeDocumentPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void saveAndOpenFile(PluginCall call) {
+        byte[] bytes = decode(call);
+        if (bytes == null) return;
+        String fileName = call.getString("fileName", "exportacao-sgc.csv");
+        String mimeType = call.getString("mimeType", "");
+        String relativePath = call.getString("relativePath", "Exportacoes");
+        String title = call.getString("title", "");
+        boolean shouldOpen = Boolean.TRUE.equals(call.getBoolean("open", true));
+        boolean shouldShare = Boolean.TRUE.equals(call.getBoolean("share", false));
+
+        try {
+            DownloadedFilesStore.SavedFile saved = DownloadedFilesStore.saveFile(
+                getContext(),
+                bytes,
+                fileName,
+                mimeType,
+                relativePath,
+                title
+            );
+            DownloadNotificationHelper.showDownloadComplete(getContext(), saved);
+
+            boolean opened = false;
+            if (shouldShare) {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType(saved.mimeType());
+                share.putExtra(Intent.EXTRA_STREAM, saved.uri());
+                share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                getContext().startActivity(Intent.createChooser(share, "Compartilhar arquivo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                opened = true;
+            } else if (shouldOpen) {
+                opened = openSavedFile(saved);
+            }
+
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            result.put("opened", opened);
+            result.put("uri", saved.uri().toString());
+            result.put("fileName", saved.fileName());
+            result.put("relativePath", saved.relativePath());
+            result.put("mimeType", saved.mimeType());
+            call.resolve(result);
+        } catch (IOException | SecurityException exception) {
+            call.reject("Não foi possível salvar o arquivo em Downloads.", "FILE_SAVE_FAILED");
+        }
+    }
+
+    @PluginMethod
+    public void shareFile(PluginCall call) {
+        byte[] bytes = decode(call);
+        if (bytes == null) return;
+
+        try {
+            String rawName = call.getString("fileName", "exportacao-sgc.csv");
+            String mime = DownloadedFilesStore.normalizeMime(call.getString("mimeType", ""), rawName);
+            String safeName = DownloadedFilesStore.safeFileNameKeepingExtension(rawName);
+            File directory = new File(getContext().getCacheDir(), "shared-exports");
+            if (!directory.exists() && !directory.mkdirs()) throw new IOException("Não foi possível criar o cache.");
+            File file = new File(directory, safeName);
+            try (FileOutputStream output = new FileOutputStream(file, false)) { output.write(bytes); }
+
+            android.net.Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType(mime);
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getContext().startActivity(Intent.createChooser(share, "Compartilhar arquivo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (IOException | SecurityException exception) {
+            call.reject("Não foi possível compartilhar o arquivo.", "FILE_SHARE_FAILED");
+        }
+    }
+
+    private boolean openSavedFile(DownloadedFilesStore.SavedFile saved) {
+        if ("application/pdf".equalsIgnoreCase(saved.mimeType())) {
+            Intent intent = new Intent(getContext(), PdfViewerActivity.class);
+            intent.putExtra(PdfViewerActivity.EXTRA_CONTENT_URI, saved.uri().toString());
+            intent.putExtra(PdfViewerActivity.EXTRA_FILE_NAME, saved.fileName());
+            intent.putExtra(PdfViewerActivity.EXTRA_TITLE, saved.title());
+            intent.putExtra(PdfViewerActivity.EXTRA_RELATIVE_PATH, saved.relativePath());
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            return true;
+        }
+
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(saved.uri(), saved.mimeType());
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(view);
+            return true;
+        } catch (ActivityNotFoundException ignored) {
+            String lower = saved.fileName().toLowerCase();
+            if (lower.endsWith(".csv") || lower.endsWith(".xml") || lower.endsWith(".txt") || lower.endsWith(".json")) {
+                try {
+                    Intent viewText = new Intent(Intent.ACTION_VIEW);
+                    viewText.setDataAndType(saved.uri(), "text/plain");
+                    viewText.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(viewText);
+                    return true;
+                } catch (ActivityNotFoundException ignoredAgain) {
+                    // Fallback abaixo abre compartilhamento para o usuário enviar/abrir em outro app.
+                }
+            }
+            try {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType(saved.mimeType());
+                share.putExtra(Intent.EXTRA_STREAM, saved.uri());
+                share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                getContext().startActivity(Intent.createChooser(share, "Abrir ou enviar arquivo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return true;
+            } catch (RuntimeException ignoredShare) {
+                return false;
+            }
+        }
+    }
+
+    @PluginMethod
     public void sharePdf(PluginCall call) {
         byte[] bytes = decode(call);
         if (bytes == null) return;
@@ -156,11 +274,11 @@ public class NativeDocumentPlugin extends Plugin {
             if (value.startsWith("data:") && comma >= 0) value = value.substring(comma + 1);
             byte[] bytes = Base64.decode(value, Base64.DEFAULT);
             if (bytes.length == 0 || bytes.length > MAX_DOCUMENT_BYTES) {
-                call.reject("O PDF está vazio ou excede o limite de 35 MB.", "INVALID_PDF_SIZE"); return null;
+                call.reject("O arquivo está vazio ou excede o limite de 35 MB.", "INVALID_FILE_SIZE"); return null;
             }
             return bytes;
         } catch (IllegalArgumentException exception) {
-            call.reject("O PDF gerado é inválido.", "INVALID_PDF_DATA"); return null;
+            call.reject("O arquivo gerado é inválido.", "INVALID_FILE_DATA"); return null;
         }
     }
 

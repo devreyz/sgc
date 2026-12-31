@@ -2,7 +2,7 @@
     /* Sinorb Campo + Esmeralda — Portal Financeiro (100% variáveis globais, claro + escuro) */
     .fin-shell {
         width: 100%;
-        max-width: 1320px;
+        max-width: var(--app-workspace-max, 1760px);
         margin: 0 auto;
         display: grid;
         gap: 1.15rem;

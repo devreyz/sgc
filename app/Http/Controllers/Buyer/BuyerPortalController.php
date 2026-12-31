@@ -3,29 +3,36 @@
 namespace App\Http\Controllers\Buyer;
 
 use App\Enums\BillingAuthorizationStatus;
+use App\Enums\CustomerReceiptStatus;
+use App\Enums\DocumentCategory;
 use App\Enums\ProjectStatus;
 use App\Http\Controllers\Controller;
 use App\Models\BillingAuthorization;
+use App\Models\BuyerDeliveryConference;
 use App\Models\BuyerProjectLimitRequest;
 use App\Models\BuyerRequest;
 use App\Models\BuyerRequestItem;
+use App\Models\BuyerUnitAuthorization;
 use App\Models\Customer;
 use App\Models\CustomerBillingReceipt;
 use App\Models\Document;
 use App\Models\Organization;
 use App\Models\OrganizationAuthorizedEmail;
 use App\Models\Product;
+use App\Models\ProductionDelivery;
 use App\Models\ProjectDemand;
 use App\Models\SalesProject;
 use App\Services\BuyerRequestFulfillmentService;
 use App\Services\DocumentUploadService;
 use App\Services\PricingService;
+use App\Services\TenantGoogleDriveService;
 use App\Services\TenantNotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -59,7 +66,11 @@ class BuyerPortalController extends Controller
 
         $billingsQuery = $this->billingsQuery($organization);
         $recentBillings = (clone $billingsQuery)
-            ->with(['project:id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference', 'customer:id,name,trade_name'])
+            ->with([
+                'project:id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference',
+                'customer:id,name,trade_name',
+                'latestAuthorizationRound',
+            ])
             ->orderByDesc('issued_at')
             ->orderByDesc('id')
             ->limit(5)
@@ -70,6 +81,18 @@ class BuyerPortalController extends Controller
             'total_net' => (float) (clone $billingsQuery)->sum('total_net'),
             'total_paid' => (float) (clone $billingsQuery)->sum('amount_paid'),
         ];
+
+        $pendingAuthorizations = Schema::hasTable('billing_authorizations')
+            ? BillingAuthorization::withoutGlobalScopes()
+                ->where('tenant_id', $organization->tenant_id)
+                ->where('organization_id', $organization->id)
+                ->where('status', BillingAuthorizationStatus::SENT->value)
+                ->with(['receipt:id,tenant_id,sales_project_id,receipt_year,receipt_number,receipt_label,tenant_receipt_year,tenant_receipt_number,project_receipt_year,project_receipt_number,total_net',
+                    'receipt.project:id,tenant_id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference'])
+                ->latest('sent_at')
+                ->limit(3)
+                ->get()
+            : collect();
 
         $pendingAuthorizationsCount = Schema::hasTable('billing_authorizations')
             ? BillingAuthorization::withoutGlobalScopes()
@@ -102,6 +125,7 @@ class BuyerPortalController extends Controller
             'recentRequests',
             'recentBillings',
             'billingStats',
+            'pendingAuthorizations',
             'pendingAuthorizationsCount',
             'pendingLimitRequestsCount',
             'unreadNotificationsCount',
@@ -185,6 +209,33 @@ class BuyerPortalController extends Controller
             ->with(['product:id,name,unit', 'customer:id,name,trade_name'])
             ->get();
 
+        $canManageUnits = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false);
+
+        $unitAuthorizations = Schema::hasTable('buyer_unit_authorizations')
+            ? BuyerUnitAuthorization::withoutGlobalScopes()
+                ->where('tenant_id', $organization->tenant_id)
+                ->where('organization_id', $organization->id)
+                ->where(function ($q) use ($project): void {
+                    $q->whereNull('sales_project_id')->orWhere('sales_project_id', $project->id);
+                })
+                ->where('active', true)
+                ->with('customer:id,name,trade_name')
+                ->latest()
+                ->get()
+            : collect();
+
+        $deliveryConferences = Schema::hasTable('buyer_delivery_conferences')
+            ? BuyerDeliveryConference::withoutGlobalScopes()
+                ->where('tenant_id', $organization->tenant_id)
+                ->where('organization_id', $organization->id)
+                ->where('sales_project_id', $project->id)
+                ->with(['customer:id,name,trade_name', 'reviewer:id,name'])
+                ->latest()
+                ->limit(15)
+                ->get()
+            : collect();
+
         return view('buyer.project-show', compact(
             'organization',
             'project',
@@ -195,7 +246,10 @@ class BuyerPortalController extends Controller
             'projectBillings',
             'canProposeLimits',
             'limitRequests',
-            'projectDemands'
+            'projectDemands',
+            'canManageUnits',
+            'unitAuthorizations',
+            'deliveryConferences'
         ));
     }
 
@@ -444,6 +498,7 @@ class BuyerPortalController extends Controller
         $organization = $this->organization($request);
         $statusFilter = trim($request->string('status')->toString());
         $projectFilter = $request->integer('project_id');
+        $search = trim($request->string('q')->toString());
 
         $baseQuery = $this->billingsQuery($organization);
         $stats = [
@@ -456,7 +511,19 @@ class BuyerPortalController extends Controller
         $billings = (clone $baseQuery)
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
             ->when($projectFilter > 0, fn ($q) => $q->where('sales_project_id', $projectFilter))
-            ->with(['project:id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference', 'customer:id,name,trade_name'])
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('receipt_label', 'like', '%'.$search.'%')
+                        ->orWhere('receipt_number', 'like', '%'.$search.'%')
+                        ->orWhereHas('project', fn ($p) => $p->where('title', 'like', '%'.$search.'%'));
+                });
+            })
+            ->with([
+                'project:id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference',
+                'customer:id,name,trade_name',
+                'latestAuthorizationRound',
+            ])
+            ->withCount(['billingDistributions', 'documents'])
             ->orderByDesc('issued_at')
             ->orderByDesc('id')
             ->paginate(15)
@@ -464,7 +531,7 @@ class BuyerPortalController extends Controller
 
         $projects = $this->projectsQuery($organization)->get(['id', 'title']);
 
-        return view('buyer.billings.index', compact('organization', 'billings', 'stats', 'projects', 'statusFilter', 'projectFilter'));
+        return view('buyer.billings.index', compact('organization', 'billings', 'stats', 'projects', 'statusFilter', 'projectFilter', 'search'));
     }
 
     public function showBilling(Request $request)
@@ -474,11 +541,76 @@ class BuyerPortalController extends Controller
             ->with([
                 'project:id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference',
                 'customer:id,name,trade_name',
-                'billingDistributions' => fn ($q) => $q->with(['product:id,name,unit', 'customer:id,name,trade_name'])->orderBy('delivery_date'),
+                'organization:id,name,short_name',
                 'payments',
-                'documents',
+                'verificationIdentity',
             ])
             ->findOrFail((int) $request->route('receipt'));
+
+        $deliveryIds = collect($receipt->delivery_ids ?? [])
+            ->map(fn ($id): int => (int) $id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        $distributionBaseQuery = fn () => ProductionDelivery::withoutGlobalScopes()
+            ->where('tenant_id', $organization->tenant_id)
+            ->whereNull('deleted_at')
+            ->with([
+                'product' => fn ($q) => $q->withoutGlobalScopes()->select(['id', 'tenant_id', 'name', 'unit', 'ncm']),
+                'customer' => fn ($q) => $q->withoutGlobalScopes()->select(['id', 'tenant_id', 'name', 'trade_name']),
+            ])
+            ->orderBy('delivery_date')
+            ->orderBy('id');
+
+        if ($receipt->status === CustomerReceiptStatus::DRAFT && $deliveryIds->isNotEmpty()) {
+            $distributions = $distributionBaseQuery()->whereIn('id', $deliveryIds->all())->get();
+        } else {
+            $distributions = $distributionBaseQuery()->where('billing_receipt_id', $receipt->id)->get();
+            if ($distributions->isEmpty() && $deliveryIds->isNotEmpty()) {
+                $distributions = $distributionBaseQuery()->whereIn('id', $deliveryIds->all())->get();
+            }
+        }
+
+        $frozenLines = collect($receipt->documentLines());
+        $consolidatedLines = $frozenLines->isNotEmpty()
+            ? $frozenLines->map(fn (array $line): array => [
+                'product' => (string) ($line['product'] ?? 'Produto não identificado'),
+                'unit' => (string) ($line['unit'] ?? 'un'),
+                'quantity' => (float) ($line['quantity'] ?? 0),
+                'unit_price' => (float) ($line['unit_price'] ?? 0),
+                'document_gross' => (float) ($line['document_gross'] ?? ((float) ($line['quantity'] ?? 0) * (float) ($line['unit_price'] ?? 0))),
+                'document_amount' => (float) ($line['document_amount'] ?? ($line['document_gross'] ?? 0)),
+                'count' => count($line['distribution_ids'] ?? []),
+            ])->values()
+            : $distributions->groupBy(fn (ProductionDelivery $d): string => $d->product_id.'|'.number_format((float) $d->unit_price, 4, '.', ''))
+                ->map(function ($group): array {
+                    $first = $group->first();
+                    $qty = (float) $group->sum('quantity');
+                    $price = (float) $first->unit_price;
+                    $gross = (float) $group->sum(fn (ProductionDelivery $d): float => (float) ($d->gross_value ?: ((float) $d->quantity * (float) $d->unit_price)));
+
+                    return [
+                        'product' => (string) ($first->product?->name ?? 'Produto não identificado'),
+                        'unit' => (string) ($first->product?->unit ?? 'un'),
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'document_gross' => $gross,
+                        'document_amount' => $gross,
+                        'count' => $group->count(),
+                    ];
+                })->values();
+
+        $fees = collect(data_get($receipt->fee_snapshot, 'fees', []));
+
+        $documents = Document::withoutGlobalScopes()
+            ->where('tenant_id', $organization->tenant_id)
+            ->where('documentable_type', CustomerBillingReceipt::class)
+            ->where('documentable_id', $receipt->id)
+            ->with('uploader:id,name')
+            ->latest('document_date')
+            ->latest('id')
+            ->get();
 
         $authorizations = Schema::hasTable('billing_authorizations')
             ? BillingAuthorization::withoutGlobalScopes()
@@ -489,7 +621,402 @@ class BuyerPortalController extends Controller
                 ->get()
             : collect();
 
-        return view('buyer.billings.show', compact('organization', 'receipt', 'authorizations'));
+        $latestAuthorization = $authorizations->first();
+        $pendingAuthorization = $authorizations->firstWhere('status', BillingAuthorizationStatus::SENT);
+
+        $canUploadDocuments = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false)
+            || (bool) $request->user()?->can('view_accounting_processes');
+        $canManageAccounting = (bool) $request->user()?->can('view_accounting_processes');
+        $canManageUnits = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false);
+
+        $totalsByUnit = $consolidatedLines
+            ->groupBy(fn (array $line): string => mb_strtolower(trim($line['unit'] ?: 'un')))
+            ->map(fn ($group, string $unit): array => [
+                'unit' => $unit,
+                'quantity' => round((float) $group->sum('quantity'), 3),
+            ])
+            ->values();
+
+        $byCustomer = $distributions
+            ->groupBy(fn (ProductionDelivery $d): int => (int) ($d->customer_id ?: 0))
+            ->map(function ($group): array {
+                $first = $group->first();
+                $customerName = $first->customer?->trade_name ?: ($first->customer?->name ?: 'Unidade não informada');
+                $products = $group->groupBy(fn (ProductionDelivery $d): string => $d->product_id.'|'.number_format((float) $d->unit_price, 4, '.', ''))
+                    ->map(function ($pg): array {
+                        $pf = $pg->first();
+                        $gross = (float) $pg->sum(fn (ProductionDelivery $d): float => (float) ($d->gross_value ?: ((float) $d->quantity * (float) $d->unit_price)));
+
+                        return [
+                            'product_id' => (int) $pf->product_id,
+                            'product' => (string) ($pf->product?->name ?? 'Produto não identificado'),
+                            'unit' => (string) ($pf->product?->unit ?? 'un'),
+                            'quantity' => round((float) $pg->sum('quantity'), 3),
+                            'unit_price' => (float) $pf->unit_price,
+                            'gross' => $gross,
+                            'count' => $pg->count(),
+                        ];
+                    })->sortBy('product')->values();
+
+                return [
+                    'customer_id' => (int) ($first->customer_id ?: 0),
+                    'customer_name' => $customerName,
+                    'deliveries_count' => $group->count(),
+                    'products_count' => $products->count(),
+                    'total_gross' => (float) $products->sum('gross'),
+                    'products' => $products,
+                    'deliveries' => $group->values(),
+                ];
+            })
+            ->sortBy('customer_name')
+            ->values();
+
+        $orgCustomers = Customer::withoutGlobalScopes()
+            ->where('tenant_id', $organization->tenant_id)
+            ->where('organization_id', $organization->id)
+            ->where('status', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'trade_name']);
+
+        $unitAuthorizations = Schema::hasTable('buyer_unit_authorizations')
+            ? BuyerUnitAuthorization::withoutGlobalScopes()
+                ->where('tenant_id', $organization->tenant_id)
+                ->where('organization_id', $organization->id)
+                ->where(function ($q) use ($receipt): void {
+                    $q->whereNull('sales_project_id');
+                    if ($receipt->sales_project_id) {
+                        $q->orWhere('sales_project_id', $receipt->sales_project_id);
+                    }
+                })
+                ->where('active', true)
+                ->with('customer:id,name,trade_name')
+                ->latest()
+                ->get()
+            : collect();
+
+        $deliveryConferences = Schema::hasTable('buyer_delivery_conferences')
+            ? BuyerDeliveryConference::withoutGlobalScopes()
+                ->where('tenant_id', $organization->tenant_id)
+                ->where('organization_id', $organization->id)
+                ->where('customer_billing_receipt_id', $receipt->id)
+                ->with(['customer:id,name,trade_name', 'reviewer:id,name'])
+                ->latest()
+                ->get()
+            : collect();
+
+        $verificationUrl = $receipt->status !== CustomerReceiptStatus::DRAFT && $receipt->verificationIdentity
+            ? route('financial-documents.show', $receipt->verificationIdentity->public_id)
+            : null;
+
+        return view('buyer.billings.show', compact(
+            'organization',
+            'receipt',
+            'distributions',
+            'consolidatedLines',
+            'totalsByUnit',
+            'byCustomer',
+            'orgCustomers',
+            'unitAuthorizations',
+            'deliveryConferences',
+            'fees',
+            'documents',
+            'authorizations',
+            'latestAuthorization',
+            'pendingAuthorization',
+            'canUploadDocuments',
+            'canManageUnits',
+            'canManageAccounting',
+            'verificationUrl'
+        ));
+    }
+
+    public function storeUnitAuthorization(Request $request)
+    {
+        $organization = $this->organization($request);
+        $canManage = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false);
+        abort_unless($canManage, 403, 'Sem permissão para autorizar unidades recebedoras.');
+        abort_unless(Schema::hasTable('buyer_unit_authorizations'), 503, 'Atualize as migrations do banco.');
+
+        $validated = $request->validate([
+            'customer_id' => ['required', 'integer'],
+            'sales_project_id' => ['nullable', 'integer'],
+            'authorized_name' => ['required', 'string', 'max:160'],
+            'authorized_email' => ['nullable', 'email:rfc', 'max:190'],
+            'can_record_deliveries' => ['nullable', 'boolean'],
+            'can_request_conference' => ['nullable', 'boolean'],
+        ]);
+
+        $customer = Customer::withoutGlobalScopes()
+            ->where('tenant_id', $organization->tenant_id)
+            ->where('organization_id', $organization->id)
+            ->findOrFail((int) $validated['customer_id']);
+
+        $projectId = null;
+        if (! empty($validated['sales_project_id'])) {
+            $projectId = SalesProject::withoutGlobalScopes()
+                ->where('tenant_id', $organization->tenant_id)
+                ->whereKey((int) $validated['sales_project_id'])
+                ->value('id');
+        }
+
+        $authorization = BuyerUnitAuthorization::create([
+            'tenant_id' => $organization->tenant_id,
+            'organization_id' => $organization->id,
+            'sales_project_id' => $projectId,
+            'customer_id' => $customer->id,
+            'authorized_name' => trim($validated['authorized_name']),
+            'authorized_email' => filled($validated['authorized_email'] ?? null) ? mb_strtolower(trim($validated['authorized_email'])) : null,
+            'token' => bin2hex(random_bytes(24)),
+            'can_record_deliveries' => $request->boolean('can_record_deliveries', true),
+            'can_request_conference' => $request->boolean('can_request_conference', true),
+            'active' => true,
+            'authorized_by' => Auth::id(),
+        ]);
+
+        activity()
+            ->performedOn($authorization)
+            ->causedBy(Auth::user())
+            ->withProperties(['tenant_id' => $organization->tenant_id, 'customer_id' => $customer->id])
+            ->log('Unidade recebedora autorizada a registrar e conferir entregas');
+
+        $url = route('buyer.unit-checkin.show', [
+            'tenant' => $request->route('tenant'),
+            'token' => $authorization->token,
+        ]);
+
+        return back()
+            ->with('success', 'Unidade recebedora autorizada! Copie e compartilhe o link gerado.')
+            ->with('unit_checkin_url', $url);
+    }
+
+    public function revokeUnitAuthorization(Request $request)
+    {
+        $organization = $this->organization($request);
+        $canManage = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false);
+        abort_unless($canManage, 403, 'Sem permissão para revogar autorizações.');
+        abort_unless(Schema::hasTable('buyer_unit_authorizations'), 503);
+
+        $authorization = BuyerUnitAuthorization::withoutGlobalScopes()
+            ->where('tenant_id', $organization->tenant_id)
+            ->where('organization_id', $organization->id)
+            ->findOrFail((int) $request->route('unitAuthorization'));
+
+        $authorization->forceFill([
+            'active' => false,
+            'revoked_at' => now(),
+        ])->save();
+
+        activity()
+            ->performedOn($authorization)
+            ->causedBy(Auth::user())
+            ->withProperties(['tenant_id' => $organization->tenant_id])
+            ->log('Autorização de unidade recebedora revogada');
+
+        return back()->with('success', 'Acesso da unidade recebedora revogado.');
+    }
+
+    public function storeDeliveryConference(Request $request, TenantNotificationDispatcher $dispatcher)
+    {
+        $organization = $this->organization($request);
+        $canSubmit = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false)
+            || (bool) $request->user()?->can('view_accounting_processes');
+        abort_unless($canSubmit, 403, 'Sem permissão para enviar conferências de entrega.');
+        abort_unless(Schema::hasTable('buyer_delivery_conferences'), 503, 'Atualize as migrations do banco.');
+
+        $validated = $request->validate([
+            'customer_id' => ['required', 'integer'],
+            'sales_project_id' => ['nullable', 'integer'],
+            'customer_billing_receipt_id' => ['nullable', 'integer'],
+            'kind' => ['required', 'in:delivery_report,conference_request,correction_request'],
+            'delivery_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'items' => ['nullable', 'array', 'max:120'],
+            'items.*.product_id' => ['nullable', 'integer'],
+            'items.*.product_name' => ['required_with:items.*.received_quantity', 'string', 'max:180'],
+            'items.*.unit' => ['nullable', 'string', 'max:30'],
+            'items.*.expected_quantity' => ['nullable', 'numeric', 'min:0', 'max:9999999.999'],
+            'items.*.received_quantity' => ['nullable', 'numeric', 'min:0', 'max:9999999.999'],
+            'items.*.note' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $customer = Customer::withoutGlobalScopes()
+            ->where('tenant_id', $organization->tenant_id)
+            ->where('organization_id', $organization->id)
+            ->findOrFail((int) $validated['customer_id']);
+
+        $receipt = null;
+        if (! empty($validated['customer_billing_receipt_id'])) {
+            $receipt = $this->billingsQuery($organization)->find((int) $validated['customer_billing_receipt_id']);
+        }
+
+        $items = collect($validated['items'] ?? [])
+            ->filter(fn (array $item): bool => isset($item['received_quantity']) && $item['received_quantity'] !== '' && $item['received_quantity'] !== null)
+            ->map(function (array $item): array {
+                $expected = round((float) ($item['expected_quantity'] ?? 0), 3);
+                $received = round((float) $item['received_quantity'], 3);
+
+                return [
+                    'product_id' => ! empty($item['product_id']) ? (int) $item['product_id'] : null,
+                    'product_name' => trim((string) ($item['product_name'] ?? 'Produto')),
+                    'unit' => trim((string) ($item['unit'] ?? 'un')) ?: 'un',
+                    'expected_quantity' => $expected,
+                    'received_quantity' => $received,
+                    'difference' => round($received - $expected, 3),
+                    'note' => trim((string) ($item['note'] ?? '')),
+                ];
+            })
+            ->values()
+            ->all();
+
+        if ($items === [] && trim((string) ($validated['notes'] ?? '')) === '') {
+            return back()->withErrors([
+                'conference' => 'Informe a quantidade recebida de ao menos um produto ou escreva uma observação.',
+            ]);
+        }
+
+        $conference = BuyerDeliveryConference::create([
+            'tenant_id' => $organization->tenant_id,
+            'organization_id' => $organization->id,
+            'sales_project_id' => $receipt?->sales_project_id ?: (! empty($validated['sales_project_id']) ? (int) $validated['sales_project_id'] : null),
+            'customer_id' => $customer->id,
+            'customer_billing_receipt_id' => $receipt?->id,
+            'kind' => $validated['kind'],
+            'status' => BuyerDeliveryConference::STATUS_PENDING,
+            'delivery_date' => $validated['delivery_date'] ?? now()->toDateString(),
+            'submitted_by_user_id' => Auth::id(),
+            'submitted_by_name' => (string) (Auth::user()?->name ?: $organization->name),
+            'items' => $items,
+            'notes' => trim((string) ($validated['notes'] ?? '')) ?: null,
+        ]);
+
+        activity()
+            ->performedOn($conference)
+            ->causedBy(Auth::user())
+            ->withProperties(['tenant_id' => $organization->tenant_id, 'receipt_id' => $receipt?->id, 'customer_id' => $customer->id])
+            ->log('Conferência de entrega enviada no portal da organização compradora');
+
+        try {
+            $dispatcher->dispatchToConfiguredRoles('buyer.delivery_conference.submitted', (int) $organization->tenant_id, [
+                'title' => $conference->kindLabel(),
+                'body' => ($customer->trade_name ?: $customer->name).' — '.($receipt ? 'Faturamento '.$receipt->formatted_number : $organization->name).'.',
+                'url' => route('delivery.buyer-limit-requests.index', ['tenant' => $request->route('tenant')], false),
+                'entity_type' => 'buyer_delivery_conference',
+                'entity_id' => $conference->id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to dispatch delivery conference notification', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with('success', $conference->kindLabel().' registrada e enviada para análise.');
+    }
+
+    public function storeBillingDocument(Request $request, TenantNotificationDispatcher $dispatcher)
+    {
+        $organization = $this->organization($request);
+        $receipt = $this->billingsQuery($organization)
+            ->with(['tenant', 'project'])
+            ->findOrFail((int) $request->route('receipt'));
+
+        $canUpload = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false)
+            || (bool) $request->user()?->can('view_accounting_processes');
+        abort_unless($canUpload, 403, 'Sem permissão para enviar documentos neste faturamento.');
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'max:10240', 'mimes:pdf,xml,jpg,jpeg,png,webp'],
+            'category' => ['required', 'string', 'in:nota_fiscal,comprovante,contrato,relatorio,outro'],
+            'name' => ['nullable', 'string', 'max:160'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $file = $request->file('file');
+        $checksum = hash_file('sha256', $file->getRealPath());
+        $alreadyExists = Document::withoutGlobalScopes()
+            ->where('tenant_id', $receipt->tenant_id)
+            ->where('documentable_type', CustomerBillingReceipt::class)
+            ->where('documentable_id', $receipt->id)
+            ->where('notes', 'like', '%sha256:'.$checksum.'%')
+            ->exists();
+
+        if ($alreadyExists) {
+            return back()->with('success', 'Este mesmo arquivo já está anexado a este faturamento.');
+        }
+
+        $path = $file->store('buyer-billing-documents/'.$receipt->tenant_id.'/'.$receipt->id, 'local');
+        $userNotes = trim((string) ($validated['notes'] ?? ''));
+        $storedNotes = $userNotes !== '' ? $userNotes."\nsha256:".$checksum : 'sha256:'.$checksum;
+        $category = DocumentCategory::tryFrom($validated['category']) ?? DocumentCategory::OUTRO;
+        $title = trim((string) ($validated['name'] ?? '')) ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+
+        try {
+            $document = Document::withoutGlobalScopes()->create([
+                'tenant_id' => $receipt->tenant_id,
+                'name' => $title,
+                'original_name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'disk' => 'local',
+                'mime_type' => $file->getMimeType(),
+                'size' => $file->getSize(),
+                'extension' => strtolower($file->getClientOriginalExtension()),
+                'category' => $category,
+                'documentable_type' => CustomerBillingReceipt::class,
+                'documentable_id' => $receipt->id,
+                'document_date' => now(),
+                'uploaded_by' => Auth::id(),
+                'notes' => $storedNotes,
+            ]);
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($path);
+
+            throw $exception;
+        }
+
+        try {
+            if ($receipt->tenant && $receipt->project) {
+                app(TenantGoogleDriveService::class)->putDocument(
+                    $receipt->tenant,
+                    $document,
+                    'buyer_billing_document',
+                    ['Faturamentos', $receipt->project->driveFolderName(), str_replace('/', '-', $receipt->formatted_number), 'Documentos'],
+                    $document->original_name,
+                    Storage::disk('local')->get($path),
+                    $document->mime_type,
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Best-effort Google Drive backup failed for buyer billing document', ['error' => $e->getMessage(), 'document_id' => $document->id]);
+        }
+
+        activity()
+            ->performedOn($receipt)
+            ->causedBy(Auth::user())
+            ->withProperties([
+                'tenant_id' => $receipt->tenant_id,
+                'organization_id' => $organization->id,
+                'document_id' => $document->id,
+                'category' => $category->value,
+                'checksum' => $checksum,
+            ])
+            ->log('Documento enviado para revisão no portal da organização compradora');
+
+        try {
+            $dispatcher->dispatchToConfiguredRoles('buyer.billing_document.uploaded', (int) $receipt->tenant_id, [
+                'title' => 'Documento enviado para revisão',
+                'body' => "{$organization->name} anexou \"{$document->name}\" ({$category->label()}) no faturamento {$receipt->formatted_number}.",
+                'url' => route('accounting.processes.show', ['tenant' => $request->route('tenant'), 'receipt' => $receipt->id], false),
+                'entity_type' => 'customer_billing_receipt',
+                'entity_id' => $receipt->id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to dispatch buyer billing document notification', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Documento enviado para revisão e anexado ao faturamento.');
     }
 
     public function downloadBillingDocument(Request $request, DocumentUploadService $documents)
@@ -503,6 +1030,19 @@ class BuyerPortalController extends Controller
             ->findOrFail((int) $request->route('document'));
 
         abort_unless(filled($document->path) && filled($document->disk), 404);
+
+        if ($request->boolean('preview') && Storage::disk($document->disk)->exists($document->path)) {
+            $contents = Storage::disk($document->disk)->get($document->path);
+            $mime = $document->mime_type ?: 'application/octet-stream';
+            if (str_contains($mime, 'pdf') || str_starts_with($mime, 'image/')) {
+                return response($contents, 200, [
+                    'Content-Type' => $mime,
+                    'Content-Disposition' => 'inline; filename="'.($document->original_name ?: 'documento').'"',
+                    'Cache-Control' => 'no-store, private',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
 
         return $documents->download($document);
     }
@@ -726,49 +1266,94 @@ class BuyerPortalController extends Controller
 
     private function projectCustomers(SalesProject $project, Organization $organization)
     {
-        $projectCustomerIds = $project->customers()->pluck('customers.id');
-
-        return Customer::where('tenant_id', $organization->tenant_id)
+        $orgCustomers = Customer::withoutGlobalScopes()
+            ->where('tenant_id', $organization->tenant_id)
             ->where('organization_id', $organization->id)
             ->where('status', true)
-            ->when($projectCustomerIds->isNotEmpty(), fn ($query) => $query->whereIn('id', $projectCustomerIds))
             ->orderBy('name')
             ->get();
+
+        $projectCustomerIds = DB::table('sales_project_customers')
+            ->where('sales_project_id', $project->id)
+            ->pluck('customer_id')
+            ->map(fn ($id): int => (int) $id)
+            ->filter();
+        if ($project->customer_id) {
+            $projectCustomerIds->push((int) $project->customer_id);
+        }
+        $projectCustomerIds = $projectCustomerIds->unique()->values()->all();
+
+        if (! empty($projectCustomerIds)) {
+            $filtered = $orgCustomers->whereIn('id', $projectCustomerIds)->values();
+            if ($filtered->isNotEmpty()) {
+                return $filtered;
+            }
+        }
+
+        return $orgCustomers;
     }
 
     private function availableProductsForCustomer(SalesProject $project, Customer $customer)
     {
-        $query = Product::where('tenant_id', $project->tenant_id)->active()->with('globalProduct')->orderBy('name');
+        $query = Product::withoutGlobalScopes()
+            ->where('tenant_id', $project->tenant_id)
+            ->active()
+            ->with('globalProduct')
+            ->orderBy('name');
 
-        if (! $project->allow_any_product) {
-            $productIds = $project->demands()
+        $projectHasDemands = ProjectDemand::withoutGlobalScopes()
+            ->where('sales_project_id', $project->id)
+            ->exists();
+
+        if (! $project->allow_any_product && $projectHasDemands) {
+            $productIds = ProjectDemand::withoutGlobalScopes()
+                ->where('sales_project_id', $project->id)
                 ->where(function ($query) use ($customer) {
                     $query->whereNull('customer_id')->orWhere('customer_id', $customer->id);
                 })
                 ->pluck('product_id')
                 ->unique();
 
+            if ($productIds->isEmpty()) {
+                $productIds = ProjectDemand::withoutGlobalScopes()
+                    ->where('sales_project_id', $project->id)
+                    ->pluck('product_id')
+                    ->unique();
+            }
+
             $query->whereIn('id', $productIds);
         }
 
-        return $query->get()->filter(function (Product $product) use ($project, $customer) {
-            return $this->productIsAvailableForCustomer($project, $customer, $product);
+        return $query->get()->filter(function (Product $product) use ($project, $customer, $projectHasDemands) {
+            return $this->productIsAvailableForCustomer($project, $customer, $product, $projectHasDemands);
         })->values();
     }
 
-    private function productIsAvailableForCustomer(SalesProject $project, Customer $customer, Product $product): bool
+    private function productIsAvailableForCustomer(SalesProject $project, Customer $customer, Product $product, ?bool $projectHasDemands = null): bool
     {
         if ((int) $product->tenant_id !== (int) $project->tenant_id || (int) $customer->tenant_id !== (int) $project->tenant_id) {
             return false;
         }
 
-        if (! $project->allow_any_product) {
-            $hasDemand = $project->demands()
+        $hasAnyDemand = $projectHasDemands ?? ProjectDemand::withoutGlobalScopes()
+            ->where('sales_project_id', $project->id)
+            ->exists();
+
+        if (! $project->allow_any_product && $hasAnyDemand) {
+            $hasDemand = ProjectDemand::withoutGlobalScopes()
+                ->where('sales_project_id', $project->id)
                 ->where('product_id', $product->id)
                 ->where(function ($query) use ($customer) {
                     $query->whereNull('customer_id')->orWhere('customer_id', $customer->id);
                 })
                 ->exists();
+
+            if (! $hasDemand) {
+                $hasDemand = ProjectDemand::withoutGlobalScopes()
+                    ->where('sales_project_id', $project->id)
+                    ->where('product_id', $product->id)
+                    ->exists();
+            }
 
             if (! $hasDemand) {
                 return false;

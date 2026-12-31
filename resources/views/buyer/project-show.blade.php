@@ -78,7 +78,7 @@
     <section class="bp-panel">
         <div class="bp-panel-head">
             <div><h2><i class="ph-fill ph-truck" aria-hidden="true"></i> Distribuições registradas</h2><p>Comparativo entre quantidade solicitada e distribuída.</p></div>
-            <a class="bp-btn" href="{{ route('buyer.reports.export', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-download-simple" aria-hidden="true"></i> Exportar CSV</a>
+            <a class="bp-btn" data-sgc-export href="{{ route('buyer.reports.export', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-download-simple" aria-hidden="true"></i> Exportar CSV</a>
         </div>
         <div class="bp-table-wrap">
             <table class="bp-table">
@@ -176,5 +176,125 @@
             </div>
         @endif
     </section>
+
+    <section class="bp-panel" id="unidades-recebedoras">
+        <div class="bp-panel-head">
+            <div>
+                <h2><i class="ph-fill ph-users-three" aria-hidden="true"></i> Unidades recebedoras e conferências</h2>
+                <p>Autorize escolas/unidades a preencherem o que foi entregue e a solicitarem conferências ou correções.</p>
+            </div>
+            @if($canManageUnits)
+                <button type="button" class="bp-btn bp-btn--primary" data-buyer-open-modal="proj-unit-auth-modal">
+                    <i class="ph ph-user-plus" aria-hidden="true"></i> Autorizar unidade
+                </button>
+            @endif
+        </div>
+
+        @if(session('unit_checkin_url'))
+            <div class="bp-copy-row">
+                <code>{{ session('unit_checkin_url') }}</code>
+                <button type="button" class="bp-btn bp-btn--primary" style="min-height:34px;padding:0 12px;font-size:.78rem" data-copy-link="{{ session('unit_checkin_url') }}">
+                    <i class="ph ph-copy" aria-hidden="true"></i> Copiar link
+                </button>
+            </div>
+        @endif
+
+        @if($unitAuthorizations->isNotEmpty())
+            <div style="display:grid;gap:.45rem">
+                @foreach($unitAuthorizations as $ua)
+                    @php $uaUrl = route('buyer.unit-checkin.show', ['tenant' => $tenantSlug, 'token' => $ua->token]); @endphp
+                    <div class="bp-item" style="flex-wrap:wrap">
+                        <div class="min-w-0">
+                            <strong>{{ $ua->customer?->trade_name ?: $ua->customer?->name }} — {{ $ua->authorized_name }}</strong>
+                            <small>
+                                @if($ua->can_record_deliveries)Preencher entregas @endif
+                                @if($ua->can_record_deliveries && $ua->can_request_conference)· @endif
+                                @if($ua->can_request_conference)Conferência/correção @endif
+                            </small>
+                        </div>
+                        <div style="display:flex;gap:.4rem">
+                            <button type="button" class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.76rem" data-copy-link="{{ $uaUrl }}"><i class="ph ph-copy" aria-hidden="true"></i> Link</button>
+                            @if($canManageUnits)
+                                <form method="POST" action="{{ route('buyer.unit-authorizations.revoke', ['tenant' => $tenantSlug, 'unitAuthorization' => $ua->id]) }}">
+                                    @csrf
+                                    <button type="submit" class="bp-btn bp-btn--danger" style="min-height:34px;padding:0 10px;font-size:.76rem">Revogar</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <p style="margin:0;color:var(--bp-muted);font-size:.84rem">Nenhuma unidade recebedora autorizada ainda.</p>
+        @endif
+
+        @if($deliveryConferences->isNotEmpty())
+            <div style="display:grid;gap:.45rem;padding-top:.55rem;border-top:1px solid var(--bp-line)">
+                <strong style="font-size:.84rem">Últimas conferências enviadas</strong>
+                @foreach($deliveryConferences as $conf)
+                    <div class="bp-item">
+                        <div class="min-w-0">
+                            <strong>{{ $conf->kindLabel() }} · {{ $conf->customer?->trade_name ?: $conf->customer?->name }}</strong>
+                            <small>Por {{ $conf->submitted_by_name }} · {{ $conf->created_at?->format('d/m/Y H:i') }}@if($conf->review_notes) · Retorno: {{ $conf->review_notes }}@endif</small>
+                        </div>
+                        <span class="bp-badge is-{{ $conf->statusTone() }}">{{ $conf->statusLabel() }}</span>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </section>
 </main>
+
+@if($canManageUnits)
+    <x-campo-modal id="proj-unit-auth-modal" title="Autorizar unidade recebedora" subtitle="Crie um link de conferência para uma unidade deste projeto." icon="ph-user-plus" variant="sheet" size="sm">
+        <form id="proj-unit-auth-form" method="POST" action="{{ route('buyer.unit-authorizations.store', ['tenant' => $tenantSlug]) }}" style="display:grid;gap:.75rem">
+            @csrf
+            <input type="hidden" name="sales_project_id" value="{{ $project->id }}">
+            <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Unidade recebedora
+                <select name="customer_id" required style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
+                    @foreach($customers as $c)
+                        <option value="{{ $c->id }}">{{ $c->trade_name ?: $c->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Nome do responsável
+                <input type="text" name="authorized_name" required maxlength="160" placeholder="Ex.: João (Coordenador)" style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
+            </label>
+            <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:650">
+                <input type="checkbox" name="can_record_deliveries" value="1" checked> Permitir preencher o que foi entregue
+            </label>
+            <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:650">
+                <input type="checkbox" name="can_request_conference" value="1" checked> Permitir solicitar conferência / correção
+            </label>
+        </form>
+        <x-slot:footer>
+            <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
+            <button class="campo-modal-btn is-primary" type="submit" form="proj-unit-auth-form">Gerar link</button>
+        </x-slot:footer>
+    </x-campo-modal>
+@endif
+
+@push('scripts')
+<script>
+document.querySelectorAll('[data-buyer-open-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const modal = document.getElementById(btn.dataset.buyerOpenModal);
+        if (!modal) return;
+        if (window.SgcOverlayManager?.open) window.SgcOverlayManager.open(modal);
+        else { modal.hidden = false; modal.setAttribute('aria-hidden', 'false'); }
+    });
+});
+document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+        const url = btn.dataset.copyLink;
+        try {
+            await navigator.clipboard.writeText(url);
+            const prev = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-check" aria-hidden="true"></i> Copiado!';
+            setTimeout(() => { btn.innerHTML = prev; }, 2000);
+        } catch { window.prompt('Copie o link:', url); }
+    });
+});
+</script>
+@endpush
 @endsection

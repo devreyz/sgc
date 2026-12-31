@@ -24,7 +24,7 @@
 
         display: grid;
         grid-column: 1 / -1;
-        width: min(100%, 1060px);
+        width: min(100%, 1480px);
         min-width: 0;
         gap: 1rem;
         margin-inline: auto;

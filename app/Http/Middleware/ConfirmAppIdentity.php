@@ -11,7 +11,7 @@ final class ConfirmAppIdentity
     public function handle(Request $request, Closure $next, string $mode = 'app')
     {
         $user = $request->user();
-        if (! $user || $request->routeIs('identity.*', 'auth.*', 'login', 'logout', 'security.index', 'security.reauth.*', 'session.csrf-token', 'app.portal', 'offline')) {
+        if (! $user || $request->routeIs('identity.*', 'auth.*', 'login', 'logout', 'security.index', 'security.reauth.*', 'session.csrf-token', 'app.portal', 'app.version', 'diagnostics.client', 'offline')) {
             return $next($request);
         }
 

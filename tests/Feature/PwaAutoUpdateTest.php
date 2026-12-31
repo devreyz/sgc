@@ -2,7 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\AppBuildVersion;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PwaAutoUpdateTest extends TestCase
@@ -61,5 +66,131 @@ class PwaAutoUpdateTest extends TestCase
         $this->assertStringContainsString('vite:preloadError', $updaterJs);
         $this->assertStringContainsString('BroadcastChannel', $updaterJs);
         $this->assertStringContainsString('data-sgc-dirty', $updaterJs);
+    }
+
+    public function test_unconfirmed_administrator_can_reach_app_version_without_423_lock(): void
+    {
+        foreach (['activity_log', 'model_has_roles', 'model_has_permissions', 'role_has_permissions', 'permissions', 'roles', 'tenant_user', 'tenants', 'users'] as $table) {
+            Schema::dropIfExists($table);
+        }
+
+        Schema::create('activity_log', function (Blueprint $t) {
+            $t->id();
+            $t->string('log_name')->nullable();
+            $t->text('description');
+            $t->nullableMorphs('subject', 'subject');
+            $t->string('event')->nullable();
+            $t->nullableMorphs('causer', 'causer');
+            $t->json('properties')->nullable();
+            $t->uuid('batch_uuid')->nullable();
+            $t->timestamps();
+        });
+
+        Schema::create('users', function (Blueprint $t) {
+            $t->id();
+            $t->string('name')->nullable();
+            $t->string('email')->nullable()->unique();
+            $t->string('password')->nullable();
+            $t->boolean('status')->default(true);
+            $t->string('webauthn_user_handle', 43)->nullable()->unique();
+            $t->rememberToken();
+            $t->timestamps();
+            $t->softDeletes();
+        });
+
+        Schema::create('tenants', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('slug')->unique();
+            $t->boolean('active')->default(true);
+            $t->timestamps();
+            $t->softDeletes();
+        });
+
+        Schema::create('tenant_user', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('tenant_id');
+            $t->unsignedBigInteger('user_id');
+            $t->boolean('is_admin')->default(false);
+            $t->json('roles')->nullable();
+            $t->boolean('status')->default(true);
+            $t->timestamps();
+        });
+
+        Schema::create('roles', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('guard_name');
+            $t->timestamps();
+        });
+
+        Schema::create('permissions', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('guard_name');
+            $t->timestamps();
+        });
+
+        Schema::create('model_has_roles', function (Blueprint $t) {
+            $t->unsignedBigInteger('role_id');
+            $t->string('model_type');
+            $t->unsignedBigInteger('model_id');
+        });
+
+        Schema::create('model_has_permissions', function (Blueprint $t) {
+            $t->unsignedBigInteger('permission_id');
+            $t->string('model_type');
+            $t->unsignedBigInteger('model_id');
+        });
+
+        Schema::create('role_has_permissions', function (Blueprint $t) {
+            $t->unsignedBigInteger('permission_id');
+            $t->unsignedBigInteger('role_id');
+        });
+
+        $tenantId = DB::table('tenants')->insertGetId([
+            'name' => 'Tenant Test',
+            'slug' => 'tenant-'.Str::random(6),
+            'active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $admin = User::query()->create([
+            'name' => 'Admin Teste',
+            'email' => 'admin-pwa@example.test',
+            'password' => bcrypt('secret'),
+            'status' => true,
+        ]);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenantId,
+            'user_id' => $admin->id,
+            'is_admin' => true,
+            'roles' => json_encode(['admin']),
+            'status' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->withSession(['tenant_id' => $tenantId])
+            ->getJson(route('app.version'));
+
+        $response->assertOk()
+            ->assertHeaderMissing('X-SGC-Identity-Required')
+            ->assertJsonStructure(['version', 'build', 'manifest_hash', 'sw_hash', 'timestamp']);
+
+        $middleware = file_get_contents(app_path('Http/Middleware/ConfirmAppIdentity.php'));
+        $appJs = file_get_contents(resource_path('js/app.js'));
+        $identityJs = file_get_contents(public_path('assets/identity-passkey.js'));
+
+        $this->assertStringContainsString("'app.version'", $middleware);
+        $this->assertStringContainsString("'diagnostics.client'", $middleware);
+        $this->assertStringContainsString('isAuthFlowLocation', $appJs);
+        $this->assertStringContainsString('identityReloadTriggered', $appJs);
+        $this->assertStringContainsString('AUTO_START_COOLDOWN_KEY', $identityJs);
+        $this->assertStringContainsString('RATE_LIMIT_UNTIL_KEY', $identityJs);
+        $this->assertStringContainsString('TOO_MANY_ATTEMPTS', $identityJs);
     }
 }

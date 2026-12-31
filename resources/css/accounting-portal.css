@@ -51,7 +51,7 @@
     --acc-radius-control: var(--ui-radius-control, 0.75rem);
 
     display: grid;
-    width: min(100%, 1380px);
+    width: min(100%, var(--app-workspace-max, 1760px));
     min-width: 0;
     grid-column: 1 / -1;
     gap: .95rem;

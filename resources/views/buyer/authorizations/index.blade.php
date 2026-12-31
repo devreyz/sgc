@@ -22,6 +22,12 @@
                 <p>Consulte e responda às versões de faturamento enviadas para sua organização.</p>
             </div>
         </div>
+        <div class="bp-hero-kpis">
+            <div class="bp-hero-kpi"><span>Pendentes</span><strong>{{ $stats['pending'] ?? 0 }}</strong></div>
+            <div class="bp-hero-kpi"><span>Autorizadas</span><strong>{{ $stats['authorized'] ?? 0 }}</strong></div>
+            <div class="bp-hero-kpi"><span>Correções</span><strong>{{ $stats['correction'] ?? 0 }}</strong></div>
+            <div class="bp-hero-kpi"><span>Total enviadas</span><strong>{{ $stats['total'] ?? 0 }}</strong></div>
+        </div>
     </header>
 
     <section class="bp-panel">
@@ -35,13 +41,21 @@
 
         <div class="bp-grid-cards">
             @forelse($rounds as $round)
-                <a class="bp-item" style="flex-direction:column;align-items:stretch" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}">
+                @php
+                    $rTone = match ($round->status->value) {
+                        'authorized' => 'success',
+                        'sent' => 'warning',
+                        'correction_requested', 'invalidated', 'cancelled' => 'danger',
+                        default => 'info',
+                    };
+                @endphp
+                <a class="bp-item" style="flex-direction:column;align-items:stretch;gap:.55rem" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}">
                     <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start">
-                        <div>
+                        <div class="min-w-0">
                             <strong>{{ $round->receipt?->formatted_number }} · versão {{ $round->sequence }}</strong>
                             <small>{{ $round->receipt?->project?->title }}</small>
                         </div>
-                        <span class="bp-badge is-info">{{ $round->status->label() }}</span>
+                        <span class="bp-badge is-{{ $rTone }}">{{ $round->status->label() }}</span>
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:baseline;padding-top:.45rem;border-top:1px solid var(--bp-line);font-size:.82rem">
                         <span style="color:var(--bp-muted)">{{ $round->sent_at?->format('d/m/Y H:i') }}</span>
@@ -49,7 +63,16 @@
                     </div>
                 </a>
             @empty
-                <p style="color:var(--bp-muted);font-size:.88rem">Nenhuma cobrança foi enviada para análise.</p>
+                <div class="bp-callout is-info" style="grid-column:1/-1">
+                    <div class="bp-callout-body">
+                        <i class="ph-fill ph-info" aria-hidden="true"></i>
+                        <div>
+                            <strong>Nenhuma cobrança foi enviada para análise ainda</strong>
+                            <span>Quando a equipe contábil fechar um faturamento e enviá-lo para revisão, ele aparecerá aqui para aprovação formal. Enquanto isso, você pode acompanhar e anexar documentos na aba <strong>Faturas</strong>.</span>
+                        </div>
+                    </div>
+                    <a class="bp-btn bp-btn--primary" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">Ver faturas</a>
+                </div>
             @endforelse
         </div>
         {{ $rounds->links('vendor.pagination.bento') }}

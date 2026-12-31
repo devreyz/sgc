@@ -1183,6 +1183,9 @@ details[open] > summary .sgc-accordion-caret {
 @media (min-width: 1024px) {
     /* Portais operacionais amplos */
     html body .bento-container > :is(
+        .campo-home,
+        .campo-home--dashboard,
+        .buyer-page,
         .services-campo,
         .sg-orders,
         .cm-page,
@@ -1210,7 +1213,8 @@ details[open] > summary .sgc-accordion-caret {
         .se-shell,
         .qv-shell
     ) {
-        max-width: 1320px;
+        width: 100%;
+        max-width: var(--app-workspace-max, 1760px);
         margin-inline: auto;
     }
 
@@ -1218,9 +1222,11 @@ details[open] > summary .sgc-accordion-caret {
     html body .bento-container > :is(
         .member-page,
         .associate-dashboard,
+        .member-home,
         .contributions-page
     ) {
-        max-width: 1160px;
+        width: 100%;
+        max-width: var(--app-workspace-max, 1760px);
         margin-inline: auto;
     }
 
@@ -1234,7 +1240,8 @@ details[open] > summary .sgc-accordion-caret {
         .notify-settings,
         .wallet-page
     ) {
-        max-width: 1060px;
+        width: 100%;
+        max-width: 1480px;
         margin-inline: auto;
     }
 

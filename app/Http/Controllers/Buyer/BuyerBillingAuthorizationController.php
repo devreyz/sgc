@@ -21,10 +21,19 @@ class BuyerBillingAuthorizationController extends Controller
     public function index(Request $request): View
     {
         $organization = $this->organization($request);
-        $rounds = BillingAuthorization::withoutGlobalScopes()
+        $baseQuery = BillingAuthorization::withoutGlobalScopes()
             ->where('tenant_id', $organization->tenant_id)
             ->where('organization_id', $organization->id)
-            ->whereHas('receipt.project.organizations', fn ($query) => $query->where('organizations.id', $organization->id))
+            ->whereHas('receipt.project.organizations', fn ($query) => $query->where('organizations.id', $organization->id));
+
+        $stats = [
+            'pending' => (clone $baseQuery)->where('status', BillingAuthorizationStatus::SENT->value)->count(),
+            'authorized' => (clone $baseQuery)->where('status', BillingAuthorizationStatus::AUTHORIZED->value)->count(),
+            'correction' => (clone $baseQuery)->where('status', BillingAuthorizationStatus::CORRECTION_REQUESTED->value)->count(),
+            'total' => (clone $baseQuery)->count(),
+        ];
+
+        $rounds = (clone $baseQuery)
             ->with(['receipt:id,tenant_id,sales_project_id,receipt_year,receipt_number,receipt_label,tenant_receipt_year,tenant_receipt_number,project_receipt_year,project_receipt_number,from_date,to_date,total_net',
                 'receipt.project:id,tenant_id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference'])
             ->latest('sent_at')->paginate(20);
@@ -32,19 +41,24 @@ class BuyerBillingAuthorizationController extends Controller
         $organizations = collect($request->attributes->get('buyer_accesses', []))
             ->pluck('organization')->filter()->unique('id')->sortBy('name')->values();
 
-        return view('buyer.authorizations.index', compact('organization', 'organizations', 'rounds'));
+        return view('buyer.authorizations.index', compact('organization', 'organizations', 'rounds', 'stats'));
     }
 
     public function show(Request $request): View
     {
         $organization = $this->organization($request);
-        $round = $this->round($request, $organization)->load('receipt');
+        $round = $this->round($request, $organization)->load([
+            'receipt.project:id,tenant_id,title,code,receipt_numbering_scope,receipt_number_format,receipt_project_reference',
+            'receipt.documents',
+        ]);
+        $isPreviewAdmin = ! ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail);
 
         return view('buyer.authorizations.show', [
             'organization' => $organization,
             'round' => $round,
             'snapshot' => $round->snapshot,
-            'canRespond' => $round->status === BillingAuthorizationStatus::SENT,
+            'canRespond' => $round->status === BillingAuthorizationStatus::SENT && ! $isPreviewAdmin,
+            'isPreviewAdmin' => $isPreviewAdmin,
         ]);
     }
 

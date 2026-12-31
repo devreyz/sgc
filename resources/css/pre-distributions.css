@@ -24,7 +24,7 @@
     --pd-radius-sm: var(--ui-radius-control, 0.75rem);
     --pd-shadow: var(--ui-shadow-sm);
     color: var(--pd-ink);
-    max-width: 1280px;
+    max-width: var(--app-workspace-max, 1760px);
     width: 100%;
     margin-inline: auto;
     padding-bottom: 4.5rem;

@@ -85,6 +85,7 @@
                         type="submit"
                         class="{{ $classes }}"
                         data-nav-key="{{ $key }}"
+                        data-nav-label="{{ $label }}"
                         title="{{ $label }}"
                         @if($isActive)
                             aria-current="page"
@@ -99,6 +100,7 @@
                     type="button"
                     class="{{ $classes }}"
                     data-nav-key="{{ $key }}"
+                    data-nav-label="{{ $label }}"
                     title="{{ $label }}"
                     data-nav-event="{{ $item['action'] ?? $key }}"
                     @if($isActive)
@@ -113,6 +115,7 @@
                     href="{{ $item['url'] ?? '#' }}"
                     class="{{ $classes }}"
                     data-nav-key="{{ $key }}"
+                    data-nav-label="{{ $label }}"
                     title="{{ $label }}"
                     @if($isActive)
                         aria-current="page"
@@ -122,5 +125,22 @@
                 </a>
             @endif
         @endforeach
+        <div class="app-nav-footer">
+            <button
+                type="button"
+                class="app-nav-collapse-btn"
+                data-sidebar-toggle
+                data-nav-label="Recolher menu"
+                aria-controls="app-portal-navigation"
+                aria-pressed="false"
+                aria-label="Recolher navegação"
+                title="Recolher navegação"
+            >
+                <span class="app-nav-icon" aria-hidden="true">
+                    <i class="ph ph-caret-double-left"></i>
+                </span>
+                <span class="app-nav-collapse-label">Recolher menu</span>
+            </button>
+        </div>
     </nav>
 @endif

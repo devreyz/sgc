@@ -895,7 +895,7 @@
 --r-border-2: var(--ui-color-border-strong);--r-text: var(--ui-color-text);
 --r-text-2: var(--ui-color-text-secondary);--r-text-3:var(--color-text-muted,#809087);
 --r-shadow:0 4px 14px rgba(15,35,24,.045);--r-shadow-md:0 14px 34px rgba(15,35,24,.09)}
-.reg-page{width: 100%;max-width:1280px;padding:0 0 1rem;gap:.78rem}
+.reg-page{width: 100%;max-width:var(--app-workspace-max,1760px);padding:0 0 1rem;gap:.78rem}
 .reg-page svg,.modal-overlay svg,.dist-summary-overlay svg{display:block;flex:0 0 auto;margin:0;vertical-align:middle}
 .reg-page .card{overflow:hidden;border:1px solid var(--r-border);border-radius:15px;background: var(--ui-color-surface);box-shadow:var(--r-shadow)}
 .reg-page .card-header{min-height:46px;padding:.56rem .7rem;border-bottom:1px solid var(--r-border);background:linear-gradient(180deg,var(--r-soft),var(--ui-color-surface));color:var(--r-text-2);font-size:.75rem;font-weight:700;letter-spacing:.03em}
@@ -1101,7 +1101,7 @@
     .reg-page {
         display:grid;
         width: 100%;
-        max-width:1280px;
+        max-width:var(--app-workspace-max,1760px);
         grid-template-columns:minmax(0,1fr);
         gap:0;
         margin:0 auto;
@@ -5725,7 +5725,7 @@ body.register-sheet-open #delivery-notes-overlay.open {
   --cw-shadow: var(--ui-shadow-md);
   color-scheme: dark;
 }
-.reg-page {grid-column:1/-1!important;min-width:0;max-width:1480px!important;
+.reg-page {grid-column:1/-1!important;min-width:0;max-width:var(--app-workspace-max,1760px)!important;
   width:100%!important;margin:0 auto!important;padding:0 0 clamp(18px,3vw,40px)!important;
   display:grid!important;grid-template-columns:minmax(328px,390px) minmax(0,1fr)!important;
   align-items:start!important;gap:clamp(12px,1.35vw,20px)!important;color:var(--cw-ink)!important;

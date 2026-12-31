@@ -50,14 +50,25 @@ final class DownloadedFilesStore {
     private DownloadedFilesStore() {}
 
     static SavedFile savePdf(Context context, byte[] bytes, String fileName, String relativePath, String title) throws IOException {
-        String safeName = safeFileName(fileName, "pdf");
+        return saveFile(context, bytes, safeFileName(fileName, "pdf"), "application/pdf", relativePath, title);
+    }
+
+    static SavedFile saveFile(Context context, byte[] bytes, String fileName, String mimeType, String relativePath, String title) throws IOException {
+        String resolvedMime = normalizeMime(mimeType, fileName);
+        String fallbackExt = extensionForMime(resolvedMime);
+        String safeName = fallbackExt != null
+            ? safeFileName(fileName, fallbackExt)
+            : safeFileNameKeepingExtension(fileName);
+        if (resolvedMime.equals("application/octet-stream")) {
+            resolvedMime = guessMime(safeName);
+        }
         String safeFolder = safeRelativePath(relativePath);
         String resolvedTitle = (title == null || title.isBlank()) ? humanizeFileName(safeName) : title.trim();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ContentValues values = new ContentValues();
             values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
-            values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+            values.put(MediaStore.Downloads.MIME_TYPE, resolvedMime);
             values.put(MediaStore.Downloads.RELATIVE_PATH, "Download/" + ROOT_FOLDER + "/" + safeFolder);
             values.put(MediaStore.Downloads.IS_PENDING, 1);
 
@@ -77,7 +88,7 @@ final class DownloadedFilesStore {
             ContentValues done = new ContentValues();
             done.put(MediaStore.Downloads.IS_PENDING, 0);
             context.getContentResolver().update(uri, done, null, null);
-            return new SavedFile(uri, safeName, resolvedTitle, safeFolder, "application/pdf", bytes.length);
+            return new SavedFile(uri, safeName, resolvedTitle, safeFolder, resolvedMime, bytes.length);
         }
 
         File targetDir = legacyDirectory(context, safeFolder);
@@ -89,7 +100,7 @@ final class DownloadedFilesStore {
             output.write(bytes);
         }
         Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", targetFile);
-        return new SavedFile(uri, targetFile.getName(), resolvedTitle, safeFolder, "application/pdf", bytes.length);
+        return new SavedFile(uri, targetFile.getName(), resolvedTitle, safeFolder, resolvedMime, bytes.length);
     }
 
     static SavedFile savePdfFromFile(Context context, File source, String fileName, String relativePath, String title) throws IOException {
@@ -211,6 +222,8 @@ final class DownloadedFilesStore {
             case "faturamentos" -> "Faturamentos";
             case "servicos" -> "Serviços";
             case "conferencias" -> "Conferências";
+            case "exportacoes" -> "Exportações";
+            case "planilhas" -> "Planilhas";
             case "documentos" -> "Documentos";
             default -> category.replace('-', ' ');
         };
@@ -242,6 +255,37 @@ final class DownloadedFilesStore {
         }
         String ext = "." + fallbackExt.toLowerCase(Locale.ROOT);
         return name.toLowerCase(Locale.ROOT).endsWith(ext) ? name : name + ext;
+    }
+
+    static String safeFileNameKeepingExtension(String value) {
+        String raw = value == null ? "" : value.trim();
+        String name = raw.replaceAll("[^A-Za-z0-9._-]", "-").replaceAll("-+", "-");
+        if (name.isBlank() || name.equals(".") || name.equals("..")) {
+            return "arquivo-sgc";
+        }
+        return name;
+    }
+
+    static String normalizeMime(String mimeType, String fileName) {
+        String raw = mimeType == null ? "" : mimeType.split(";")[0].trim().toLowerCase(Locale.ROOT);
+        if (raw.isEmpty() || raw.equals("application/octet-stream")) {
+            return guessMime(fileName == null ? "" : fileName);
+        }
+        return raw;
+    }
+
+    private static String extensionForMime(String mime) {
+        if (mime == null) return null;
+        return switch (mime.toLowerCase(Locale.ROOT)) {
+            case "application/pdf" -> "pdf";
+            case "text/csv", "application/csv" -> "csv";
+            case "application/xml", "text/xml" -> "xml";
+            case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> "xlsx";
+            case "application/vnd.ms-excel" -> "xls";
+            case "application/json" -> "json";
+            case "text/plain" -> "txt";
+            default -> null;
+        };
     }
 
     static String safeRelativePath(String value) {
@@ -280,15 +324,21 @@ final class DownloadedFilesStore {
     }
 
     private static String humanizeFileName(String fileName) {
-        String base = fileName.replaceFirst("(?i)\\.(pdf|png|jpe?g|webp|xlsx|csv)$", "");
+        String base = fileName.replaceFirst("(?i)\\.(pdf|png|jpe?g|webp|xlsx|xls|csv|xml|json|txt)$", "");
         base = base.replaceAll("[-_]+", " ").trim();
         if (base.isEmpty()) return fileName;
         return Character.toUpperCase(base.charAt(0)) + base.substring(1);
     }
 
-    private static String guessMime(String fileName) {
-        String lower = fileName.toLowerCase(Locale.ROOT);
+    static String guessMime(String fileName) {
+        String lower = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".pdf")) return "application/pdf";
+        if (lower.endsWith(".csv")) return "text/csv";
+        if (lower.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        if (lower.endsWith(".xls")) return "application/vnd.ms-excel";
+        if (lower.endsWith(".xml")) return "application/xml";
+        if (lower.endsWith(".json")) return "application/json";
+        if (lower.endsWith(".txt")) return "text/plain";
         if (lower.endsWith(".png")) return "image/png";
         if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
         if (lower.endsWith(".webp")) return "image/webp";

@@ -36,12 +36,24 @@
             <div class="bp-alert is-danger">{{ $errors->first() }}</div>
         @endif
 
+        @if($customers->isEmpty())
+            <div class="bp-callout is-warning">
+                <div class="bp-callout-body">
+                    <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
+                    <div>
+                        <strong>Nenhuma unidade recebedora ativa encontrada</strong>
+                        <span>Verifique se existem unidades (clientes/escolas) ativas vinculadas a esta organização compradora e ao projeto.</span>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <div class="bp-grid-2">
             <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Unidade de destino
                 <select class="bp-input" id="customer_id" name="customer_id" data-campo-select data-campo-label="Unidade de destino" required>
                     <option value="">Selecione a unidade</option>
                     @foreach($customers as $customer)
-                        <option value="{{ $customer->id }}" @selected((string) old('customer_id') === (string) $customer->id)>{{ $customer->trade_name ?: $customer->name }}</option>
+                        <option value="{{ $customer->id }}" @selected((string) old('customer_id', $customers->count() === 1 ? $customer->id : '') === (string) $customer->id)>{{ $customer->trade_name ?: $customer->name }}</option>
                     @endforeach
                 </select>
             </label>
@@ -99,6 +111,7 @@
             select.add(opt);
         }
         if (preserveValue) select.value = preserveValue;
+        window.SgcCustomControls?.sync?.(select);
     }
 
     function recalc() {
@@ -169,6 +182,10 @@
     });
     addButton.addEventListener('click', createRow);
     createRow();
+    if (customerSelect.value) {
+        window.SgcCustomControls?.sync?.(customerSelect);
+        itemsHost.querySelectorAll('.product-select').forEach((sel) => window.SgcCustomControls?.sync?.(sel));
+    }
 })();
 </script>
 @endpush

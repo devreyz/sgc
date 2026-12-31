@@ -28,7 +28,7 @@ html, body { min-width: 0; }
     --pp-info-soft: var(--ui-color-info-soft, #eef4ff);
 
     grid-column: 1 / -1;
-    width: min(100%, 76rem);
+    width: min(100%, var(--app-workspace-max, 1760px));
     max-width: 100%;
     margin-inline: auto;
     min-width: 0;

@@ -143,6 +143,135 @@
     let ignoringGuardPop = false;
     let pageUnloading = false;
     let viewportSyncBound = false;
+    let clickShieldUntil = 0;
+    let clickShieldBound = false;
+    let backdropDown = null;
+
+    function installClickShield(durationMs = 380) {
+        clickShieldUntil = Math.max(clickShieldUntil, Date.now() + durationMs);
+        if (clickShieldBound) return;
+        clickShieldBound = true;
+        const block = (event) => {
+            if (Date.now() > clickShieldUntil) return;
+            if (event.target?.closest?.('.sgc-ui-popover, .sgc-kb-root')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (typeof event.stopImmediatePropagation === 'function') {
+                event.stopImmediatePropagation();
+            }
+        };
+        ['click', 'mousedown', 'mouseup', 'pointerup', 'touchend'].forEach((type) => {
+            window.addEventListener(type, block, { capture: true, passive: false });
+        });
+    }
+
+    function bindCalendarSwipe(container, { getTarget, onPrev, onNext }) {
+        let startX = null;
+        let startY = null;
+        let lastX = 0;
+        let lastTime = 0;
+        let velocityX = 0;
+        let axis = null;
+        let pointerId = null;
+        let suppressClickUntil = 0;
+
+        const playSlide = (dir) => {
+            const target = getTarget();
+            if (!target) return;
+            target.classList.remove('sgc-cal-slide-next', 'sgc-cal-slide-prev');
+            void target.offsetWidth;
+            const cls = dir === 'next' ? 'sgc-cal-slide-next' : 'sgc-cal-slide-prev';
+            target.classList.add(cls);
+            const cleanup = () => target.classList.remove(cls);
+            target.addEventListener('animationend', cleanup, { once: true });
+            window.setTimeout(cleanup, 220);
+        };
+
+        const resetDrag = () => {
+            const target = getTarget();
+            if (target) {
+                target.style.transition = '';
+                target.style.transform = '';
+            }
+            startX = null;
+            startY = null;
+            axis = null;
+            velocityX = 0;
+            pointerId = null;
+        };
+
+        container.addEventListener('click', (event) => {
+            if (Date.now() < suppressClickUntil) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
+
+        container.addEventListener('pointerdown', (event) => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            startX = event.clientX;
+            startY = event.clientY;
+            lastX = event.clientX;
+            lastTime = performance.now();
+            velocityX = 0;
+            axis = null;
+            pointerId = event.pointerId;
+        });
+
+        container.addEventListener('pointermove', (event) => {
+            if (startX === null || event.pointerId !== pointerId) return;
+            const dx = event.clientX - startX;
+            const dy = event.clientY - startY;
+            if (!axis) {
+                if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) >= 10) {
+                    axis = 'x';
+                    try { container.setPointerCapture(event.pointerId); } catch (_) {}
+                } else if (Math.abs(dy) > 10) {
+                    resetDrag();
+                    return;
+                } else {
+                    return;
+                }
+            }
+            const now = performance.now();
+            const dt = Math.max(8, now - lastTime);
+            velocityX = (event.clientX - lastX) / dt;
+            lastX = event.clientX;
+            lastTime = now;
+
+            const target = getTarget();
+            if (target) {
+                const clamped = Math.max(-68, Math.min(68, dx * 0.65));
+                target.style.transition = 'none';
+                target.style.transform = `translate3d(${clamped}px, 0, 0)`;
+            }
+        });
+
+        const finishSwipe = (event) => {
+            if (startX === null || (event && event.pointerId !== pointerId)) return;
+            const dx = event ? event.clientX - startX : 0;
+            const wasHorizontal = axis === 'x';
+            if (pointerId !== null) {
+                try { container.releasePointerCapture(pointerId); } catch (_) {}
+            }
+            const absDx = Math.abs(dx);
+            const triggered = wasHorizontal && (absDx >= 42 || (absDx >= 22 && Math.abs(velocityX) >= 0.45));
+            resetDrag();
+            if (triggered) {
+                suppressClickUntil = Date.now() + 260;
+                if (dx < 0) {
+                    onNext();
+                    playSlide('next');
+                } else {
+                    onPrev();
+                    playSlide('prev');
+                }
+            }
+        };
+
+        container.addEventListener('pointerup', finishSwipe);
+        container.addEventListener('pointercancel', resetDrag);
+    }
 
     window.addEventListener('beforeunload', () => { pageUnloading = true; });
     window.addEventListener('pagehide', () => { pageUnloading = true; });
@@ -183,12 +312,43 @@
             backdrop.id = 'sgc-ui-backdrop';
             backdrop.className = 'sgc-ui-backdrop';
             backdrop.hidden = true;
-            backdrop.addEventListener('click', () => {
+            backdrop.addEventListener('touchstart', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+            }, { passive: false });
+            backdrop.addEventListener('pointerdown', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                backdropDown = { x: event.clientX, y: event.clientY, id: event.pointerId };
+            });
+            backdrop.addEventListener('pointerup', (event) => {
+                if (!backdropDown || backdropDown.id !== event.pointerId) return;
+                event.preventDefault();
+                event.stopPropagation();
+                backdropDown = null;
                 if (window.SgcKeyboard?.mobile?.visible) {
                     window.SgcKeyboard.handleBack?.();
+                    installClickShield(350);
                     return;
                 }
-                closeActivePopover({ restoreFocus: true });
+                closeActivePopover({ restoreFocus: false });
+                installClickShield(400);
+            });
+            backdrop.addEventListener('pointercancel', () => {
+                backdropDown = null;
+            });
+            backdrop.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (window.SgcKeyboard?.mobile?.visible) {
+                    window.SgcKeyboard.handleBack?.();
+                    installClickShield(350);
+                    return;
+                }
+                if (activePopover) {
+                    closeActivePopover({ restoreFocus: false });
+                    installClickShield(350);
+                }
             });
         }
         if (mountTarget && backdrop.parentElement !== mountTarget) {
@@ -598,10 +758,15 @@
 
     document.addEventListener('pointerdown', (event) => {
         if (!activePopover) return;
+        const backdrop = document.getElementById('sgc-ui-backdrop');
+        if (backdrop && !backdrop.hidden) return;
         if (event.target?.closest?.('.sgc-kb-root')) return;
         if (activePopover.contains(event.target) || activeTrigger?.contains(event.target)) return;
+        event.preventDefault();
+        event.stopPropagation();
         closeActivePopover({ restoreFocus: false });
-    });
+        installClickShield(350);
+    }, true);
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && activePopover) {
@@ -936,7 +1101,7 @@
             }
         });
 
-        prevBtn.addEventListener('click', () => {
+        const navigatePrev = () => {
             if (pickerMode === 'years') {
                 yearRangeStart -= 12;
                 renderYears();
@@ -949,9 +1114,9 @@
                 viewMonth = next.getMonth();
                 renderDays();
             }
-        });
+        };
 
-        nextBtn.addEventListener('click', () => {
+        const navigateNext = () => {
             if (pickerMode === 'years') {
                 yearRangeStart += 12;
                 renderYears();
@@ -964,6 +1129,15 @@
                 viewMonth = next.getMonth();
                 renderDays();
             }
+        };
+
+        prevBtn.addEventListener('click', navigatePrev);
+        nextBtn.addEventListener('click', navigateNext);
+
+        bindCalendarSwipe(body, {
+            getTarget: () => (pickerMode === 'years' ? yearPanel : pickerMode === 'months' ? monthPanel : grid),
+            onPrev: navigatePrev,
+            onNext: navigateNext,
         });
 
         titleBtn.addEventListener('click', () => {
@@ -1074,8 +1248,15 @@
             monthPanel.replaceChildren(frag);
         };
 
-        prevBtn.addEventListener('click', () => { viewYear -= 1; render(); });
-        nextBtn.addEventListener('click', () => { viewYear += 1; render(); });
+        const navigatePrevYear = () => { viewYear -= 1; render(); };
+        const navigateNextYear = () => { viewYear += 1; render(); };
+        prevBtn.addEventListener('click', navigatePrevYear);
+        nextBtn.addEventListener('click', navigateNextYear);
+        bindCalendarSwipe(body, {
+            getTarget: () => monthPanel,
+            onPrev: navigatePrevYear,
+            onNext: navigateNextYear,
+        });
         thisMonthBtn.addEventListener('click', () => applyMonth(currentMonthIso));
         clearBtn.addEventListener('click', () => applyMonth(''));
 

@@ -81,6 +81,58 @@
     <section class="bp-panel">
         <div class="bp-panel-head">
             <div>
+                <h2><i class="ph-fill ph-clipboard-text" aria-hidden="true"></i> Conferências e relatos das unidades recebedoras</h2>
+                <p>Analise entregas informadas pelas escolas/unidades e solicitações de conferência ou correção.</p>
+            </div>
+        </div>
+        @forelse(($deliveryConferences ?? collect()) as $conf)
+            <article class="bp-item" style="flex-direction:column;align-items:stretch;gap:.75rem">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;align-items:flex-start">
+                    <div>
+                        <strong>{{ $conf->kindLabel() }} · {{ $conf->customer?->trade_name ?: $conf->customer?->name }}</strong>
+                        <small>{{ $conf->organization?->name }}@if($conf->receipt) · {{ $conf->receipt->formatted_number }}@endif · Por {{ $conf->submitted_by_name }} em {{ $conf->created_at?->format('d/m/Y H:i') }}</small>
+                    </div>
+                    <span class="bp-badge is-{{ $conf->statusTone() }}">{{ $conf->statusLabel() }}</span>
+                </div>
+                @if(!empty($conf->items))
+                    <div class="bp-table-wrap">
+                        <table class="bp-table">
+                            <thead><tr><th>Produto</th><th class="bp-num">Previsto</th><th class="bp-num">Recebido</th><th class="bp-num">Diferença</th></tr></thead>
+                            <tbody>
+                                @foreach($conf->items as $ci)
+                                    @php $diff = (float) ($ci['difference'] ?? 0); @endphp
+                                    <tr>
+                                        <td>{{ $ci['product_name'] ?? 'Produto' }}</td>
+                                        <td class="bp-num">{{ number_format((float) ($ci['expected_quantity'] ?? 0), 3, ',', '.') }} {{ $ci['unit'] ?? '' }}</td>
+                                        <td class="bp-num"><strong>{{ number_format((float) ($ci['received_quantity'] ?? 0), 3, ',', '.') }} {{ $ci['unit'] ?? '' }}</strong></td>
+                                        <td class="bp-num {{ $diff > 0 ? 'bp-diff-pos' : ($diff < 0 ? 'bp-diff-neg' : 'bp-diff-zero') }}">{{ $diff > 0 ? '+' : '' }}{{ number_format($diff, 3, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+                @if($conf->notes)
+                    <div style="font-size:.86rem;color:var(--bp-text)"><strong>Observação da unidade:</strong> {{ $conf->notes }}</div>
+                @endif
+                <form method="post" action="{{ route('delivery.buyer-conferences.review', [$tenant, $conf->id]) }}" style="display:grid;gap:.6rem;padding-top:.6rem;border-top:1px solid var(--bp-line)">
+                    @csrf
+                    <input class="bp-input" name="review_notes" value="{{ $conf->review_notes }}" placeholder="Resposta ou providência tomada (opcional)">
+                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end">
+                        <button type="submit" name="status" value="in_review" class="bp-btn">Em conferência</button>
+                        <button type="submit" name="status" value="rejected" class="bp-btn bp-btn--danger">Recusar</button>
+                        <button type="submit" name="status" value="resolved" class="bp-btn bp-btn--primary">Marcar como resolvido</button>
+                    </div>
+                </form>
+            </article>
+        @empty
+            <p style="color:var(--bp-muted);font-size:.86rem">Nenhuma conferência ou relato de entrega recebido ainda.</p>
+        @endforelse
+    </section>
+
+    <section class="bp-panel">
+        <div class="bp-panel-head">
+            <div>
                 <h2><i class="ph-fill ph-key" aria-hidden="true"></i> Autorização por projeto e compradora</h2>
                 <p>Defina quais organizações compradoras podem enviar propostas de ajuste de limite.</p>
             </div>

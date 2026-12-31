@@ -324,8 +324,16 @@ public class DownloadedFilesActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView badge = new TextView(this);
-        boolean isPdf = "application/pdf".equalsIgnoreCase(item.mimeType());
-        badge.setText(isPdf ? "PDF" : "ARQ");
+        String mimeLower = item.mimeType() == null ? "" : item.mimeType().toLowerCase(Locale.ROOT);
+        String nameLower = item.fileName() == null ? "" : item.fileName().toLowerCase(Locale.ROOT);
+        boolean isPdf = "application/pdf".equalsIgnoreCase(mimeLower) || nameLower.endsWith(".pdf");
+        String badgeLabel = isPdf ? "PDF"
+            : (nameLower.endsWith(".csv") || mimeLower.contains("csv")) ? "CSV"
+            : (nameLower.endsWith(".xlsx") || nameLower.endsWith(".xls") || mimeLower.contains("spreadsheet") || mimeLower.contains("excel")) ? "XLS"
+            : (nameLower.endsWith(".xml") || mimeLower.contains("xml")) ? "XML"
+            : mimeLower.startsWith("image/") ? "IMG"
+            : "ARQ";
+        badge.setText(badgeLabel);
         badge.setTextSize(11);
         badge.setTypeface(null, Typeface.BOLD);
         badge.setTextColor(isPdf ? theme.pdfBadgeText : theme.primaryText);
@@ -421,7 +429,20 @@ public class DownloadedFilesActivity extends Activity {
             view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(view);
         } catch (Exception ignored) {
-            Toast.makeText(this, "Nenhum aplicativo encontrado para abrir este arquivo.", Toast.LENGTH_SHORT).show();
+            String lower = item.fileName() == null ? "" : item.fileName().toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".csv") || lower.endsWith(".xml") || lower.endsWith(".txt") || lower.endsWith(".json")) {
+                try {
+                    Intent viewText = new Intent(Intent.ACTION_VIEW);
+                    viewText.setDataAndType(item.uri(), "text/plain");
+                    viewText.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(viewText);
+                    return;
+                } catch (Exception ignoredAgain) {
+                    // Fallback para compartilhamento abaixo.
+                }
+            }
+            Toast.makeText(this, "Nenhum editor encontrado; escolha um app para abrir ou enviar.", Toast.LENGTH_SHORT).show();
+            shareItem(item);
         }
     }
 

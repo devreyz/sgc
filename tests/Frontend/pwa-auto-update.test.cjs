@@ -42,3 +42,14 @@ test('buildCacheBustUrl sets sanitized _app_v param while preserving existing qu
     assert.equal(url.searchParams.get('_app_v'), '2026.09.19.abc123');
     assert.equal(url.hash, '#top');
 });
+
+test('isAuthFlowPath identifies authentication and identity confirmation paths', async () => {
+    const { isAuthFlowPath } = await loadUpdater();
+    assert.equal(isAuthFlowPath('/identity/confirm'), true);
+    assert.equal(isAuthFlowPath('/identity/status'), true);
+    assert.equal(isAuthFlowPath('/login'), true);
+    assert.equal(isAuthFlowPath('/auth/google'), true);
+    assert.equal(isAuthFlowPath('/acesso/verificar'), true);
+    assert.equal(isAuthFlowPath('/app'), false);
+    assert.equal(isAuthFlowPath('/coop/dashboard'), false);
+});

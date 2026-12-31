@@ -28,7 +28,7 @@
     --bp-info-soft: var(--ui-color-info-soft, #eef4ff);
 
     grid-column: 1 / -1;
-    width: min(100%, 1180px);
+    width: min(100%, var(--app-workspace-max, 1760px));
     max-width: 100%;
     margin-inline: auto;
     min-width: 0;
@@ -177,11 +177,117 @@
 .buyer-page .bp-bar-track { height: 9px; border-radius: 999px; background: var(--bp-soft); border: 1px solid var(--bp-line); overflow: hidden; }
 .buyer-page .bp-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--bp-success); }
 
+/* Fluxo / stepper de faturamento */
+.buyer-page .bp-stepper { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+.buyer-page .bp-step { display: grid; gap: .3rem; padding: .62rem .68rem; border: 1px solid var(--bp-line); border-radius: 12px; background: var(--bp-soft); color: var(--bp-muted); min-width: 0; }
+.buyer-page .bp-step-head { display: flex; align-items: center; gap: .38rem; font-size: .74rem; font-weight: 800; }
+.buyer-page .bp-step-dot { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--bp-card); border: 1px solid var(--bp-line-strong); font-size: .68rem; flex-shrink: 0; color: var(--bp-muted); }
+.buyer-page .bp-step span.bp-step-sub { font-size: .7rem; color: var(--bp-faint); line-height: 1.25; }
+.buyer-page .bp-step.is-done { background: var(--bp-success-soft); border-color: color-mix(in srgb, var(--bp-success) 32%, transparent); color: var(--bp-success); }
+.buyer-page .bp-step.is-done .bp-step-dot { background: var(--bp-success); border-color: var(--bp-success); color: #fff; }
+.buyer-page .bp-step.is-active { background: var(--bp-card); border-color: var(--bp-primary); color: var(--bp-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bp-primary) 12%, transparent); }
+.buyer-page .bp-step.is-active .bp-step-dot { background: var(--bp-primary); border-color: var(--bp-primary); color: #fff; }
+.buyer-page .bp-step.is-warning { background: var(--bp-warning-soft); border-color: color-mix(in srgb, var(--bp-warning) 35%, transparent); color: var(--bp-warning); }
+.buyer-page .bp-step.is-warning .bp-step-dot { background: var(--bp-warning); border-color: var(--bp-warning); color: #fff; }
+
+/* Callouts contextuais */
+.buyer-page .bp-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; border-radius: 14px; border: 1px solid var(--bp-line); background: var(--bp-soft); color: var(--bp-text); font-size: .84rem; line-height: 1.4; }
+.buyer-page .bp-callout-body { display: flex; align-items: flex-start; gap: .62rem; flex: 1; min-width: min(100%, 220px); }
+.buyer-page .bp-callout-body > i { font-size: 1.2rem; margin-top: .08rem; flex-shrink: 0; }
+.buyer-page .bp-callout-body strong { display: block; font-size: .88rem; font-weight: 800; }
+.buyer-page .bp-callout-body span { display: block; font-size: .8rem; opacity: .92; margin-top: .1rem; }
+.buyer-page .bp-callout.is-warning { background: var(--bp-warning-soft); border-color: color-mix(in srgb, var(--bp-warning) 36%, transparent); color: var(--bp-text); }
+.buyer-page .bp-callout.is-warning .bp-callout-body > i { color: var(--bp-warning); }
+.buyer-page .bp-callout.is-info { background: var(--bp-info-soft); border-color: color-mix(in srgb, var(--bp-info) 30%, transparent); color: var(--bp-text); }
+.buyer-page .bp-callout.is-info .bp-callout-body > i { color: var(--bp-info); }
+.buyer-page .bp-callout.is-success { background: var(--bp-success-soft); border-color: color-mix(in srgb, var(--bp-success) 32%, transparent); color: var(--bp-text); }
+.buyer-page .bp-callout.is-success .bp-callout-body > i { color: var(--bp-success); }
+
+/* Barra compacta de progresso financeiro */
+.buyer-page .bp-progress { display: grid; gap: .32rem; }
+.buyer-page .bp-progress-meta { display: flex; justify-content: space-between; gap: .5rem; font-size: .74rem; color: var(--bp-muted); font-weight: 700; }
+.buyer-page .bp-progress-meta strong { color: var(--bp-text); font-variant-numeric: tabular-nums; }
+.buyer-page .bp-progress-track { height: 7px; border-radius: 999px; background: var(--bp-soft); border: 1px solid var(--bp-line); overflow: hidden; }
+.buyer-page .bp-progress-fill { display: block; height: 100%; border-radius: 999px; background: var(--bp-success); }
+.buyer-page .bp-hero .bp-progress-track { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .12); }
+.buyer-page .bp-hero .bp-progress-fill { background: var(--bp-accent); }
+.buyer-page .bp-hero .bp-progress-meta, .buyer-page .bp-hero .bp-progress-meta strong { color: var(--bp-hero-ink); }
+
+/* Cards mobile de distribuições / itens */
+.buyer-page .bp-dist-cards { display: none; gap: .6rem; }
+.buyer-page .bp-dist-card { display: grid; gap: .5rem; padding: .8rem .9rem; border: 1px solid var(--bp-line); border-radius: 13px; background: var(--bp-soft); min-width: 0; }
+.buyer-page .bp-dist-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; }
+.buyer-page .bp-dist-product { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.buyer-page .bp-dist-product strong { display: block; font-size: .88rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.buyer-page .bp-dist-product small { display: block; font-size: .75rem; color: var(--bp-muted); margin-top: .08rem; }
+.buyer-page .bp-dist-value { font-size: .95rem; font-weight: 830; color: var(--bp-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.buyer-page .bp-dist-meta { display: flex; flex-wrap: wrap; gap: .35rem .85rem; padding-top: .45rem; border-top: 1px solid var(--bp-line); font-size: .76rem; color: var(--bp-muted); font-variant-numeric: tabular-nums; }
+.buyer-page .bp-dist-meta span { display: inline-flex; align-items: center; gap: .25rem; }
+
+/* Área de envio de documentos e notas */
+.buyer-page .bp-upload-box { display: grid; gap: .8rem; padding: .95rem; border: 1.5px dashed var(--bp-line-strong); border-radius: 14px; background: var(--bp-soft); }
+.buyer-page .bp-upload-head { display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 800; color: var(--bp-text); }
+.buyer-page .bp-upload-head i { color: var(--bp-primary); font-size: 1.15rem; }
+.buyer-page .bp-file-input { width: 100%; padding: .6rem .75rem; border: 1px solid var(--bp-line-strong); border-radius: 11px; background: var(--bp-card); color: var(--bp-text); font: inherit; font-size: .84rem; }
+.buyer-page .bp-file-input::file-selector-button { margin-right: .65rem; padding: .35rem .7rem; border: 0; border-radius: 8px; background: var(--bp-primary); color: #fff; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+
+/* Grade de atalhos rápidos */
+.buyer-page .bp-quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+.buyer-page .bp-quick-tile { display: grid; gap: .35rem; justify-items: start; padding: .82rem .9rem; border: 1px solid var(--bp-line); border-radius: 14px; background: var(--bp-card); color: var(--bp-text); text-decoration: none; box-shadow: var(--ui-shadow-sm); transition: border-color .15s ease; min-width: 0; }
+.buyer-page .bp-quick-tile:hover { border-color: var(--bp-primary); }
+.buyer-page .bp-quick-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--bp-soft); color: var(--bp-primary); font-size: 1.1rem; }
+.buyer-page .bp-quick-tile strong { font-size: .84rem; font-weight: 800; }
+.buyer-page .bp-quick-tile small { font-size: .72rem; color: var(--bp-muted); line-height: 1.25; }
+
+/* Faixa de metadados compactos */
+.buyer-page .bp-meta-strip { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.buyer-page .bp-meta-chip { display: inline-flex; align-items: center; gap: .28rem; padding: .2rem .55rem; border-radius: 999px; background: var(--bp-card); border: 1px solid var(--bp-line); font-size: .72rem; color: var(--bp-muted); font-weight: 660; white-space: nowrap; }
+
+/* Abas segmentadas (somatória / por unidade / individuais) */
+.buyer-page .bp-tabs { display: flex; flex-wrap: wrap; gap: .38rem; padding: .3rem; border-radius: 13px; border: 1px solid var(--bp-line); background: var(--bp-soft); }
+.buyer-page .bp-tab { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: .38rem; min-height: 38px; padding: .4rem .8rem; border: 0; border-radius: 10px; background: transparent; color: var(--bp-muted); font: inherit; font-size: .8rem; font-weight: 760; cursor: pointer; white-space: nowrap; transition: background-color .15s ease, color .15s ease; }
+.buyer-page .bp-tab:hover { color: var(--bp-text); }
+.buyer-page .bp-tab.is-active { background: var(--bp-primary); color: var(--bp-on-brand); box-shadow: var(--ui-shadow-sm); }
+.buyer-page .bp-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: .68rem; font-weight: 800; background: color-mix(in srgb, currentColor 14%, transparent); }
+.buyer-page .bp-tab-panel[hidden] { display: none !important; }
+
+/* Faixa rápida de somatória */
+.buyer-page .bp-summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .55rem; }
+.buyer-page .bp-summary-tile { display: grid; gap: .18rem; padding: .72rem .85rem; border-radius: 13px; border: 1px solid var(--bp-line); background: var(--bp-soft); text-decoration: none; color: var(--bp-text); }
+.buyer-page .bp-summary-tile span { font-size: .72rem; color: var(--bp-muted); font-weight: 680; }
+.buyer-page .bp-summary-tile strong { font-size: 1.05rem; font-weight: 830; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* Cartão/acordeão por unidade recebedora */
+.buyer-page .bp-unit-list { display: grid; gap: .75rem; }
+.buyer-page .bp-unit-card { border: 1px solid var(--bp-line); border-radius: 14px; background: var(--bp-soft); overflow: hidden; }
+.buyer-page .bp-unit-card > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .85rem 1rem; background: var(--bp-card); }
+.buyer-page .bp-unit-card > summary::-webkit-details-marker { display: none; }
+.buyer-page .bp-unit-card[open] > summary { border-bottom: 1px solid var(--bp-line); }
+.buyer-page .bp-unit-body { padding: .85rem 1rem; display: grid; gap: .65rem; }
+
+/* Linha de cópia de link */
+.buyer-page .bp-copy-row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; padding: .55rem .7rem; border-radius: 11px; border: 1px solid var(--bp-line); background: var(--bp-card); }
+.buyer-page .bp-copy-row code { flex: 1 1 180px; min-width: 0; font-size: .74rem; color: var(--bp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.buyer-page .bp-diff-pos { color: var(--bp-info); font-weight: 800; }
+.buyer-page .bp-diff-neg { color: var(--bp-danger); font-weight: 800; }
+.buyer-page .bp-diff-zero { color: var(--bp-success); font-weight: 800; }
+
 html[data-theme="dark"] .buyer-page .bp-badge.is-success,
 [data-theme="dark"] .buyer-page .bp-badge.is-success { color: #6ee7b7; }
+html[data-theme="dark"] .buyer-page .bp-step.is-active,
+[data-theme="dark"] .buyer-page .bp-step.is-active { color: var(--bp-accent); border-color: var(--bp-accent); }
+html[data-theme="dark"] .buyer-page .bp-step.is-active .bp-step-dot,
+[data-theme="dark"] .buyer-page .bp-step.is-active .bp-step-dot { background: var(--bp-accent); border-color: var(--bp-accent); color: var(--bp-on-accent); }
+@media (max-width: 900px) {
+    .buyer-page .bp-stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .buyer-page .bp-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 767px) {
     .buyer-page { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
     .buyer-page .bp-hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .buyer-page .bp-desktop-table { display: none; }
+    .buyer-page .bp-dist-cards { display: grid; }
 }
 </style>
 @endpush

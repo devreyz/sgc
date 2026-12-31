@@ -6,7 +6,7 @@
 
 @push('styles')
 <style>
-    .notify-settings { grid-column: 1 / -1; width: min(100%, 1060px); margin-inline: auto; }
+    .notify-settings { grid-column: 1 / -1; width: min(100%, 1480px); margin-inline: auto; }
     .notify-settings form, .notify-settings section { display: grid; gap: .75rem; }
     .notify-settings h2 { margin: .6rem 0 0; font-size: 1.02rem; font-weight: 750; }
     .notify-settings .notify-event { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .7rem 1rem; padding: 1rem; border: 1px solid var(--ui-color-border); border-radius: .85rem; background: var(--ui-color-surface); }

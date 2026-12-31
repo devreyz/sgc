@@ -54,6 +54,7 @@ use App\Http\Controllers\Auth\PasskeyManagementController;
 use App\Http\Controllers\Auth\SecurityController;
 use App\Http\Controllers\Buyer\BuyerBillingAuthorizationController;
 use App\Http\Controllers\Buyer\BuyerPortalController;
+use App\Http\Controllers\Buyer\BuyerUnitCheckinController;
 use App\Http\Controllers\ClientDiagnosticController;
 use App\Http\Controllers\Delivery\AssociateProjectController;
 use App\Http\Controllers\Delivery\DeliveryConferenceSheetController;
@@ -425,6 +426,17 @@ Route::prefix('{tenant:slug}/associate')->name('associate.')->middleware('associ
     Route::get('/deliveries', [AssociateDashboardController::class, 'deliveries'])->name('deliveries');
     Route::get('/services', [AssociateDashboardController::class, 'services'])->name('services');
     Route::get('/ledger', [AssociateDashboardController::class, 'ledger'])->name('ledger');
+});
+
+Route::prefix('{tenant:slug}/receiving-unit')->name('buyer.unit-checkin.')->middleware(['public.headers'])->group(function () {
+    Route::get('/{token}', [BuyerUnitCheckinController::class, 'show'])
+        ->middleware('throttle.operations:60,1')
+        ->where('token', '[A-Za-z0-9]{32,64}')
+        ->name('show');
+    Route::post('/{token}', [BuyerUnitCheckinController::class, 'store'])
+        ->middleware('throttle.operations:20,1')
+        ->where('token', '[A-Za-z0-9]{32,64}')
+        ->name('store');
 });
 
 Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(function () {
@@ -974,6 +986,10 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/billings', [BuyerPortalController::class, 'billings'])->name('billings.index');
         Route::get('/billings/{receipt}', [BuyerPortalController::class, 'showBilling'])->whereNumber('receipt')->name('billings.show');
         Route::get('/billings/{receipt}/documents/{document}', [BuyerPortalController::class, 'downloadBillingDocument'])->whereNumber(['receipt', 'document'])->name('billings.document');
+        Route::post('/billings/{receipt}/documents', [BuyerPortalController::class, 'storeBillingDocument'])->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('billings.documents.store');
+        Route::post('/units/authorizations', [BuyerPortalController::class, 'storeUnitAuthorization'])->middleware('throttle.operations:20,1')->name('unit-authorizations.store');
+        Route::post('/units/authorizations/{unitAuthorization}/revoke', [BuyerPortalController::class, 'revokeUnitAuthorization'])->middleware('throttle.operations:20,1')->whereNumber('unitAuthorization')->name('unit-authorizations.revoke');
+        Route::post('/conferences', [BuyerPortalController::class, 'storeDeliveryConference'])->middleware('throttle.operations:20,1')->name('conferences.store');
         Route::get('/notifications', [BuyerPortalController::class, 'notifications'])->name('notifications.index');
         Route::post('/notifications/{id}/read', [BuyerPortalController::class, 'markNotificationRead'])->name('notifications.read');
         Route::post('/notifications/read-all', [BuyerPortalController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
@@ -989,6 +1005,7 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/buyer-limit-requests', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'index'])->name('buyer-limit-requests.index');
         Route::post('/buyer-limit-requests/{limitRequest}/review', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'review'])->whereNumber('limitRequest')->name('buyer-limit-requests.review');
         Route::post('/projects/{project}/organizations/{organization}/limit-permission', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'togglePermission'])->whereNumber(['project', 'organization'])->name('buyer-limit-requests.permission');
+        Route::post('/buyer-conferences/{conference}/review', [\App\Http\Controllers\Delivery\BuyerLimitApprovalController::class, 'reviewConference'])->whereNumber('conference')->name('buyer-conferences.review');
     });
 
     // Delivery Sheet (Fichas de Entrega) Routes — accessible to registrador, financeiro and admin

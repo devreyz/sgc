@@ -99,6 +99,19 @@ class EnsureBuyerOrganizationAccess
             }
         }
 
+        $receiptId = $request->route('receipt');
+        if ($receiptId) {
+            $receiptOrganizationId = $this->receiptOrganizationId($tenantId, $this->routeId($receiptId));
+            if ($receiptOrganizationId) {
+                $matchedAccess = $authorizedAccesses->first(
+                    fn (OrganizationAuthorizedEmail $access): bool => (int) $access->organization_id === $receiptOrganizationId
+                );
+                if ($matchedAccess) {
+                    return $matchedAccess;
+                }
+            }
+        }
+
         $projectId = $request->route('project');
         if ($projectId) {
             $projectId = $this->routeId($projectId);
@@ -145,6 +158,15 @@ class EnsureBuyerOrganizationAccess
                     ->where('active', true)->find($organizationId);
             }
         }
+
+        $receiptId = $request->route('receipt');
+        if ($receiptId) {
+            $receiptOrganizationId = $this->receiptOrganizationId($tenantId, $this->routeId($receiptId));
+            if ($receiptOrganizationId) {
+                return Organization::withoutGlobalScope('tenant')->where('tenant_id', $tenantId)
+                    ->where('active', true)->find($receiptOrganizationId);
+            }
+        }
         $buyerRequestId = $request->route('buyerRequest');
         if ($buyerRequestId) {
             $organizationId = DB::table('buyer_requests')
@@ -178,6 +200,30 @@ class EnsureBuyerOrganizationAccess
                     ->where('active', true)
                     ->find($organizationId);
             }
+        }
+
+        return null;
+    }
+
+    private function receiptOrganizationId(int $tenantId, int $receiptId): ?int
+    {
+        $row = DB::table('customer_billing_receipts')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $receiptId)
+            ->first(['organization_id', 'customer_id']);
+        if (! $row) {
+            return null;
+        }
+        if ($row->organization_id) {
+            return (int) $row->organization_id;
+        }
+        if ($row->customer_id) {
+            $orgId = DB::table('customers')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $row->customer_id)
+                ->value('organization_id');
+
+            return $orgId ? (int) $orgId : null;
         }
 
         return null;
