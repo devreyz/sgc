@@ -48,8 +48,55 @@ class DesktopResponsiveLayoutContractTest extends TestCase
         $this->assertStringNotContainsString('width: min(100%, 1140px);', $associate);
         $this->assertStringContainsString('var(--app-workspace-max, 1760px)', $associate);
         $this->assertStringContainsString('repeat(auto-fill, minmax(min(100%, 210px), 1fr))', $associate);
+        $this->assertStringNotContainsString('home-statement', $associate);
+        $this->assertStringNotContainsString('Ver extrato', $associate);
+        $this->assertStringNotContainsString('max-width: 152px;', $associate);
+        $this->assertStringContainsString('home-hero-bottom', $associate);
+        $this->assertStringContainsString('home-weather-chip--spacious', $associate);
 
         $this->assertStringNotContainsString('width: min(100%, 1180px);', $buyerCampo);
         $this->assertStringContainsString('var(--app-workspace-max, 1760px)', $buyerCampo);
+    }
+
+    public function test_accounting_and_buyer_portals_share_campo_emerald_hero_and_responsive_cards(): void
+    {
+        $accCss = file_get_contents(resource_path('css/accounting-portal.css'));
+        $accIndex = file_get_contents(resource_path('views/accounting/index.blade.php'));
+        $accProcesses = file_get_contents(resource_path('views/accounting/processes/index.blade.php'));
+        $accShow = file_get_contents(resource_path('views/accounting/processes/show.blade.php'));
+        $accAccess = file_get_contents(resource_path('views/accounting/access/index.blade.php'));
+        $accFiscalShow = file_get_contents(resource_path('views/accounting/fiscal/show.blade.php'));
+        $accReview = file_get_contents(resource_path('views/accounting/program-document-review.blade.php'));
+        $accJs = file_get_contents(resource_path('js/accounting-portal.js'));
+
+        $this->assertStringContainsString('background: var(--theme-gradient-hero);', $accCss);
+        $this->assertStringContainsString('.acc-dashboard-grid', $accCss);
+        $this->assertStringContainsString('.acc-mobile-cards', $accCss);
+        $this->assertStringNotContainsString('backdrop-filter: blur(', $accCss);
+
+        $this->assertStringContainsString('acc-dashboard-grid', $accIndex);
+        $this->assertStringNotContainsString('unpkg.com/@phosphor-icons', $accIndex);
+        $this->assertStringNotContainsString('unpkg.com/@phosphor-icons', $accJs);
+        $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/@phosphor-icons', $accProcesses);
+        $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/@phosphor-icons', $accShow);
+        $this->assertStringContainsString('acc-mobile-cards', $accAccess);
+        $this->assertStringContainsString('acc-mobile-cards', $accFiscalShow);
+        $this->assertStringContainsString('acc-mobile-cards', $accReview);
+
+        $buyerCampo = file_get_contents(resource_path('views/buyer/_campo.blade.php'));
+        $buyerDashboard = file_get_contents(resource_path('views/buyer/dashboard.blade.php'));
+        $buyerProject = file_get_contents(resource_path('views/buyer/project-show.blade.php'));
+        $buyerReqCreate = file_get_contents(resource_path('views/buyer/request-create.blade.php'));
+        $buyerReqShow = file_get_contents(resource_path('views/buyer/request-show.blade.php'));
+        $buyerReport = file_get_contents(resource_path('views/buyer/report.blade.php'));
+        $buyerCheckin = file_get_contents(resource_path('views/buyer/unit-checkin.blade.php'));
+
+        $this->assertStringContainsString('.bp-workspace-grid', $buyerCampo);
+        $this->assertStringContainsString('bp-workspace-grid', $buyerDashboard);
+        $this->assertStringContainsString('bp-workspace-grid', $buyerReqCreate);
+        $this->assertStringContainsString('bp-dist-cards', $buyerProject);
+        $this->assertStringContainsString('bp-dist-cards', $buyerReqShow);
+        $this->assertStringContainsString('bp-dist-cards', $buyerReport);
+        $this->assertStringContainsString('bp-checkin-hero', $buyerCheckin);
     }
 }

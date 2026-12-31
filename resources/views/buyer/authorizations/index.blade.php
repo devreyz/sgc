@@ -34,7 +34,7 @@
         @if($organizations->count() > 1)
             <nav style="display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.2rem" aria-label="Organização representada">
                 @foreach($organizations as $availableOrganization)
-                    <a class="bp-btn {{ $availableOrganization->is($organization) ? 'bp-btn--primary' : '' }}" style="min-height:34px;padding:0 11px;font-size:.78rem" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug, 'organization' => $availableOrganization->id]) }}">{{ $availableOrganization->short_name ?: $availableOrganization->name }}</a>
+                    <a class="bp-btn bp-btn--sm {{ $availableOrganization->is($organization) ? 'bp-btn--primary' : '' }}" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug, 'organization' => $availableOrganization->id]) }}">{{ $availableOrganization->short_name ?: $availableOrganization->name }}</a>
                 @endforeach
             </nav>
         @endif
@@ -49,7 +49,7 @@
                         default => 'info',
                     };
                 @endphp
-                <a class="bp-item" style="flex-direction:column;align-items:stretch;gap:.55rem" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}">
+                <a class="bp-item bp-item--card" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}">
                     <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start">
                         <div class="min-w-0">
                             <strong>{{ $round->receipt?->formatted_number }} · versão {{ $round->sequence }}</strong>
@@ -57,9 +57,9 @@
                         </div>
                         <span class="bp-badge is-{{ $rTone }}">{{ $round->status->label() }}</span>
                     </div>
-                    <div style="display:flex;justify-content:space-between;align-items:baseline;padding-top:.45rem;border-top:1px solid var(--bp-line);font-size:.82rem">
-                        <span style="color:var(--bp-muted)">{{ $round->sent_at?->format('d/m/Y H:i') }}</span>
-                        <strong style="font-size:1rem;font-variant-numeric:tabular-nums">R$ {{ number_format((float) data_get($round->snapshot, 'totals.net', 0), 2, ',', '.') }}</strong>
+                    <div class="bp-item-foot">
+                        <span>{{ $round->sent_at?->format('d/m/Y H:i') }}</span>
+                        <span class="bp-item-amount">R$ {{ number_format((float) data_get($round->snapshot, 'totals.net', 0), 2, ',', '.') }}</span>
                     </div>
                 </a>
             @empty
@@ -68,7 +68,7 @@
                         <i class="ph-fill ph-info" aria-hidden="true"></i>
                         <div>
                             <strong>Nenhuma cobrança foi enviada para análise ainda</strong>
-                            <span>Quando a equipe contábil fechar um faturamento e enviá-lo para revisão, ele aparecerá aqui para aprovação formal. Enquanto isso, você pode acompanhar e anexar documentos na aba <strong>Faturas</strong>.</span>
+                            <span>Quando a equipe contábil da fornecedora fechar um faturamento e enviá-lo para conferência, ele aparecerá aqui para aprovação formal. Enquanto isso, acompanhe entregas, notas fiscais recebidas e pagamentos em <strong>Faturas</strong>.</span>
                         </div>
                     </div>
                     <a class="bp-btn bp-btn--primary" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">Ver faturas</a>

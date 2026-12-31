@@ -153,9 +153,9 @@
         margin: 2px 0 0;
         color: color-mix(in srgb, var(--home-hero-ink) 70%, transparent);
         font-size: .74rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        line-height: 1.3;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     /* Status strip inside hero for non-producers */
@@ -193,21 +193,50 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* Balance row for producers */
-    .member-home .home-balance-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 0; flex-wrap: wrap; }
-    .member-home .home-balance { display: grid; gap: 5px; min-width: 0; }
+    /* Balance & weather bottom area inside hero */
+    .member-home .home-hero-bottom {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        min-width: 0;
+        padding-top: 12px;
+        border-top: 1px solid color-mix(in srgb, var(--home-hero-ink) 12%, transparent);
+    }
+    .member-home .home-balance { display: grid; gap: 5px; min-width: 0; flex: 1 1 auto; }
     .member-home .home-balance-label { color: var(--home-hero-muted); font-size: .82rem; font-weight: 560; }
     .member-home .home-balance strong {
         color: var(--home-hero-ink); font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.05;
         letter-spacing: -.04em; font-weight: 820; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
     }
-    .member-home .home-statement {
-        display: inline-flex; min-height: 42px; flex: 0 0 auto; align-items: center; justify-content: center;
-        gap: 6px; border-radius: 12px; padding: 9px 14px; background: var(--home-lime); color: var(--home-on-lime);
-        font-size: .82rem; font-weight: 800; white-space: nowrap;
-    }
-    .member-home .home-caption { display: flex; align-items: center; gap: 6px; color: var(--home-hero-muted); font-size: .74rem; line-height: 1.3; }
+    .member-home .home-caption { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--home-hero-muted); font-size: .74rem; line-height: 1.3; }
     .member-home .home-caption i { font-size: 14px; color: var(--home-lime); }
+    .member-home .home-weather-chip--spacious {
+        max-width: none;
+        min-width: 205px;
+        min-height: 58px;
+        flex: 0 1 auto;
+        padding: .6rem .88rem;
+        border-radius: 16px;
+        gap: .7rem;
+        cursor: pointer;
+    }
+    .member-home .home-weather-chip--spacious .home-weather-chip__copy small {
+        white-space: nowrap;
+        overflow: visible;
+        text-overflow: clip;
+    }
+    .member-home .home-weather-chip--solo {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .member-home .home-weather-chip__caret {
+        margin-left: auto;
+        opacity: .72;
+        font-size: 16px;
+        color: var(--home-hero-ink);
+        flex: 0 0 auto;
+    }
 
     .member-home .home-top { display: grid; gap: 12px; min-width: 0; }
     .member-home .home-top > :only-child { grid-column: 1 / -1; }
@@ -493,7 +522,7 @@
 
     @media (hover: hover) {
         .member-home .home-shortcut:hover { border-color: var(--ui-color-primary); background: var(--home-paper); transform: translateY(-1px); }
-        .member-home .home-statement:hover, .member-home .home-card-cta:hover { filter: brightness(1.06); }
+        .member-home .home-card-cta:hover { filter: brightness(1.06); }
         .member-home .home-metric:hover { background: var(--home-soft); }
         .member-home .home-link:hover { text-decoration: underline; }
     }
@@ -545,8 +574,9 @@
         .member-home .home-main-column, .member-home .home-side-column { display: contents; }
     }
     @media (max-width: 520px) {
-        .member-home .home-hero-head { flex-wrap: nowrap; align-items: center; }
-        .member-home .home-weather-chip { max-width: 152px; padding: .38rem .58rem; }
+        .member-home .home-hero-head { flex-wrap: wrap; align-items: center; }
+        .member-home .home-hero-bottom { display: grid; gap: 12px; align-items: stretch; }
+        .member-home .home-weather-chip--spacious { width: 100%; min-width: 0; max-width: none; justify-content: flex-start; padding: .62rem .85rem; }
         .member-home .home-member-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .member-home .home-member-strip > :last-child { grid-column: 1 / -1; }
     }
@@ -618,10 +648,50 @@
                     </div>
                 </div>
 
+                @if(! empty($canSwitchOrganization))
+                    <nav class="home-hero-hubbar" aria-label="Organizações">
+                        <a class="home-hub-pill" href="{{ route('tenant.select', ['switch' => 1]) }}">
+                            <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
+                            <span>Organizações</span>
+                        </a>
+                    </nav>
+                @endif
+            </div>
+
+            @if($memberActivity['sales'])
+                <div class="home-hero-bottom">
+                    <div class="home-balance">
+                        <span class="home-balance-label">A receber</span>
+                        <strong data-member-summary="receivable">—</strong>
+                        <span class="home-caption"><i class="ph ph-wallet" aria-hidden="true"></i> Recebimentos de vendas</span>
+                    </div>
+
+                    @if(! empty($weatherUrl))
+                        <button
+                            type="button"
+                            class="home-weather-chip home-weather-chip--spacious"
+                            data-member-weather
+                            data-weather-url="{{ $weatherUrl }}"
+                            aria-haspopup="dialog"
+                            aria-controls="member-weather-dialog"
+                            aria-label="Ver previsão do tempo"
+                        >
+                            <span class="home-weather-chip__icon" aria-hidden="true">
+                                <i class="ph-duotone ph-cloud-sun" data-weather-icon></i>
+                            </span>
+                            <span class="home-weather-chip__copy">
+                                <strong data-weather-temp>--°</strong>
+                                <small data-weather-summary>Carregando tempo…</small>
+                            </span>
+                            <i class="ph ph-caret-right home-weather-chip__caret" aria-hidden="true"></i>
+                        </button>
+                    @endif
+                </div>
+            @else
                 @if(! empty($weatherUrl))
                     <button
                         type="button"
-                        class="home-weather-chip"
+                        class="home-weather-chip home-weather-chip--spacious home-weather-chip--solo"
                         data-member-weather
                         data-weather-url="{{ $weatherUrl }}"
                         aria-haspopup="dialog"
@@ -635,31 +705,10 @@
                             <strong data-weather-temp>--°</strong>
                             <small data-weather-summary>Carregando tempo…</small>
                         </span>
+                        <i class="ph ph-caret-right home-weather-chip__caret" aria-hidden="true"></i>
                     </button>
                 @endif
-            </div>
 
-            @if(! empty($canSwitchOrganization))
-                <nav class="home-hero-hubbar" aria-label="Organizações">
-                    <a class="home-hub-pill" href="{{ route('tenant.select', ['switch' => 1]) }}">
-                        <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
-                        <span>Organizações</span>
-                    </a>
-                </nav>
-            @endif
-
-            @if($memberActivity['sales'])
-                <div class="home-balance-row">
-                    <div class="home-balance">
-                        <span class="home-balance-label">A receber</span>
-                        <strong data-member-summary="receivable">—</strong>
-                    </div>
-                    <a class="home-statement" href="{{ route('associate.ledger', $portalRoute) }}">
-                        Ver extrato <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-                    </a>
-                </div>
-                <div class="home-caption"><i class="ph ph-wallet" aria-hidden="true"></i> Recebimentos de vendas</div>
-            @else
                 <div class="home-member-strip" aria-label="Resumo do associado">
                     <div class="home-strip-stat">
                         <span><i class="ph-fill ph-check-circle" aria-hidden="true"></i> Situação</span>

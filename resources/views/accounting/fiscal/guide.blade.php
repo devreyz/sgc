@@ -20,7 +20,7 @@
             <button class="acc-button acc-button-primary" type="submit">Consultar regras de saída</button>
         </div>
     </form>
-    <div class="acc-fiscal-guide">
+    <div class="acc-panel-body acc-fiscal-guide">
         <p class="acc-help">Para copiar um código, toque nele. O contexto consultado vale para a lista inteira. Se houver CFOPs distintos, consulte cada operação separadamente.</p>
         @foreach($guide['items'] as $item)
             <article class="acc-fiscal-item">

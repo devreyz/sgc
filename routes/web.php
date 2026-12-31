@@ -664,6 +664,14 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
                 ->name('data.processes.show');
             Route::post('/data/processes/{receipt}/integrity/repair', [AccountingPortalController::class, 'repairIntegrity'])
                 ->middleware('throttle.operations:10,1')->whereNumber('receipt')->name('data.processes.integrity.repair');
+            Route::post('/data/processes/{receipt}/documents', [AccountingPortalController::class, 'storeDocument'])
+                ->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('data.processes.documents.store');
+            Route::get('/processes/{receipt}/documents/{document}', [AccountingPortalController::class, 'downloadDocument'])
+                ->whereNumber(['receipt', 'document'])->name('processes.documents.download');
+            Route::delete('/data/processes/{receipt}/documents/{document}', [AccountingPortalController::class, 'destroyDocument'])
+                ->middleware('throttle.operations:20,1')->whereNumber(['receipt', 'document'])->name('data.processes.documents.destroy');
+            Route::post('/data/processes/{receipt}/conferences/{conference}/review', [AccountingPortalController::class, 'reviewBuyerConference'])
+                ->middleware('throttle.operations:20,1')->whereNumber(['receipt', 'conference'])->name('data.processes.conferences.review');
             Route::post('/data/processes/{receipt}/authorization/send', [AccountingPortalController::class, 'sendAuthorization'])
                 ->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('data.processes.authorization.send');
             Route::post('/data/processes/{receipt}/authorization/access', [AccountingPortalController::class, 'storeAuthorizationAccess'])
@@ -986,7 +994,6 @@ Route::prefix('{tenant:slug}')->middleware(['auth', 'tenant.slug'])->group(funct
         Route::get('/billings', [BuyerPortalController::class, 'billings'])->name('billings.index');
         Route::get('/billings/{receipt}', [BuyerPortalController::class, 'showBilling'])->whereNumber('receipt')->name('billings.show');
         Route::get('/billings/{receipt}/documents/{document}', [BuyerPortalController::class, 'downloadBillingDocument'])->whereNumber(['receipt', 'document'])->name('billings.document');
-        Route::post('/billings/{receipt}/documents', [BuyerPortalController::class, 'storeBillingDocument'])->middleware('throttle.operations:20,1')->whereNumber('receipt')->name('billings.documents.store');
         Route::post('/units/authorizations', [BuyerPortalController::class, 'storeUnitAuthorization'])->middleware('throttle.operations:20,1')->name('unit-authorizations.store');
         Route::post('/units/authorizations/{unitAuthorization}/revoke', [BuyerPortalController::class, 'revokeUnitAuthorization'])->middleware('throttle.operations:20,1')->whereNumber('unitAuthorization')->name('unit-authorizations.revoke');
         Route::post('/conferences', [BuyerPortalController::class, 'storeDeliveryConference'])->middleware('throttle.operations:20,1')->name('conferences.store');

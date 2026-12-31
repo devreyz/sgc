@@ -36,12 +36,12 @@
     <header class="bp-hero">
         <div class="bp-hero-row">
             <div class="min-w-0">
-                <a class="bp-btn bp-btn--ghost-hero" style="min-height:30px;padding:0 10px;font-size:.76rem;margin-bottom:.45rem" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug, 'organization' => $organization->id]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Autorizações</a>
+                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug, 'organization' => $organization->id]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Autorizações</a>
                 <h1>{{ data_get($snapshot, 'identity.receipt.number') ?: ('Cobrança #'.$round->customer_billing_receipt_id) }}</h1>
                 <p>Versão {{ $round->sequence }} · Enviada em {{ $round->sent_at?->format('d/m/Y H:i') ?: '—' }}</p>
             </div>
             <div class="bp-hero-actions">
-                <span class="bp-badge is-{{ $statusTone }}" style="font-size:.82rem;padding:.35rem .8rem">{{ $round->status->label() }}</span>
+                <span class="bp-badge is-{{ $statusTone }} bp-badge--lg">{{ $round->status->label() }}</span>
                 @if($round->receipt)
                     <a class="bp-btn bp-btn--ghost-hero" href="{{ route('buyer.billings.show', ['tenant' => $tenantSlug, 'receipt' => $round->receipt->id]) }}">
                         <i class="ph ph-receipt" aria-hidden="true"></i> Ver faturamento

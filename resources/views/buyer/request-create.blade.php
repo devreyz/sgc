@@ -18,7 +18,7 @@
     <header class="bp-hero">
         <div class="bp-hero-row">
             <div>
-                <a class="bp-btn bp-btn--ghost-hero" style="min-height:30px;padding:0 10px;font-size:.76rem;margin-bottom:.45rem" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar ao projeto</a>
+                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar ao projeto</a>
                 <h1>Nova solicitação de entrega</h1>
                 <p>{{ $project->title }} · Selecione a unidade, adicione produtos e confira o total estimado.</p>
             </div>
@@ -29,54 +29,76 @@
         </div>
     </header>
 
-    <form class="bp-panel" method="POST" action="{{ route('buyer.requests.store', ['tenant' => $tenantSlug, 'project' => $project]) }}" id="buyer-request-form">
+    <form method="POST" action="{{ route('buyer.requests.store', ['tenant' => $tenantSlug, 'project' => $project]) }}" id="buyer-request-form" class="bp-workspace-grid">
         @csrf
 
-        @if($errors->any())
-            <div class="bp-alert is-danger">{{ $errors->first() }}</div>
-        @endif
+        <div class="bp-workspace-main">
+            <section class="bp-panel">
+                @if($errors->any())
+                    <div class="bp-alert is-danger">{{ $errors->first() }}</div>
+                @endif
 
-        @if($customers->isEmpty())
-            <div class="bp-callout is-warning">
-                <div class="bp-callout-body">
-                    <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
-                    <div>
-                        <strong>Nenhuma unidade recebedora ativa encontrada</strong>
-                        <span>Verifique se existem unidades (clientes/escolas) ativas vinculadas a esta organização compradora e ao projeto.</span>
+                @if($customers->isEmpty())
+                    <div class="bp-callout is-warning">
+                        <div class="bp-callout-body">
+                            <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
+                            <div>
+                                <strong>Nenhuma unidade recebedora ativa encontrada</strong>
+                                <span>Verifique se existem unidades (clientes/escolas) ativas vinculadas a esta organização compradora e ao projeto.</span>
+                            </div>
+                        </div>
                     </div>
+                @endif
+
+                <div class="bp-grid-2">
+                    <label class="bp-field">
+                        <span>Unidade de destino</span>
+                        <select class="bp-input" id="customer_id" name="customer_id" data-campo-select data-campo-label="Unidade de destino" required>
+                            <option value="">Selecione a unidade</option>
+                            @foreach($customers as $customer)
+                                <option value="{{ $customer->id }}" @selected((string) old('customer_id', $customers->count() === 1 ? $customer->id : '') === (string) $customer->id)>{{ $customer->trade_name ?: $customer->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="bp-field">
+                        <span>Data de referência</span>
+                        <input class="bp-input" id="reference_date" type="date" name="reference_date" value="{{ old('reference_date', now()->toDateString()) }}">
+                    </label>
                 </div>
-            </div>
-        @endif
 
-        <div class="bp-grid-2">
-            <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Unidade de destino
-                <select class="bp-input" id="customer_id" name="customer_id" data-campo-select data-campo-label="Unidade de destino" required>
-                    <option value="">Selecione a unidade</option>
-                    @foreach($customers as $customer)
-                        <option value="{{ $customer->id }}" @selected((string) old('customer_id', $customers->count() === 1 ? $customer->id : '') === (string) $customer->id)>{{ $customer->trade_name ?: $customer->name }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Data de referência
-                <input class="bp-input" id="reference_date" type="date" name="reference_date" value="{{ old('reference_date', now()->toDateString()) }}">
-            </label>
+                <div id="items" class="bp-form-grid"></div>
+
+                <div>
+                    <button type="button" class="bp-btn" id="add-item"><i class="ph ph-plus-circle" aria-hidden="true"></i> Adicionar produto</button>
+                </div>
+
+                <label class="bp-field">
+                    <span>Observações do pedido</span>
+                    <textarea class="bp-input" id="notes" name="notes" placeholder="Horário preferencial, local de entrega ou orientações...">{{ old('notes') }}</textarea>
+                </label>
+            </section>
         </div>
 
-        <div id="items" style="display:grid;gap:.75rem"></div>
-
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding-top:.4rem">
-            <button type="button" class="bp-btn" id="add-item"><i class="ph ph-plus-circle" aria-hidden="true"></i> Adicionar produto</button>
-            <div style="font-size:.95rem;font-weight:800;font-variant-numeric:tabular-nums">Total estimado: <span id="buyer-req-subtotal-inline">R$ 0,00</span></div>
-        </div>
-
-        <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Observações do pedido
-            <textarea class="bp-input" id="notes" name="notes" placeholder="Horário preferencial, local de entrega ou orientações...">{{ old('notes') }}</textarea>
-        </label>
-
-        <div style="display:flex;justify-content:flex-end;gap:.6rem;flex-wrap:wrap;padding-top:.5rem;border-top:1px solid var(--bp-line)">
-            <a class="bp-btn" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">Cancelar</a>
-            <button class="bp-btn bp-btn--primary" type="submit"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar solicitação</button>
-        </div>
+        <aside class="bp-workspace-side bp-sticky-side">
+            <section class="bp-panel">
+                <div class="bp-panel-head">
+                    <h2><i class="ph-fill ph-receipt" aria-hidden="true"></i> Resumo do pedido</h2>
+                </div>
+                <div class="bp-summary-box">
+                    <div class="bp-summary-line">
+                        <span>Total estimado</span>
+                        <strong id="buyer-req-subtotal-inline">R$ 0,00</strong>
+                    </div>
+                    <small style="color:var(--bp-muted);font-size:.76rem;line-height:1.4">
+                        Os preços unitários são carregados conforme a tabela vigente da unidade selecionada. O valor final é confirmado após a análise das entregas.
+                    </small>
+                </div>
+                <div class="bp-form-grid">
+                    <button class="bp-btn bp-btn--primary" type="submit"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar solicitação</button>
+                    <a class="bp-btn" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">Cancelar</a>
+                </div>
+            </section>
+        </aside>
     </form>
 </main>
 @endsection
@@ -142,22 +164,21 @@
     function createRow() {
         const idx = nextIndex++;
         const row = document.createElement('div');
-        row.className = 'request-item';
-        row.style.cssText = 'display:grid;gap:.65rem;border:1px solid var(--bp-line);border-radius:14px;padding:.9rem;background:var(--bp-soft)';
+        row.className = 'request-item bp-req-row';
         row.innerHTML = `
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.65rem;align-items:end">
-                <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Produto
+            <div class="bp-req-row-fields">
+                <label class="bp-field"><span>Produto</span>
                     <select class="bp-input product-select" name="items[${idx}][product_id]" data-campo-select data-campo-label="Produto" required></select>
                 </label>
-                <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Quantidade
+                <label class="bp-field"><span>Quantidade</span>
                     <input class="bp-input qty-input" type="number" step="0.001" min="0.001" inputmode="decimal" name="items[${idx}][quantity]" placeholder="0,000" required>
                 </label>
             </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;font-size:.8rem;color:var(--bp-muted)">
+            <div class="bp-req-row-foot">
                 <span data-line-meta>Selecione um produto para ver o preço</span>
                 <div style="display:flex;align-items:center;gap:.65rem">
                     <strong data-line-total style="color:var(--bp-text);font-variant-numeric:tabular-nums">R$ 0,00</strong>
-                    <button type="button" class="bp-btn bp-btn--danger" data-remove-item style="min-height:34px;padding:0 10px;font-size:.78rem"><i class="ph ph-trash" aria-hidden="true"></i> Remover</button>
+                    <button type="button" class="bp-btn bp-btn--danger bp-btn--sm" data-remove-item><i class="ph ph-trash" aria-hidden="true"></i> Remover</button>
                 </div>
             </div>
             <input type="hidden" class="item-customer" name="items[${idx}][customer_id]" value="${customerSelect.value}">

@@ -16,21 +16,29 @@
 
 @section('content')
 <main class="acc-shell member-receipt-workspace">
-    <header class="acc-topbar">
-        <div class="acc-heading">
-            <p class="acc-eyebrow">Faturamento {{ $billing->formatted_number }}</p>
-            <h1>{{ $missingOnly ? 'Regularizar comprovantes pendentes' : 'Comprovantes dos membros' }}</h1>
-            <p>Faturamento {{ $billing->formatted_number }} · {{ $availableCount }} distribuição(ões) apta(s) para emissão.</p>
+    <header class="acc-topbar acc-topbar--stack">
+        <div class="acc-hero-row">
+            <div class="acc-heading">
+                <p class="acc-eyebrow">Faturamento {{ $billing->formatted_number }}</p>
+                <h1>{{ $missingOnly ? 'Regularizar comprovantes pendentes' : 'Comprovantes dos membros' }}</h1>
+                <p>Confira as distribuições e as quantidades selecionadas antes de emitir ou atualizar comprovantes dos produtores.</p>
+            </div>
+            <div class="acc-inline-actions">
+                <a class="acc-button" href="{{ route('accounting.processes.show', $routeArgs + ['tab' => 'reconciliation']) }}">
+                    <i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à conferência
+                </a>
+                @if($missingOnly)
+                    <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs) }}">Ver todas as distribuições</a>
+                @else
+                    <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs + ['focus' => 'missing']) }}">Somente pendências</a>
+                @endif
+            </div>
         </div>
-        <div class="member-receipt-result">
-            <a class="acc-button" href="{{ route('accounting.processes.show', $routeArgs + ['tab' => 'reconciliation']) }}">
-                <i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à conferência
-            </a>
-            @if($missingOnly)
-                <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs) }}">Ver todas as distribuições da folha</a>
-            @else
-                <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs + ['focus' => 'missing']) }}">Ver somente pendências da conferência</a>
-            @endif
+        <div class="acc-hero-kpis">
+            <div class="acc-hero-kpi"><span>Faturamento</span><strong>{{ $billing->formatted_number }}</strong></div>
+            <div class="acc-hero-kpi"><span>Aptas para emissão</span><strong>{{ $availableCount }}</strong></div>
+            <div class="acc-hero-kpi"><span>Produtores / grupos</span><strong>{{ $groups->count() }}</strong></div>
+            <div class="acc-hero-kpi"><span>Bloqueadas</span><strong>{{ max(0, $reasons->count() - $availableCount) }}</strong></div>
         </div>
     </header>
     <p>Confira as distribuições e as quantidades selecionadas. Quando a folha ainda não foi emitida, dê preferência ao comprovante editável da própria folha indicado para cada membro e projeto.</p>

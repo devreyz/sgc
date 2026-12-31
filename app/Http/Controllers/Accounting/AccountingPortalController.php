@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Accounting;
 use App\Enums\BillingAuthorizationStatus;
 use App\Enums\CustomerReceiptStatus;
 use App\Enums\DeliveryStatus;
+use App\Enums\DocumentCategory;
 use App\Exceptions\BillingAuthorizationBlockedException;
 use App\Http\Controllers\Controller;
 use App\Models\AssociateReceipt;
+use App\Models\BankAccount;
 use App\Models\BillingAuthorization;
+use App\Models\BuyerDeliveryConference;
 use App\Models\Customer;
 use App\Models\CustomerBillingReceipt;
 use App\Models\Document;
@@ -28,14 +31,18 @@ use App\Services\Accounting\BillingAuthorizationValidityService;
 use App\Services\Accounting\BillingAuthorizationWorkflowService;
 use App\Services\Accounting\FiscalGateService;
 use App\Services\DeliveryParentRecoveryService;
+use App\Services\TenantGoogleDriveService;
 use App\Services\TenantIdentityService;
+use App\Services\TenantNotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -645,6 +652,17 @@ class AccountingPortalController extends Controller
                     'tenant' => $tenant->slug,
                     'receipt' => $receipt->id,
                 ]),
+                'can_register_payment' => in_array($receipt->status, [CustomerReceiptStatus::PENDING_PAYMENT, CustomerReceiptStatus::PARTIALLY_PAID], true)
+                    && $request->user()->can('update_customer::billing::receipt')
+                    && (float) $receipt->remaining_amount > 0,
+                'payment_url' => route('accounting.billings.payments.store', [
+                    'tenant' => $tenant->slug,
+                    'receipt' => $receipt->id,
+                ]),
+                'default_bank_account_id' => $receipt->bank_account_id,
+                'member_receipts_url' => $request->user()->can('create', AssociateReceipt::class)
+                    ? route('accounting.billings.member-receipts', ['tenant' => $tenant->slug, 'receipt' => $receipt->id])
+                    : null,
                 'document_actions' => $this->documentActions($receipt, $tenant->slug),
                 'workflow' => [
                     'authorization' => $authorization,
@@ -702,7 +720,22 @@ class AccountingPortalController extends Controller
                     'document' => $payment->document_number,
                 ]),
             'producer_receipts' => $producerReceipts,
-            'documents' => $this->documents($receipt, $tenant->id),
+            'bank_accounts' => BankAccount::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where('status', true)
+                ->orderByDesc('is_default')
+                ->orderBy('name')
+                ->get(['id', 'name', 'type'])
+                ->map(fn (BankAccount $account): array => [
+                    'id' => $account->id,
+                    'name' => $account->name,
+                    'type' => $account->type,
+                ])
+                ->values(),
+            'document_upload_url' => route('accounting.data.processes.documents.store', ['tenant' => $tenant->slug, 'receipt' => $receipt->id]),
+            'can_manage_documents' => $this->canManageBillingDocuments($request, $tenant->id),
+            'documents' => $this->documents($receipt, $tenant->id, $tenant->slug),
+            'buyer_conferences' => $this->buyerConferences($receipt, $tenant->id, $tenant->slug, $this->canManageBillingDocuments($request, $tenant->id)),
             'timeline' => $this->timeline($receipt, $tenant->id, $identities),
             'authorizations' => $receipt->authorizationRounds->map(fn (BillingAuthorization $round) => [
                 'id' => $round->id,
@@ -807,6 +840,293 @@ class AccountingPortalController extends Controller
         $round = $workflow->cancel($round, $request->user(), $validated['reason']);
 
         return $this->privateJson(['message' => 'Rodada cancelada.', 'authorization' => $this->authorizationPayload($round)]);
+    }
+
+    public function storeDocument(Request $request, TenantNotificationDispatcher $dispatcher): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $this->authorizeProcesses($request);
+        abort_unless($this->canManageBillingDocuments($request, $tenant->id), 403, 'Sem permissão para anexar documentos neste faturamento.');
+
+        $receipt = $this->receipt($request, $tenant->id);
+        $receipt->loadMissing(['tenant', 'project', 'organization']);
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'max:10240', 'mimes:pdf,xml,jpg,jpeg,png,webp'],
+            'category' => ['required', 'string', 'in:nota_fiscal,comprovante,contrato,relatorio,outro'],
+            'name' => ['nullable', 'string', 'max:160'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'notify_buyer' => ['nullable', 'boolean'],
+        ]);
+
+        $file = $request->file('file');
+        $checksum = hash_file('sha256', $file->getRealPath());
+        $alreadyExists = Document::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('documentable_type', CustomerBillingReceipt::class)
+            ->where('documentable_id', $receipt->id)
+            ->where('notes', 'like', '%sha256:'.$checksum.'%')
+            ->exists();
+
+        if ($alreadyExists) {
+            return $this->privateJson([
+                'message' => 'Este mesmo arquivo já está anexado a este faturamento.',
+                'documents' => $this->documents($receipt, $tenant->id, $tenant->slug),
+            ]);
+        }
+
+        $path = $file->store('accounting-billing-documents/'.$tenant->id.'/'.$receipt->id, 'local');
+        $userNotes = trim((string) ($validated['notes'] ?? ''));
+        $storedNotes = $userNotes !== '' ? $userNotes."\nsha256:".$checksum : 'sha256:'.$checksum;
+        $category = DocumentCategory::tryFrom($validated['category']) ?? DocumentCategory::OUTRO;
+        $title = trim((string) ($validated['name'] ?? '')) ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+
+        try {
+            $document = Document::withoutGlobalScopes()->create([
+                'tenant_id' => $tenant->id,
+                'name' => $title,
+                'original_name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'disk' => 'local',
+                'mime_type' => $file->getMimeType(),
+                'size' => $file->getSize(),
+                'extension' => strtolower($file->getClientOriginalExtension()),
+                'category' => $category,
+                'documentable_type' => CustomerBillingReceipt::class,
+                'documentable_id' => $receipt->id,
+                'document_date' => now(),
+                'uploaded_by' => $request->user()?->id,
+                'notes' => $storedNotes,
+            ]);
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($path);
+
+            throw $exception;
+        }
+
+        try {
+            if ($receipt->tenant && $receipt->project) {
+                app(TenantGoogleDriveService::class)->putDocument(
+                    $receipt->tenant,
+                    $document,
+                    'accounting_billing_document',
+                    ['Faturamentos', $receipt->project->driveFolderName(), str_replace('/', '-', $receipt->formatted_number), 'Documentos'],
+                    $document->original_name,
+                    Storage::disk('local')->get($path),
+                    $document->mime_type,
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Best-effort Google Drive backup failed for accounting billing document', ['error' => $e->getMessage(), 'document_id' => $document->id]);
+        }
+
+        activity()
+            ->performedOn($receipt)
+            ->causedBy($request->user())
+            ->withProperties([
+                'tenant_id' => $tenant->id,
+                'document_id' => $document->id,
+                'category' => $category->value,
+                'checksum' => $checksum,
+            ])
+            ->log('Nota fiscal ou documento anexado ao faturamento pelo Portal Contábil');
+
+        $shouldNotifyBuyer = $request->has('notify_buyer')
+            ? $request->boolean('notify_buyer')
+            : ($receipt->organization_id && $receipt->status !== CustomerReceiptStatus::DRAFT);
+
+        if ($shouldNotifyBuyer && $receipt->organization_id && $receipt->status !== CustomerReceiptStatus::DRAFT) {
+            try {
+                $emails = OrganizationAuthorizedEmail::withoutGlobalScope('tenant')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('organization_id', $receipt->organization_id)
+                    ->where('active', true)
+                    ->pluck('email')
+                    ->map(fn (string $email): string => mb_strtolower(trim($email)))
+                    ->filter()
+                    ->unique();
+
+                if ($emails->isNotEmpty()) {
+                    $buyers = User::query()
+                        ->where('status', true)
+                        ->whereIn(DB::raw('LOWER(email)'), $emails->all())
+                        ->get(['id', 'status']);
+
+                    if ($buyers->isNotEmpty()) {
+                        $dispatcher->dispatch('buyer.billing_document.uploaded', (int) $tenant->id, $buyers, [
+                            'title' => 'Nota fiscal ou documento disponibilizado',
+                            'body' => "{$tenant->name} disponibilizou \"{$document->name}\" ({$category->label()}) no faturamento {$receipt->formatted_number}.",
+                            'url' => route('buyer.billings.show', ['tenant' => $tenant->slug, 'receipt' => $receipt->id], false),
+                            'role_context' => 'comprador',
+                            'entity_type' => 'customer_billing_receipt',
+                            'entity_id' => $receipt->id,
+                            'icon' => 'file-text',
+                        ]);
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Failed to notify buyer organization about accounting document', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return $this->privateJson([
+            'message' => 'Documento anexado ao faturamento com sucesso.',
+            'documents' => $this->documents($receipt, $tenant->id, $tenant->slug),
+        ]);
+    }
+
+    public function downloadDocument(Request $request)
+    {
+        $tenant = $this->tenant($request);
+        $this->authorizeProcesses($request);
+        $receipt = $this->receipt($request, $tenant->id);
+        $document = Document::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('documentable_type', CustomerBillingReceipt::class)
+            ->where('documentable_id', $receipt->id)
+            ->findOrFail((int) $request->route('document'));
+
+        $disk = $document->disk ?: 'local';
+        abort_unless(filled($document->path) && Storage::disk($disk)->exists($document->path), 404, 'Arquivo não encontrado.');
+
+        $filename = $document->original_name ?: ($document->name ?: 'documento-'.$document->id);
+        $mime = $document->mime_type ?: 'application/octet-stream';
+
+        if ($request->boolean('preview')) {
+            return response(Storage::disk($disk)->get($document->path), 200, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        return Storage::disk($disk)->download($document->path, $filename, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function destroyDocument(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $this->authorizeProcesses($request);
+        abort_unless($this->canManageBillingDocuments($request, $tenant->id), 403, 'Sem permissão para remover documentos neste faturamento.');
+
+        $receipt = $this->receipt($request, $tenant->id);
+        $document = Document::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('documentable_type', CustomerBillingReceipt::class)
+            ->where('documentable_id', $receipt->id)
+            ->findOrFail((int) $request->route('document'));
+
+        $disk = $document->disk ?: 'local';
+        $path = $document->path;
+        $name = $document->name ?: $document->original_name;
+
+        $document->delete();
+        if (filled($path) && Storage::disk($disk)->exists($path)) {
+            Storage::disk($disk)->delete($path);
+        }
+
+        activity()
+            ->performedOn($receipt)
+            ->causedBy($request->user())
+            ->withProperties(['tenant_id' => $tenant->id, 'document_name' => $name])
+            ->log('Documento removido do faturamento pelo Portal Contábil');
+
+        return $this->privateJson([
+            'message' => 'Documento removido com sucesso.',
+            'documents' => $this->documents($receipt, $tenant->id, $tenant->slug),
+        ]);
+    }
+
+    public function reviewBuyerConference(Request $request, TenantNotificationDispatcher $dispatcher): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $this->authorizeProcesses($request);
+        abort_unless($this->canManageBillingDocuments($request, $tenant->id), 403, 'Sem permissão para analisar conferências.');
+        abort_unless(Schema::hasTable('buyer_delivery_conferences'), 503, 'Atualize as migrations do banco.');
+
+        $receipt = $this->receipt($request, $tenant->id);
+        $conferenceId = (int) $request->route('conference');
+        $validated = $request->validate([
+            'decision' => ['required', 'in:acknowledged,approved,rejected'],
+            'review_notes' => ['nullable', 'string', 'max:1500'],
+        ]);
+
+        try {
+            $conference = DB::transaction(function () use ($tenant, $receipt, $conferenceId, $validated, $request): BuyerDeliveryConference {
+                $record = BuyerDeliveryConference::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->id)
+                    ->where('customer_billing_receipt_id', $receipt->id)
+                    ->lockForUpdate()
+                    ->findOrFail($conferenceId);
+
+                if ($record->status !== BuyerDeliveryConference::STATUS_PENDING) {
+                    throw new \RuntimeException('Esta conferência já foi analisada.');
+                }
+
+                $record->forceFill([
+                    'status' => $validated['decision'],
+                    'review_notes' => trim((string) ($validated['review_notes'] ?? '')) ?: null,
+                    'reviewed_by' => $request->user()?->id,
+                    'reviewed_at' => now(),
+                ])->save();
+
+                return $record;
+            });
+        } catch (\RuntimeException $exception) {
+            return $this->privateJson(['message' => $exception->getMessage()], 409);
+        }
+
+        activity()
+            ->performedOn($conference)
+            ->causedBy($request->user())
+            ->withProperties([
+                'tenant_id' => $tenant->id,
+                'receipt_id' => $receipt->id,
+                'decision' => $validated['decision'],
+            ])
+            ->log('Conferência de entrega analisada pelo Portal Contábil');
+
+        try {
+            $emails = OrganizationAuthorizedEmail::withoutGlobalScope('tenant')
+                ->where('tenant_id', $tenant->id)
+                ->where('organization_id', $conference->organization_id)
+                ->where('active', true)
+                ->pluck('email')
+                ->map(fn (string $email): string => mb_strtolower(trim($email)))
+                ->filter()
+                ->unique();
+
+            if ($emails->isNotEmpty()) {
+                $buyers = User::query()
+                    ->where('status', true)
+                    ->whereIn(DB::raw('LOWER(email)'), $emails->all())
+                    ->get(['id', 'status']);
+
+                if ($buyers->isNotEmpty()) {
+                    $dispatcher->dispatch('buyer.delivery_conference.reviewed', (int) $tenant->id, $buyers, [
+                        'title' => 'Retorno sobre conferência de entrega',
+                        'body' => "{$conference->kindLabel()} — {$conference->statusLabel()}.".(filled($conference->review_notes) ? ' '.$conference->review_notes : ''),
+                        'url' => route('buyer.billings.show', ['tenant' => $tenant->slug, 'receipt' => $receipt->id], false),
+                        'role_context' => 'comprador',
+                        'entity_type' => 'buyer_delivery_conference',
+                        'entity_id' => $conference->id,
+                        'icon' => 'checks',
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed to notify buyer about conference review', ['error' => $e->getMessage()]);
+        }
+
+        return $this->privateJson([
+            'message' => 'Retorno registrado com sucesso: '.$conference->statusLabel().'.',
+            'buyer_conferences' => $this->buyerConferences($receipt, $tenant->id, $tenant->slug, true),
+        ]);
     }
 
     private function processQuery(int $tenantId): Builder
@@ -1051,22 +1371,94 @@ class AccountingPortalController extends Controller
         ];
     }
 
-    private function documents(CustomerBillingReceipt $receipt, int $tenantId): array
+    private function canManageBillingDocuments(Request $request, int $tenantId): bool
+    {
+        $user = $request->user();
+        if (! $user) {
+            return false;
+        }
+
+        return (bool) $user->isTenantAdmin($tenantId)
+            || $user->can('send_accounting_authorizations')
+            || $user->can('review_accounting_processes')
+            || $user->can('update_customer::billing::receipt');
+    }
+
+    private function documents(CustomerBillingReceipt $receipt, int $tenantId, string $tenantSlug = ''): array
     {
         return Document::query()
             ->where('tenant_id', $tenantId)
             ->where('documentable_type', CustomerBillingReceipt::class)
             ->where('documentable_id', $receipt->id)
             ->latest('document_date')
+            ->latest('id')
             ->limit(30)
-            ->get(['id', 'name', 'original_name', 'category', 'mime_type', 'size', 'document_date', 'created_at'])
-            ->map(fn (Document $document) => [
-                'id' => $document->id,
-                'name' => $document->name ?: $document->original_name,
-                'category' => $document->category?->label() ?? 'Documento',
-                'mime_type' => $document->mime_type,
-                'size' => $document->formatted_size,
-                'date' => ($document->document_date ?? $document->created_at)?->format('d/m/Y'),
+            ->get(['id', 'name', 'original_name', 'category', 'mime_type', 'size', 'extension', 'path', 'notes', 'document_date', 'created_at'])
+            ->map(function (Document $document) use ($receipt, $tenantSlug): array {
+                $mime = (string) $document->mime_type;
+                $extension = strtoupper((string) ($document->extension ?: pathinfo((string) $document->path, PATHINFO_EXTENSION) ?: 'ARQ'));
+                $isPdf = str_contains($mime, 'pdf') || $extension === 'PDF';
+                $isImage = str_starts_with($mime, 'image/');
+                $isXml = str_contains($mime, 'xml') || $extension === 'XML';
+                $cleanNotes = trim((string) preg_replace('/\s*sha256:[a-f0-9]+/i', '', (string) $document->notes));
+                $baseUrl = $tenantSlug !== ''
+                    ? route('accounting.processes.documents.download', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $document->id])
+                    : null;
+
+                return [
+                    'id' => $document->id,
+                    'name' => $document->name ?: $document->original_name,
+                    'category' => $document->category?->label() ?? 'Documento',
+                    'mime_type' => $mime,
+                    'extension' => $extension,
+                    'size' => $document->formatted_size,
+                    'notes' => $cleanNotes !== '' ? $cleanNotes : null,
+                    'is_pdf' => $isPdf,
+                    'is_image' => $isImage,
+                    'is_xml' => $isXml,
+                    'can_preview' => $isPdf || $isImage || $isXml,
+                    'date' => ($document->document_date ?? $document->created_at)?->format('d/m/Y'),
+                    'download_url' => $baseUrl,
+                    'preview_url' => $baseUrl ? $baseUrl.'?preview=1' : null,
+                    'delete_url' => $tenantSlug !== ''
+                        ? route('accounting.data.processes.documents.destroy', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $document->id])
+                        : null,
+                ];
+            })->all();
+    }
+
+    private function buyerConferences(CustomerBillingReceipt $receipt, int $tenantId, string $tenantSlug, bool $canManageDocs = false): array
+    {
+        if (! Schema::hasTable('buyer_delivery_conferences')) {
+            return [];
+        }
+
+        return BuyerDeliveryConference::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)
+            ->where('customer_billing_receipt_id', $receipt->id)
+            ->with(['customer:id,name,trade_name', 'reviewer:id,name'])
+            ->latest()
+            ->get()
+            ->map(fn (BuyerDeliveryConference $conference): array => [
+                'id' => $conference->id,
+                'status' => $conference->status,
+                'kind_label' => $conference->kindLabel(),
+                'status_label' => $conference->statusLabel(),
+                'status_tone' => $conference->statusTone(),
+                'customer_name' => $conference->customer?->trade_name ?: ($conference->customer?->name ?: 'Unidade não informada'),
+                'submitted_by_name' => $conference->submitted_by_name,
+                'delivery_date' => $conference->delivery_date?->format('d/m/Y'),
+                'created_at' => $conference->created_at?->format('d/m/Y H:i'),
+                'notes' => $conference->notes,
+                'review_notes' => $conference->review_notes,
+                'items' => $conference->items ?? [],
+                'can_review' => $canManageDocs && $conference->status === BuyerDeliveryConference::STATUS_PENDING,
+                'review_post_url' => route('accounting.data.processes.conferences.review', [
+                    'tenant' => $tenantSlug,
+                    'receipt' => $receipt->id,
+                    'conference' => $conference->id,
+                ]),
+                'review_url' => route('delivery.buyer-limit-requests.index', ['tenant' => $tenantSlug]),
             ])->all();
     }
 

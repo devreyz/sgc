@@ -34,19 +34,39 @@
 
 @section('content')
 <main class="acc-shell">
-    <header class="acc-topbar">
-        <div class="acc-heading">
-            <p class="acc-eyebrow">Conferência documental</p>
-            <h1>{{ $document->title }}</h1>
-            <p>{{ $isInvoice ? 'Nota '.$snapshot['external']['number'].' · série '.$snapshot['external']['series'] : $snapshot['external']['cpr'] }}</p>
+    <header class="acc-topbar acc-topbar--stack">
+        <div class="acc-hero-row">
+            <div class="acc-heading">
+                <p class="acc-eyebrow">Conferência documental</p>
+                <h1>{{ $document->title }}</h1>
+                <p>{{ $isInvoice ? 'Nota '.$snapshot['external']['number'].' · série '.$snapshot['external']['series'] : $snapshot['external']['cpr'] }}</p>
+            </div>
+            <div class="acc-inline-actions">
+                <a class="acc-button" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">
+                    <i class="ph ph-arrow-left" aria-hidden="true"></i> Documentos
+                </a>
+                <a class="acc-button acc-button-accent" href="{{ route('accounting.program-documents.file', [$tenant->slug, $document->id]) }}">
+                    <i class="ph ph-download-simple" aria-hidden="true"></i> Baixar {{ $format }} original
+                </a>
+            </div>
         </div>
-        <div class="acc-back-links">
-            <a class="acc-button" href="{{ route('accounting.program-documents.file', [$tenant->slug, $document->id]) }}">
-                <i class="ph ph-download-simple" aria-hidden="true"></i> Baixar {{ $format }} original
-            </a>
-            <a class="acc-button" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">
-                <i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar aos documentos de fornecimento
-            </a>
+        <div class="acc-hero-kpis">
+            <div class="acc-hero-kpi">
+                <span>Documento</span>
+                <strong>{{ $isInvoice ? 'NF '.$snapshot['external']['number'].' / '.$snapshot['external']['series'] : $snapshot['external']['cpr'] }}</strong>
+            </div>
+            <div class="acc-hero-kpi">
+                <span>Coincidentes</span>
+                <strong>{{ $matched }}</strong>
+            </div>
+            <div class="acc-hero-kpi">
+                <span>Divergências</span>
+                <strong>{{ $differences }}</strong>
+            </div>
+            <div class="acc-hero-kpi">
+                <span>Status</span>
+                <strong>{{ match ($document->status) { 'approved' => 'Aprovada', 'cancelled' => 'Cancelada', default => 'Em revisão' } }}</strong>
+            </div>
         </div>
     </header>
 
@@ -166,34 +186,60 @@
     </nav>
 
     <section class="acc-panel">
-        <div class="acc-table-wrap acc-table-wrap--always">
-            <table class="acc-table">
-                <thead><tr><th>Registro</th><th>Sinorb</th><th>{{ $format }}</th><th>Resultado</th></tr></thead>
-                <tbody>
-                @forelse($results as $item)
-                    <tr>
-                        <th scope="row">
+        <div class="acc-desktop-table">
+            <div class="acc-table-wrap acc-table-wrap--always">
+                <table class="acc-table">
+                    <thead><tr><th>Registro</th><th>Sinorb</th><th>{{ $format }}</th><th>Resultado</th></tr></thead>
+                    <tbody>
+                    @forelse($results as $item)
+                        <tr>
+                            <th scope="row">
+                                <strong>{{ $item['label'] }}</strong>
+                                @if(! $isInvoice && is_array($item['expected'] ?? $item['actual']) && isset(($item['expected'] ?? $item['actual'])['cpf']))
+                                    <small class="block">CPF {{ \App\Support\DocumentMask::forDisplay(($item['expected'] ?? $item['actual'])['cpf']) }}</small>
+                                @endif
+                                @if(!empty($item['expected']['distribution_ids']) && is_array($item['expected']))<small class="block">Distribuições {{ implode(', ', $item['expected']['distribution_ids']) }}</small>@endif
+                                @if(!empty($item['actual']['sources']) && is_array($item['actual']))
+                                    <small class="block">{{ $format }} · {{ implode(', ', $item['actual']['sources']) }}</small>
+                                @endif
+                            </th>
+                            <td>{{ $display($item['expected']) }}</td>
+                            <td>{{ $display($item['actual']) }}</td>
+                            <td><span class="acc-badge {{ $badgeClass($item['status']) }}">{{ $labels[$item['status']] }}</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4"><div class="acc-empty">Nenhum registro para este filtro.</div></td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="acc-mobile-cards">
+            @forelse($results as $item)
+                <article class="acc-mcard">
+                    <div class="acc-mcard-head">
+                        <div class="min-w-0">
                             <strong>{{ $item['label'] }}</strong>
                             @if(! $isInvoice && is_array($item['expected'] ?? $item['actual']) && isset(($item['expected'] ?? $item['actual'])['cpf']))
-                                <small class="block">CPF {{ \App\Support\DocumentMask::forDisplay(($item['expected'] ?? $item['actual'])['cpf']) }}</small>
+                                <small>CPF {{ \App\Support\DocumentMask::forDisplay(($item['expected'] ?? $item['actual'])['cpf']) }}</small>
                             @endif
-                            @if(!empty($item['expected']['distribution_ids']) && is_array($item['expected']))<small class="block">Distribuições {{ implode(', ', $item['expected']['distribution_ids']) }}</small>@endif
-                            @if(!empty($item['actual']['sources']) && is_array($item['actual']))
-                                <small class="block">{{ $format }} · {{ implode(', ', $item['actual']['sources']) }}</small>
-                            @endif
-                        </th>
-                        <td>{{ $display($item['expected']) }}</td>
-                        <td>{{ $display($item['actual']) }}</td>
-                        <td><span class="acc-badge {{ $badgeClass($item['status']) }}">{{ $labels[$item['status']] }}</span></td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4"><div class="acc-empty">Nenhum registro para este filtro.</div></td></tr>
-                @endforelse
-                </tbody>
-            </table>
+                        </div>
+                        <span class="acc-badge {{ $badgeClass($item['status']) }}">{{ $labels[$item['status']] }}</span>
+                    </div>
+                    <div class="acc-mcard-grid">
+                        <div><span>Sinorb</span><strong>{{ $display($item['expected']) }}</strong></div>
+                        <div><span>{{ $format }}</span><strong>{{ $display($item['actual']) }}</strong></div>
+                    </div>
+                </article>
+            @empty
+                <div class="acc-empty-box">
+                    <i class="ph-duotone ph-magnifying-glass" aria-hidden="true"></i>
+                    <strong>Nenhum registro para este filtro</strong>
+                </div>
+            @endforelse
         </div>
         @if($results->hasPages())
-            <div class="acc-pagination">{{ $results->links() }}</div>
+            <div class="acc-pagination">{{ $results->links('vendor.pagination.bento') }}</div>
         @endif
     </section>
 </main>

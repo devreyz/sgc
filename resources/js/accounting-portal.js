@@ -88,21 +88,9 @@ import './qr-scanner-core';
     const refreshIcons = () => {};
 
     const ensurePhosphorFillStylesheet = () => {
-        if (
-            document.querySelector(
-                'link[href*="@phosphor-icons"][href*="fill"]'
-            )
-        ) {
+        if (document.querySelector('link[href*="@phosphor-icons"]')) {
             return;
         }
-
-        const link = document.createElement("link");
-
-        link.rel = "stylesheet";
-        link.href =
-            "https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css";
-
-        document.head.appendChild(link);
     };
 
     ensurePhosphorFillStylesheet();
@@ -2264,6 +2252,119 @@ import './qr-scanner-core';
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    const uuid = () =>
+        window.crypto?.randomUUID?.() ||
+        "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+            const r = (Math.random() * 16) | 0;
+            return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+        });
+
+    const openCampoModal = (id) => {
+        const modal = document.getElementById(id);
+        if (!modal) return null;
+        if (window.SgcOverlayManager?.open) {
+            window.SgcOverlayManager.open(modal);
+        } else {
+            modal.hidden = false;
+            modal.setAttribute("aria-hidden", "false");
+        }
+        return modal;
+    };
+
+    const closeCampoModal = (id) => {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        if (window.SgcOverlayManager?.close) {
+            window.SgcOverlayManager.close(modal);
+        } else {
+            modal.hidden = true;
+            modal.setAttribute("aria-hidden", "true");
+        }
+    };
+
+    const paymentMethodLabel = (method) =>
+        ({
+            pix: "PIX",
+            transfer: "Transferência bancária",
+            cash: "Dinheiro",
+            check: "Cheque",
+            card: "Cartão",
+            other: "Outro",
+        }[String(method || "").toLowerCase()] || method || "Não informado");
+
+    function renderLifecycleStepper(process, docCount) {
+        const isDraft = process.financial.status === "draft";
+        const isPaid = process.financial.status === "paid";
+        const isPartial = process.financial.status === "partially_paid";
+        const authState = process.workflow.authorization.state;
+        const buyerApplicable = process.workflow.authorization.access?.applicable !== false;
+        const isAuthDone = authState === "authorized" || isPaid;
+        const isAuthWarn = ["correction_requested", "invalidated"].includes(authState);
+        const isAuthActive = authState === "sent";
+        const net = Number(process.financial.net || 0);
+        const rec = Number(process.financial.received || 0);
+        const pct = net > 0 ? Math.min(100, Math.round((rec / net) * 100)) : 0;
+
+        const steps = [
+            {
+                label: "1. Emissão",
+                sub: isDraft ? "Em rascunho" : "Valores fechados",
+                state: isDraft ? "active" : "done",
+                icon: isDraft ? "ph-note-pencil" : "ph-check",
+            },
+            {
+                label: "2. Notas e anexos",
+                sub: docCount > 0 ? `${docCount} arquivo(s)` : "Nenhuma nota anexada",
+                state: docCount > 0 ? "done" : isDraft ? "" : "active",
+                icon: docCount > 0 ? "ph-check" : "ph-paperclip",
+            },
+            {
+                label: "3. Comprador",
+                sub: !buyerApplicable
+                    ? "Não aplicável"
+                    : isAuthDone
+                    ? "Autorizado"
+                    : authState === "correction_requested"
+                    ? "Correção pedida"
+                    : authState === "invalidated"
+                    ? "Reenvio pendente"
+                    : isAuthActive
+                    ? "Aguardando análise"
+                    : "Pronto p/ enviar",
+                state: !buyerApplicable
+                    ? "done"
+                    : isAuthDone
+                    ? "done"
+                    : isAuthWarn
+                    ? "warning"
+                    : isAuthActive
+                    ? "active"
+                    : "",
+                icon: !buyerApplicable || isAuthDone ? "ph-check" : isAuthWarn ? "ph-warning" : "ph-seal-check",
+            },
+            {
+                label: "4. Recebimento",
+                sub: isPaid ? "Total recebido" : isPartial ? `${pct}% recebido` : "Aguardando pagamento",
+                state: isPaid ? "done" : isPartial ? "active" : "",
+                icon: isPaid ? "ph-check" : "ph-wallet",
+            },
+        ];
+
+        return `<div class="acc-lifecycle-stepper" role="list" aria-label="Etapas do faturamento">
+            ${steps
+                .map(
+                    (step) => `<div class="acc-life-step ${step.state ? `is-${step.state}` : ""}" role="listitem">
+                        <div class="acc-life-step-head">
+                            <span class="acc-life-dot" aria-hidden="true">${phIcon(step.icon)}</span>
+                            <strong>${esc(step.label)}</strong>
+                        </div>
+                        <small>${esc(step.sub)}</small>
+                    </div>`
+                )
+                .join("")}
+        </div>`;
+    }
+
     async function initDossier(activeTab = 'overview') {
         const target = document.querySelector("[data-dossier]");
 
@@ -2279,9 +2380,22 @@ import './qr-scanner-core';
             const process = payload.process;
 
             const integrity = process.integrity;
+            const netTotal = Number(process.financial.net || 0);
+            const receivedTotal = Number(process.financial.received || 0);
+            const remainingTotal = Number(process.financial.remaining || 0);
+            const paidPct = netTotal > 0 ? Math.min(100, Math.round((receivedTotal / netTotal) * 100)) : 0;
+            const buyerApplicable = process.workflow.authorization.access?.applicable !== false;
+            const authState = process.workflow.authorization.state;
+            const canOpenSendBuyer =
+                root.dataset.canSendAuthorization === "1" &&
+                buyerApplicable &&
+                ["legacy_unsubmitted", "cancelled", "correction_requested", "invalidated"].includes(authState);
+            const pdfHref = process.pdf_url || process.workflow.fiscal.billing_sheet_url || "";
 
             target.innerHTML = `
                 <section class="acc-panel">
+                    ${renderLifecycleStepper(process, payload.documents.length)}
+
                     <div class="acc-state-strip">
                         <div class="acc-state-item">
                             <span>
@@ -2588,47 +2702,53 @@ import './qr-scanner-core';
                         class="acc-tab-panel"
                         data-panel="finance"
                     >
-                        <div class="acc-detail-grid">
-                            <div class="acc-detail">
-                                <span>
-                                    Total recebido
-                                </span>
-
-                                <strong>
-                                    ${money.format(
-                                        process.financial.received || 0
-                                    )}
-                                </strong>
+                        <div class="acc-progress">
+                            <div class="acc-progress-meta">
+                                <span>Progresso de recebimento</span>
+                                <strong>${paidPct}% recebido</strong>
                             </div>
-
-                            <div class="acc-detail">
-                                <span>
-                                    Saldo restante
-                                </span>
-
-                                <strong>
-                                    ${money.format(
-                                        process.financial.remaining || 0
-                                    )}
-                                </strong>
-                            </div>
-
-                            <div class="acc-detail">
-                                <span>
-                                    Situação financeira
-                                </span>
-
-                                <strong>
-                                    ${esc(process.financial.status_label)}
-                                </strong>
+                            <div class="acc-progress-track">
+                                <span class="acc-progress-fill" style="width:${paidPct}%"></span>
                             </div>
                         </div>
 
+                        <div class="acc-detail-grid" style="margin-top:.8rem">
+                            <div class="acc-detail">
+                                <span>Total líquido</span>
+                                <strong>${money.format(netTotal)}</strong>
+                            </div>
+
+                            <div class="acc-detail">
+                                <span>Total recebido</span>
+                                <strong>${money.format(receivedTotal)}</strong>
+                            </div>
+
+                            <div class="acc-detail">
+                                <span>Saldo em aberto</span>
+                                <strong>${money.format(remainingTotal)}</strong>
+                            </div>
+
+                            <div class="acc-detail">
+                                <span>Situação financeira</span>
+                                <strong>${esc(process.financial.status_label)}</strong>
+                            </div>
+                        </div>
+
+                        ${
+                            process.can_register_payment
+                                ? `<div style="margin-top:.85rem">
+                                    <button type="button" class="acc-button acc-button-primary" data-acc-open-payment>
+                                        ${phIcon("ph-wallet")} Confirmar recebimento (${money.format(remainingTotal)})
+                                    </button>
+                                </div>`
+                                : ""
+                        }
+
                         <h3
                             class="acc-section-title"
-                            style="margin-top:.8rem"
+                            style="margin-top:1rem"
                         >
-                            Recebimentos
+                            Recebimentos confirmados
                         </h3>
 
                         <ul class="acc-simple-list">
@@ -2639,19 +2759,15 @@ import './qr-scanner-core';
                                               (payment) => `
                                                 <li class="acc-simple-item">
                                                     <strong>
-                                                        ${money.format(
-                                                            payment.amount || 0
-                                                        )}
+                                                        ${money.format(payment.amount || 0)}
                                                         ·
-                                                        ${esc(payment.date)}
+                                                        ${esc(payment.date || "—")}
                                                     </strong>
 
                                                     <span>
-                                                        ${esc(
-                                                            payment.account ||
-                                                                payment.method ||
-                                                                "Sem conta informada"
-                                                        )}
+                                                        ${esc(paymentMethodLabel(payment.method))}
+                                                        ${payment.account ? ` · ${esc(payment.account)}` : ""}
+                                                        ${payment.document ? ` · Doc.: ${esc(payment.document)}` : ""}
                                                     </span>
                                                 </li>
                                             `
@@ -2659,7 +2775,7 @@ import './qr-scanner-core';
                                           .join("")
                                     : `
                                         <li class="acc-simple-item">
-                                            Nenhum recebimento registrado.
+                                            Nenhum recebimento registrado ainda.
                                         </li>
                                     `
                             }
@@ -2917,38 +3033,25 @@ import './qr-scanner-core';
 
                                                     <div>
                                                         <h3>
-                                                            Autorização da compradora
+                                                            Envio para conferência da organização compradora
                                                         </h3>
 
                                                         <p>
-                                                            Controle opcional de ciência
-                                                            e validação pela organização.
+                                                            Envia a relação de entregas, valores e notas fiscais anexadas para conferência e aprovação do cliente no Portal de Compras.
                                                         </p>
                                                     </div>
                                                 </div>
 
                                                 ${
-                                                    root.dataset
-                                                        .canSendAuthorization ===
-                                                        "1" &&
-                                                    [
-                                                        "legacy_unsubmitted",
-                                                        "cancelled",
-                                                    ].includes(
-                                                        process.workflow
-                                                            .authorization.state
-                                                    )
+                                                    canOpenSendBuyer
                                                         ? `
                                                             <button
-                                                                class="acc-button"
+                                                                class="acc-button acc-button-primary"
                                                                 type="button"
-                                                                data-send-authorization
+                                                                data-acc-open-send-buyer
                                                             >
-                                                                ${phIcon(
-                                                                    "ph-paper-plane-tilt"
-                                                                )}
-
-                                                                Enviar autorização
+                                                                ${phIcon("ph-paper-plane-tilt")}
+                                                                ${authState === "legacy_unsubmitted" ? "Enviar para conferência" : "Reenviar nova versão"}
                                                             </button>
                                                         `
                                                         : ""
@@ -3097,53 +3200,93 @@ import './qr-scanner-core';
                                             href="${esc(process.edit_url)}"
                                         >
                                             ${phIcon("ph-pencil-line")}
-
-                                            Continuar e conferir faturamento
+                                            Continuar e fechar faturamento
                                         </a>
 
                                         <span class="acc-muted">
-                                            Revise as entregas e os valores
-                                            antes de fechar.
+                                            Revise as entregas e valores antes de liberar para o comprador.
                                         </span>
+                                    `
+                                : ""}
+
+                            ${process.can_register_payment
+                                ? `
+                                        <button
+                                            class="acc-button acc-button-primary"
+                                            type="button"
+                                            data-acc-open-payment
+                                        >
+                                            ${phIcon("ph-wallet")}
+                                            Confirmar recebimento (${money.format(remainingTotal)})
+                                        </button>
+                                    `
+                                : ""}
+
+                            ${canOpenSendBuyer
+                                ? `
+                                        <button
+                                            class="acc-button ${process.can_register_payment ? "" : "acc-button-primary"}"
+                                            type="button"
+                                            data-acc-open-send-buyer
+                                        >
+                                            ${phIcon("ph-paper-plane-tilt")}
+                                            ${authState === "legacy_unsubmitted" ? "Enviar para conferência do comprador" : "Reenviar nova versão ao comprador"}
+                                        </button>
                                     `
                                 : ""}
 
                             ${process.reopen_url && integrity.snapshot_changed
                                 ? `
                                     <button
-                                        class="acc-button acc-button-primary"
+                                        class="acc-button"
                                         type="button"
                                         data-reopen-billing
                                         data-url="${esc(process.reopen_url)}"
                                     >
                                         ${phIcon("ph-arrows-clockwise")}
-                                        Atualizar e gerar nova versão
+                                        Reabrir e gerar nova versão
                                     </button>
-
-                                    <span class="acc-muted">
-                                        O comprovante atual será preservado no histórico e a seleção será reaberta com os vínculos atuais.
-                                    </span>
                                 `
                                 : ""}
 
-                            ${process.pdf_url || process.workflow.fiscal.billing_sheet_url
-                                ? `
-                                    <a
-                                        class="acc-button ${process.edit_url ? "" : "acc-button-primary"}"
-                                        data-sgc-pdf
-                                        title="Faturamento ${esc(process.number)}"
-                                        href="${esc(process.pdf_url || process.workflow.fiscal.billing_sheet_url)}"
-                                    >
-                                        ${phIcon("ph-printer")}
+                            <div class="acc-action-group">
+                                ${pdfHref
+                                    ? `
+                                        <a
+                                            class="acc-button"
+                                            data-sgc-pdf
+                                            data-acc-pdf-link
+                                            title="Faturamento ${esc(process.number)}"
+                                            href="${esc(pdfHref)}"
+                                        >
+                                            ${phIcon("ph-printer")}
+                                            ${process.financial.status === "draft" ? "Prévia do PDF" : "Imprimir PDF completo"}
+                                        </a>
+                                        <label class="acc-toggle-inline">
+                                            <input type="checkbox" data-pdf-quantity-totals checked>
+                                            <span>Somar quantidades no PDF</span>
+                                        </label>
+                                    `
+                                    : ""}
 
-                                        ${
-                                            process.financial.status === "draft"
-                                                ? "Imprimir prévia do faturamento"
-                                                : "Imprimir faturamento completo"
-                                        }
-                                    </a>
-                                `
-                                : ""}
+                                ${process.member_receipts_url
+                                    ? `
+                                        <a class="acc-button" href="${esc(process.member_receipts_url)}">
+                                            ${phIcon("ph-users-three")}
+                                            Comprovantes dos membros
+                                        </a>
+                                    `
+                                    : ""}
+
+                                ${payload.can_manage_documents && payload.document_upload_url
+                                    ? `
+                                        <button type="button" class="acc-button" data-acc-focus-doc-upload>
+                                            ${phIcon("ph-paperclip")}
+                                            Anexar nota fiscal
+                                        </button>
+                                    `
+                                    : ""}
+                            </div>
                         </div>
                     </section>
 
@@ -3263,18 +3406,18 @@ import './qr-scanner-core';
 
                                 <div>
                                     <h2>
-                                        Arquivos anexados
+                                        Notas fiscais e documentos
                                     </h2>
 
                                     <p>
                                         ${esc(payload.documents.length)}
-                                        arquivo(s)
+                                        arquivo(s) anexado(s)
                                     </p>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="acc-side-panel-body">
+                        <div class="acc-side-panel-body" style="display:grid;gap:.85rem">
                             <ul class="acc-simple-list acc-document-list">
                                 ${
                                     payload.documents.length
@@ -3283,29 +3426,52 @@ import './qr-scanner-core';
                                                   (document) => `
                                                     <li
                                                         class="acc-simple-item acc-document-row"
+                                                        style="display:grid;gap:.45rem;align-items:start"
                                                     >
-                                                        <span
-                                                            class="acc-document-row-icon"
-                                                        >
-                                                            ${phIcon("ph-file")}
-                                                        </span>
-
-                                                        <div>
-                                                            <strong>
-                                                                ${esc(
-                                                                    document.name
-                                                                )}
-                                                            </strong>
-
-                                                            <span>
-                                                                ${esc(
-                                                                    document.category
-                                                                )}
-                                                                ·
-                                                                ${esc(
-                                                                    document.date
-                                                                )}
+                                                        <div style="display:flex;gap:.55rem;align-items:flex-start;min-width:0">
+                                                            <span
+                                                                class="acc-document-row-icon"
+                                                            >
+                                                                ${phIcon("ph-file")}
                                                             </span>
+
+                                                            <div style="min-width:0;flex:1">
+                                                                <strong>
+                                                                    ${esc(document.name)}
+                                                                </strong>
+
+                                                                <span>
+                                                                    ${esc(document.category)}
+                                                                    ·
+                                                                    ${esc(document.size || "")}
+                                                                    ·
+                                                                    ${esc(document.date)}
+                                                                </span>
+                                                                ${
+                                                                    document.notes
+                                                                        ? `<small style="display:block;margin-top:.15rem;color:var(--acc-muted)">${esc(document.notes)}</small>`
+                                                                        : ""
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                        <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+                                                            ${
+                                                                document.is_pdf && document.preview_url
+                                                                    ? `<a class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" data-sgc-pdf title="${esc(document.name)}" href="${esc(document.preview_url)}">${phIcon("ph-eye")} Visualizar</a>`
+                                                                    : document.can_preview && document.preview_url
+                                                                    ? `<button type="button" class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" data-acc-preview-doc="${esc(document.preview_url)}" data-acc-preview-download="${esc(document.download_url || document.preview_url)}" data-acc-preview-title="${esc(document.name)}" data-acc-preview-kind="${document.is_xml ? "xml" : "image"}">${phIcon("ph-eye")} Visualizar</button>`
+                                                                    : ""
+                                                            }
+                                                            ${
+                                                                document.download_url
+                                                                    ? `<a class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" href="${esc(document.download_url)}">${phIcon("ph-download-simple")} Baixar</a>`
+                                                                    : ""
+                                                            }
+                                                            ${
+                                                                payload.can_manage_documents && document.delete_url
+                                                                    ? `<button type="button" class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" data-delete-accounting-doc="${esc(document.delete_url)}">${phIcon("ph-trash")} Remover</button>`
+                                                                    : ""
+                                                            }
                                                         </div>
                                                     </li>
                                                 `
@@ -3313,13 +3479,118 @@ import './qr-scanner-core';
                                               .join("")
                                         : `
                                             <li class="acc-simple-item">
-                                                Nenhum documento anexado.
+                                                Nenhuma nota fiscal ou documento anexado.
                                             </li>
                                         `
                                 }
                             </ul>
+                            ${
+                                payload.can_manage_documents && payload.document_upload_url
+                                    ? `
+                                        <form data-accounting-doc-form action="${esc(payload.document_upload_url)}" style="display:grid;gap:.55rem;padding-top:.75rem;border-top:1px solid var(--acc-border)">
+                                            <strong style="font-size:.84rem;display:flex;align-items:center;gap:.35rem">${phIcon("ph-cloud-arrow-up")} Anexar nota fiscal / documento</strong>
+                                            <label class="acc-field" style="gap:.2rem">Tipo
+                                                <select name="category" required>
+                                                    <option value="nota_fiscal">Nota Fiscal</option>
+                                                    <option value="comprovante">Comprovante</option>
+                                                    <option value="relatorio">Relatório</option>
+                                                    <option value="contrato">Contrato</option>
+                                                    <option value="outro">Outro</option>
+                                                </select>
+                                            </label>
+                                            <label class="acc-field" style="gap:.2rem">Identificação (opcional)
+                                                <input type="text" name="name" maxlength="160" placeholder="Ex.: NF-e 001234">
+                                            </label>
+                                            <label class="acc-field" style="gap:.2rem">Arquivo (PDF, XML ou imagem · até 10 MB)
+                                                <input type="file" name="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp" required>
+                                            </label>
+                                            <label class="acc-field" style="gap:.2rem">Observação (opcional)
+                                                <textarea name="notes" maxlength="500" rows="2" placeholder="Detalhes para a organização compradora..."></textarea>
+                                            </label>
+                                            ${
+                                                process.recipient?.type === "organization" && process.financial?.status !== "draft"
+                                                    ? `<label style="display:flex;align-items:center;gap:.4rem;font-size:.78rem"><input type="checkbox" name="notify_buyer" value="1" checked> Notificar organização compradora</label>`
+                                                    : ""
+                                            }
+                                            <button type="submit" class="acc-button acc-button-primary">${phIcon("ph-paper-plane-tilt")} Anexar e disponibilizar</button>
+                                            <div class="acc-action-feedback" data-accounting-doc-feedback aria-live="polite"></div>
+                                        </form>
+                                    `
+                                    : ""
+                            }
                         </div>
                     </section>
+
+                    ${
+                        Array.isArray(payload.buyer_conferences) && payload.buyer_conferences.length
+                            ? `
+                                <section class="acc-panel acc-side-panel">
+                                    <div class="acc-panel-head acc-panel-head-workspace">
+                                        <div class="acc-panel-title-workspace">
+                                            <span class="acc-panel-icon acc-panel-icon-blue">
+                                                ${phIcon("ph-clipboard-text")}
+                                            </span>
+                                            <div>
+                                                <h2>Conferências e relatos do comprador</h2>
+                                                <p>${esc(payload.buyer_conferences.length)} registro(s)</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="acc-side-panel-body" style="display:grid;gap:.6rem">
+                                        <ul class="acc-simple-list">
+                                            ${payload.buyer_conferences.map((conf) => `
+                                                <li class="acc-simple-item" style="display:grid;gap:.45rem">
+                                                    <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:flex-start;flex-wrap:wrap">
+                                                        <strong>${esc(conf.kind_label)} · ${esc(conf.customer_name)}</strong>
+                                                        ${badge(conf.status_label, conf.status_tone)}
+                                                    </div>
+                                                    <span>Por ${esc(conf.submitted_by_name)} · ${esc(conf.created_at || "")}${conf.delivery_date ? ` · Entrega: ${esc(conf.delivery_date)}` : ""}</span>
+                                                    ${
+                                                        Array.isArray(conf.items) && conf.items.length
+                                                            ? `<div class="acc-conference-items">
+                                                                <table>
+                                                                    <thead><tr><th>Produto</th><th>Previsto</th><th>Recebido</th><th>Dif.</th></tr></thead>
+                                                                    <tbody>
+                                                                        ${conf.items.map((it) => {
+                                                                            const diff = Number(it.difference || 0);
+                                                                            const diffCls = diff > 0 ? "is-pos" : diff < 0 ? "is-neg" : "";
+                                                                            return `<tr>
+                                                                                <td>${esc(it.product_name || "Produto")}</td>
+                                                                                <td>${esc(it.expected_quantity ?? 0)} ${esc(it.unit || "")}</td>
+                                                                                <td><strong>${esc(it.received_quantity ?? 0)} ${esc(it.unit || "")}</strong></td>
+                                                                                <td class="${diffCls}">${diff > 0 ? "+" : ""}${esc(diff)}</td>
+                                                                            </tr>`;
+                                                                        }).join("")}
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>`
+                                                            : ""
+                                                    }
+                                                    ${conf.notes ? `<small style="color:var(--acc-text)"><strong>Obs.:</strong> ${esc(conf.notes)}</small>` : ""}
+                                                    ${conf.review_notes ? `<small style="color:var(--acc-muted)"><strong>Retorno:</strong> ${esc(conf.review_notes)}</small>` : ""}
+                                                    ${
+                                                        conf.can_review && conf.review_post_url
+                                                            ? `<form class="acc-conference-review-form" data-acc-conference-review="${esc(conf.review_post_url)}">
+                                                                <textarea name="review_notes" rows="2" maxlength="1500" placeholder="Escreva um retorno para a organização compradora (opcional)..."></textarea>
+                                                                <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+                                                                    <button type="button" class="acc-button acc-button-primary" style="min-height:30px;padding:0 .6rem;font-size:.74rem" data-decision="approved">${phIcon("ph-check")} Aprovar</button>
+                                                                    <button type="button" class="acc-button" style="min-height:30px;padding:0 .6rem;font-size:.74rem" data-decision="acknowledged">${phIcon("ph-eye")} Dar ciência</button>
+                                                                    <button type="button" class="acc-button" style="min-height:30px;padding:0 .6rem;font-size:.74rem" data-decision="rejected">${phIcon("ph-x")} Recusar</button>
+                                                                </div>
+                                                                <div class="acc-action-feedback" data-conf-feedback aria-live="polite"></div>
+                                                            </form>`
+                                                            : conf.review_url
+                                                            ? `<a class="acc-button" style="min-height:30px;padding:0 .55rem;font-size:.74rem;width:fit-content" href="${esc(conf.review_url)}">${phIcon("ph-arrow-right")} Ver fila de conferências</a>`
+                                                            : ""
+                                                    }
+                                                </li>
+                                            `).join("")}
+                                        </ul>
+                                    </div>
+                                </section>
+                            `
+                            : ""
+                    }
                 </aside>
             `;
 
@@ -3370,6 +3641,72 @@ import './qr-scanner-core';
             target.querySelector('[data-export-reconciliation]')?.addEventListener('click', () => exportReconciliation(payload.reconciliation, process.number));
             target.querySelector('[data-recheck-documents]')?.addEventListener('click', () => initDossier('reconciliation'));
 
+            const docUploadForm = target.querySelector("[data-accounting-doc-form]");
+            docUploadForm?.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const button = docUploadForm.querySelector('button[type="submit"]');
+                const feedback = docUploadForm.querySelector("[data-accounting-doc-feedback]");
+                const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+                button.disabled = true;
+                if (feedback) {
+                    feedback.classList.remove("is-error");
+                    feedback.textContent = "Enviando documento...";
+                }
+                try {
+                    const response = await fetch(docUploadForm.action, {
+                        method: "POST",
+                        headers: {
+                            Accept: "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                            "X-CSRF-TOKEN": token,
+                        },
+                        credentials: "same-origin",
+                        cache: "no-store",
+                        body: new FormData(docUploadForm),
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        throw new Error(result.message || "Não foi possível anexar o documento.");
+                    }
+                    if (feedback) feedback.textContent = result.message || "Documento anexado.";
+                    await initDossier();
+                } catch (error) {
+                    if (feedback) {
+                        feedback.textContent = error.message;
+                        feedback.classList.add("is-error");
+                    }
+                    button.disabled = false;
+                }
+            });
+
+            target.querySelectorAll("[data-delete-accounting-doc]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    if (!window.confirm("Remover este documento do faturamento?")) return;
+                    const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+                    button.disabled = true;
+                    try {
+                        const response = await fetch(button.dataset.deleteAccountingDoc, {
+                            method: "DELETE",
+                            headers: {
+                                Accept: "application/json",
+                                "X-Requested-With": "XMLHttpRequest",
+                                "X-CSRF-TOKEN": token,
+                            },
+                            credentials: "same-origin",
+                            cache: "no-store",
+                        });
+                        const result = await response.json().catch(() => ({}));
+                        if (!response.ok) {
+                            throw new Error(result.message || "Não foi possível remover o documento.");
+                        }
+                        await initDossier();
+                    } catch (error) {
+                        window.alert(error.message);
+                        button.disabled = false;
+                    }
+                });
+            });
+
             const accessForm = target.querySelector("[data-access-form]");
 
             accessForm?.addEventListener("submit", async (event) => {
@@ -3409,6 +3746,235 @@ import './qr-scanner-core';
             const sendButton = target.querySelector(
                 "[data-send-authorization]"
             );
+
+            // Toggle inline "Somar quantidades no PDF"
+            const qtyToggle = target.querySelector("[data-pdf-quantity-totals]");
+            const applyQtyToggle = () => {
+                if (!qtyToggle) return;
+                target.querySelectorAll("[data-acc-pdf-link]").forEach((link) => {
+                    try {
+                        const url = new URL(link.href, window.location.href);
+                        url.searchParams.set("quantity_totals", qtyToggle.checked ? "1" : "0");
+                        link.href = url.href;
+                    } catch {}
+                });
+            };
+            qtyToggle?.addEventListener("change", applyQtyToggle);
+            applyQtyToggle();
+
+            // Atalho "Anexar nota fiscal" rola até o formulário e foca o input
+            target.querySelector("[data-acc-focus-doc-upload]")?.addEventListener("click", () => {
+                const form = target.querySelector("[data-accounting-doc-form]");
+                if (!form) return;
+                form.scrollIntoView({ behavior: "smooth", block: "center" });
+                form.querySelector('select[name="category"], input[type="file"]')?.focus({ preventScroll: true });
+            });
+
+            // Visualizador de imagem e XML anexados
+            target.querySelectorAll("[data-acc-preview-doc]").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                    const modal = openCampoModal("acc-attachment-preview-modal");
+                    if (!modal) return;
+                    const body = modal.querySelector("[data-acc-preview-body]");
+                    const dl = modal.querySelector("[data-acc-preview-download]");
+                    const title = modal.querySelector(".campo-modal-title");
+                    if (title) title.textContent = btn.dataset.accPreviewTitle || "Visualizar anexo";
+                    if (dl) dl.href = btn.dataset.accPreviewDownload || btn.dataset.accPreviewDoc;
+                    if (!body) return;
+                    const url = btn.dataset.accPreviewDoc;
+                    if (btn.dataset.accPreviewKind === "xml") {
+                        body.innerHTML = `<p class="acc-muted">Carregando conteúdo XML...</p>`;
+                        try {
+                            const res = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+                            if (!res.ok) throw new Error("Não foi possível carregar o XML.");
+                            const text = await res.text();
+                            body.innerHTML = `<pre class="acc-preview-xml">${esc(text)}</pre>`;
+                        } catch (err) {
+                            body.innerHTML = `<p class="acc-error">${esc(err.message)}</p>`;
+                        }
+                    } else {
+                        body.innerHTML = `<img src="${esc(url)}" alt="${esc(btn.dataset.accPreviewTitle || "Anexo")}" class="acc-preview-img">`;
+                    }
+                });
+            });
+
+            // Modal: Confirmar recebimento
+            const payModal = document.getElementById("acc-payment-modal");
+            const payForm = payModal?.querySelector("[data-acc-payment-form]");
+            const payFeedback = payModal?.querySelector("[data-payment-feedback]");
+            const paySummary = payModal?.querySelector("[data-acc-pay-summary]");
+            const bankSelect = payModal?.querySelector("[data-acc-bank-accounts]");
+            let currentPayOpKey = "";
+
+            target.querySelectorAll("[data-acc-open-payment]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    if (!payForm) return;
+                    currentPayOpKey = uuid();
+                    if (payFeedback) {
+                        payFeedback.textContent = "";
+                        payFeedback.classList.remove("is-error");
+                    }
+                    if (paySummary) {
+                        paySummary.innerHTML = `
+                            <div><span>Líquido</span><strong>${money.format(netTotal)}</strong></div>
+                            <div><span>Recebido</span><strong>${money.format(receivedTotal)}</strong></div>
+                            <div><span>Em aberto</span><strong>${money.format(remainingTotal)}</strong></div>
+                        `;
+                    }
+                    const amountInput = payForm.querySelector('input[name="amount"]');
+                    if (amountInput) {
+                        amountInput.value = remainingTotal.toFixed(2);
+                        amountInput.max = remainingTotal.toFixed(2);
+                    }
+                    if (bankSelect) {
+                        const accounts = Array.isArray(payload.bank_accounts) ? payload.bank_accounts : [];
+                        bankSelect.innerHTML = `<option value="">Não especificada</option>` +
+                            accounts.map((acc) => `<option value="${esc(acc.id)}">${esc(acc.name)}</option>`).join("");
+                        if (process.default_bank_account_id) {
+                            bankSelect.value = String(process.default_bank_account_id);
+                        }
+                    }
+                    openCampoModal("acc-payment-modal");
+                });
+            });
+
+            if (payModal && !payModal.dataset.bound) {
+                payModal.dataset.bound = "1";
+                payModal.querySelectorAll("[data-acc-pay-fill]").forEach((fillBtn) => {
+                    fillBtn.addEventListener("click", () => {
+                        const input = payForm?.querySelector('input[name="amount"]');
+                        if (!input) return;
+                        const max = Number(input.dataset.remaining || input.max || 0);
+                        input.value = (fillBtn.dataset.accPayFill === "half" ? max / 2 : max).toFixed(2);
+                    });
+                });
+                payForm?.addEventListener("submit", async (event) => {
+                    event.preventDefault();
+                    const submitBtn = payModal.querySelector("[data-acc-payment-submit]");
+                    const url = payForm.dataset.paymentUrl;
+                    if (!url) return;
+                    if (submitBtn) submitBtn.disabled = true;
+                    if (payFeedback) {
+                        payFeedback.classList.remove("is-error");
+                        payFeedback.textContent = "Confirmando recebimento...";
+                    }
+                    try {
+                        const data = Object.fromEntries(new FormData(payForm).entries());
+                        if (!data.bank_account_id) delete data.bank_account_id;
+                        data.operation_key = currentPayOpKey || uuid();
+                        const result = await postJson(url, data);
+                        closeCampoModal("acc-payment-modal");
+                        payForm.reset();
+                        await initDossier("finance");
+                        if (result.message) {
+                            const toastTarget = target.querySelector("[data-payment-feedback]");
+                            if (toastTarget) toastTarget.textContent = result.message;
+                        }
+                    } catch (error) {
+                        if (payFeedback) {
+                            payFeedback.textContent = error.message;
+                            payFeedback.classList.add("is-error");
+                        }
+                    } finally {
+                        if (submitBtn) submitBtn.disabled = false;
+                    }
+                });
+            }
+            if (payForm) {
+                payForm.dataset.paymentUrl = process.payment_url || "";
+                const amountInput = payForm.querySelector('input[name="amount"]');
+                if (amountInput) amountInput.dataset.remaining = String(remainingTotal.toFixed(2));
+            }
+
+            // Modal: Enviar para conferência do comprador
+            const sendModal = document.getElementById("acc-send-buyer-modal");
+            const sendBody = sendModal?.querySelector("[data-acc-send-buyer-body]");
+            const sendFeedback = sendModal?.querySelector("[data-acc-send-buyer-feedback]");
+            const sendConfirmBtn = sendModal?.querySelector("[data-acc-confirm-send-buyer]");
+
+            target.querySelectorAll("[data-acc-open-send-buyer]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    if (!sendBody) return;
+                    const authAccess = process.workflow.authorization.access || {};
+                    const emails = Array.isArray(authAccess.emails) ? authAccess.emails : [];
+                    if (sendFeedback) {
+                        sendFeedback.textContent = "";
+                        sendFeedback.classList.remove("is-error");
+                    }
+                    sendBody.innerHTML = `
+                        <div class="acc-pay-summary">
+                            <div><span>Comprador</span><strong>${esc(process.recipient.name)}</strong></div>
+                            <div><span>Valor líquido</span><strong>${money.format(netTotal)}</strong></div>
+                            <div><span>Entregas / Anexos</span><strong>${esc(process.summary.distributions)} dist. · ${esc(payload.documents.length)} doc.</strong></div>
+                        </div>
+                        ${
+                            payload.documents.length === 0
+                                ? `<div class="acc-alert" role="status"><span>Dica: nenhuma nota fiscal está anexada ainda. Você pode enviar agora e anexar depois, se preferir.</span></div>`
+                                : ""
+                        }
+                        <div>
+                            <strong style="font-size:.82rem">Destinatários autorizados no Portal de Compras</strong>
+                            ${
+                                emails.length
+                                    ? `<ul class="acc-simple-list" style="margin-top:.35rem">${emails.map((item) => `<li class="acc-simple-item"><strong>${esc(item.email || item)}</strong></li>`).join("")}</ul>`
+                                    : `<p class="acc-muted" style="margin:.35rem 0 0">Nenhum e-mail autorizado cadastrado ainda. Configure na aba <strong>Documentos</strong> antes de enviar.</p>`
+                            }
+                        </div>
+                    `;
+                    openCampoModal("acc-send-buyer-modal");
+                });
+            });
+
+            if (sendConfirmBtn && !sendConfirmBtn.dataset.bound) {
+                sendConfirmBtn.dataset.bound = "1";
+                sendConfirmBtn.addEventListener("click", async () => {
+                    sendConfirmBtn.disabled = true;
+                    if (sendFeedback) {
+                        sendFeedback.classList.remove("is-error");
+                        sendFeedback.textContent = "Enviando para o Portal de Compras...";
+                    }
+                    try {
+                        await postJson(root.dataset.authorizationSendUrl, { operation_key: uuid() });
+                        closeCampoModal("acc-send-buyer-modal");
+                        await initDossier("documents");
+                    } catch (error) {
+                        if (sendFeedback) {
+                            sendFeedback.textContent = error.message;
+                            sendFeedback.classList.add("is-error");
+                        }
+                    } finally {
+                        sendConfirmBtn.disabled = false;
+                    }
+                });
+            }
+
+            // Revisão inline de conferências/relatos do comprador
+            target.querySelectorAll("[data-acc-conference-review]").forEach((form) => {
+                form.querySelectorAll("[data-decision]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const feedback = form.querySelector("[data-conf-feedback]");
+                        const notes = form.querySelector('textarea[name="review_notes"]')?.value || "";
+                        form.querySelectorAll("button").forEach((b) => (b.disabled = true));
+                        if (feedback) {
+                            feedback.classList.remove("is-error");
+                            feedback.textContent = "Registrando retorno...";
+                        }
+                        try {
+                            await postJson(form.dataset.accConferenceReview, {
+                                decision: btn.dataset.decision,
+                                review_notes: notes,
+                            });
+                            await initDossier(activeTab);
+                        } catch (error) {
+                            if (feedback) {
+                                feedback.textContent = error.message;
+                                feedback.classList.add("is-error");
+                            }
+                            form.querySelectorAll("button").forEach((b) => (b.disabled = false));
+                        }
+                    });
+                });
+            });
 
             const repairButton = target.querySelector("[data-repair-integrity]");
 

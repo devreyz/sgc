@@ -39,33 +39,57 @@ class AccountingNextActionResolver
         }
 
         if ($status !== CustomerReceiptStatus::DRAFT) {
+            if ($status === CustomerReceiptStatus::PAID) {
+                return [
+                    'state' => 'received',
+                    'label' => 'Recebido',
+                    'tone' => 'success',
+                    'next_action' => 'Faturamento totalmente liquidado',
+                    'next_action_key' => 'view_dossier',
+                ];
+            }
+
             if ($fiscalGate !== null) {
                 $hardBlocks = collect($fiscalGate['blocks'] ?? [])->pluck('code')
                     ->intersect(['tenant_mismatch', 'financial_integrity_error']);
-                if ($hardBlocks->isEmpty()) {
+                if ($hardBlocks->isNotEmpty()) {
+                    return ['state' => 'fiscal_blocked', 'label' => 'Dados a corrigir', 'tone' => 'danger', 'next_action' => 'Corrigir os dados indicados para gerar a folha', 'next_action_key' => 'review_fiscal_block'];
+                }
+            }
+
+            $pendingAuthorization = match ($authorizationState) {
+                'sent' => ['state' => 'awaiting_organization', 'label' => 'Aguardando comprador', 'tone' => 'warning', 'next_action' => 'Acompanhar conferência da organização compradora', 'next_action_key' => 'await_organization'],
+                'correction_requested' => ['state' => 'correction_requested', 'label' => 'Correção solicitada', 'tone' => 'danger', 'next_action' => 'Revisar solicitação do comprador e reabrir ou reenviar', 'next_action_key' => 'review_correction'],
+                'invalidated' => ['state' => 'authorization_invalidated', 'label' => 'Autorização invalidada', 'tone' => 'danger', 'next_action' => 'Enviar nova versão para conferência do comprador', 'next_action_key' => 'resend_authorization'],
+                default => null,
+            };
+            if ($pendingAuthorization) {
+                return $pendingAuthorization;
+            }
+
+            if ($status === CustomerReceiptStatus::PARTIALLY_PAID) {
+                return [
+                    'state' => 'partially_received',
+                    'label' => 'Recebimento parcial',
+                    'tone' => 'info',
+                    'next_action' => 'Confirmar recebimento do saldo restante',
+                    'next_action_key' => 'track_balance',
+                ];
+            }
+
+            if ($authorizationState === 'authorized') {
+                if ($fiscalGate === null || ($fiscalGate['ready'] ?? false)) {
                     return [
-                        'state' => 'ready_for_fiscal',
-                        'label' => 'Faturamento pronto',
+                        'state' => 'authorized',
+                        'label' => 'Autorizado pelo comprador',
                         'tone' => 'success',
-                        'next_action' => 'Imprimir o faturamento completo',
-                        'next_action_key' => 'prepare_fiscal',
+                        'next_action' => 'Confirmar recebimento quando o pagamento entrar',
+                        'next_action_key' => 'register_payment',
                     ];
                 }
 
-                return ['state' => 'fiscal_blocked', 'label' => 'Dados a corrigir', 'tone' => 'danger', 'next_action' => 'Corrigir os dados indicados para gerar a folha', 'next_action_key' => 'review_fiscal_block'];
+                return $this->authorizedState($fiscalGate);
             }
-
-            $authorization = match ($authorizationState) {
-                'sent' => ['state' => 'awaiting_organization', 'label' => 'Aguardando organização', 'tone' => 'warning', 'next_action' => 'Aguardar a análise da organização', 'next_action_key' => 'await_organization'],
-                'correction_requested' => ['state' => 'correction_requested', 'label' => 'Correção solicitada', 'tone' => 'danger', 'next_action' => 'Revisar a solicitação e enviar nova versão', 'next_action_key' => 'review_correction'],
-                'authorized' => $this->authorizedState($fiscalGate),
-                'invalidated' => ['state' => 'authorization_invalidated', 'label' => 'Autorização invalidada', 'tone' => 'danger', 'next_action' => 'Enviar nova versão para a organização', 'next_action_key' => 'resend_authorization'],
-                default => null,
-            };
-            if ($authorization) {
-                return $authorization;
-            }
-
         }
 
         return match ($status) {
@@ -78,23 +102,23 @@ class AccountingNextActionResolver
             ],
             CustomerReceiptStatus::PENDING_PAYMENT => [
                 'state' => 'ready_for_authorization',
-                'label' => 'Pronta para autorização',
+                'label' => 'Aguardando conferência ou recebimento',
                 'tone' => 'warning',
-                'next_action' => 'Enviar à organização',
+                'next_action' => 'Enviar para conferência do comprador ou confirmar recebimento',
                 'next_action_key' => 'send_authorization',
             ],
             CustomerReceiptStatus::PARTIALLY_PAID => [
                 'state' => 'partially_received',
                 'label' => 'Recebimento parcial',
                 'tone' => 'info',
-                'next_action' => 'Acompanhar o saldo restante',
+                'next_action' => 'Confirmar recebimento do saldo restante',
                 'next_action_key' => 'track_balance',
             ],
             CustomerReceiptStatus::PAID => [
                 'state' => 'received',
                 'label' => 'Recebido',
                 'tone' => 'success',
-                'next_action' => 'Consultar o dossiê',
+                'next_action' => 'Faturamento totalmente liquidado',
                 'next_action_key' => 'view_dossier',
             ],
         };

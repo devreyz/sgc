@@ -35,11 +35,10 @@
     $isPaid = $statusVal === 'paid';
 
     $steps = [
-        ['label' => 'Rascunho', 'sub' => 'Itens e conferência', 'state' => $isClosed ? 'done' : 'active', 'icon' => $isClosed ? 'ph-check' : 'ph-note-pencil'],
-        ['label' => 'Fechado', 'sub' => 'Valores congelados', 'state' => $isClosed ? 'done' : '', 'icon' => $isClosed ? 'ph-check' : 'ph-lock'],
-        ['label' => 'Em análise', 'sub' => $isCorrection ? 'Correção solicitada' : 'Envio à organização', 'state' => ($isAuthorized || $isPaid) ? 'done' : ($isCorrection ? 'warning' : ($isInAnalysis ? 'active' : '')), 'icon' => ($isAuthorized || $isPaid) ? 'ph-check' : ($isCorrection ? 'ph-warning' : 'ph-paper-plane-tilt')],
-        ['label' => 'Autorizado', 'sub' => 'Aprovação formal', 'state' => ($isAuthorized || $isPaid) ? 'done' : '', 'icon' => ($isAuthorized || $isPaid) ? 'ph-check' : 'ph-seal-check'],
-        ['label' => 'Liquidado', 'sub' => $isPaid ? 'Total recebido' : ($paidPct > 0 ? $paidPct.'% pago' : 'Aguardando baixa'), 'state' => $isPaid ? 'done' : ($paidPct > 0 ? 'active' : ''), 'icon' => $isPaid ? 'ph-check' : 'ph-wallet'],
+        ['label' => 'Emitido', 'sub' => 'Pela fornecedora', 'state' => $isClosed ? 'done' : 'active', 'icon' => $isClosed ? 'ph-check' : 'ph-note-pencil'],
+        ['label' => 'Em conferência', 'sub' => $isCorrection ? 'Correção solicitada' : 'Relação de entregas e notas', 'state' => ($isAuthorized || $isPaid) ? 'done' : ($isCorrection ? 'warning' : ($isInAnalysis ? 'active' : '')), 'icon' => ($isAuthorized || $isPaid) ? 'ph-check' : ($isCorrection ? 'ph-warning' : 'ph-paper-plane-tilt')],
+        ['label' => 'Autorizado', 'sub' => 'Aprovação da compradora', 'state' => ($isAuthorized || $isPaid) ? 'done' : '', 'icon' => ($isAuthorized || $isPaid) ? 'ph-check' : 'ph-seal-check'],
+        ['label' => 'Liquidado', 'sub' => $isPaid ? 'Pagamento confirmado' : ($paidPct > 0 ? $paidPct.'% pago' : 'Aguardando baixa'), 'state' => $isPaid ? 'done' : ($paidPct > 0 ? 'active' : ''), 'icon' => $isPaid ? 'ph-check' : 'ph-wallet'],
     ];
     $money = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $qtyFmt = fn ($v) => number_format((float) $v, 3, ',', '.');
@@ -74,7 +73,7 @@
     <header class="bp-hero">
         <div class="bp-hero-row">
             <div class="min-w-0">
-                <a class="bp-btn bp-btn--ghost-hero" style="min-height:30px;padding:0 10px;font-size:.76rem;margin-bottom:.45rem" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Faturamentos</a>
+                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Faturamentos</a>
                 <h1>{{ $receipt->formatted_number ?? ('Fatura #'.$receipt->id) }}</h1>
                 <p>
                     {{ $receipt->project?->title }}
@@ -84,7 +83,7 @@
                 </p>
             </div>
             <div class="bp-hero-actions">
-                <span class="bp-badge is-{{ $statusTone }}" style="font-size:.82rem;padding:.35rem .8rem">{{ $statusLabel }}</span>
+                <span class="bp-badge is-{{ $statusTone }} bp-badge--lg">{{ $statusLabel }}</span>
                 @if($pendingAuthorization)
                     <a class="bp-btn bp-btn--accent" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}">
                         <i class="ph ph-seal-check" aria-hidden="true"></i> Revisar e responder
@@ -93,11 +92,6 @@
                 @if($verificationUrl)
                     <a class="bp-btn bp-btn--ghost-hero" href="{{ $verificationUrl }}">
                         <i class="ph ph-file-pdf" aria-hidden="true"></i> Comprovante / PDF
-                    </a>
-                @endif
-                @if($canManageAccounting)
-                    <a class="bp-btn bp-btn--ghost-hero" href="{{ route('accounting.processes.show', ['tenant' => $tenantSlug, 'receipt' => $receipt->id]) }}">
-                        <i class="ph ph-calculator" aria-hidden="true"></i> Contabilidade
                     </a>
                 @endif
             </div>
@@ -145,27 +139,32 @@
                     <i class="ph-fill ph-seal-warning" aria-hidden="true"></i>
                     <div>
                         <strong>Aguardando análise da organização (versão {{ $pendingAuthorization->sequence }})</strong>
-                        <span>Confira os itens, taxas e anexos e registre a autorização ou solicite correção formalmente.</span>
+                        <span>Confira os itens, somatórias e notas fiscais abaixo e registre a autorização ou solicite correção formalmente.</span>
                     </div>
                 </div>
-                <a class="bp-btn bp-btn--primary" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}">
-                    <i class="ph ph-arrow-right" aria-hidden="true"></i> Analisar agora
-                </a>
+                <div style="display:flex;flex-wrap:wrap;gap:.45rem;align-items:center">
+                    @if($canRespondAuthorization)
+                        <button type="button" class="bp-btn bp-btn--primary" data-buyer-open-modal="buyer-billing-authorize-modal">
+                            <i class="ph ph-check-circle" aria-hidden="true"></i> Autorizar faturamento
+                        </button>
+                        <button type="button" class="bp-btn bp-btn--danger" data-buyer-open-modal="buyer-billing-correction-modal">
+                            <i class="ph ph-warning-circle" aria-hidden="true"></i> Solicitar correção
+                        </button>
+                    @endif
+                    <a class="bp-btn" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}">
+                        <i class="ph ph-eye" aria-hidden="true"></i> Ver versão congelada
+                    </a>
+                </div>
             </div>
         @elseif($isDraft)
             <div class="bp-callout is-info">
                 <div class="bp-callout-body">
                     <i class="ph-fill ph-info" aria-hidden="true"></i>
                     <div>
-                        <strong>Este faturamento ainda está em rascunho</strong>
-                        <span>Você já pode conferir as somatórias, anexar notas fiscais e autorizar unidades recebedoras abaixo. Para envio formal de autorização, feche o faturamento no Portal Contábil.</span>
+                        <strong>Cobrança aguardando emissão final pela fornecedora</strong>
+                        <span>Assim que a organização fornecedora concluir o envio dos valores e notas fiscais, o faturamento ficará disponível para autorização formal.</span>
                     </div>
                 </div>
-                @if($canManageAccounting)
-                    <a class="bp-btn bp-btn--primary" href="{{ route('accounting.processes.show', ['tenant' => $tenantSlug, 'receipt' => $receipt->id]) }}">
-                        <i class="ph ph-calculator" aria-hidden="true"></i> Ir para Contabilidade
-                    </a>
-                @endif
             </div>
         @elseif($isCorrection)
             <div class="bp-callout is-warning">
@@ -409,7 +408,7 @@
                 <p>Permita que a escola/unidade preencha o que foi realmente entregue, solicite conferência ou aponte correções.</p>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.45rem">
-                @if($canUploadDocuments)
+                @if($canSubmitConference)
                     <button type="button" class="bp-btn bp-btn--primary" data-buyer-open-modal="buyer-conference-modal">
                         <i class="ph ph-check-square-offset" aria-hidden="true"></i> Preencher entregue / conferir
                     </button>
@@ -515,12 +514,12 @@
         </section>
     @endif
 
-    {{-- DOCUMENTOS, NOTAS FISCAIS E ENVIO PARA REVISÃO --}}
+    {{-- NOTAS FISCAIS E DOCUMENTOS RECEBIDOS DA FORNECEDORA --}}
     <section class="bp-panel" id="documentos">
         <div class="bp-panel-head">
             <div>
-                <h2><i class="ph-fill ph-paperclip" aria-hidden="true"></i> Documentos e notas fiscais ({{ $documents->count() }})</h2>
-                <p>Envie notas fiscais, comprovantes ou anexos para revisão da equipe contábil e financeira.</p>
+                <h2><i class="ph-fill ph-paperclip" aria-hidden="true"></i> Notas fiscais e documentos recebidos ({{ $documents->count() }})</h2>
+                <p>Notas fiscais, relação de entregas e anexos disponibilizados pela organização fornecedora através do Portal Contábil.</p>
             </div>
         </div>
 
@@ -544,10 +543,21 @@
                             <small style="margin:0;color:var(--bp-muted)">{{ $cleanNotes }}</small>
                         @endif
                         <div style="display:flex;flex-wrap:wrap;gap:.45rem;padding-top:.4rem;border-top:1px solid var(--bp-line)">
-                            @if($isPreviewable)
-                                <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" target="_blank" rel="noopener" href="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id, 'preview' => 1]) }}">
+                            @if(str_contains((string) $doc->mime_type, 'pdf'))
+                                <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" data-sgc-pdf title="{{ $doc->name ?: $doc->original_name }}" href="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id, 'preview' => 1]) }}">
                                     <i class="ph ph-eye" aria-hidden="true"></i> Visualizar
                                 </a>
+                            @elseif(str_starts_with((string) $doc->mime_type, 'image/'))
+                                <button
+                                    type="button"
+                                    class="bp-btn"
+                                    style="min-height:34px;padding:0 10px;font-size:.78rem"
+                                    data-buyer-preview-image="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id, 'preview' => 1]) }}"
+                                    data-buyer-preview-download="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id]) }}"
+                                    data-buyer-preview-title="{{ $doc->name ?: ($doc->original_name ?: 'Documento #'.$doc->id) }}"
+                                >
+                                    <i class="ph ph-eye" aria-hidden="true"></i> Visualizar
+                                </button>
                             @endif
                             <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id]) }}">
                                 <i class="ph ph-download-simple" aria-hidden="true"></i> Baixar
@@ -557,39 +567,7 @@
                 @endforeach
             </div>
         @else
-            <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhum documento ou nota fiscal anexado ainda.</p>
-        @endif
-
-        @if($canUploadDocuments)
-            <form class="bp-upload-box" method="POST" enctype="multipart/form-data" action="{{ route('buyer.billings.documents.store', ['tenant' => $tenantSlug, 'receipt' => $receipt->id]) }}">
-                @csrf
-                <div class="bp-upload-head"><i class="ph-fill ph-cloud-arrow-up" aria-hidden="true"></i> Enviar documento ou nota para revisão</div>
-                <div class="bp-grid-2">
-                    <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Tipo do documento
-                        <select class="bp-input" name="category" data-campo-select data-campo-label="Tipo do documento" required>
-                            <option value="nota_fiscal" @selected(old('category') === 'nota_fiscal')>Nota Fiscal</option>
-                            <option value="comprovante" @selected(old('category') === 'comprovante')>Comprovante</option>
-                            <option value="contrato" @selected(old('category') === 'contrato')>Contrato</option>
-                            <option value="relatorio" @selected(old('category') === 'relatorio')>Relatório</option>
-                            <option value="outro" @selected(old('category') === 'outro')>Outro</option>
-                        </select>
-                    </label>
-                    <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Identificação (opcional)
-                        <input class="bp-input" type="text" name="name" value="{{ old('name') }}" maxlength="160" placeholder="Ex.: NF-e 001234 ou Comprovante TED">
-                    </label>
-                </div>
-                <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Arquivo (PDF, XML ou imagem · até 10 MB)
-                    <input class="bp-file-input" type="file" name="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp" required>
-                </label>
-                <label class="grid gap-1 text-xs font-bold" style="color:var(--bp-muted)">Observação para revisão (opcional)
-                    <textarea class="bp-input" name="notes" maxlength="500" style="min-height:68px" placeholder="Adicione detalhes úteis para quem vai conferir o documento...">{{ old('notes') }}</textarea>
-                </label>
-                <div style="display:flex;justify-content:flex-end">
-                    <button type="submit" class="bp-btn bp-btn--primary">
-                        <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar documento para revisão
-                    </button>
-                </div>
-            </form>
+            <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhuma nota fiscal ou documento foi disponibilizado pela organização fornecedora para este faturamento ainda.</p>
         @endif
     </section>
 
@@ -640,7 +618,76 @@
     @endif
 </main>
 
-@if($canUploadDocuments)
+@if($canRespondAuthorization && $pendingAuthorization)
+    <x-campo-modal
+        id="buyer-billing-authorize-modal"
+        title="Autorizar faturamento?"
+        subtitle="Confirme a aprovação dos valores, entregas e notas fiscais desta versão."
+        icon="ph-seal-check"
+        variant="sheet"
+        size="sm"
+    >
+        <form id="buyer-billing-authorize-form" method="POST" action="{{ route('buyer.authorizations.authorize', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" style="display:grid;gap:.85rem">
+            @csrf
+            <div class="bp-grid-2" style="gap:.55rem">
+                <div style="padding:.65rem .75rem;border-radius:11px;background:var(--ui-color-surface-soft,#f2f4ef);border:1px solid var(--ui-color-border,#d9e0d7)">
+                    <small style="display:block;font-size:.7rem;color:var(--ui-color-text-secondary,#5a6a60)">Valor líquido</small>
+                    <strong style="font-size:1rem;font-variant-numeric:tabular-nums">{{ $money($totalNet) }}</strong>
+                </div>
+                <div style="padding:.65rem .75rem;border-radius:11px;background:var(--ui-color-surface-soft,#f2f4ef);border:1px solid var(--ui-color-border,#d9e0d7)">
+                    <small style="display:block;font-size:.7rem;color:var(--ui-color-text-secondary,#5a6a60)">Versão</small>
+                    <strong style="font-size:.9rem">Versão {{ $pendingAuthorization->sequence }}</strong>
+                </div>
+            </div>
+            <label style="display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Observação (opcional)
+                <textarea class="bp-input" name="message" maxlength="1000" style="min-height:76px;width:100%;padding:.55rem .7rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:11px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit" placeholder="Mensagem opcional para a equipe contábil..."></textarea>
+            </label>
+        </form>
+        <x-slot:footer>
+            <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
+            <button class="campo-modal-btn is-primary" type="submit" form="buyer-billing-authorize-form">Confirmar autorização</button>
+        </x-slot:footer>
+    </x-campo-modal>
+
+    <x-campo-modal
+        id="buyer-billing-correction-modal"
+        title="Solicitar correção"
+        subtitle="Descreva os ajustes necessários para a reemissão desta cobrança."
+        icon="ph-warning-circle"
+        variant="sheet"
+        size="sm"
+    >
+        <form id="buyer-billing-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" style="display:grid;gap:.7rem">
+            @csrf
+            <label for="buyer-billing-correction-reason" style="display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">O que precisa ser corrigido?
+                <textarea id="buyer-billing-correction-reason" name="reason" minlength="5" maxlength="1000" required style="min-height:105px;width:100%;padding:.6rem .75rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:11px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit" placeholder="Ex.: quantidade divergente no item tomate em 12/11..."></textarea>
+            </label>
+        </form>
+        <x-slot:footer>
+            <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
+            <button class="campo-modal-btn is-primary" type="submit" form="buyer-billing-correction-form">Enviar solicitação</button>
+        </x-slot:footer>
+    </x-campo-modal>
+@endif
+
+<x-campo-modal
+    id="buyer-doc-preview-modal"
+    title="Visualizar documento"
+    subtitle="Documento disponibilizado pela organização fornecedora."
+    icon="ph-eye"
+    variant="sheet"
+    size="lg"
+>
+    <div style="display:grid;place-items:center;min-height:220px;max-height:70dvh;overflow:auto;background:var(--ui-color-surface-soft,#f2f4ef);border-radius:12px;padding:.5rem">
+        <img id="buyer-doc-preview-img" alt="Prévia do documento" style="max-width:100%;height:auto;border-radius:8px;display:block">
+    </div>
+    <x-slot:footer>
+        <button class="campo-modal-btn" type="button" data-campo-modal-close>Fechar</button>
+        <a class="campo-modal-btn is-primary" id="buyer-doc-preview-download" href="#">Baixar arquivo</a>
+    </x-slot:footer>
+</x-campo-modal>
+
+@if($canSubmitConference)
     <x-campo-modal
         id="buyer-conference-modal"
         title="Preencher entregue / conferir"
@@ -794,6 +841,22 @@
         btn.addEventListener('click', () => {
             const modal = document.getElementById(btn.dataset.buyerOpenModal);
             if (!modal) return;
+            if (window.SgcOverlayManager?.open) window.SgcOverlayManager.open(modal);
+            else { modal.hidden = false; modal.setAttribute('aria-hidden', 'false'); }
+        });
+    });
+
+    // Prévia inline de imagens anexadas
+    document.querySelectorAll('[data-buyer-preview-image]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const modal = document.getElementById('buyer-doc-preview-modal');
+            const img = document.getElementById('buyer-doc-preview-img');
+            const download = document.getElementById('buyer-doc-preview-download');
+            const title = modal?.querySelector('.campo-modal-title');
+            if (!modal || !img) return;
+            img.src = btn.dataset.buyerPreviewImage;
+            if (download) download.href = btn.dataset.buyerPreviewDownload || btn.dataset.buyerPreviewImage;
+            if (title) title.textContent = btn.dataset.buyerPreviewTitle || 'Visualizar documento';
             if (window.SgcOverlayManager?.open) window.SgcOverlayManager.open(modal);
             else { modal.hidden = false; modal.setAttribute('aria-hidden', 'false'); }
         });

@@ -21,7 +21,7 @@
             <div>
                 <span class="bp-eyebrow"><i class="ph-fill ph-bell" aria-hidden="true"></i> Central de avisos</span>
                 <h1>Notificações</h1>
-                <p>{{ $unreadCount }} não lida(s) nesta organização.</p>
+                <p>Acompanhe faturamentos enviados, confirmações de pagamento, conferências e atualizações da organização.</p>
             </div>
             @if($unreadCount > 0)
                 <form method="post" action="{{ route('buyer.notifications.read-all', ['tenant' => $tenantSlug]) }}">
@@ -30,30 +30,39 @@
                 </form>
             @endif
         </div>
+        <div class="bp-hero-kpis">
+            <div class="bp-hero-kpi"><span>Não lidas</span><strong>{{ $unreadCount }}</strong></div>
+            <div class="bp-hero-kpi"><span>Total registradas</span><strong>{{ $notifications->total() }}</strong></div>
+        </div>
     </header>
 
     <section class="bp-panel">
         @forelse($notifications as $notification)
-            <div class="bp-item" style="{{ !$notification->read_at ? 'border-color:var(--bp-primary);background:var(--bp-card)' : '' }}">
+            <div class="bp-item {{ !$notification->read_at ? 'bp-unread-item' : '' }}">
                 <div class="min-w-0 flex-1">
                     <strong>{{ data_get($notification->data, 'title', 'Atualização') }}</strong>
                     <small>{{ data_get($notification->data, 'body', '') }}</small>
-                    <small style="opacity:.75">{{ $notification->created_at?->format('d/m/Y H:i') }}</small>
+                    <small style="opacity:.78">{{ $notification->created_at?->format('d/m/Y H:i') }}</small>
                 </div>
                 <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
+                    @if(!$notification->read_at)<span class="bp-badge is-warning">Nova</span>@endif
                     @if(data_get($notification->data, 'url'))
-                        <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.76rem" href="{{ data_get($notification->data, 'url') }}">Abrir</a>
+                        <a class="bp-btn bp-btn--sm" href="{{ data_get($notification->data, 'url') }}">Abrir</a>
                     @endif
                     @if(!$notification->read_at)
                         <form method="post" action="{{ route('buyer.notifications.read', ['tenant' => $tenantSlug, 'id' => $notification->id]) }}">
                             @csrf
-                            <button type="submit" class="bp-btn bp-btn--primary" style="min-height:34px;padding:0 10px;font-size:.76rem">Ler</button>
+                            <button type="submit" class="bp-btn bp-btn--primary bp-btn--sm">Ler</button>
                         </form>
                     @endif
                 </div>
             </div>
         @empty
-            <p style="color:var(--bp-muted);font-size:.88rem">Nenhuma notificação registrada até o momento.</p>
+            <div class="bp-empty">
+                <i class="ph-duotone ph-bell" aria-hidden="true"></i>
+                <strong>Nenhuma notificação registrada</strong>
+                <span>Quando houver novos faturamentos ou atualizações, você será avisado aqui.</span>
+            </div>
         @endforelse
         {{ $notifications->links('vendor.pagination.bento') }}
     </section>

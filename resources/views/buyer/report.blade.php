@@ -19,7 +19,7 @@
     <header class="bp-hero">
         <div class="bp-hero-row">
             <div>
-                <a class="bp-btn bp-btn--ghost-hero" style="min-height:30px;padding:0 10px;font-size:.76rem;margin-bottom:.45rem" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ $project->title }}</a>
+                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ $project->title }}</a>
                 <h1>Relatório de distribuição</h1>
                 <p>Acompanhe quantidades solicitadas, entregues, saldos e valores consolidados.</p>
             </div>
@@ -41,8 +41,9 @@
     </header>
 
     <section class="bp-panel">
-        <form method="get" class="flex flex-wrap gap-2 items-end">
-            <label class="grid gap-1 text-xs font-bold flex-1 min-w-[180px]" style="color:var(--bp-muted)">Unidade
+        <form method="get" class="bp-filter-bar">
+            <label class="bp-field bp-field--grow">
+                <span>Unidade</span>
                 <select class="bp-input" name="customer_id" data-campo-select data-campo-label="Unidade">
                     <option value="">Todas as unidades</option>
                     @foreach($customers as $customer)
@@ -50,10 +51,14 @@
                     @endforeach
                 </select>
             </label>
-            <label class="grid gap-1 text-xs font-bold flex-1 min-w-[180px]" style="color:var(--bp-muted)">Buscar produto
+            <label class="bp-field bp-field--grow">
+                <span>Buscar produto</span>
                 <input class="bp-input" type="search" name="q" value="{{ $search }}" placeholder="Nome do produto...">
             </label>
             <button type="submit" class="bp-btn bp-btn--primary"><i class="ph ph-funnel" aria-hidden="true"></i> Filtrar</button>
+            @if($customerId || filled($search))
+                <a class="bp-btn" href="{{ route('buyer.reports.distribution', ['tenant' => $tenantSlug, 'project' => $project]) }}">Limpar</a>
+            @endif
         </form>
     </section>
 
@@ -93,31 +98,65 @@
 
     <section class="bp-panel">
         <div class="bp-panel-head"><h2><i class="ph-fill ph-table" aria-hidden="true"></i> Detalhamento ({{ $rows->count() }} linha(s))</h2></div>
-        <div class="bp-table-wrap">
-            <table class="bp-table">
-                <thead>
-                    <tr><th>Unidade</th><th>Produto</th><th class="bp-num">Solicitado</th><th class="bp-num">Distribuído</th><th class="bp-num">Saldo</th><th class="bp-num">Excedente</th><th class="bp-num">Unitário</th><th class="bp-num">Total</th></tr>
-                </thead>
-                <tbody>
-                @forelse($rows as $row)
-                    <tr>
-                        <td>{{ $row['customer']?->report_name ?? $row['customer']?->name }}</td>
-                        <td><span style="display:inline-flex;align-items:center;gap:.4rem"><x-campo-product-icon :name="$row['product']?->name" :size="22" /> {{ $row['product']?->name }}</span></td>
-                        <td class="bp-num">{{ number_format($row['requested_quantity'], 3, ',', '.') }}</td>
-                        <td class="bp-num">{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</td>
-                        <td class="bp-num">{{ number_format($row['pending_quantity'], 3, ',', '.') }}</td>
-                        <td class="bp-num">{{ number_format($row['exceeded_quantity'], 3, ',', '.') }}</td>
-                        <td class="bp-num">R$ {{ number_format($row['unit_price'], 2, ',', '.') }}</td>
-                        <td class="bp-num"><strong>R$ {{ number_format($row['total_value'], 2, ',', '.') }}</strong></td>
-                    </tr>
-                @empty
-                    <tr><td colspan="8" style="color:var(--bp-muted)">Nenhuma distribuição aprovada para este filtro.</td></tr>
-                @endforelse
-                </tbody>
-                <tfoot>
-                    <tr><th colspan="7" class="bp-num">Total geral</th><th class="bp-num">R$ {{ number_format($total, 2, ',', '.') }}</th></tr>
-                </tfoot>
-            </table>
+        <div class="bp-desktop-table">
+            <div class="bp-table-wrap">
+                <table class="bp-table">
+                    <thead>
+                        <tr><th>Unidade</th><th>Produto</th><th class="bp-num">Solicitado</th><th class="bp-num">Distribuído</th><th class="bp-num">Saldo</th><th class="bp-num">Excedente</th><th class="bp-num">Unitário</th><th class="bp-num">Total</th></tr>
+                    </thead>
+                    <tbody>
+                    @forelse($rows as $row)
+                        <tr>
+                            <td>{{ $row['customer']?->report_name ?? $row['customer']?->name }}</td>
+                            <td><span class="bp-inline-product"><x-campo-product-icon :name="$row['product']?->name" :size="22" /> {{ $row['product']?->name }}</span></td>
+                            <td class="bp-num">{{ number_format($row['requested_quantity'], 3, ',', '.') }}</td>
+                            <td class="bp-num">{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</td>
+                            <td class="bp-num">{{ number_format($row['pending_quantity'], 3, ',', '.') }}</td>
+                            <td class="bp-num">{{ number_format($row['exceeded_quantity'], 3, ',', '.') }}</td>
+                            <td class="bp-num">R$ {{ number_format($row['unit_price'], 2, ',', '.') }}</td>
+                            <td class="bp-num"><strong>R$ {{ number_format($row['total_value'], 2, ',', '.') }}</strong></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8" style="color:var(--bp-muted)">Nenhuma distribuição aprovada para este filtro.</td></tr>
+                    @endforelse
+                    </tbody>
+                    <tfoot>
+                        <tr><th colspan="7" class="bp-num">Total geral</th><th class="bp-num">R$ {{ number_format($total, 2, ',', '.') }}</th></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        <div class="bp-dist-cards">
+            @forelse($rows as $row)
+                <article class="bp-dist-card">
+                    <div class="bp-dist-card-top">
+                        <div class="bp-dist-product">
+                            <x-campo-product-icon :name="$row['product']?->name" :size="28" />
+                            <div class="min-w-0">
+                                <strong>{{ $row['product']?->name }}</strong>
+                                <small>{{ $row['customer']?->report_name ?? $row['customer']?->name }}</small>
+                            </div>
+                        </div>
+                        <div class="bp-dist-value">R$ {{ number_format($row['total_value'], 2, ',', '.') }}</div>
+                    </div>
+                    <div class="bp-dist-meta">
+                        <span>Solic.: {{ number_format($row['requested_quantity'], 3, ',', '.') }}</span>
+                        <span>Dist.: <strong>{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</strong></span>
+                        <span>Saldo: {{ number_format($row['pending_quantity'], 3, ',', '.') }}</span>
+                        <span>Unit.: R$ {{ number_format($row['unit_price'], 2, ',', '.') }}</span>
+                    </div>
+                </article>
+            @empty
+                <div class="bp-empty">
+                    <i class="ph-duotone ph-table" aria-hidden="true"></i>
+                    <strong>Nenhuma distribuição aprovada para este filtro</strong>
+                </div>
+            @endforelse
+            @if($rows->isNotEmpty())
+                <div class="bp-summary-box">
+                    <div class="bp-summary-line"><span>Total geral</span><strong>R$ {{ number_format($total, 2, ',', '.') }}</strong></div>
+                </div>
+            @endif
         </div>
     </section>
 </main>

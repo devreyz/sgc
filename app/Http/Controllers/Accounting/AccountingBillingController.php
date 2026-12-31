@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Accounting;
 
+use App\Enums\CustomerReceiptStatus;
 use App\Enums\DeliveryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Accounting\BillingPreviewRequest;
@@ -12,17 +13,22 @@ use App\Models\BankAccount;
 use App\Models\Customer;
 use App\Models\CustomerBillingReceipt;
 use App\Models\Organization;
+use App\Models\OrganizationAuthorizedEmail;
 use App\Models\ProductionDelivery;
 use App\Models\SalesProject;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\AccountingBillingService;
 use App\Services\CustomerBillingReceiptService;
 use App\Services\CustomerBillingSelectionService;
 use App\Services\TenantIdentityService;
+use App\Services\TenantNotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class AccountingBillingController extends Controller
@@ -325,16 +331,58 @@ class AccountingBillingController extends Controller
         }
     }
 
-    public function payment(StoreBillingPaymentRequest $request, CustomerBillingReceiptService $service): JsonResponse
+    public function payment(StoreBillingPaymentRequest $request, CustomerBillingReceiptService $service, TenantNotificationDispatcher $dispatcher): JsonResponse
     {
         $tenant = $this->tenant($request);
         $receipt = $this->receipt($request, $tenant);
         try {
             $service->addPayment($receipt, $request->validated());
+            $fresh = $receipt->fresh();
             activity()->performedOn($receipt)->causedBy($request->user())->withProperties(['tenant_id' => $tenant->id,
                 'amount' => $request->validated('amount'), 'operation_key' => $request->validated('operation_key')])->log('Recebimento registrado no Portal Contábil');
 
-            return $this->json(['message' => 'Recebimento registrado.', 'status' => $receipt->fresh()->status?->value]);
+            if ($fresh && $fresh->organization_id) {
+                try {
+                    $emails = OrganizationAuthorizedEmail::withoutGlobalScope('tenant')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('organization_id', $fresh->organization_id)
+                        ->where('active', true)
+                        ->pluck('email')
+                        ->map(fn (string $email): string => mb_strtolower(trim($email)))
+                        ->filter()
+                        ->unique();
+
+                    if ($emails->isNotEmpty()) {
+                        $buyers = User::query()
+                            ->where('status', true)
+                            ->whereIn(DB::raw('LOWER(email)'), $emails->all())
+                            ->get(['id', 'status']);
+
+                        if ($buyers->isNotEmpty()) {
+                            $isPaid = $fresh->status === CustomerReceiptStatus::PAID;
+                            $amountFormatted = 'R$ '.number_format((float) $request->validated('amount'), 2, ',', '.');
+                            $dispatcher->dispatch('buyer.billing.issued', (int) $tenant->id, $buyers, [
+                                'title' => $isPaid ? 'Faturamento liquidado' : 'Recebimento confirmado pela fornecedora',
+                                'body' => "{$tenant->name} confirmou o recebimento de {$amountFormatted} no faturamento {$fresh->formatted_number} ({$fresh->status?->getLabel()}).",
+                                'url' => route('buyer.billings.show', ['tenant' => $tenant->slug, 'receipt' => $fresh->id], false),
+                                'role_context' => 'comprador',
+                                'entity_type' => 'customer_billing_receipt',
+                                'entity_id' => $fresh->id,
+                                'icon' => 'wallet',
+                            ]);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Failed to notify buyer about confirmed billing payment', ['error' => $e->getMessage()]);
+                }
+            }
+
+            return $this->json([
+                'message' => $fresh?->status === CustomerReceiptStatus::PAID
+                    ? 'Recebimento confirmado! Faturamento liquidado.'
+                    : 'Recebimento parcial confirmado com sucesso.',
+                'status' => $fresh?->status?->value,
+            ]);
         } catch (\RuntimeException $exception) {
             return $this->json(['message' => $exception->getMessage()], 422);
         }

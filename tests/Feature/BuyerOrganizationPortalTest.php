@@ -26,7 +26,10 @@ class BuyerOrganizationPortalTest extends TestCase
             'buyer.billings.index',
             'buyer.billings.show',
             'buyer.billings.document',
-            'buyer.billings.documents.store',
+            'accounting.data.processes.documents.store',
+            'accounting.processes.documents.download',
+            'accounting.data.processes.documents.destroy',
+            'accounting.data.processes.conferences.review',
             'buyer.unit-authorizations.store',
             'buyer.unit-authorizations.revoke',
             'buyer.conferences.store',
@@ -47,6 +50,7 @@ class BuyerOrganizationPortalTest extends TestCase
         self::assertTrue($nav->has('billings'));
         self::assertTrue($nav->has('notifications'));
         self::assertTrue($nav->has('authorizations'));
+        self::assertFalse(Route::has('buyer.billings.documents.store'), 'O comprador não deve enviar notas fiscais pelo Portal de Compras.');
     }
 
     public function test_buyer_notification_events_and_limit_request_model_states(): void
@@ -67,18 +71,55 @@ class BuyerOrganizationPortalTest extends TestCase
         self::assertSame('Recusada', $rejected->statusLabel());
     }
 
-    public function test_buyer_billing_resolves_distributions_supports_document_upload_and_uses_campo_modals(): void
+    public function test_accounting_uploads_documents_and_buyer_portal_is_read_only_for_invoices(): void
     {
+        $accountingController = File::get(app_path('Http/Controllers/Accounting/AccountingPortalController.php'));
+        $accountingJs = File::get(resource_path('js/accounting-portal.js'));
+        $accountingShow = File::get(resource_path('views/accounting/processes/show.blade.php'));
         $buyerController = File::get(app_path('Http/Controllers/Buyer/BuyerPortalController.php'));
         $billingShow = File::get(resource_path('views/buyer/billings/show.blade.php'));
         $authShow = File::get(resource_path('views/buyer/authorizations/show.blade.php'));
 
+        self::assertStringContainsString('function storeDocument', $accountingController);
+        self::assertStringContainsString('function downloadDocument', $accountingController);
+        self::assertStringContainsString('function destroyDocument', $accountingController);
+        self::assertStringContainsString('function reviewBuyerConference', $accountingController);
+        self::assertStringContainsString('can_register_payment', $accountingController);
+        self::assertStringContainsString('payment_url', $accountingController);
+        self::assertStringContainsString('bank_accounts', $accountingController);
+        self::assertStringContainsString('buyer.billing_document.uploaded', $accountingController);
+        self::assertStringContainsString('OrganizationAuthorizedEmail', $accountingController);
+        self::assertStringContainsString('buyer_conferences', $accountingController);
+
+        self::assertStringContainsString('data-document-upload-url', $accountingShow);
+        self::assertStringContainsString('acc-payment-modal', $accountingShow);
+        self::assertStringContainsString('acc-send-buyer-modal', $accountingShow);
+        self::assertStringContainsString('acc-attachment-preview-modal', $accountingShow);
+        self::assertStringContainsString('data-accounting-doc-form', $accountingJs);
+        self::assertStringContainsString('data-delete-accounting-doc', $accountingJs);
+        self::assertStringContainsString('data-sgc-pdf', $accountingJs);
+        self::assertStringContainsString('data-acc-open-payment', $accountingJs);
+        self::assertStringContainsString('data-acc-conference-review', $accountingJs);
+        self::assertStringContainsString('Conferências e relatos do comprador', $accountingJs);
+
         self::assertStringContainsString('ProductionDelivery::withoutGlobalScopes()', $buyerController);
         self::assertStringContainsString('$receipt->delivery_ids', $buyerController);
-        self::assertStringContainsString('function storeBillingDocument', $buyerController);
-        self::assertStringContainsString('buyer.billing_document.uploaded', $buyerController);
+        self::assertStringContainsString('canRespondAuthorization', $buyerController);
+        self::assertStringNotContainsString('function storeBillingDocument', $buyerController);
+        self::assertStringContainsString('orWhereHas(\'authorizationRounds\')', $buyerController);
 
-        self::assertStringContainsString('buyer.billings.documents.store', $billingShow);
+        self::assertStringNotContainsString('buyer.billings.documents.store', $billingShow);
+        self::assertStringNotContainsString('bp-upload-box', $billingShow);
+        self::assertStringNotContainsString('accounting.processes.show', $billingShow);
+        self::assertStringContainsString('Notas fiscais e documentos recebidos', $billingShow);
+        self::assertStringContainsString('buyer-billing-authorize-modal', $billingShow);
+        self::assertStringContainsString('buyer-billing-correction-modal', $billingShow);
+        self::assertStringContainsString('buyer-doc-preview-modal', $billingShow);
+        self::assertStringContainsString('data-sgc-pdf', $billingShow);
+
+        $billingIndex = File::get(resource_path('views/buyer/billings/index.blade.php'));
+        self::assertStringNotContainsString('envie documentos/notas para revisão', $billingIndex);
+        self::assertStringNotContainsString('value="draft"', $billingIndex);
         self::assertStringContainsString('bp-stepper', $billingShow);
         self::assertStringContainsString('bp-dist-cards', $billingShow);
         self::assertStringContainsString('Somatória por produto', $billingShow);

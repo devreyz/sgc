@@ -14,11 +14,6 @@
 @endpush
 
 @section('content')
-@once
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
-@endonce
-
 <main
     class="acc-shell accounting-processes"
     data-accounting-page="processes"
@@ -31,28 +26,32 @@
             </span>
 
             <div class="acc-heading-copy">
-                <p class="acc-eyebrow">
-                    <i class="ph-fill ph-calculator"></i>
-                    Contabilidade
-                </p>
+                <p class="acc-eyebrow">Contabilidade</p>
 
                 <h1>Faturamentos</h1>
 
                 <div class="acc-heading-description">
                     <span>
-                        <i class="ph ph-buildings"></i>
+                        <i class="ph ph-buildings" aria-hidden="true"></i>
                         {{ $tenant->name }}
                     </span>
 
                     <span class="acc-head-long">
-                        <i class="ph ph-arrows-left-right"></i>
-                        Distribuições, cobrança e recebimento
+                        <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
+                        Distribuições, conferência e recebimento
                     </span>
                 </div>
             </div>
         </div>
 
         <div class="acc-inline-actions">
+            <a
+                class="acc-button"
+                href="{{ route('accounting.fiscal.index', ['tenant' => $tenant->slug]) }}"
+            >
+                <i class="ph ph-file-text" aria-hidden="true"></i>
+                Folhas fiscais
+            </a>
             @can('create', \App\Models\CustomerBillingReceipt::class)
                 <a
                     class="acc-button acc-button-primary"

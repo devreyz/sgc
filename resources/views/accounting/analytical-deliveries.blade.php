@@ -35,6 +35,11 @@
             <h1>Relatório Analítico de Entregas</h1>
             <p>Monte o relatório consolidado por período, projeto, destinatário e colunas personalizadas para visualização em PDF.</p>
         </div>
+        <div class="acc-inline-actions">
+            <a class="acc-button" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">
+                <i class="ph ph-files" aria-hidden="true"></i> Documentos PAA / PNAE
+            </a>
+        </div>
     </header>
 
     @if ($errors->any())

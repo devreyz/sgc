@@ -623,11 +623,12 @@ class BuyerPortalController extends Controller
 
         $latestAuthorization = $authorizations->first();
         $pendingAuthorization = $authorizations->firstWhere('status', BillingAuthorizationStatus::SENT);
+        $canRespondAuthorization = $pendingAuthorization !== null
+            && ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail);
 
-        $canUploadDocuments = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
+        $canSubmitConference = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
             || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false)
             || (bool) $request->user()?->can('view_accounting_processes');
-        $canManageAccounting = (bool) $request->user()?->can('view_accounting_processes');
         $canManageUnits = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
             || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false);
 
@@ -725,9 +726,9 @@ class BuyerPortalController extends Controller
             'authorizations',
             'latestAuthorization',
             'pendingAuthorization',
-            'canUploadDocuments',
+            'canRespondAuthorization',
+            'canSubmitConference',
             'canManageUnits',
-            'canManageAccounting',
             'verificationUrl'
         ));
     }
@@ -915,110 +916,6 @@ class BuyerPortalController extends Controller
         return back()->with('success', $conference->kindLabel().' registrada e enviada para análise.');
     }
 
-    public function storeBillingDocument(Request $request, TenantNotificationDispatcher $dispatcher)
-    {
-        $organization = $this->organization($request);
-        $receipt = $this->billingsQuery($organization)
-            ->with(['tenant', 'project'])
-            ->findOrFail((int) $request->route('receipt'));
-
-        $canUpload = ($request->attributes->get('buyer_access') instanceof OrganizationAuthorizedEmail)
-            || ($request->user()?->isTenantAdmin((int) $organization->tenant_id) ?? false)
-            || (bool) $request->user()?->can('view_accounting_processes');
-        abort_unless($canUpload, 403, 'Sem permissão para enviar documentos neste faturamento.');
-
-        $validated = $request->validate([
-            'file' => ['required', 'file', 'max:10240', 'mimes:pdf,xml,jpg,jpeg,png,webp'],
-            'category' => ['required', 'string', 'in:nota_fiscal,comprovante,contrato,relatorio,outro'],
-            'name' => ['nullable', 'string', 'max:160'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $file = $request->file('file');
-        $checksum = hash_file('sha256', $file->getRealPath());
-        $alreadyExists = Document::withoutGlobalScopes()
-            ->where('tenant_id', $receipt->tenant_id)
-            ->where('documentable_type', CustomerBillingReceipt::class)
-            ->where('documentable_id', $receipt->id)
-            ->where('notes', 'like', '%sha256:'.$checksum.'%')
-            ->exists();
-
-        if ($alreadyExists) {
-            return back()->with('success', 'Este mesmo arquivo já está anexado a este faturamento.');
-        }
-
-        $path = $file->store('buyer-billing-documents/'.$receipt->tenant_id.'/'.$receipt->id, 'local');
-        $userNotes = trim((string) ($validated['notes'] ?? ''));
-        $storedNotes = $userNotes !== '' ? $userNotes."\nsha256:".$checksum : 'sha256:'.$checksum;
-        $category = DocumentCategory::tryFrom($validated['category']) ?? DocumentCategory::OUTRO;
-        $title = trim((string) ($validated['name'] ?? '')) ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-
-        try {
-            $document = Document::withoutGlobalScopes()->create([
-                'tenant_id' => $receipt->tenant_id,
-                'name' => $title,
-                'original_name' => $file->getClientOriginalName(),
-                'path' => $path,
-                'disk' => 'local',
-                'mime_type' => $file->getMimeType(),
-                'size' => $file->getSize(),
-                'extension' => strtolower($file->getClientOriginalExtension()),
-                'category' => $category,
-                'documentable_type' => CustomerBillingReceipt::class,
-                'documentable_id' => $receipt->id,
-                'document_date' => now(),
-                'uploaded_by' => Auth::id(),
-                'notes' => $storedNotes,
-            ]);
-        } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($path);
-
-            throw $exception;
-        }
-
-        try {
-            if ($receipt->tenant && $receipt->project) {
-                app(TenantGoogleDriveService::class)->putDocument(
-                    $receipt->tenant,
-                    $document,
-                    'buyer_billing_document',
-                    ['Faturamentos', $receipt->project->driveFolderName(), str_replace('/', '-', $receipt->formatted_number), 'Documentos'],
-                    $document->original_name,
-                    Storage::disk('local')->get($path),
-                    $document->mime_type,
-                );
-            }
-        } catch (\Throwable $e) {
-            Log::warning('Best-effort Google Drive backup failed for buyer billing document', ['error' => $e->getMessage(), 'document_id' => $document->id]);
-        }
-
-        activity()
-            ->performedOn($receipt)
-            ->causedBy(Auth::user())
-            ->withProperties([
-                'tenant_id' => $receipt->tenant_id,
-                'organization_id' => $organization->id,
-                'document_id' => $document->id,
-                'category' => $category->value,
-                'checksum' => $checksum,
-            ])
-            ->log('Documento enviado para revisão no portal da organização compradora');
-
-        try {
-            $dispatcher->dispatchToConfiguredRoles('buyer.billing_document.uploaded', (int) $receipt->tenant_id, [
-                'title' => 'Documento enviado para revisão',
-                'body' => "{$organization->name} anexou \"{$document->name}\" ({$category->label()}) no faturamento {$receipt->formatted_number}.",
-                'url' => route('accounting.processes.show', ['tenant' => $request->route('tenant'), 'receipt' => $receipt->id], false),
-                'entity_type' => 'customer_billing_receipt',
-                'entity_id' => $receipt->id,
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Failed to dispatch buyer billing document notification', ['error' => $e->getMessage()]);
-        }
-
-        return back()->with('success', 'Documento enviado para revisão e anexado ao faturamento.');
-    }
-
     public function downloadBillingDocument(Request $request, DocumentUploadService $documents)
     {
         $organization = $this->organization($request);
@@ -1190,6 +1087,10 @@ class BuyerPortalController extends Controller
                 if ($customerIds->isNotEmpty()) {
                     $query->orWhereIn('customer_id', $customerIds);
                 }
+            })
+            ->where(function ($query) {
+                $query->where('status', '!=', CustomerReceiptStatus::DRAFT->value)
+                    ->orWhereHas('authorizationRounds');
             });
     }
 
