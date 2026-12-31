@@ -120,7 +120,7 @@ public class MainActivity extends BridgeActivity {
 
             getBridge().setWebViewClient(new NavigationWebViewClient(getBridge(), navigationEngine, this));
 
-            webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            webView.setDownloadListener((url, downloadUserAgent, contentDisposition, mimetype, contentLength) -> {
                 if (url == null || !url.startsWith(APP_ORIGIN)) return;
                 String guessedName = URLUtil.guessFileName(url, contentDisposition, mimetype);
                 String resolvedMime = DownloadedFilesStore.normalizeMime(mimetype, guessedName);
@@ -134,7 +134,7 @@ public class MainActivity extends BridgeActivity {
                         conn.setReadTimeout(30000);
                         String cookie = CookieManager.getInstance().getCookie(url);
                         if (cookie != null && !cookie.isBlank()) conn.setRequestProperty("Cookie", cookie);
-                        if (userAgent != null && !userAgent.isBlank()) conn.setRequestProperty("User-Agent", userAgent);
+                        if (downloadUserAgent != null && !downloadUserAgent.isBlank()) conn.setRequestProperty("User-Agent", downloadUserAgent);
                         int code = conn.getResponseCode();
                         if (code < 200 || code >= 300) throw new IllegalStateException("HTTP " + code);
                         ByteArrayOutputStream out = new ByteArrayOutputStream();
