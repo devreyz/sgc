@@ -1737,4 +1737,85 @@ class BuyerPortalController extends Controller
 
         return $price['source'] !== 'unpriced' && bccomp((string) $price['sale_price'], '0', 4) > 0;
     }
+    private function resolveReceiptPeriod(CustomerBillingReceipt $receipt, ?\Illuminate\Support\Collection $distributions = null): array
+    {
+        $minDate = null;
+        $maxDate = null;
+
+        if ($distributions !== null && $distributions->isNotEmpty()) {
+            $dates = $distributions->pluck('delivery_date')->filter()->sort()->values();
+            if ($dates->isNotEmpty()) {
+                $minDate = \Illuminate\Support\Carbon::parse($dates->first());
+                $maxDate = \Illuminate\Support\Carbon::parse($dates->last());
+            }
+        } else {
+            $deliveryIds = collect($receipt->delivery_ids ?? [])
+                ->map(fn ($id): int => (int) $id)
+                ->filter()
+                ->unique()
+                ->values();
+
+            $baseQuery = fn () => ProductionDelivery::withoutGlobalScopes()
+                ->where('tenant_id', $receipt->tenant_id)
+                ->whereNull('deleted_at')
+                ->whereNotNull('delivery_date');
+
+            $range = null;
+
+            if ($receipt->status === CustomerReceiptStatus::DRAFT && $deliveryIds->isNotEmpty()) {
+                $range = $baseQuery()
+                    ->whereIn('id', $deliveryIds->all())
+                    ->selectRaw('MIN(delivery_date) as min_date, MAX(delivery_date) as max_date')
+                    ->first();
+            } else {
+                $range = $baseQuery()
+                    ->where('billing_receipt_id', $receipt->id)
+                    ->selectRaw('MIN(delivery_date) as min_date, MAX(delivery_date) as max_date')
+                    ->first();
+
+                if ((! $range?->min_date && ! $range?->max_date) && $deliveryIds->isNotEmpty()) {
+                    $range = $baseQuery()
+                        ->whereIn('id', $deliveryIds->all())
+                        ->selectRaw('MIN(delivery_date) as min_date, MAX(delivery_date) as max_date')
+                        ->first();
+                }
+            }
+
+            if (! empty($range?->min_date)) {
+                $minDate = \Illuminate\Support\Carbon::parse($range->min_date);
+            }
+            if (! empty($range?->max_date)) {
+                $maxDate = \Illuminate\Support\Carbon::parse($range->max_date);
+            }
+        }
+
+        if (! $minDate && ! $maxDate) {
+            $fallbackStart = $receipt->period_start ?? $receipt->from_date ?? null;
+            $fallbackEnd = $receipt->period_end ?? $receipt->to_date ?? null;
+
+            if ($fallbackStart) {
+                $minDate = \Illuminate\Support\Carbon::parse($fallbackStart);
+            }
+            if ($fallbackEnd) {
+                $maxDate = \Illuminate\Support\Carbon::parse($fallbackEnd);
+            }
+        }
+
+        $label = match (true) {
+            (bool) $minDate && (bool) $maxDate => $minDate->format('d/m/Y') === $maxDate->format('d/m/Y')
+                ? $minDate->format('d/m/Y')
+                : $minDate->format('d/m/Y').' a '.$maxDate->format('d/m/Y'),
+            (bool) $minDate => 'A partir de '.$minDate->format('d/m/Y'),
+            (bool) $maxDate => 'Até '.$maxDate->format('d/m/Y'),
+            (bool) $receipt->issued_at => \Illuminate\Support\Carbon::parse($receipt->issued_at)->format('d/m/Y'),
+            default => 'Período não informado',
+        };
+
+        return [
+            'start' => $minDate,
+            'end' => $maxDate,
+            'label' => $label,
+        ];
+    }
 }
+ 
