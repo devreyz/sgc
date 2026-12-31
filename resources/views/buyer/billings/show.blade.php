@@ -43,74 +43,53 @@
     $money = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $qtyFmt = fn ($v) => number_format((float) $v, 3, ',', '.');
     $sumDistGross = (float) $distributions->sum(fn ($d) => (float) ($d->gross_value ?: ((float) $d->quantity * (float) $d->unit_price)));
-    $unitLinkFlash = session('unit_checkin_url');
 @endphp
 
 @include('buyer._campo')
 
 @section('content')
-<main class="buyer-page">
-    @if(session('success'))<div class="bp-alert is-success">{{ session('success') }}</div>@endif
-    @if($unitLinkFlash)
-        <div class="bp-callout is-success">
-            <div class="bp-callout-body">
-                <i class="ph-fill ph-link" aria-hidden="true"></i>
-                <div>
-                    <strong>Link da unidade recebedora pronto!</strong>
-                    <span>Envie este endereço para o responsável preencher entregas recebidas e solicitar conferências.</span>
-                </div>
-            </div>
-            <div class="bp-copy-row" style="width:100%">
-                <code>{{ $unitLinkFlash }}</code>
-                <button type="button" class="bp-btn bp-btn--primary" style="min-height:34px;padding:0 12px;font-size:.78rem" data-copy-link="{{ $unitLinkFlash }}">
-                    <i class="ph ph-copy" aria-hidden="true"></i> Copiar link
-                </button>
-            </div>
-        </div>
-    @endif
-    @if($errors->any())<div class="bp-alert is-danger">{{ $errors->first() }}</div>@endif
+<main class="cx-page buyer-page">
+    @if(session('success'))<div class="cx-alert cx-tone-success" role="status"><i class="ph-duotone ph-check-circle" aria-hidden="true"></i> {{ session('success') }}</div>@endif
+    @if($errors->any())<div class="cx-alert cx-tone-danger" role="alert"><i class="ph-duotone ph-warning-circle" aria-hidden="true"></i> {{ $errors->first() }}</div>@endif
 
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div class="min-w-0">
-                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Faturamentos</a>
-                <h1>{{ $receipt->formatted_number ?? ('Fatura #'.$receipt->id) }}</h1>
-                <p>
-                    {{ $receipt->project?->title }}
-                    · Emissão: {{ $receipt->issued_at?->format('d/m/Y') ?: '—' }}
-                    @if($periodLabel) · Período: {{ $periodLabel }}@endif
-                    · {{ $receipt->customer?->trade_name ?: ($receipt->customer?->name ?: 'Consolidado') }}
-                </p>
-            </div>
-            <div class="bp-hero-actions">
-                <span class="bp-badge is-{{ $statusTone }} bp-badge--lg">{{ $statusLabel }}</span>
-                @if($pendingAuthorization)
-                    <a class="bp-btn bp-btn--accent" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}">
-                        <i class="ph ph-seal-check" aria-hidden="true"></i> Revisar e responder
-                    </a>
-                @endif
-                @if($verificationUrl)
-                    <a class="bp-btn bp-btn--ghost-hero" href="{{ $verificationUrl }}">
-                        <i class="ph ph-file-pdf" aria-hidden="true"></i> Comprovante / PDF
-                    </a>
-                @endif
-            </div>
-        </div>
-
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Total bruto</span><strong>{{ $money($totalGross) }}</strong></div>
-            <div class="bp-hero-kpi"><span>Total líquido</span><strong>{{ $money($totalNet) }}</strong></div>
-            <div class="bp-hero-kpi"><span>Pago</span><strong>{{ $money($totalPaid) }}</strong></div>
-            <div class="bp-hero-kpi"><span>Saldo</span><strong>{{ $money($balance) }}</strong></div>
-        </div>
+    <x-campo.hero
+        :back-url="route('buyer.billings.index', ['tenant' => $tenantSlug])"
+        back-label="Faturamentos"
+        :title="$receipt->formatted_number ?? ('Fatura #'.$receipt->id)"
+        :subtitle="collect([$receipt->project?->title, 'Emissão: '.($receipt->issued_at?->format('d/m/Y') ?: '—'), $periodLabel ? 'Período: '.$periodLabel : null, $receipt->customer?->trade_name ?: ($receipt->customer?->name ?: 'Consolidado')])->filter()->implode(' · ')"
+    >
+        <x-slot:side>
+            <x-campo.pill :tone="$statusTone" dot lg>{{ $statusLabel }}</x-campo.pill>
+        </x-slot:side>
+        <x-slot:actions>
+            @if($verificationUrl)
+                <a class="cx-hero-pill" href="{{ $verificationUrl }}">
+                    <i class="ph-duotone ph-file-pdf" aria-hidden="true"></i>
+                    <span>Comprovante / PDF</span>
+                </a>
+            @endif
+            @if($pendingAuthorization)
+                <a class="cx-hero-pill cx-hero-pill--accent" href="{{ route('buyer.authorizations.show', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}">
+                    <i class="ph ph-seal-check" aria-hidden="true"></i>
+                    <span>Revisar e responder</span>
+                </a>
+            @endif
+        </x-slot:actions>
 
         @if($totalNet > 0)
-            <div class="bp-progress">
-                <div class="bp-progress-meta"><span>Progresso de liquidação</span><strong>{{ $paidPct }}% pago</strong></div>
-                <div class="bp-progress-track"><span class="bp-progress-fill" style="width:{{ $paidPct }}%"></span></div>
+            <div class="cx-hero-progress">
+                <div class="cx-hero-progress-meta"><span>Progresso de liquidação</span><strong>{{ $paidPct }}% pago</strong></div>
+                <div class="cx-hero-progress-track"><span class="cx-hero-progress-fill" style="width:{{ $paidPct }}%"></span></div>
             </div>
         @endif
-    </header>
+    </x-campo.hero>
+
+    <x-campo.stat-strip>
+        <x-campo.stat label="Total bruto" :value="$money($totalGross)" icon="receipt" tone="info" />
+        <x-campo.stat label="Total líquido" :value="$money($totalNet)" icon="currency-circle-dollar" tone="emerald" />
+        <x-campo.stat label="Pago" :value="$money($totalPaid)" icon="check-circle" tone="success" />
+        <x-campo.stat label="Saldo" :value="$money($balance)" icon="clock" :tone="$balance > 0 ? 'warning' : 'success'" />
+    </x-campo.stat-strip>
 
     {{-- FLUXO DO FATURAMENTO --}}
     <section class="bp-panel">
@@ -400,12 +379,12 @@
         </div>
     </section>
 
-    {{-- CONFERÊNCIA DA UNIDADE RECEBEDORA E CORREÇÕES --}}
+    {{-- CONFERÊNCIA DO COMPRADOR E CORREÇÕES --}}
     <section class="bp-panel" id="conferencia">
         <div class="bp-panel-head">
             <div>
-                <h2><i class="ph-fill ph-clipboard-text" aria-hidden="true"></i> Conferência da unidade recebedora</h2>
-                <p>Permita que a escola/unidade preencha o que foi realmente entregue, solicite conferência ou aponte correções.</p>
+                <h2><i class="ph-duotone ph-clipboard-text" aria-hidden="true"></i> Conferência e solicitações de revisão</h2>
+                <p>Registre as quantidades efetivamente recebidas, solicite conferência ou aponte divergências diretamente para a equipe contábil.</p>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.45rem">
                 @if($canSubmitConference)
@@ -413,47 +392,8 @@
                         <i class="ph ph-check-square-offset" aria-hidden="true"></i> Preencher entregue / conferir
                     </button>
                 @endif
-                @if($canManageUnits)
-                    <button type="button" class="bp-btn" data-buyer-open-modal="buyer-unit-auth-modal">
-                        <i class="ph ph-user-plus" aria-hidden="true"></i> Autorizar unidade
-                    </button>
-                @endif
             </div>
         </div>
-
-        @if($unitAuthorizations->isNotEmpty())
-            <div style="display:grid;gap:.45rem">
-                <strong style="font-size:.82rem;color:var(--bp-muted)">Unidades autorizadas com link ativo ({{ $unitAuthorizations->count() }})</strong>
-                @foreach($unitAuthorizations as $ua)
-                    @php
-                        $uaUrl = route('buyer.unit-checkin.show', ['tenant' => $tenantSlug, 'token' => $ua->token]);
-                    @endphp
-                    <div class="bp-item" style="flex-direction:column;align-items:stretch;gap:.45rem">
-                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;align-items:center">
-                            <div class="min-w-0">
-                                <strong>{{ $ua->customer?->trade_name ?: $ua->customer?->name }} — {{ $ua->authorized_name }}</strong>
-                                <small>
-                                    @if($ua->can_record_deliveries)Preencher entregas @endif
-                                    @if($ua->can_record_deliveries && $ua->can_request_conference)· @endif
-                                    @if($ua->can_request_conference)Solicitar conferência/correção @endif
-                                </small>
-                            </div>
-                            <div style="display:flex;flex-wrap:wrap;gap:.4rem">
-                                <button type="button" class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.76rem" data-copy-link="{{ $uaUrl }}">
-                                    <i class="ph ph-copy" aria-hidden="true"></i> Copiar link
-                                </button>
-                                @if($canManageUnits)
-                                    <form method="POST" action="{{ route('buyer.unit-authorizations.revoke', ['tenant' => $tenantSlug, 'unitAuthorization' => $ua->id]) }}">
-                                        @csrf
-                                        <button type="submit" class="bp-btn bp-btn--danger" style="min-height:34px;padding:0 10px;font-size:.76rem">Revogar</button>
-                                    </form>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        @endif
 
         @if($deliveryConferences->isNotEmpty())
             <div style="display:grid;gap:.65rem;padding-top:.4rem;border-top:1px solid var(--bp-line)">
@@ -744,45 +684,6 @@
         <x-slot:footer>
             <button class="campo-modal-btn" type="button" data-campo-modal-close>Cancelar</button>
             <button class="campo-modal-btn is-primary" type="submit" form="buyer-conference-form">Enviar registro</button>
-        </x-slot:footer>
-    </x-campo-modal>
-@endif
-
-@if($canManageUnits)
-    <x-campo-modal
-        id="buyer-unit-auth-modal"
-        title="Autorizar unidade recebedora"
-        subtitle="Gere um link exclusivo para a escola/unidade preencher entregas recebidas e pedir conferências."
-        icon="ph-user-plus"
-        variant="sheet"
-        size="sm"
-    >
-        <form id="buyer-unit-auth-form" method="POST" action="{{ route('buyer.unit-authorizations.store', ['tenant' => $tenantSlug]) }}" style="display:grid;gap:.75rem">
-            @csrf
-            <input type="hidden" name="sales_project_id" value="{{ $receipt->sales_project_id }}">
-            <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Unidade recebedora
-                <select name="customer_id" required style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
-                    @foreach($orgCustomers as $oc)
-                        <option value="{{ $oc->id }}" @selected((int) $receipt->customer_id === (int) $oc->id)>{{ $oc->trade_name ?: $oc->name }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">Nome do responsável na unidade
-                <input type="text" name="authorized_name" required maxlength="160" placeholder="Ex.: Maria (Diretora / Merendeira)" style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
-            </label>
-            <label style="display:grid;gap:.25rem;font-size:.78rem;font-weight:700;color:var(--ui-color-text-secondary,#5a6a60)">E-mail (opcional)
-                <input type="email" name="authorized_email" maxlength="190" placeholder="responsavel@escola.gov.br" style="min-height:40px;padding:.45rem .65rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:10px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);font:inherit">
-            </label>
-            <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:650">
-                <input type="checkbox" name="can_record_deliveries" value="1" checked> Permitir preencher o que foi entregue
-            </label>
-            <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:650">
-                <input type="checkbox" name="can_request_conference" value="1" checked> Permitir solicitar conferência / correção
-            </label>
-        </form>
-        <x-slot:footer>
-            <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
-            <button class="campo-modal-btn is-primary" type="submit" form="buyer-unit-auth-form">Gerar link autorizado</button>
         </x-slot:footer>
     </x-campo-modal>
 @endif

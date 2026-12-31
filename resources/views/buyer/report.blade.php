@@ -15,56 +15,58 @@
 @include('buyer._campo')
 
 @section('content')
-<main class="buyer-page">
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div>
-                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ $project->title }}</a>
-                <h1>Relatório de distribuição</h1>
-                <p>Acompanhe quantidades solicitadas, entregues, saldos e valores consolidados.</p>
-            </div>
-            <div class="bp-hero-actions">
-                <a class="bp-btn bp-btn--accent" data-sgc-export href="{{ route('buyer.reports.export', ['tenant' => $tenantSlug, 'project' => $project, 'customer_id' => $customerId ?: null, 'q' => $search ?: null]) }}">
-                    <i class="ph ph-download-simple" aria-hidden="true"></i> Exportar CSV
-                </a>
-                <button type="button" class="bp-btn bp-btn--ghost-hero" onclick="window.print()">
-                    <i class="ph ph-printer" aria-hidden="true"></i> Imprimir
-                </button>
-            </div>
-        </div>
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Total distribuído</span><strong>R$ {{ number_format($total, 2, ',', '.') }}</strong></div>
-            <div class="bp-hero-kpi"><span>Qtd. solicitada</span><strong>{{ number_format($totalRequested, 3, ',', '.') }}</strong></div>
-            <div class="bp-hero-kpi"><span>Qtd. distribuída</span><strong>{{ number_format($totalDistributed, 3, ',', '.') }}</strong></div>
-            <div class="bp-hero-kpi"><span>Saldo pendente</span><strong>{{ number_format($totalPending, 3, ',', '.') }}</strong></div>
-        </div>
-    </header>
+<main class="cx-page buyer-page">
+    <x-campo.hero
+        :back-url="route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project])"
+        :back-label="$project->title"
+        title="Relatório de distribuição"
+        subtitle="Acompanhe quantidades solicitadas, entregues, saldos e valores consolidados."
+    >
+        <x-slot:actions>
+            <button type="button" class="cx-hero-pill" onclick="window.print()">
+                <i class="ph-duotone ph-printer" aria-hidden="true"></i>
+                <span>Imprimir</span>
+            </button>
+            <a class="cx-hero-pill cx-hero-pill--accent" data-sgc-export href="{{ route('buyer.reports.export', ['tenant' => $tenantSlug, 'project' => $project, 'customer_id' => $customerId ?: null, 'q' => $search ?: null]) }}">
+                <i class="ph ph-download-simple" aria-hidden="true"></i>
+                <span>Exportar CSV</span>
+            </a>
+        </x-slot:actions>
+    </x-campo.hero>
 
-    <section class="bp-panel">
-        <form method="get" class="bp-filter-bar">
-            <label class="bp-field bp-field--grow">
+    <x-campo.stat-strip>
+        <x-campo.stat label="Total distribuído" :value="'R$ '.number_format($total, 2, ',', '.')" icon="currency-circle-dollar" tone="emerald" />
+        <x-campo.stat label="Qtd. solicitada" :value="number_format($totalRequested, 3, ',', '.')" icon="clipboard-text" tone="info" />
+        <x-campo.stat label="Qtd. distribuída" :value="number_format($totalDistributed, 3, ',', '.')" icon="truck" tone="success" />
+        <x-campo.stat label="Saldo pendente" :value="number_format($totalPending, 3, ',', '.')" icon="clock" tone="warning" />
+    </x-campo.stat-strip>
+
+    <x-campo.card title="Filtros" icon="funnel" tone="emerald">
+        <form method="get" class="cx-filter-bar">
+            <label class="cx-field cx-field--grow">
                 <span>Unidade</span>
-                <select class="bp-input" name="customer_id" data-campo-select data-campo-label="Unidade">
+                <select class="cx-input" name="customer_id" data-campo-select data-campo-label="Unidade">
                     <option value="">Todas as unidades</option>
                     @foreach($customers as $customer)
                         <option value="{{ $customer->id }}" @selected($customerId === (int) $customer->id)>{{ $customer->trade_name ?: $customer->name }}</option>
                     @endforeach
                 </select>
             </label>
-            <label class="bp-field bp-field--grow">
+            <label class="cx-field cx-field--grow">
                 <span>Buscar produto</span>
-                <input class="bp-input" type="search" name="q" value="{{ $search }}" placeholder="Nome do produto...">
+                <input class="cx-input" type="search" name="q" value="{{ $search }}" placeholder="Nome do produto...">
             </label>
-            <button type="submit" class="bp-btn bp-btn--primary"><i class="ph ph-funnel" aria-hidden="true"></i> Filtrar</button>
+            <button type="submit" class="cx-btn cx-btn--primary">
+                <i class="ph ph-funnel" aria-hidden="true"></i> Filtrar
+            </button>
             @if($customerId || filled($search))
-                <a class="bp-btn" href="{{ route('buyer.reports.distribution', ['tenant' => $tenantSlug, 'project' => $project]) }}">Limpar</a>
+                <a class="cx-btn" href="{{ route('buyer.reports.distribution', ['tenant' => $tenantSlug, 'project' => $project]) }}">Limpar</a>
             @endif
         </form>
-    </section>
+    </x-campo.card>
 
-    <div class="bp-grid-2">
-        <section class="bp-panel">
-            <div class="bp-panel-head"><h2><i class="ph-fill ph-package" aria-hidden="true"></i> Por produto</h2></div>
+    <div class="cx-grid-2">
+        <x-campo.card title="Por produto" icon="package" tone="success">
             @if($byProduct->isNotEmpty())
                 <div class="bp-bar-list">
                     @foreach($byProduct->take(10) as $p)
@@ -75,30 +77,28 @@
                     @endforeach
                 </div>
             @else
-                <p style="color:var(--bp-muted);font-size:.86rem">Sem dados para o filtro atual.</p>
+                <x-campo.empty icon="package" title="Sem dados para o filtro atual" />
             @endif
-        </section>
+        </x-campo.card>
 
-        <section class="bp-panel">
-            <div class="bp-panel-head"><h2><i class="ph-fill ph-buildings" aria-hidden="true"></i> Por unidade</h2></div>
+        <x-campo.card title="Por unidade" icon="buildings" tone="info">
             @if($byCustomer->isNotEmpty())
                 <div class="bp-bar-list">
                     @foreach($byCustomer->take(10) as $c)
                         <div class="bp-bar-row">
                             <div class="bp-bar-meta"><span>{{ $c['name'] }}</span><strong>R$ {{ number_format($c['total_value'], 2, ',', '.') }}</strong></div>
-                            <div class="bp-bar-track"><span class="bp-bar-fill" style="width:{{ max(4, round(($c['total_value'] / $maxCustomerVal) * 100, 1)) }}%;background:var(--bp-info)"></span></div>
+                            <div class="bp-bar-track"><span class="bp-bar-fill" style="width:{{ max(4, round(($c['total_value'] / $maxCustomerVal) * 100, 1)) }}%;background:var(--ui-color-info)"></span></div>
                         </div>
                     @endforeach
                 </div>
             @else
-                <p style="color:var(--bp-muted);font-size:.86rem">Sem dados para o filtro atual.</p>
+                <x-campo.empty icon="buildings" title="Sem dados para o filtro atual" />
             @endif
-        </section>
+        </x-campo.card>
     </div>
 
-    <section class="bp-panel">
-        <div class="bp-panel-head"><h2><i class="ph-fill ph-table" aria-hidden="true"></i> Detalhamento ({{ $rows->count() }} linha(s))</h2></div>
-        <div class="bp-desktop-table">
+    <x-campo.card :title="'Detalhamento ('.$rows->count().' linha(s))'" icon="table" tone="emerald">
+        <div class="cx-desktop-table">
             <div class="bp-table-wrap">
                 <table class="bp-table">
                     <thead>
@@ -126,20 +126,20 @@
                 </table>
             </div>
         </div>
-        <div class="bp-dist-cards">
+        <div class="cx-mobile-cards">
             @forelse($rows as $row)
-                <article class="bp-dist-card">
-                    <div class="bp-dist-card-top">
-                        <div class="bp-dist-product">
+                <article class="cx-mcard">
+                    <div class="cx-mcard-head">
+                        <div class="bp-inline-product min-w-0">
                             <x-campo-product-icon :name="$row['product']?->name" :size="28" />
                             <div class="min-w-0">
                                 <strong>{{ $row['product']?->name }}</strong>
                                 <small>{{ $row['customer']?->report_name ?? $row['customer']?->name }}</small>
                             </div>
                         </div>
-                        <div class="bp-dist-value">R$ {{ number_format($row['total_value'], 2, ',', '.') }}</div>
+                        <span class="cx-row-value">R$ {{ number_format($row['total_value'], 2, ',', '.') }}</span>
                     </div>
-                    <div class="bp-dist-meta">
+                    <div class="cx-mcard-meta">
                         <span>Solic.: {{ number_format($row['requested_quantity'], 3, ',', '.') }}</span>
                         <span>Dist.: <strong>{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</strong></span>
                         <span>Saldo: {{ number_format($row['pending_quantity'], 3, ',', '.') }}</span>
@@ -147,10 +147,7 @@
                     </div>
                 </article>
             @empty
-                <div class="bp-empty">
-                    <i class="ph-duotone ph-table" aria-hidden="true"></i>
-                    <strong>Nenhuma distribuição aprovada para este filtro</strong>
-                </div>
+                <x-campo.empty icon="table" title="Nenhuma distribuição aprovada para este filtro" />
             @endforelse
             @if($rows->isNotEmpty())
                 <div class="bp-summary-box">
@@ -158,6 +155,6 @@
                 </div>
             @endif
         </div>
-    </section>
+    </x-campo.card>
 </main>
 @endsection

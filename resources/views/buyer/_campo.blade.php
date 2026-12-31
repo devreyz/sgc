@@ -45,16 +45,35 @@
     isolation: isolate;
     overflow: hidden;
     display: grid;
-    gap: 1rem;
-    padding: clamp(1.05rem, 2.8vw, 1.55rem);
-    border-radius: var(--ui-radius-hero, 1.5rem);
-    border: 1px solid color-mix(in srgb, var(--bp-accent) 20%, transparent);
+    gap: .82rem;
+    padding: clamp(1rem, 2.2vw, 1.4rem) clamp(1.1rem, 2.6vw, 1.65rem);
+    border-radius: 22px;
     background: var(--bp-hero-bg);
     color: var(--bp-hero-ink);
     box-shadow: var(--ui-shadow-primary, var(--ui-shadow-sm));
+    --cx-ring-size: 5.5rem;
 }
-.buyer-page .bp-hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--theme-gradient-accent-bar, var(--bp-accent)); pointer-events: none; }
-.buyer-page .bp-hero::after { content: ""; position: absolute; right: -60px; top: -65px; z-index: -1; width: 210px; height: 210px; border-radius: 999px; border: 26px solid color-mix(in srgb, var(--bp-hero-ink) 6%, transparent); pointer-events: none; }
+.buyer-page .bp-hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    content: "";
+    background: radial-gradient(
+        circle at 98% 145%,
+        transparent calc(var(--cx-ring-size) - 1px),
+        var(--bp-accent) var(--cx-ring-size),
+        transparent calc(var(--cx-ring-size) + 1px),
+        transparent calc(var(--cx-ring-size) * 1.375 - 1px),
+        var(--bp-accent) calc(var(--cx-ring-size) * 1.375),
+        transparent calc(var(--cx-ring-size) * 1.375 + 1px),
+        transparent calc(var(--cx-ring-size) * 1.77 - 1px),
+        var(--bp-accent) calc(var(--cx-ring-size) * 1.77),
+        transparent calc(var(--cx-ring-size) * 1.77 + 1px)
+    );
+    opacity: .12;
+}
 .buyer-page .bp-hero-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; position: relative; z-index: 1; }
 .buyer-page .bp-eyebrow { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: .25rem; color: var(--bp-accent); font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .buyer-page .bp-hero h1 { margin: 0; color: var(--bp-hero-ink); font-size: clamp(1.28rem, 3vw, 1.85rem); font-weight: 820; line-height: 1.18; letter-spacing: -.025em; overflow-wrap: anywhere; }
@@ -94,11 +113,11 @@
     min-width: 0;
     display: grid;
     gap: .85rem;
-    padding: clamp(.95rem, 2.2vw, 1.35rem);
+    padding: clamp(.95rem, 2vw, 1.25rem);
     border: 1px solid var(--bp-line);
-    border-radius: var(--ui-radius-card, 1.25rem);
+    border-radius: 20px;
     background: var(--bp-card);
-    box-shadow: var(--ui-shadow-sm);
+    box-shadow: var(--ui-shadow-xs);
 }
 .buyer-page .bp-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
 .buyer-page .bp-panel-head h2 { margin: 0; font-size: 1.04rem; font-weight: 800; display: flex; align-items: center; gap: .42rem; color: var(--bp-text); }

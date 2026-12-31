@@ -16,166 +16,159 @@
 @include('buyer._campo')
 
 @section('content')
-<main class="buyer-page">
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div>
-                <span class="bp-eyebrow"><i class="ph-fill ph-buildings" aria-hidden="true"></i> Organização compradora</span>
-                <h1>{{ $organization->name }}</h1>
-                <p>Acompanhe projetos ativos, pedidos, faturamentos emitidos, autorizações e notificações.</p>
-            </div>
-            <div class="bp-hero-actions">
-                <a class="bp-btn bp-btn--ghost-hero" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">
-                    <i class="ph ph-bell" aria-hidden="true"></i> Avisos @if(($unreadNotificationsCount ?? 0) > 0)({{ $unreadNotificationsCount }})@endif
-                </a>
-                <a class="bp-btn bp-btn--accent" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">
-                    <i class="ph ph-folder-open" aria-hidden="true"></i> Ver projetos
-                </a>
-            </div>
-        </div>
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Projetos ativos</span><strong>{{ $projects->count() }}</strong></div>
-            <div class="bp-hero-kpi"><span>Pedidos em aberto</span><strong>{{ $projects->sum('open_count') }}</strong></div>
-            <div class="bp-hero-kpi"><span>Faturamentos</span><strong>{{ $billingStats['count'] ?? 0 }}</strong></div>
-            <div class="bp-hero-kpi"><span>Autorizações pend.</span><strong>{{ $pendingAuthorizationsCount ?? 0 }}</strong></div>
-        </div>
+<main class="cx-page buyer-page">
+    <x-campo.hero
+        eyebrow="Organização compradora"
+        eyebrow-icon="buildings"
+        :title="$organization->name"
+        subtitle="Acompanhe projetos ativos, solicitações, faturamentos emitidos, autorizações e notificações."
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">
+                <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
+                <span>Avisos @if(($unreadNotificationsCount ?? 0) > 0)({{ $unreadNotificationsCount }})@endif</span>
+            </a>
+            <a class="cx-hero-pill" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">
+                <i class="ph-duotone ph-receipt" aria-hidden="true"></i>
+                <span>Faturamentos</span>
+            </a>
+            <a class="cx-hero-pill cx-hero-pill--accent" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">
+                <i class="ph ph-folder-open" aria-hidden="true"></i>
+                <span>Ver projetos</span>
+            </a>
+        </x-slot:actions>
+
         @if($totalNet > 0)
-            <div class="bp-progress">
-                <div class="bp-progress-meta"><span>Financeiro: R$ {{ number_format($totalPaid, 2, ',', '.') }} de R$ {{ number_format($totalNet, 2, ',', '.') }}</span><strong>{{ $paidPct }}% pago</strong></div>
-                <div class="bp-progress-track"><span class="bp-progress-fill" style="width:{{ $paidPct }}%"></span></div>
+            <div class="cx-hero-progress">
+                <div class="cx-hero-progress-meta">
+                    <span>Financeiro: R$ {{ number_format($totalPaid, 2, ',', '.') }} de R$ {{ number_format($totalNet, 2, ',', '.') }}</span>
+                    <strong>{{ $paidPct }}% pago</strong>
+                </div>
+                <div class="cx-hero-progress-track">
+                    <span class="cx-hero-progress-fill" style="width:{{ $paidPct }}%"></span>
+                </div>
             </div>
         @endif
-    </header>
+    </x-campo.hero>
+
+    <x-campo.stat-strip aria-label="Resumo da organização">
+        <x-campo.stat label="Projetos ativos" :value="$projects->count()" icon="folder-open" tone="emerald" :href="route('buyer.projects', ['tenant' => $tenantSlug])" />
+        <x-campo.stat label="Pedidos em aberto" :value="$projects->sum('open_count')" icon="clipboard-text" tone="info" />
+        <x-campo.stat label="Faturamentos" :value="$billingStats['count'] ?? 0" icon="receipt" tone="success" :href="route('buyer.billings.index', ['tenant' => $tenantSlug])" />
+        <x-campo.stat label="Autorizações pend." :value="$pendingAuthorizationsCount ?? 0" icon="seal-check" tone="{{ ($pendingAuthorizationsCount ?? 0) > 0 ? 'warning' : 'neutral' }}" :href="route('buyer.authorizations.index', ['tenant' => $tenantSlug])" />
+    </x-campo.stat-strip>
 
     @if(($pendingAuthorizationsCount ?? 0) > 0)
-        <div class="bp-callout is-warning">
-            <div class="bp-callout-body">
-                <i class="ph-fill ph-seal-warning" aria-hidden="true"></i>
-                <div>
-                    <strong>{{ $pendingAuthorizationsCount }} {{ $pendingAuthorizationsCount === 1 ? 'cobrança aguarda' : 'cobranças aguardam' }} sua análise</strong>
-                    <span>Revise os itens, valores e anexos para autorizar o faturamento ou solicitar correção.</span>
-                </div>
-            </div>
-            <a class="bp-btn bp-btn--primary" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug]) }}">
-                <i class="ph ph-seal-check" aria-hidden="true"></i> Analisar agora
-            </a>
-        </div>
+        <x-campo.callout
+            icon="seal-warning"
+            tone="warning"
+            :title="$pendingAuthorizationsCount . ' ' . ($pendingAuthorizationsCount === 1 ? 'cobrança aguarda' : 'cobranças aguardam') . ' sua análise'"
+            text="Revise os itens, valores e notas fiscais recebidas para autorizar o faturamento ou solicitar correção."
+        >
+            <x-slot:actions>
+                <a class="cx-btn cx-btn--primary cx-btn--pill" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug]) }}">
+                    <i class="ph ph-seal-check" aria-hidden="true"></i> Analisar agora
+                </a>
+            </x-slot:actions>
+        </x-campo.callout>
     @endif
 
-    <div class="bp-workspace-grid">
-        <div class="bp-workspace-main">
-            <nav class="bp-quick-grid" aria-label="Atalhos rápidos">
-                <a class="bp-quick-tile" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">
-                    <span class="bp-quick-icon"><i class="ph-fill ph-folder-open" aria-hidden="true"></i></span>
-                    <strong>Projetos</strong>
-                    <small>Pedidos e relatórios</small>
-                </a>
-                <a class="bp-quick-tile" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">
-                    <span class="bp-quick-icon"><i class="ph-fill ph-receipt" aria-hidden="true"></i></span>
-                    <strong>Faturamentos</strong>
-                    <small>Notas e entregas</small>
-                </a>
-                <a class="bp-quick-tile" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug]) }}">
-                    <span class="bp-quick-icon"><i class="ph-fill ph-seal-check" aria-hidden="true"></i></span>
-                    <strong>Autorizações</strong>
-                    <small>{{ $pendingAuthorizationsCount ?? 0 }} pendente(s)</small>
-                </a>
-                <a class="bp-quick-tile" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">
-                    <span class="bp-quick-icon"><i class="ph-fill ph-bell" aria-hidden="true"></i></span>
-                    <strong>Avisos</strong>
-                    <small>{{ $unreadNotificationsCount ?? 0 }} não lido(s)</small>
-                </a>
-            </nav>
-
-            <section class="bp-panel">
-                <div class="bp-panel-head">
-                    <div><h2><i class="ph-fill ph-folder-open" aria-hidden="true"></i> Projetos em andamento</h2></div>
-                    <a class="bp-btn bp-btn--sm" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">Todos</a>
+    <div class="cx-workspace">
+        <div class="cx-workspace-main">
+            <x-campo.card title="Projetos em andamento" subtitle="Acesso rápido aos projetos liberados para sua organização." icon="folder-open" tone="emerald">
+                <x-slot:actions>
+                    <a class="cx-btn cx-btn--sm" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">Ver todos</a>
+                </x-slot:actions>
+                <div class="cx-list">
+                    @forelse($projects as $entry)
+                        <x-campo.row
+                            :href="route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $entry['project']])"
+                            icon="folder-open"
+                            tone="emerald"
+                            :title="$entry['project']->title"
+                            :meta="($entry['project']->start_date?->format('d/m/Y') ?: '—') . ' a ' . ($entry['project']->end_date?->format('d/m/Y') ?: '—')"
+                        >
+                            <x-campo.pill tone="info">{{ $entry['requests_count'] }} pedido(s)</x-campo.pill>
+                        </x-campo.row>
+                    @empty
+                        <x-campo.empty icon="folder-dashed" title="Nenhum projeto ativo liberado" text="Assim que a fornecedora liberar projetos para esta organização, eles aparecerão aqui." />
+                    @endforelse
                 </div>
-                @forelse($projects as $entry)
-                    <a class="bp-item" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $entry['project']]) }}">
-                        <div class="min-w-0">
-                            <strong>{{ $entry['project']->title }}</strong>
-                            <small>{{ $entry['project']->start_date?->format('d/m/Y') ?: '—' }} a {{ $entry['project']->end_date?->format('d/m/Y') ?: '—' }}</small>
-                        </div>
-                        <span class="bp-badge is-info">{{ $entry['requests_count'] }} pedido(s)</span>
-                    </a>
-                @empty
-                    <div class="bp-empty">
-                        <i class="ph-duotone ph-folder-dashed" aria-hidden="true"></i>
-                        <strong>Nenhum projeto ativo liberado</strong>
-                        <span>Assim que a fornecedora liberar projetos para esta organização, eles aparecerão aqui.</span>
-                    </div>
-                @endforelse
-            </section>
+            </x-campo.card>
 
-            <section class="bp-panel">
-                <div class="bp-panel-head">
-                    <div><h2><i class="ph-fill ph-receipt" aria-hidden="true"></i> Últimos faturamentos</h2></div>
-                    <a class="bp-btn bp-btn--sm" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">Ver todos</a>
+            <x-campo.card title="Últimos faturamentos" subtitle="Cobranças emitidas pela fornecedora com notas e relação de entregas." icon="receipt" tone="success">
+                <x-slot:actions>
+                    <a class="cx-btn cx-btn--sm" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">Ver todos</a>
+                </x-slot:actions>
+                <div class="cx-list">
+                    @forelse($recentBillings as $billing)
+                        @php $bAuth = $billing->latestAuthorizationRound; @endphp
+                        <x-campo.row
+                            :href="route('buyer.billings.show', ['tenant' => $tenantSlug, 'receipt' => $billing->id])"
+                            icon="receipt"
+                            tone="success"
+                            :title="$billing->formatted_number ?? ('Fatura #'.$billing->id)"
+                            :meta="collect([$billing->project?->title, $billing->issued_at?->format('d/m/Y'), $bAuth?->status->label()])->filter()->implode(' · ')"
+                        >
+                            <span class="cx-row-value">R$ {{ number_format((float) $billing->total_net, 2, ',', '.') }}</span>
+                        </x-campo.row>
+                    @empty
+                        <x-campo.empty icon="receipt" title="Nenhum faturamento emitido" text="Os faturamentos enviados pela fornecedora serão exibidos aqui." />
+                    @endforelse
                 </div>
-                @forelse($recentBillings as $billing)
-                    @php
-                        $bAuth = $billing->latestAuthorizationRound;
-                    @endphp
-                    <a class="bp-item" href="{{ route('buyer.billings.show', ['tenant' => $tenantSlug, 'receipt' => $billing->id]) }}">
-                        <div class="min-w-0">
-                            <strong>{{ $billing->formatted_number ?? ('Fatura #'.$billing->id) }}</strong>
-                            <small>{{ $billing->project?->title }} · {{ $billing->issued_at?->format('d/m/Y') }}@if($bAuth) · {{ $bAuth->status->label() }}@endif</small>
-                        </div>
-                        <span class="bp-item-amount">R$ {{ number_format((float) $billing->total_net, 2, ',', '.') }}</span>
-                    </a>
-                @empty
-                    <div class="bp-empty">
-                        <i class="ph-duotone ph-receipt" aria-hidden="true"></i>
-                        <strong>Nenhum faturamento emitido</strong>
-                        <span>Os faturamentos enviados pela fornecedora serão exibidos aqui.</span>
-                    </div>
-                @endforelse
-            </section>
+            </x-campo.card>
         </div>
 
-        <aside class="bp-workspace-side">
-            <section class="bp-panel">
-                <div class="bp-panel-head">
-                    <div><h2><i class="ph-fill ph-clipboard-text" aria-hidden="true"></i> Últimas solicitações</h2></div>
+        <aside class="cx-workspace-side">
+            <x-campo.card title="Acesso rápido" subtitle="Navegue pelas áreas da organização compradora." icon="squares-four" tone="emerald">
+                <div class="cx-tiles">
+                    <x-campo.tile title="Projetos" subtitle="Pedidos e relatórios" icon="folder-open" :href="route('buyer.projects', ['tenant' => $tenantSlug])" />
+                    <x-campo.tile title="Faturamentos" subtitle="Notas e entregas" icon="receipt" tone="success" :href="route('buyer.billings.index', ['tenant' => $tenantSlug])" />
+                    <x-campo.tile title="Autorizações" :subtitle="($pendingAuthorizationsCount ?? 0).' pendente(s)'" icon="seal-check" tone="warning" :href="route('buyer.authorizations.index', ['tenant' => $tenantSlug])" />
+                    <x-campo.tile title="Avisos" :subtitle="($unreadNotificationsCount ?? 0).' não lido(s)'" icon="bell-ringing" tone="info" :href="route('buyer.notifications.index', ['tenant' => $tenantSlug])" />
                 </div>
-                @forelse($recentRequests as $req)
-                    <a class="bp-item" href="{{ route('buyer.requests.show', ['tenant' => $tenantSlug, 'buyerRequest' => $req]) }}">
-                        <div class="min-w-0">
-                            <strong>Pedido #{{ $req->id }}</strong>
-                            <small>{{ $req->salesProject?->title }} · {{ $req->customer?->trade_name ?: ($req->customer?->name ?: 'Várias unidades') }}</small>
-                        </div>
-                        <span class="bp-badge is-info">{{ $req->statusLabel() }}</span>
-                    </a>
-                @empty
-                    <div class="bp-empty">
-                        <i class="ph-duotone ph-clipboard-text" aria-hidden="true"></i>
-                        <strong>Nenhuma solicitação enviada</strong>
-                    </div>
-                @endforelse
-            </section>
+            </x-campo.card>
 
-            <section class="bp-panel">
-                <div class="bp-panel-head">
-                    <div><h2><i class="ph-fill ph-bell" aria-hidden="true"></i> Notificações recentes</h2></div>
-                    <a class="bp-btn bp-btn--sm" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">Central</a>
+            <x-campo.card title="Últimas solicitações" icon="clipboard-text" tone="info">
+                <div class="cx-list">
+                    @forelse($recentRequests as $req)
+                        <x-campo.row
+                            :href="route('buyer.requests.show', ['tenant' => $tenantSlug, 'buyerRequest' => $req])"
+                            icon="clipboard-text"
+                            tone="info"
+                            :title="'Pedido #'.$req->id"
+                            :meta="collect([$req->salesProject?->title, $req->customer?->trade_name ?: ($req->customer?->name ?: 'Várias unidades')])->filter()->implode(' · ')"
+                        >
+                            <x-campo.pill tone="info">{{ $req->statusLabel() }}</x-campo.pill>
+                        </x-campo.row>
+                    @empty
+                        <x-campo.empty icon="clipboard-text" title="Nenhuma solicitação enviada" />
+                    @endforelse
                 </div>
-                @forelse($recentNotifications as $notif)
-                    <div class="bp-item {{ !$notif->read_at ? 'bp-unread-item' : '' }}">
-                        <div class="min-w-0">
-                            <strong>{{ data_get($notif->data, 'title', 'Atualização') }}</strong>
-                            <small>{{ data_get($notif->data, 'body', '') }}</small>
-                        </div>
-                        @if(!$notif->read_at)<span class="bp-badge is-warning">Nova</span>@endif
-                    </div>
-                @empty
-                    <div class="bp-empty">
-                        <i class="ph-duotone ph-bell" aria-hidden="true"></i>
-                        <strong>Sem notificações no momento</strong>
-                    </div>
-                @endforelse
-            </section>
+            </x-campo.card>
+
+            <x-campo.card title="Notificações recentes" icon="bell-ringing" tone="warning">
+                <x-slot:actions>
+                    <a class="cx-btn cx-btn--sm" href="{{ route('buyer.notifications.index', ['tenant' => $tenantSlug]) }}">Central</a>
+                </x-slot:actions>
+                <div class="cx-list">
+                    @forelse($recentNotifications as $notif)
+                        <x-campo.row
+                            icon="bell"
+                            :tone="!$notif->read_at ? 'warning' : 'neutral'"
+                            :unread="!$notif->read_at"
+                            :title="data_get($notif->data, 'title', 'Atualização')"
+                            :meta="data_get($notif->data, 'body', '')"
+                        >
+                            @if(!$notif->read_at)
+                                <x-campo.pill tone="warning" dot>Nova</x-campo.pill>
+                            @endif
+                        </x-campo.row>
+                    @empty
+                        <x-campo.empty icon="bell" title="Sem notificações no momento" />
+                    @endforelse
+                </div>
+            </x-campo.card>
         </aside>
     </div>
 </main>

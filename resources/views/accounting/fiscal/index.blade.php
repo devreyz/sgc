@@ -14,24 +14,26 @@
 @endpush
 
 @section('content')
-<main class="acc-shell" data-fiscal-queue data-url="{{ route('accounting.fiscal.data', ['tenant' => $tenant->slug]) }}" data-csrf="{{ csrf_token() }}">
-    <header class="acc-topbar">
-        <div class="acc-heading">
-            <p class="acc-eyebrow">Faturamentos validados</p>
-            <h1>Folhas de faturamento</h1>
-            <p>Imprima o relatório completo do faturamento que representa as entregas, preços, taxas, descontos e totais usados na emissão externa.</p>
-        </div>
-        <div class="acc-inline-actions">
-            <a class="acc-button" href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}">
-                <i class="ph ph-receipt" aria-hidden="true"></i> Faturamentos
+<main class="cx-page acc-shell" data-fiscal-queue data-url="{{ route('accounting.fiscal.data', ['tenant' => $tenant->slug]) }}" data-csrf="{{ csrf_token() }}">
+    <x-campo.hero
+        eyebrow="Faturamentos validados"
+        eyebrow-icon="file-text"
+        title="Folhas de faturamento"
+        subtitle="Imprima o relatório completo do faturamento que representa as entregas, preços, taxas, descontos e totais usados na emissão externa."
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill" href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}">
+                <i class="ph-duotone ph-receipt" aria-hidden="true"></i>
+                <span>Faturamentos</span>
             </a>
             @can('view_accounting_fiscal_settings')
-                <a class="acc-button acc-button-accent" href="{{ route('accounting.fiscal.settings', ['tenant' => $tenant->slug]) }}">
-                    <i class="ph ph-gear-six" aria-hidden="true"></i> Configuração padrão
+                <a class="cx-hero-pill cx-hero-pill--accent" href="{{ route('accounting.fiscal.settings', ['tenant' => $tenant->slug]) }}">
+                    <i class="ph ph-gear-six" aria-hidden="true"></i>
+                    <span>Configuração padrão</span>
                 </a>
             @endcan
-        </div>
-    </header>
+        </x-slot:actions>
+    </x-campo.hero>
 
     <section class="acc-panel" data-mobile-filters>
         <header class="acc-panel-head acc-panel-head-row">

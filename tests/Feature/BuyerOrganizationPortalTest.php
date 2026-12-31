@@ -126,11 +126,17 @@ class BuyerOrganizationPortalTest extends TestCase
         self::assertStringContainsString('Por unidade', $billingShow);
         self::assertStringContainsString('Entregas individuais', $billingShow);
         self::assertStringContainsString('buyer-conference-modal', $billingShow);
-        self::assertStringContainsString('buyer-unit-auth-modal', $billingShow);
+        self::assertStringNotContainsString('buyer-unit-auth-modal', $billingShow);
+        self::assertStringNotContainsString('Autorizar unidade', $billingShow);
         self::assertStringContainsString('<x-campo-modal', $billingShow);
         self::assertStringNotContainsString('<dialog', $billingShow);
         self::assertStringContainsString('doc->name ?: ($doc->original_name', $billingShow);
         self::assertStringNotContainsString('$doc->title', $billingShow);
+
+        $projectShow = File::get(resource_path('views/buyer/project-show.blade.php'));
+        self::assertStringNotContainsString('proj-unit-auth-modal', $projectShow);
+        self::assertStringNotContainsString('unidades-recebedoras', $projectShow);
+        self::assertStringNotContainsString('Autorizar unidade', $projectShow);
 
         self::assertStringContainsString("@include('buyer._campo')", $authShow);
         self::assertStringContainsString('<x-campo-modal', $authShow);

@@ -14,19 +14,15 @@
 @endpush
 
 @section('content')
-<main class="acc-shell">
-    <header class="acc-topbar">
-        <div class="acc-heading">
-            <p class="acc-eyebrow">Folha de apoio contábil</p>
-            <h1>Configurar dados para emissão externa</h1>
-            <p>O Sinorb organiza e imprime os dados. A nota pode ser emitida depois no sistema da contabilidade, CONAB, prefeitura ou SEFAZ.</p>
-        </div>
-        <div class="acc-inline-actions">
-            <a class="acc-button" href="{{ $receipt ? route('accounting.processes.show', ['tenant' => $tenant->slug, 'receipt' => $receipt]) : route('accounting.fiscal.index', ['tenant' => $tenant->slug]) }}">
-                <i class="ph ph-arrow-left" aria-hidden="true"></i> {{ $receipt ? 'Voltar ao faturamento' : 'Voltar à fila' }}
-            </a>
-        </div>
-    </header>
+<main class="cx-page acc-shell">
+    <x-campo.hero
+        :back-url="$receipt ? route('accounting.processes.show', ['tenant' => $tenant->slug, 'receipt' => $receipt]) : route('accounting.fiscal.index', ['tenant' => $tenant->slug])"
+        :back-label="$receipt ? 'Voltar ao faturamento' : 'Voltar à fila'"
+        eyebrow="Folha de apoio contábil"
+        eyebrow-icon="gear-six"
+        title="Configurar dados para emissão externa"
+        subtitle="O Sinorb organiza e imprime os dados. A nota pode ser emitida depois no sistema da contabilidade, CONAB, prefeitura ou SEFAZ."
+    />
 
     @if($errors->any())
         <div class="acc-error" role="alert">

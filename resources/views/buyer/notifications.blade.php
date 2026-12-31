@@ -13,58 +13,63 @@
 @include('buyer._campo')
 
 @section('content')
-<main class="buyer-page">
-    @if(session('success'))<div class="bp-alert is-success">{{ session('success') }}</div>@endif
+<main class="cx-page buyer-page">
+    @if(session('success'))
+        <div class="cx-alert cx-tone-success" role="status"><i class="ph-duotone ph-check-circle" aria-hidden="true"></i> {{ session('success') }}</div>
+    @endif
 
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div>
-                <span class="bp-eyebrow"><i class="ph-fill ph-bell" aria-hidden="true"></i> Central de avisos</span>
-                <h1>Notificações</h1>
-                <p>Acompanhe faturamentos enviados, confirmações de pagamento, conferências e atualizações da organização.</p>
-            </div>
-            @if($unreadCount > 0)
+    <x-campo.hero
+        eyebrow="Central de avisos"
+        eyebrow-icon="bell-ringing"
+        title="Notificações"
+        subtitle="Acompanhe faturamentos enviados, confirmações de pagamento, conferências e atualizações da organização."
+    >
+        @if($unreadCount > 0)
+            <x-slot:actions>
                 <form method="post" action="{{ route('buyer.notifications.read-all', ['tenant' => $tenantSlug]) }}">
                     @csrf
-                    <button type="submit" class="bp-btn bp-btn--accent"><i class="ph ph-checks" aria-hidden="true"></i> Marcar todas como lidas</button>
+                    <button type="submit" class="cx-hero-pill cx-hero-pill--accent">
+                        <i class="ph ph-checks" aria-hidden="true"></i>
+                        <span>Marcar todas como lidas</span>
+                    </button>
                 </form>
-            @endif
-        </div>
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Não lidas</span><strong>{{ $unreadCount }}</strong></div>
-            <div class="bp-hero-kpi"><span>Total registradas</span><strong>{{ $notifications->total() }}</strong></div>
-        </div>
-    </header>
+            </x-slot:actions>
+        @endif
+    </x-campo.hero>
 
-    <section class="bp-panel">
-        @forelse($notifications as $notification)
-            <div class="bp-item {{ !$notification->read_at ? 'bp-unread-item' : '' }}">
-                <div class="min-w-0 flex-1">
-                    <strong>{{ data_get($notification->data, 'title', 'Atualização') }}</strong>
-                    <small>{{ data_get($notification->data, 'body', '') }}</small>
-                    <small style="opacity:.78">{{ $notification->created_at?->format('d/m/Y H:i') }}</small>
-                </div>
-                <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
-                    @if(!$notification->read_at)<span class="bp-badge is-warning">Nova</span>@endif
+    <x-campo.stat-strip>
+        <x-campo.stat label="Não lidas" :value="$unreadCount" icon="bell-ringing" :tone="$unreadCount > 0 ? 'warning' : 'success'" />
+        <x-campo.stat label="Total registradas" :value="$notifications->total()" icon="bell" tone="info" />
+    </x-campo.stat-strip>
+
+    <x-campo.card title="Histórico de notificações" icon="tray" tone="emerald">
+        <div class="cx-list">
+            @forelse($notifications as $notification)
+                <x-campo.row
+                    icon="bell"
+                    :tone="!$notification->read_at ? 'warning' : 'neutral'"
+                    :unread="!$notification->read_at"
+                    :title="data_get($notification->data, 'title', 'Atualização')"
+                    :meta="trim(data_get($notification->data, 'body', '').' · '.$notification->created_at?->format('d/m/Y H:i'), ' ·')"
+                >
+                    @if(!$notification->read_at)
+                        <x-campo.pill tone="warning" dot>Nova</x-campo.pill>
+                    @endif
                     @if(data_get($notification->data, 'url'))
-                        <a class="bp-btn bp-btn--sm" href="{{ data_get($notification->data, 'url') }}">Abrir</a>
+                        <a class="cx-btn cx-btn--sm" href="{{ data_get($notification->data, 'url') }}">Abrir</a>
                     @endif
                     @if(!$notification->read_at)
                         <form method="post" action="{{ route('buyer.notifications.read', ['tenant' => $tenantSlug, 'id' => $notification->id]) }}">
                             @csrf
-                            <button type="submit" class="bp-btn bp-btn--primary bp-btn--sm">Ler</button>
+                            <button type="submit" class="cx-btn cx-btn--primary cx-btn--sm">Ler</button>
                         </form>
                     @endif
-                </div>
-            </div>
-        @empty
-            <div class="bp-empty">
-                <i class="ph-duotone ph-bell" aria-hidden="true"></i>
-                <strong>Nenhuma notificação registrada</strong>
-                <span>Quando houver novos faturamentos ou atualizações, você será avisado aqui.</span>
-            </div>
-        @endforelse
+                </x-campo.row>
+            @empty
+                <x-campo.empty icon="bell" title="Nenhuma notificação registrada" text="Quando houver novos faturamentos ou atualizações, você será avisado aqui." />
+            @endforelse
+        </div>
         {{ $notifications->links('vendor.pagination.bento') }}
-    </section>
+    </x-campo.card>
 </main>
 @endsection

@@ -15,32 +15,36 @@
 @endpush
 
 @section('content')
-<main class="acc-shell member-receipt-workspace">
-    <header class="acc-topbar acc-topbar--stack">
-        <div class="acc-hero-row">
-            <div class="acc-heading">
-                <p class="acc-eyebrow">Faturamento {{ $billing->formatted_number }}</p>
-                <h1>{{ $missingOnly ? 'Regularizar comprovantes pendentes' : 'Comprovantes dos membros' }}</h1>
-                <p>Confira as distribuições e as quantidades selecionadas antes de emitir ou atualizar comprovantes dos produtores.</p>
-            </div>
-            <div class="acc-inline-actions">
-                <a class="acc-button" href="{{ route('accounting.processes.show', $routeArgs + ['tab' => 'reconciliation']) }}">
-                    <i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à conferência
+<main class="cx-page acc-shell member-receipt-workspace">
+    <x-campo.hero
+        :back-url="route('accounting.processes.show', $routeArgs + ['tab' => 'reconciliation'])"
+        back-label="Voltar à conferência"
+        :eyebrow="'Faturamento '.$billing->formatted_number"
+        eyebrow-icon="receipt"
+        :title="$missingOnly ? 'Regularizar comprovantes pendentes' : 'Comprovantes dos membros'"
+        subtitle="Confira as distribuições e as quantidades selecionadas antes de emitir ou atualizar comprovantes dos produtores."
+    >
+        <x-slot:actions>
+            @if($missingOnly)
+                <a class="cx-hero-pill" href="{{ route('accounting.billings.member-receipts', $routeArgs) }}">
+                    <i class="ph-duotone ph-list" aria-hidden="true"></i>
+                    <span>Ver todas as distribuições</span>
                 </a>
-                @if($missingOnly)
-                    <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs) }}">Ver todas as distribuições</a>
-                @else
-                    <a class="acc-button" href="{{ route('accounting.billings.member-receipts', $routeArgs + ['focus' => 'missing']) }}">Somente pendências</a>
-                @endif
-            </div>
-        </div>
-        <div class="acc-hero-kpis">
-            <div class="acc-hero-kpi"><span>Faturamento</span><strong>{{ $billing->formatted_number }}</strong></div>
-            <div class="acc-hero-kpi"><span>Aptas para emissão</span><strong>{{ $availableCount }}</strong></div>
-            <div class="acc-hero-kpi"><span>Produtores / grupos</span><strong>{{ $groups->count() }}</strong></div>
-            <div class="acc-hero-kpi"><span>Bloqueadas</span><strong>{{ max(0, $reasons->count() - $availableCount) }}</strong></div>
-        </div>
-    </header>
+            @else
+                <a class="cx-hero-pill" href="{{ route('accounting.billings.member-receipts', $routeArgs + ['focus' => 'missing']) }}">
+                    <i class="ph-duotone ph-warning-circle" aria-hidden="true"></i>
+                    <span>Somente pendências</span>
+                </a>
+            @endif
+        </x-slot:actions>
+    </x-campo.hero>
+
+    <x-campo.stat-strip>
+        <x-campo.stat label="Faturamento" :value="$billing->formatted_number" icon="receipt" tone="emerald" />
+        <x-campo.stat label="Aptas para emissão" :value="$availableCount" icon="check-circle" tone="success" />
+        <x-campo.stat label="Produtores / grupos" :value="$groups->count()" icon="users-three" tone="info" />
+        <x-campo.stat label="Bloqueadas" :value="max(0, $reasons->count() - $availableCount)" icon="warning-circle" :tone="max(0, $reasons->count() - $availableCount) > 0 ? 'warning' : 'neutral'" />
+    </x-campo.stat-strip>
     <p>Confira as distribuições e as quantidades selecionadas. Quando a folha ainda não foi emitida, dê preferência ao comprovante editável da própria folha indicado para cada membro e projeto.</p>
     @if($missingOnly && $reasons->count() > $availableCount)
         <div class="acc-alert acc-alert-warning" role="status">{{ $reasons->count() - $availableCount }} distribuição(ões) precisa(m) de revisão antes da emissão. Veja o motivo junto de cada item bloqueado.</div>

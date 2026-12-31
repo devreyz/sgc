@@ -13,63 +13,70 @@
 @include('buyer._campo')
 
 @section('content')
-<main class="buyer-page">
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div>
-                <span class="bp-eyebrow"><i class="ph-fill ph-folder-open" aria-hidden="true"></i> {{ $organization->short_name ?: $organization->name }}</span>
-                <h1>Projetos liberados</h1>
-                <p>Consulte pedidos, relatórios, faturamentos e solicite entregas para suas unidades.</p>
-            </div>
-            <div class="bp-hero-actions">
-                <a class="bp-btn bp-btn--ghost-hero" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">
-                    <i class="ph ph-receipt" aria-hidden="true"></i> Faturamentos
-                </a>
-            </div>
-        </div>
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Projetos ativos</span><strong>{{ $projects->total() }}</strong></div>
-            <div class="bp-hero-kpi"><span>Nesta página</span><strong>{{ $projects->count() }}</strong></div>
-            <div class="bp-hero-kpi"><span>Pedidos listados</span><strong>{{ $projects->getCollection()->sum('buyer_requests_count') }}</strong></div>
-        </div>
-    </header>
+<main class="cx-page buyer-page">
+    <x-campo.hero
+        :eyebrow="$organization->short_name ?: $organization->name"
+        eyebrow-icon="folder-open"
+        title="Projetos liberados"
+        subtitle="Consulte pedidos, relatórios de distribuição, faturamentos e solicite entregas para suas unidades."
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill" href="{{ route('buyer.billings.index', ['tenant' => $tenantSlug]) }}">
+                <i class="ph-duotone ph-receipt" aria-hidden="true"></i>
+                <span>Faturamentos</span>
+            </a>
+            <a class="cx-hero-pill" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug]) }}">
+                <i class="ph-duotone ph-seal-check" aria-hidden="true"></i>
+                <span>Autorizações</span>
+            </a>
+        </x-slot:actions>
+    </x-campo.hero>
 
-    <section class="bp-panel">
-        <form method="get" class="bp-filter-bar">
-            <label class="bp-field bp-field--grow">
+    <x-campo.stat-strip>
+        <x-campo.stat label="Projetos ativos" :value="$projects->total()" icon="folder-open" tone="emerald" />
+        <x-campo.stat label="Nesta página" :value="$projects->count()" icon="cards" tone="info" />
+        <x-campo.stat label="Pedidos listados" :value="$projects->getCollection()->sum('buyer_requests_count')" icon="clipboard-text" tone="success" />
+    </x-campo.stat-strip>
+
+    <x-campo.card title="Todos os projetos" subtitle="Selecione um projeto para ver solicitações, entregas e limites." icon="folders" tone="emerald">
+        <form method="get" class="cx-filter-bar">
+            <label class="cx-field cx-field--grow">
                 <span>Buscar projeto</span>
-                <input class="bp-input" type="search" name="q" value="{{ $search ?? '' }}" placeholder="Título ou código do projeto...">
+                <input class="cx-input" type="search" name="q" value="{{ $search ?? '' }}" placeholder="Título ou código do projeto...">
             </label>
-            <button class="bp-btn bp-btn--primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Buscar</button>
+            <button class="cx-btn cx-btn--primary" type="submit">
+                <i class="ph ph-magnifying-glass" aria-hidden="true"></i> Buscar
+            </button>
             @if(filled($search ?? null))
-                <a class="bp-btn" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">Limpar</a>
+                <a class="cx-btn" href="{{ route('buyer.projects', ['tenant' => $tenantSlug]) }}">Limpar</a>
             @endif
         </form>
 
-        <div class="bp-grid-cards">
+        <div class="cx-grid-cards">
             @forelse($projects as $project)
-                <a class="bp-item bp-item--card" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">
-                    <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start">
+                <a class="cx-card-item" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">
+                    <div class="cx-card-item-head">
                         <div class="min-w-0">
                             <strong>{{ $project->title }}</strong>
                             <small>{{ $project->code ?: 'Projeto ativo' }}</small>
                         </div>
-                        <span class="bp-badge is-success">Ativo</span>
+                        <x-campo.pill tone="success" dot>Ativo</x-campo.pill>
                     </div>
-                    <div class="bp-item-foot">
+                    <div class="cx-card-item-foot">
                         <span><i class="ph ph-calendar" aria-hidden="true"></i> {{ $project->start_date?->format('d/m/Y') ?: '—' }} – {{ $project->end_date?->format('d/m/Y') ?: '—' }}</span>
                         <span><i class="ph ph-clipboard-text" aria-hidden="true"></i> {{ $project->buyer_requests_count }} pedido(s)</span>
                     </div>
                 </a>
             @empty
-                <div class="bp-empty">
-                    <i class="ph-duotone ph-folder-dashed" aria-hidden="true"></i>
-                    <strong>Nenhum projeto encontrado</strong>
-                    <span>@if(filled($search ?? null)) Tente limpar a busca para ver todos os projetos liberados. @else Nenhum projeto ativo foi liberado para esta organização. @endif</span>
-                </div>
+                <x-campo.empty
+                    icon="folder-dashed"
+                    title="Nenhum projeto encontrado"
+                    :text="filled($search ?? null) ? 'Tente limpar a busca para ver todos os projetos liberados.' : 'Nenhum projeto ativo foi liberado para esta organização.'"
+                />
             @endforelse
         </div>
+
         {{ $projects->links('vendor.pagination.bento') }}
-    </section>
+    </x-campo.card>
 </main>
 @endsection

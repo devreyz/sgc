@@ -15,54 +15,29 @@
 
 @section('content')
 <main
-    class="acc-shell accounting-processes"
+    class="cx-page acc-shell accounting-processes"
     data-accounting-page="processes"
     data-processes-data-url="{{ route('accounting.data.processes', ['tenant' => $tenant->slug]) }}"
 >
-    <header class="acc-topbar">
-        <div class="acc-heading">
-            <span class="acc-heading-icon" aria-hidden="true">
-                <i class="ph-fill ph-receipt"></i>
-            </span>
-
-            <div class="acc-heading-copy">
-                <p class="acc-eyebrow">Contabilidade</p>
-
-                <h1>Faturamentos</h1>
-
-                <div class="acc-heading-description">
-                    <span>
-                        <i class="ph ph-buildings" aria-hidden="true"></i>
-                        {{ $tenant->name }}
-                    </span>
-
-                    <span class="acc-head-long">
-                        <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
-                        Distribuições, conferência e recebimento
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="acc-inline-actions">
-            <a
-                class="acc-button"
-                href="{{ route('accounting.fiscal.index', ['tenant' => $tenant->slug]) }}"
-            >
-                <i class="ph ph-file-text" aria-hidden="true"></i>
-                Folhas fiscais
+    <x-campo.hero
+        :eyebrow="'Contabilidade · '.$tenant->name"
+        eyebrow-icon="receipt"
+        title="Faturamentos"
+        subtitle="Localize cobranças, acompanhe distribuições, conferências e recebimentos."
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill" href="{{ route('accounting.fiscal.index', ['tenant' => $tenant->slug]) }}">
+                <i class="ph-duotone ph-file-text" aria-hidden="true"></i>
+                <span>Folhas fiscais</span>
             </a>
             @can('create', \App\Models\CustomerBillingReceipt::class)
-                <a
-                    class="acc-button acc-button-primary"
-                    href="{{ route('accounting.billings.create', ['tenant' => $tenant->slug]) }}"
-                >
+                <a class="cx-hero-pill cx-hero-pill--accent" href="{{ route('accounting.billings.create', ['tenant' => $tenant->slug]) }}">
                     <i class="ph ph-plus" aria-hidden="true"></i>
-                    Novo faturamento
+                    <span>Novo faturamento</span>
                 </a>
             @endcan
-        </div>
-    </header>
+        </x-slot:actions>
+    </x-campo.hero>
 
     <section class="acc-panel" data-mobile-filters>
         <header class="process-section-head">

@@ -16,35 +16,42 @@
 @include('buyer._campo')
 
 @section('content')
-<main class="buyer-page">
-    @if(session('success'))<div class="bp-alert is-success">{{ session('success') }}</div>@endif
+<main class="cx-page buyer-page">
+    @if(session('success'))
+        <div class="cx-alert cx-tone-success" role="status"><i class="ph-duotone ph-check-circle" aria-hidden="true"></i> {{ session('success') }}</div>
+    @endif
 
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div>
-                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $buyerRequest->salesProject]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ $buyerRequest->salesProject?->title }}</a>
-                <h1>Solicitação #{{ $buyerRequest->id }}</h1>
-                <p>{{ $buyerRequest->customer?->trade_name ?: ($buyerRequest->customer?->name ?: 'Várias unidades') }} · Criada em {{ $buyerRequest->created_at?->format('d/m/Y H:i') }}</p>
-            </div>
-            <span class="bp-badge is-info bp-badge--lg">{{ $buyerRequest->statusLabel() }}</span>
-        </div>
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Solicitado</span><strong>{{ number_format($summary['requested'], 3, ',', '.') }}</strong></div>
-            <div class="bp-hero-kpi"><span>Distribuído</span><strong>{{ number_format($summary['distributed'], 3, ',', '.') }}</strong></div>
-            <div class="bp-hero-kpi"><span>Pendente</span><strong>{{ number_format($summary['pending'], 3, ',', '.') }}</strong></div>
-            <div class="bp-hero-kpi"><span>Valor atendido</span><strong>R$ {{ number_format((float) $summary['total_value'], 2, ',', '.') }}</strong></div>
-        </div>
+    <x-campo.hero
+        :back-url="route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $buyerRequest->salesProject])"
+        :back-label="$buyerRequest->salesProject?->title ?: 'Projeto'"
+        :title="'Solicitação #'.$buyerRequest->id"
+        :subtitle="($buyerRequest->customer?->trade_name ?: ($buyerRequest->customer?->name ?: 'Várias unidades')).' · Criada em '.$buyerRequest->created_at?->format('d/m/Y H:i')"
+    >
+        <x-slot:side>
+            <x-campo.pill tone="info" dot lg>{{ $buyerRequest->statusLabel() }}</x-campo.pill>
+        </x-slot:side>
         @if($reqQty > 0)
-            <div class="bp-progress">
-                <div class="bp-progress-meta"><span>Atendimento das quantidades solicitadas</span><strong>{{ $fulfilledPct }}% atendido</strong></div>
-                <div class="bp-progress-track"><span class="bp-progress-fill" style="width:{{ $fulfilledPct }}%"></span></div>
+            <div class="cx-hero-progress">
+                <div class="cx-hero-progress-meta">
+                    <span>Atendimento das quantidades solicitadas</span>
+                    <strong>{{ $fulfilledPct }}% atendido</strong>
+                </div>
+                <div class="cx-hero-progress-track">
+                    <span class="cx-hero-progress-fill" style="width:{{ $fulfilledPct }}%"></span>
+                </div>
             </div>
         @endif
-    </header>
+    </x-campo.hero>
 
-    <section class="bp-panel">
-        <div class="bp-panel-head"><h2><i class="ph-fill ph-package" aria-hidden="true"></i> Itens solicitados ({{ count($summary['items']) }})</h2></div>
-        <div class="bp-desktop-table">
+    <x-campo.stat-strip>
+        <x-campo.stat label="Solicitado" :value="number_format($summary['requested'], 3, ',', '.')" icon="clipboard-text" tone="info" />
+        <x-campo.stat label="Distribuído" :value="number_format($summary['distributed'], 3, ',', '.')" icon="truck" tone="success" />
+        <x-campo.stat label="Pendente" :value="number_format($summary['pending'], 3, ',', '.')" icon="clock" tone="warning" />
+        <x-campo.stat label="Valor atendido" :value="'R$ '.number_format((float) $summary['total_value'], 2, ',', '.')" icon="currency-circle-dollar" tone="emerald" />
+    </x-campo.stat-strip>
+
+    <x-campo.card :title="'Itens solicitados ('.count($summary['items']).')'" subtitle="Acompanhe o atendimento por produto e unidade." icon="package" tone="emerald">
+        <div class="cx-desktop-table">
             <div class="bp-table-wrap">
                 <table class="bp-table">
                     <thead><tr><th>Unidade</th><th>Produto</th><th class="bp-num">Solicitado</th><th class="bp-num">Distribuído</th><th class="bp-num">Pendente</th><th class="bp-num">Excedente</th><th class="bp-num">Unitário</th></tr></thead>
@@ -64,20 +71,20 @@
                 </table>
             </div>
         </div>
-        <div class="bp-dist-cards">
+        <div class="cx-mobile-cards">
             @foreach($summary['items'] as $row)
-                <article class="bp-dist-card">
-                    <div class="bp-dist-card-top">
-                        <div class="bp-dist-product">
+                <article class="cx-mcard">
+                    <div class="cx-mcard-head">
+                        <div class="bp-inline-product min-w-0">
                             <x-campo-product-icon :name="$row['product']?->name" :size="28" />
                             <div class="min-w-0">
                                 <strong>{{ $row['product']?->name }}</strong>
                                 <small>{{ $row['customer']?->trade_name ?: ($row['customer']?->name ?: '—') }}</small>
                             </div>
                         </div>
-                        <div class="bp-dist-value">R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}</div>
+                        <span class="cx-row-value">R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}</span>
                     </div>
-                    <div class="bp-dist-meta">
+                    <div class="cx-mcard-meta">
                         <span>Solic.: {{ number_format($row['requested_quantity'], 3, ',', '.') }}</span>
                         <span>Dist.: <strong>{{ number_format($row['distributed_quantity'], 3, ',', '.') }}</strong></span>
                         <span>Pend.: {{ number_format($row['pending_quantity'], 3, ',', '.') }}</span>
@@ -93,6 +100,6 @@
                 <strong>Observações:</strong> {{ $buyerRequest->notes }}
             </div>
         @endif
-    </section>
+    </x-campo.card>
 </main>
 @endsection

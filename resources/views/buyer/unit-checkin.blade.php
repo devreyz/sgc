@@ -17,33 +17,34 @@
     isolation: isolate;
     overflow: hidden;
     display: grid;
-    gap: .45rem;
-    padding: clamp(1.15rem, 3vw, 1.55rem);
-    border-radius: var(--ui-radius-hero, 1.5rem);
-    border: 1px solid color-mix(in srgb, var(--theme-accent, #c7f464) 22%, transparent);
+    gap: .32rem;
+    padding: clamp(1.1rem, 2.8vw, 1.45rem) clamp(1.15rem, 3vw, 1.65rem);
+    border-radius: 22px;
     background: var(--theme-gradient-hero, #173c2e);
     color: var(--theme-hero-text, #f6fbf7);
     box-shadow: var(--ui-shadow-primary, none);
+    --cx-ring-size: 5.5rem;
 }
 .bp-checkin-hero::before {
-    content: "";
     position: absolute;
-    inset: 0 0 auto;
-    height: 3px;
-    background: var(--theme-gradient-accent-bar, #c7f464);
-    pointer-events: none;
-}
-.bp-checkin-hero::after {
-    content: "";
-    position: absolute;
-    right: -60px;
-    top: -65px;
     z-index: -1;
-    width: 210px;
-    height: 210px;
-    border-radius: 999px;
-    border: 26px solid color-mix(in srgb, var(--theme-hero-text, #f6fbf7) 6%, transparent);
+    inset: 0;
+    border-radius: inherit;
     pointer-events: none;
+    content: "";
+    background: radial-gradient(
+        circle at 98% 145%,
+        transparent calc(var(--cx-ring-size) - 1px),
+        var(--theme-accent, #c7f464) var(--cx-ring-size),
+        transparent calc(var(--cx-ring-size) + 1px),
+        transparent calc(var(--cx-ring-size) * 1.375 - 1px),
+        var(--theme-accent, #c7f464) calc(var(--cx-ring-size) * 1.375),
+        transparent calc(var(--cx-ring-size) * 1.375 + 1px),
+        transparent calc(var(--cx-ring-size) * 1.77 - 1px),
+        var(--theme-accent, #c7f464) calc(var(--cx-ring-size) * 1.77),
+        transparent calc(var(--cx-ring-size) * 1.77 + 1px)
+    );
+    opacity: .12;
 }
 .bp-checkin-eyebrow {
     font-size: .7rem;

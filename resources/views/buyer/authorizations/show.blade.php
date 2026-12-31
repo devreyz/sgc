@@ -33,29 +33,31 @@
     @if(session('success'))<div class="bp-alert is-success">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="bp-alert is-danger">{{ $errors->first() }}</div>@endif
 
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div class="min-w-0">
-                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.authorizations.index', ['tenant' => $tenantSlug, 'organization' => $organization->id]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Autorizações</a>
-                <h1>{{ data_get($snapshot, 'identity.receipt.number') ?: ('Cobrança #'.$round->customer_billing_receipt_id) }}</h1>
-                <p>Versão {{ $round->sequence }} · Enviada em {{ $round->sent_at?->format('d/m/Y H:i') ?: '—' }}</p>
-            </div>
-            <div class="bp-hero-actions">
-                <span class="bp-badge is-{{ $statusTone }} bp-badge--lg">{{ $round->status->label() }}</span>
-                @if($round->receipt)
-                    <a class="bp-btn bp-btn--ghost-hero" href="{{ route('buyer.billings.show', ['tenant' => $tenantSlug, 'receipt' => $round->receipt->id]) }}">
-                        <i class="ph ph-receipt" aria-hidden="true"></i> Ver faturamento
-                    </a>
-                @endif
-            </div>
-        </div>
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Projeto</span><strong>{{ data_get($snapshot, 'identity.project.name') ?: '—' }}</strong></div>
-            <div class="bp-hero-kpi"><span>Período</span><strong>{{ $periodLabel }}</strong></div>
-            <div class="bp-hero-kpi"><span>Valor líquido</span><strong>{{ $money(data_get($snapshot, 'totals.net')) }}</strong></div>
-            <div class="bp-hero-kpi"><span>Itens</span><strong>{{ $lines->count() }}</strong></div>
-        </div>
-    </header>
+    <x-campo.hero
+        :back-url="route('buyer.authorizations.index', ['tenant' => $tenantSlug, 'organization' => $organization->id])"
+        back-label="Autorizações"
+        :title="data_get($snapshot, 'identity.receipt.number') ?: ('Cobrança #'.$round->customer_billing_receipt_id)"
+        :subtitle="'Versão '.$round->sequence.' · Enviada em '.($round->sent_at?->format('d/m/Y H:i') ?: '—')"
+    >
+        <x-slot:side>
+            <x-campo.pill :tone="$statusTone" dot lg>{{ $round->status->label() }}</x-campo.pill>
+        </x-slot:side>
+        @if($round->receipt)
+            <x-slot:actions>
+                <a class="cx-hero-pill" href="{{ route('buyer.billings.show', ['tenant' => $tenantSlug, 'receipt' => $round->receipt->id]) }}">
+                    <i class="ph-duotone ph-receipt" aria-hidden="true"></i>
+                    <span>Ver faturamento</span>
+                </a>
+            </x-slot:actions>
+        @endif
+    </x-campo.hero>
+
+    <x-campo.stat-strip>
+        <x-campo.stat label="Projeto" :value="data_get($snapshot, 'identity.project.name') ?: '—'" icon="folder-open" tone="info" />
+        <x-campo.stat label="Período" :value="$periodLabel" icon="calendar-blank" tone="neutral" />
+        <x-campo.stat label="Valor líquido" :value="$money(data_get($snapshot, 'totals.net'))" icon="currency-circle-dollar" tone="emerald" />
+        <x-campo.stat label="Itens" :value="$lines->count()" icon="list-checks" tone="success" />
+    </x-campo.stat-strip>
 
     @if($isPreviewAdmin && $round->status->value === 'sent')
         <div class="bp-callout is-info">

@@ -15,7 +15,7 @@
 
 @section('content')
 <main
-    class="acc-shell accounting-dossier accounting-dossier-v3 ui-page"
+    class="cx-page acc-shell accounting-dossier accounting-dossier-v3 ui-page"
     data-accounting-page="dossier"
     data-receipt-id="{{ $receiptId }}"
     data-receipt-number="{{ $receiptNumber }}"
@@ -28,61 +28,26 @@
     data-document-upload-url="{{ route('accounting.data.processes.documents.store', ['tenant' => $tenant->slug, 'receipt' => $receiptId]) }}"
     data-can-send-authorization="{{ auth()->user()?->can('send_accounting_authorizations') ? '1' : '0' }}"
 >
-    <header
-        class="acc-topbar dossier-topbar ui-section"
-        aria-labelledby="accounting-dossier-title"
+    <x-campo.hero
+        :back-url="route('accounting.processes.index', ['tenant' => $tenant->slug])"
+        back-label="Faturamentos"
+        :eyebrow="'Dossiê contábil · '.$tenant->name"
+        eyebrow-icon="receipt"
+        :title="'Faturamento '.$receiptNumber"
+        subtitle="Conferência, envio de notas fiscais para a compradora e controle de recebimento."
     >
-        <div class="dossier-heading">
-            <span
-                class="dossier-head-icon ui-icon-box"
-                data-tone="violet"
-                aria-hidden="true"
-            >
-                <i class="ph-fill ph-receipt"></i>
-            </span>
-
-            <div class="dossier-head-copy">
-                <p class="acc-eyebrow">Dossiê contábil</p>
-                <h1 id="accounting-dossier-title">
-                    Faturamento {{ $receiptNumber }}
-                </h1>
-
-                <div class="dossier-meta">
-                    <span>
-                        <i class="ph-fill ph-buildings" aria-hidden="true"></i>
-                        <span class="dossier-meta-text">
-                            {{ $tenant->name }}
-                        </span>
-                    </span>
-
-                    <span class="dossier-meta-secondary">
-                        <i class="ph-fill ph-file-text" aria-hidden="true"></i>
-                        Conferência, anexos e recebimento
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="dossier-head-actions">
+        <x-slot:actions>
             <button
-                class="acc-button dossier-copy-number"
+                class="cx-hero-pill dossier-copy-number"
                 type="button"
                 data-copy-value="{{ $receiptNumber }}"
                 aria-label="Copiar número do faturamento"
             >
-                <i class="ph-fill ph-copy" aria-hidden="true"></i>
+                <i class="ph-duotone ph-copy" aria-hidden="true"></i>
                 <span data-copy-label>Copiar número</span>
             </button>
-
-            <a
-                class="acc-button dossier-back"
-                href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}"
-            >
-                <i class="ph-fill ph-arrow-left" aria-hidden="true"></i>
-                <span>Faturamentos</span>
-            </a>
-        </div>
-    </header>
+        </x-slot:actions>
+    </x-campo.hero>
 
     @if(session('warning'))
         <div class="acc-error dossier-flash" role="alert">

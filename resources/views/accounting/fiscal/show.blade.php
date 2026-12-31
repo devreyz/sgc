@@ -15,30 +15,29 @@
 @endpush
 
 @section('content')
-<main class="acc-shell" data-fiscal-preparation>
-    <header class="acc-topbar acc-topbar--stack">
-        <div class="acc-hero-row">
-            <div class="acc-heading">
-                <p class="acc-eyebrow">Resumo auxiliar para emissão externa</p>
-                <h1>{{ $receipt->formatted_number }}</h1>
-                <p>Consulta de apoio para copiar dados durante a emissão. O documento oficial deste fluxo é o faturamento completo em PDF.</p>
-            </div>
-            <div class="acc-inline-actions">
-                <a class="acc-button" href="{{ route('accounting.processes.show', ['tenant' => $tenant->slug, 'receipt' => $receipt]) }}">
-                    <i class="ph ph-arrow-left" aria-hidden="true"></i> Faturamento
-                </a>
-                <a class="acc-button acc-button-accent" data-sgc-pdf title="Faturamento {{ $receipt->formatted_number }}" href="{{ route('accounting.fiscal.billing-sheet', ['tenant' => $tenant->slug, 'receipt' => $receipt]) }}">
-                    <i class="ph ph-printer" aria-hidden="true"></i> Abrir faturamento completo
-                </a>
-            </div>
-        </div>
-        <div class="acc-hero-kpis">
-            <div class="acc-hero-kpi"><span>Projeto</span><strong>{{ data_get($snapshot, 'identity.project.name') ?: '—' }}</strong></div>
-            <div class="acc-hero-kpi"><span>Autorização</span><strong>{{ $gate['authorization'] ? 'Rodada '.$gate['authorization']->sequence : 'Não exigida' }}</strong></div>
-            <div class="acc-hero-kpi"><span>Documento</span><strong>{{ $gate['document_type_label'] }}</strong></div>
-            <div class="acc-hero-kpi"><span>Valor fiscal esperado</span><strong>R$ {{ number_format((float) $gate['expected_fiscal_amount'], 2, ',', '.') }}</strong></div>
-        </div>
-    </header>
+<main class="cx-page acc-shell" data-fiscal-preparation>
+    <x-campo.hero
+        :back-url="route('accounting.processes.show', ['tenant' => $tenant->slug, 'receipt' => $receipt])"
+        back-label="Faturamento"
+        eyebrow="Resumo auxiliar para emissão externa"
+        eyebrow-icon="file-text"
+        :title="$receipt->formatted_number"
+        subtitle="Consulta de apoio para copiar dados durante a emissão. O documento oficial deste fluxo é o faturamento completo em PDF."
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill cx-hero-pill--accent" data-sgc-pdf title="Faturamento {{ $receipt->formatted_number }}" href="{{ route('accounting.fiscal.billing-sheet', ['tenant' => $tenant->slug, 'receipt' => $receipt]) }}">
+                <i class="ph ph-printer" aria-hidden="true"></i>
+                <span>Abrir faturamento completo</span>
+            </a>
+        </x-slot:actions>
+    </x-campo.hero>
+
+    <x-campo.stat-strip>
+        <x-campo.stat label="Projeto" :value="data_get($snapshot, 'identity.project.name') ?: '—'" icon="folder-open" tone="info" />
+        <x-campo.stat label="Autorização" :value="$gate['authorization'] ? 'Rodada '.$gate['authorization']->sequence : 'Não exigida'" icon="seal-check" tone="emerald" />
+        <x-campo.stat label="Documento" :value="$gate['document_type_label']" icon="file-text" tone="neutral" />
+        <x-campo.stat label="Valor fiscal esperado" :value="'R$ '.number_format((float) $gate['expected_fiscal_amount'], 2, ',', '.')" icon="currency-circle-dollar" tone="success" />
+    </x-campo.stat-strip>
 
     @if(session('success'))
         <div class="acc-alert" role="status">{{ session('success') }}</div>

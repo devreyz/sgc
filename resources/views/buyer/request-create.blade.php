@@ -14,90 +14,92 @@
 
 @section('content')
 <x-campo-product-images />
-<main class="buyer-page">
-    <header class="bp-hero">
-        <div class="bp-hero-row">
-            <div>
-                <a class="bp-btn bp-btn--ghost-hero bp-hero-back" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar ao projeto</a>
-                <h1>Nova solicitação de entrega</h1>
-                <p>{{ $project->title }} · Selecione a unidade, adicione produtos e confira o total estimado.</p>
-            </div>
-        </div>
-        <div class="bp-hero-kpis">
-            <div class="bp-hero-kpi"><span>Itens no pedido</span><strong id="buyer-req-items-count">1</strong></div>
-            <div class="bp-hero-kpi"><span>Total estimado</span><strong id="buyer-req-grand-total">R$ 0,00</strong></div>
-        </div>
-    </header>
+<main class="cx-page buyer-page">
+    <x-campo.hero
+        :back-url="route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project])"
+        back-label="Voltar ao projeto"
+        title="Nova solicitação de entrega"
+        :subtitle="$project->title.' · Selecione a unidade, adicione produtos e confira o total estimado.'"
+    />
 
-    <form method="POST" action="{{ route('buyer.requests.store', ['tenant' => $tenantSlug, 'project' => $project]) }}" id="buyer-request-form" class="bp-workspace-grid">
+    <x-campo.stat-strip>
+        <x-campo.stat label="Itens no pedido" icon="list-plus" tone="info" value="1">
+            <span id="buyer-req-items-count" hidden>1</span>
+        </x-campo.stat>
+        <x-campo.stat label="Total estimado" icon="currency-circle-dollar" tone="success" value="R$ 0,00" />
+    </x-campo.stat-strip>
+
+    <form method="POST" action="{{ route('buyer.requests.store', ['tenant' => $tenantSlug, 'project' => $project]) }}" id="buyer-request-form" class="cx-workspace">
         @csrf
 
-        <div class="bp-workspace-main">
-            <section class="bp-panel">
+        <div class="cx-workspace-main">
+            <x-campo.card title="Dados da solicitação" subtitle="Escolha a unidade recebedora, a data e os produtos desejados." icon="clipboard-text" tone="emerald">
                 @if($errors->any())
-                    <div class="bp-alert is-danger">{{ $errors->first() }}</div>
+                    <div class="cx-alert cx-tone-danger" role="alert"><i class="ph-duotone ph-warning-circle" aria-hidden="true"></i> {{ $errors->first() }}</div>
                 @endif
 
                 @if($customers->isEmpty())
-                    <div class="bp-callout is-warning">
-                        <div class="bp-callout-body">
-                            <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
-                            <div>
-                                <strong>Nenhuma unidade recebedora ativa encontrada</strong>
-                                <span>Verifique se existem unidades (clientes/escolas) ativas vinculadas a esta organização compradora e ao projeto.</span>
-                            </div>
-                        </div>
-                    </div>
+                    <x-campo.callout
+                        icon="warning-circle"
+                        tone="warning"
+                        title="Nenhuma unidade recebedora ativa encontrada"
+                        text="Verifique se existem unidades (clientes/escolas) ativas vinculadas a esta organização compradora e ao projeto."
+                    />
                 @endif
 
-                <div class="bp-grid-2">
-                    <label class="bp-field">
+                <div class="cx-grid-2">
+                    <label class="cx-field">
                         <span>Unidade de destino</span>
-                        <select class="bp-input" id="customer_id" name="customer_id" data-campo-select data-campo-label="Unidade de destino" required>
+                        <select class="cx-input" id="customer_id" name="customer_id" data-campo-select data-campo-label="Unidade de destino" required>
                             <option value="">Selecione a unidade</option>
                             @foreach($customers as $customer)
                                 <option value="{{ $customer->id }}" @selected((string) old('customer_id', $customers->count() === 1 ? $customer->id : '') === (string) $customer->id)>{{ $customer->trade_name ?: $customer->name }}</option>
                             @endforeach
                         </select>
                     </label>
-                    <label class="bp-field">
+                    <label class="cx-field">
                         <span>Data de referência</span>
-                        <input class="bp-input" id="reference_date" type="date" name="reference_date" value="{{ old('reference_date', now()->toDateString()) }}">
+                        <input class="cx-input" id="reference_date" type="date" name="reference_date" value="{{ old('reference_date', now()->toDateString()) }}">
                     </label>
                 </div>
 
-                <div id="items" class="bp-form-grid"></div>
+                <div id="items" style="display:grid;gap:.7rem"></div>
 
                 <div>
-                    <button type="button" class="bp-btn" id="add-item"><i class="ph ph-plus-circle" aria-hidden="true"></i> Adicionar produto</button>
+                    <button type="button" class="cx-btn cx-btn--soft" id="add-item">
+                        <i class="ph ph-plus-circle" aria-hidden="true"></i> Adicionar produto
+                    </button>
                 </div>
 
-                <label class="bp-field">
+                <label class="cx-field">
                     <span>Observações do pedido</span>
-                    <textarea class="bp-input" id="notes" name="notes" placeholder="Horário preferencial, local de entrega ou orientações...">{{ old('notes') }}</textarea>
+                    <textarea class="cx-input" id="notes" name="notes" placeholder="Horário preferencial, local de entrega ou orientações...">{{ old('notes') }}</textarea>
                 </label>
-            </section>
+            </x-campo.card>
         </div>
 
-        <aside class="bp-workspace-side bp-sticky-side">
-            <section class="bp-panel">
-                <div class="bp-panel-head">
-                    <h2><i class="ph-fill ph-receipt" aria-hidden="true"></i> Resumo do pedido</h2>
-                </div>
+        <aside class="cx-workspace-side cx-sticky">
+            <x-campo.card title="Resumo do pedido" icon="receipt" tone="success">
                 <div class="bp-summary-box">
+                    <div class="bp-summary-line">
+                        <span>Itens</span>
+                        <strong id="buyer-req-summary-count">1</strong>
+                    </div>
                     <div class="bp-summary-line">
                         <span>Total estimado</span>
                         <strong id="buyer-req-subtotal-inline">R$ 0,00</strong>
                     </div>
-                    <small style="color:var(--bp-muted);font-size:.76rem;line-height:1.4">
-                        Os preços unitários são carregados conforme a tabela vigente da unidade selecionada. O valor final é confirmado após a análise das entregas.
-                    </small>
                 </div>
-                <div class="bp-form-grid">
-                    <button class="bp-btn bp-btn--primary" type="submit"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar solicitação</button>
-                    <a class="bp-btn" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">Cancelar</a>
+                <p style="font-size:.78rem;color:var(--cx-secondary);line-height:1.45">
+                    Os preços unitários são carregados conforme a tabela vigente da unidade selecionada. O valor final é confirmado após a conferência das entregas.
+                </p>
+                <div style="display:grid;gap:.5rem">
+                    <button class="cx-btn cx-btn--primary cx-btn--block" type="submit">
+                        <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar solicitação
+                    </button>
+                    <a class="cx-btn cx-btn--block" href="{{ route('buyer.projects.show', ['tenant' => $tenantSlug, 'project' => $project]) }}">Cancelar</a>
                 </div>
-            </section>
+            </x-campo.card>
         </aside>
     </form>
 </main>
@@ -110,8 +112,10 @@
     const customerSelect = document.getElementById('customer_id');
     const itemsHost = document.getElementById('items');
     const addButton = document.getElementById('add-item');
-    const countEl = document.getElementById('buyer-req-items-count');
-    const grandTotalEl = document.getElementById('buyer-req-grand-total');
+    const statValues = document.querySelectorAll('.cx-stat-value');
+    const countStat = statValues[0] || null;
+    const totalStat = statValues[1] || null;
+    const summaryCountEl = document.getElementById('buyer-req-summary-count');
     const inlineTotalEl = document.getElementById('buyer-req-subtotal-inline');
     const money = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -156,29 +160,30 @@
                     : 'Selecione um produto para ver o preço';
             }
         });
-        if (countEl) countEl.textContent = String(rows.length);
-        if (grandTotalEl) grandTotalEl.textContent = money(total);
+        if (countStat) countStat.textContent = String(rows.length);
+        if (totalStat) totalStat.textContent = money(total);
+        if (summaryCountEl) summaryCountEl.textContent = String(rows.length);
         if (inlineTotalEl) inlineTotalEl.textContent = money(total);
     }
 
     function createRow() {
         const idx = nextIndex++;
         const row = document.createElement('div');
-        row.className = 'request-item bp-req-row';
+        row.className = 'request-item cx-mcard';
         row.innerHTML = `
-            <div class="bp-req-row-fields">
-                <label class="bp-field"><span>Produto</span>
-                    <select class="bp-input product-select" name="items[${idx}][product_id]" data-campo-select data-campo-label="Produto" required></select>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.65rem;align-items:end">
+                <label class="cx-field"><span>Produto</span>
+                    <select class="cx-input product-select" name="items[${idx}][product_id]" data-campo-select data-campo-label="Produto" required></select>
                 </label>
-                <label class="bp-field"><span>Quantidade</span>
-                    <input class="bp-input qty-input" type="number" step="0.001" min="0.001" inputmode="decimal" name="items[${idx}][quantity]" placeholder="0,000" required>
+                <label class="cx-field"><span>Quantidade</span>
+                    <input class="cx-input qty-input" type="number" step="0.001" min="0.001" inputmode="decimal" name="items[${idx}][quantity]" placeholder="0,000" required>
                 </label>
             </div>
-            <div class="bp-req-row-foot">
+            <div class="cx-mcard-meta" style="align-items:center;justify-content:space-between">
                 <span data-line-meta>Selecione um produto para ver o preço</span>
                 <div style="display:flex;align-items:center;gap:.65rem">
-                    <strong data-line-total style="color:var(--bp-text);font-variant-numeric:tabular-nums">R$ 0,00</strong>
-                    <button type="button" class="bp-btn bp-btn--danger bp-btn--sm" data-remove-item><i class="ph ph-trash" aria-hidden="true"></i> Remover</button>
+                    <strong data-line-total style="color:var(--cx-text);font-variant-numeric:tabular-nums">R$ 0,00</strong>
+                    <button type="button" class="cx-btn cx-btn--danger cx-btn--sm" data-remove-item><i class="ph ph-trash" aria-hidden="true"></i> Remover</button>
                 </div>
             </div>
             <input type="hidden" class="item-customer" name="items[${idx}][customer_id]" value="${customerSelect.value}">

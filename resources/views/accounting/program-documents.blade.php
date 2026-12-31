@@ -14,7 +14,7 @@
 @endpush
 
 @section('content')
-<main class="acc-shell">
+<main class="cx-page acc-shell">
     <nav class="acc-subtabs" aria-label="Seções de relatórios contábeis">
         <a class="acc-subtab" href="{{ route('accounting.reports.analytical-deliveries', $tenant->slug) }}">
             <i class="ph ph-chart-bar" aria-hidden="true"></i>
@@ -26,18 +26,19 @@
         </a>
     </nav>
 
-    <header class="acc-topbar">
-        <div class="acc-heading">
-            <p class="acc-eyebrow">Programas públicos</p>
-            <h1>Documentos PAA e PNAE</h1>
-            <p>Gere relatórios a partir das distribuições aprovadas, importe documentos externos e organize dossiês de conferência.</p>
-        </div>
-        <div class="acc-inline-actions">
-            <a class="acc-button" href="{{ route('accounting.reports.analytical-deliveries', $tenant->slug) }}">
-                <i class="ph ph-chart-bar" aria-hidden="true"></i> Relatório analítico
+    <x-campo.hero
+        eyebrow="Programas públicos"
+        eyebrow-icon="files"
+        title="Documentos PAA e PNAE"
+        subtitle="Gere relatórios a partir das distribuições aprovadas, importe documentos externos e organize dossiês de conferência."
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill" href="{{ route('accounting.reports.analytical-deliveries', $tenant->slug) }}">
+                <i class="ph-duotone ph-chart-bar" aria-hidden="true"></i>
+                <span>Relatório analítico</span>
             </a>
-        </div>
-    </header>
+        </x-slot:actions>
+    </x-campo.hero>
 
     @if($errors->any())
         <div class="acc-error" role="alert">{{ $errors->first() }}</div>

@@ -15,25 +15,27 @@
 
 @section('content')
 <main
-    class="acc-shell"
+    class="cx-page acc-shell"
     data-accounting-page="source-receipts"
     data-source-receipts-url="{{ route('accounting.data.source-receipts', ['tenant' => $tenant->slug]) }}"
 >
-    <header class="acc-topbar">
-        <div class="acc-heading">
-            <p class="acc-eyebrow">Origem do faturamento</p>
-            <h1>Localizar comprovantes e entregas</h1>
-            <p>Pesquise pelo número, produtor ou projeto, ou leia o QR Code. A leitura mostra as distribuições; o total do comprovante nunca substitui o cálculo do faturamento.</p>
-        </div>
-        <div class="acc-inline-actions">
-            <a class="acc-button" href="{{ route('accounting.documents.verify', ['tenant' => $tenant->slug]) }}">
-                <i class="ph ph-seal-check" aria-hidden="true"></i> Verificar documento
+    <x-campo.hero
+        eyebrow="Origem do faturamento"
+        eyebrow-icon="qr-code"
+        title="Localizar comprovantes e entregas"
+        subtitle="Pesquise pelo número, produtor ou projeto, ou leia o QR Code. A leitura mostra as distribuições; o total do comprovante nunca substitui o cálculo do faturamento."
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill" href="{{ route('accounting.documents.verify', ['tenant' => $tenant->slug]) }}">
+                <i class="ph-duotone ph-seal-check" aria-hidden="true"></i>
+                <span>Verificar documento</span>
             </a>
-            <a class="acc-button" href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}">
-                <i class="ph ph-arrows-left-right" aria-hidden="true"></i> Processos
+            <a class="cx-hero-pill" href="{{ route('accounting.processes.index', ['tenant' => $tenant->slug]) }}">
+                <i class="ph-duotone ph-arrows-left-right" aria-hidden="true"></i>
+                <span>Processos</span>
             </a>
-        </div>
-    </header>
+        </x-slot:actions>
+    </x-campo.hero>
 
     <section class="acc-panel" data-mobile-filters>
         <header class="acc-panel-head acc-panel-head-row">

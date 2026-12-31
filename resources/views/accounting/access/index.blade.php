@@ -26,27 +26,22 @@
 @endpush
 
 @section('content')
-<main class="acc-shell">
-    <header class="acc-topbar acc-topbar--stack">
-        <div class="acc-hero-row">
-            <div class="acc-heading">
-                <p class="acc-eyebrow">Segurança de acesso</p>
-                <h1>Projetos e documentos liberados</h1>
-                <p>Contadores veem somente os itens liberados. Tesouraria e administração mantêm acesso integral.</p>
-            </div>
-            <div class="acc-inline-actions">
-                <a class="acc-button" href="{{ route('accounting.index', ['tenant' => $tenant->slug]) }}">
-                    <i class="ph ph-arrow-left" aria-hidden="true"></i> Central contábil
-                </a>
-            </div>
-        </div>
-        <div class="acc-hero-kpis">
-            <div class="acc-hero-kpi"><span>Liberações ativas</span><strong>{{ $activeScopesCount }}</strong></div>
-            <div class="acc-hero-kpi"><span>Total registradas</span><strong>{{ $scopes->count() }}</strong></div>
-            <div class="acc-hero-kpi"><span>Contadores</span><strong>{{ $memberships->count() }}</strong></div>
-            <div class="acc-hero-kpi"><span>Projetos</span><strong>{{ $projects->count() }}</strong></div>
-        </div>
-    </header>
+<main class="cx-page acc-shell">
+    <x-campo.hero
+        :back-url="route('accounting.index', ['tenant' => $tenant->slug])"
+        back-label="Central contábil"
+        eyebrow="Segurança de acesso"
+        eyebrow-icon="shield-check"
+        title="Projetos e documentos liberados"
+        subtitle="Contadores veem somente os itens liberados. Tesouraria e administração mantêm acesso integral."
+    />
+
+    <x-campo.stat-strip>
+        <x-campo.stat label="Liberações ativas" :value="$activeScopesCount" icon="shield-check" tone="success" />
+        <x-campo.stat label="Total registradas" :value="$scopes->count()" icon="list-checks" tone="info" />
+        <x-campo.stat label="Contadores" :value="$memberships->count()" icon="users-three" tone="emerald" />
+        <x-campo.stat label="Projetos" :value="$projects->count()" icon="folder-open" tone="warning" />
+    </x-campo.stat-strip>
 
     @if(session('success'))
         <div class="acc-alert" role="status">{{ session('success') }}</div>

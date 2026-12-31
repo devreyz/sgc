@@ -33,42 +33,29 @@
 @endpush
 
 @section('content')
-<main class="acc-shell">
-    <header class="acc-topbar acc-topbar--stack">
-        <div class="acc-hero-row">
-            <div class="acc-heading">
-                <p class="acc-eyebrow">Conferência documental</p>
-                <h1>{{ $document->title }}</h1>
-                <p>{{ $isInvoice ? 'Nota '.$snapshot['external']['number'].' · série '.$snapshot['external']['series'] : $snapshot['external']['cpr'] }}</p>
-            </div>
-            <div class="acc-inline-actions">
-                <a class="acc-button" href="{{ route('accounting.program-documents.index', $tenant->slug) }}">
-                    <i class="ph ph-arrow-left" aria-hidden="true"></i> Documentos
-                </a>
-                <a class="acc-button acc-button-accent" href="{{ route('accounting.program-documents.file', [$tenant->slug, $document->id]) }}">
-                    <i class="ph ph-download-simple" aria-hidden="true"></i> Baixar {{ $format }} original
-                </a>
-            </div>
-        </div>
-        <div class="acc-hero-kpis">
-            <div class="acc-hero-kpi">
-                <span>Documento</span>
-                <strong>{{ $isInvoice ? 'NF '.$snapshot['external']['number'].' / '.$snapshot['external']['series'] : $snapshot['external']['cpr'] }}</strong>
-            </div>
-            <div class="acc-hero-kpi">
-                <span>Coincidentes</span>
-                <strong>{{ $matched }}</strong>
-            </div>
-            <div class="acc-hero-kpi">
-                <span>Divergências</span>
-                <strong>{{ $differences }}</strong>
-            </div>
-            <div class="acc-hero-kpi">
-                <span>Status</span>
-                <strong>{{ match ($document->status) { 'approved' => 'Aprovada', 'cancelled' => 'Cancelada', default => 'Em revisão' } }}</strong>
-            </div>
-        </div>
-    </header>
+<main class="cx-page acc-shell">
+    <x-campo.hero
+        :back-url="route('accounting.program-documents.index', $tenant->slug)"
+        back-label="Documentos"
+        eyebrow="Conferência documental"
+        eyebrow-icon="checks"
+        :title="$document->title"
+        :subtitle="$isInvoice ? 'Nota '.$snapshot['external']['number'].' · série '.$snapshot['external']['series'] : $snapshot['external']['cpr']"
+    >
+        <x-slot:actions>
+            <a class="cx-hero-pill cx-hero-pill--accent" href="{{ route('accounting.program-documents.file', [$tenant->slug, $document->id]) }}">
+                <i class="ph ph-download-simple" aria-hidden="true"></i>
+                <span>Baixar {{ $format }} original</span>
+            </a>
+        </x-slot:actions>
+    </x-campo.hero>
+
+    <x-campo.stat-strip>
+        <x-campo.stat label="Documento" :value="$isInvoice ? 'NF '.$snapshot['external']['number'].' / '.$snapshot['external']['series'] : $snapshot['external']['cpr']" icon="file-text" tone="info" />
+        <x-campo.stat label="Coincidentes" :value="$matched" icon="check-circle" tone="success" />
+        <x-campo.stat label="Divergências" :value="$differences" icon="warning-circle" :tone="$differences > 0 ? 'warning' : 'success'" />
+        <x-campo.stat label="Status" :value="match ($document->status) { 'approved' => 'Aprovada', 'cancelled' => 'Cancelada', default => 'Em revisão' }" icon="seal-check" :tone="$document->status === 'approved' ? 'success' : ($document->status === 'cancelled' ? 'danger' : 'warning')" />
+    </x-campo.stat-strip>
 
     @if($errors->any())<div class="acc-error" role="alert">{{ $errors->first() }}</div>@endif
     @if(session('status'))<div class="acc-alert" role="status">{{ session('status') }}</div>@endif

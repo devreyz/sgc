@@ -18,6 +18,9 @@ class DesktopResponsiveLayoutContractTest extends TestCase
         $this->assertStringContainsString('app-sidebar-tooltip', $layout);
         $this->assertStringContainsString('data-sidebar-tablet-open', $layout);
         $this->assertStringContainsString('app-nav-collapse-btn', $layout);
+        $this->assertStringContainsString('flex-direction: row;', $layout);
+        $this->assertStringContainsString('app-sidebar-backdrop', $layout);
+        $this->assertStringNotContainsString('id="app-sidebar-toggle"', $layout);
         $this->assertStringContainsString('data-nav-label', $nav);
         $this->assertStringContainsString('data-sidebar-toggle', $nav);
         $this->assertStringContainsString('--ui-content: 110rem;', $theme);
@@ -60,6 +63,8 @@ class DesktopResponsiveLayoutContractTest extends TestCase
 
     public function test_accounting_and_buyer_portals_share_campo_emerald_hero_and_responsive_cards(): void
     {
+        $appCss = file_get_contents(resource_path('css/app.css'));
+        $campoV2 = file_get_contents(resource_path('css/campo-v2.css'));
         $accCss = file_get_contents(resource_path('css/accounting-portal.css'));
         $accIndex = file_get_contents(resource_path('views/accounting/index.blade.php'));
         $accProcesses = file_get_contents(resource_path('views/accounting/processes/index.blade.php'));
@@ -69,34 +74,53 @@ class DesktopResponsiveLayoutContractTest extends TestCase
         $accReview = file_get_contents(resource_path('views/accounting/program-document-review.blade.php'));
         $accJs = file_get_contents(resource_path('js/accounting-portal.js'));
 
+        $this->assertStringContainsString("@import './campo-v2.css';", $appCss);
+        $this->assertStringContainsString('.cx-hero', $campoV2);
+        $this->assertStringContainsString('.cx-stats', $campoV2);
+        $this->assertStringContainsString('.cx-card', $campoV2);
+        $this->assertStringContainsString('.cx-row', $campoV2);
+        $this->assertStringContainsString('.cx-tile', $campoV2);
+        $this->assertStringNotContainsString('backdrop-filter: blur(', $campoV2);
+
+        foreach (['hero', 'stat-strip', 'stat', 'card', 'row', 'tile', 'callout', 'pill', 'empty'] as $component) {
+            $this->assertFileExists(resource_path("views/components/campo/{$component}.blade.php"));
+        }
+
         $this->assertStringContainsString('background: var(--theme-gradient-hero);', $accCss);
         $this->assertStringContainsString('.acc-dashboard-grid', $accCss);
         $this->assertStringContainsString('.acc-mobile-cards', $accCss);
         $this->assertStringNotContainsString('backdrop-filter: blur(', $accCss);
 
+        $this->assertStringContainsString('<x-campo.hero', $accIndex);
+        $this->assertStringContainsString('<x-campo.card', $accIndex);
+        $this->assertStringContainsString('<x-campo.tile', $accIndex);
         $this->assertStringContainsString('acc-dashboard-grid', $accIndex);
         $this->assertStringNotContainsString('unpkg.com/@phosphor-icons', $accIndex);
         $this->assertStringNotContainsString('unpkg.com/@phosphor-icons', $accJs);
         $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/@phosphor-icons', $accProcesses);
         $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/@phosphor-icons', $accShow);
+        $this->assertStringContainsString('<x-campo.hero', $accProcesses);
+        $this->assertStringContainsString('<x-campo.hero', $accShow);
         $this->assertStringContainsString('acc-mobile-cards', $accAccess);
         $this->assertStringContainsString('acc-mobile-cards', $accFiscalShow);
         $this->assertStringContainsString('acc-mobile-cards', $accReview);
 
-        $buyerCampo = file_get_contents(resource_path('views/buyer/_campo.blade.php'));
         $buyerDashboard = file_get_contents(resource_path('views/buyer/dashboard.blade.php'));
+        $buyerProjects = file_get_contents(resource_path('views/buyer/projects.blade.php'));
         $buyerProject = file_get_contents(resource_path('views/buyer/project-show.blade.php'));
         $buyerReqCreate = file_get_contents(resource_path('views/buyer/request-create.blade.php'));
         $buyerReqShow = file_get_contents(resource_path('views/buyer/request-show.blade.php'));
         $buyerReport = file_get_contents(resource_path('views/buyer/report.blade.php'));
         $buyerCheckin = file_get_contents(resource_path('views/buyer/unit-checkin.blade.php'));
 
-        $this->assertStringContainsString('.bp-workspace-grid', $buyerCampo);
-        $this->assertStringContainsString('bp-workspace-grid', $buyerDashboard);
-        $this->assertStringContainsString('bp-workspace-grid', $buyerReqCreate);
-        $this->assertStringContainsString('bp-dist-cards', $buyerProject);
-        $this->assertStringContainsString('bp-dist-cards', $buyerReqShow);
-        $this->assertStringContainsString('bp-dist-cards', $buyerReport);
+        $this->assertStringContainsString('<x-campo.hero', $buyerDashboard);
+        $this->assertStringContainsString('<x-campo.stat-strip', $buyerDashboard);
+        $this->assertStringContainsString('cx-workspace', $buyerDashboard);
+        $this->assertStringContainsString('<x-campo.hero', $buyerProjects);
+        $this->assertStringContainsString('cx-workspace', $buyerReqCreate);
+        $this->assertStringContainsString('cx-mobile-cards', $buyerProject);
+        $this->assertStringContainsString('cx-mobile-cards', $buyerReqShow);
+        $this->assertStringContainsString('cx-mobile-cards', $buyerReport);
         $this->assertStringContainsString('bp-checkin-hero', $buyerCheckin);
     }
 }

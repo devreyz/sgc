@@ -3120,8 +3120,17 @@
         .user-menu-section-count { background: var(--app-primary-soft); color: var(--app-primary-600); }
         .app-alert-success p, .app-alert-error p { color: inherit; }
 
-        .app-sidebar-toggle { display: none; }
         .app-nav-footer { display: none; }
+        .app-sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: var(--app-header-rendered-height) 0 0;
+            z-index: calc(var(--app-layer-drawer) - 30);
+            background: rgba(8, 22, 16, .42);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 180ms ease;
+        }
         .app-sidebar-tooltip {
             position: fixed;
             z-index: 980;
@@ -3155,12 +3164,6 @@
             transform: translateY(-50%) rotate(45deg);
         }
         @media (min-width: 768px) {
-            .app-sidebar-toggle { display: inline-grid; place-items: center; }
-            .app-sidebar-toggle[aria-pressed="true"] {
-                background: var(--app-surface-soft);
-                border-color: var(--app-border-strong);
-                color: var(--app-text);
-            }
             .nav-tabs {
                 position: fixed;
                 z-index: calc(var(--app-layer-navigation) + 10);
@@ -3190,21 +3193,62 @@
             .nav-tabs .nav-tab {
                 position: relative;
                 display: flex;
+                flex-direction: row;
                 align-items: center;
+                justify-content: flex-start;
+                width: 100%;
+                min-width: 0;
+                text-align: left;
+                font-size: .85rem;
+                font-weight: 640;
+                line-height: 1.25;
                 border: 1px solid transparent;
-                border-radius: 11px;
+                border-radius: 12px;
                 transition:
                     background-color 140ms ease,
                     color 140ms ease,
                     border-color 140ms ease,
                     width 180ms ease;
             }
+            .nav-tabs .nav-tab .app-nav-label {
+                flex: 1 1 auto;
+                width: auto;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                text-align: left;
+                font-size: inherit;
+                line-height: 1.25;
+            }
             .nav-tabs .nav-tab::after { display: none; }
+            .nav-tabs .nav-tab.active,
+            .nav-tabs .nav-tab[data-nav-key="register"].active,
+            .nav-tabs .nav-tab[data-nav-key="create"].active {
+                background: rgba(199, 244, 100, .14);
+                border-color: rgba(199, 244, 100, .26);
+                color: #f6fbf7;
+                font-weight: 700;
+            }
+            .nav-tabs .nav-tab.active .app-nav-label,
+            .nav-tabs .nav-tab[data-nav-key="register"].active .app-nav-label,
+            .nav-tabs .nav-tab[data-nav-key="create"].active .app-nav-label {
+                color: #f6fbf7;
+                font-weight: 700;
+            }
+            .nav-tabs .nav-tab.active .app-nav-icon {
+                color: var(--theme-accent);
+                background: transparent;
+                box-shadow: none;
+                transform: none;
+            }
             .nav-tabs .nav-tab.active::before {
                 content: "";
                 position: absolute;
+                left: 4px;
                 top: 50%;
                 width: 3px;
+                height: 20px;
                 border-radius: 999px;
                 background: var(--theme-accent);
                 transform: translateY(-50%);
@@ -3222,23 +3266,25 @@
             }
             .app-nav-collapse-btn {
                 display: flex;
+                flex-direction: row;
                 width: 100%;
                 min-height: 42px;
                 align-items: center;
                 gap: 10px;
-                padding: 0 11px;
-                border: 1px solid transparent;
-                border-radius: 11px;
-                background: transparent;
+                padding: 0 12px;
+                border: 1px solid rgba(255, 255, 255, .09);
+                border-radius: 12px;
+                background: rgba(255, 255, 255, .05);
                 color: var(--sgc-rail-muted);
                 font-size: .82rem;
-                font-weight: 620;
+                font-weight: 640;
                 cursor: pointer;
-                transition: background-color 140ms ease, color 140ms ease;
+                transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
             }
             .app-nav-collapse-btn:hover,
             .app-nav-collapse-btn:focus-visible {
-                background: var(--sgc-rail-hover);
+                background: rgba(255, 255, 255, .1);
+                border-color: rgba(255, 255, 255, .16);
                 color: var(--sgc-rail-text);
                 outline: none;
             }
@@ -3269,27 +3315,28 @@
             }
             .nav-tabs::before {
                 display: block;
-                padding: 2px 10px 8px;
+                padding: 2px 12px 8px;
                 color: var(--sgc-rail-muted) !important;
                 content: "Navegação" !important;
                 font-size: .64rem;
                 font-weight: 760;
                 letter-spacing: .08em;
-                opacity: .7;
+                opacity: .72;
                 text-transform: uppercase;
             }
             .nav-tabs .nav-tab {
                 width: 100%;
                 min-height: 44px;
                 height: 44px;
-                padding: 0 11px;
+                padding: 0 12px 0 14px;
                 gap: 11px;
-                font-size: .845rem;
+                font-size: .85rem;
                 font-weight: 640;
+                flex-direction: row;
                 justify-content: flex-start;
                 text-align: left;
             }
-            .nav-tabs .nav-tab.active::before { left: -10px; height: 20px; }
+            .nav-tabs .nav-tab.active::before { left: 4px; height: 20px; }
             .nav-tabs .app-nav-icon { width: 22px; height: 22px; flex: 0 0 22px; }
             .nav-tabs .app-nav-icon > i,
             .nav-tabs .app-nav-icon > svg { width: 20px; height: 20px; font-size: 20px; }
@@ -3309,28 +3356,31 @@
             html[data-sidebar-compact="true"] .nav-tabs .nav-tab {
                 display: grid;
                 place-items: center;
-                width: 46px;
-                height: 46px;
-                min-height: 46px;
+                width: 44px;
+                height: 44px;
+                min-height: 44px;
                 margin-inline: auto;
                 padding: 0;
                 gap: 0;
                 border-radius: 13px;
             }
-            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.active::before {
-                left: -13px;
-                height: 22px;
+            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.active,
+            html[data-sidebar-compact="true"] .nav-tabs .nav-tab[data-nav-key="register"].active,
+            html[data-sidebar-compact="true"] .nav-tabs .nav-tab[data-nav-key="create"].active {
+                background: rgba(199, 244, 100, .16);
+                border-color: rgba(199, 244, 100, .3);
             }
-            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon { width: 24px; height: 24px; }
+            html[data-sidebar-compact="true"] .nav-tabs .nav-tab.active::before { display: none; }
+            html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon { width: 22px; height: 22px; }
             html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon > i,
             html[data-sidebar-compact="true"] .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; }
             html[data-sidebar-compact="true"] .nav-tabs .app-nav-label { display: none !important; }
             html[data-sidebar-compact="true"] .app-nav-collapse-btn {
                 display: grid;
                 place-items: center;
-                width: 46px;
-                height: 46px;
-                min-height: 46px;
+                width: 44px;
+                height: 44px;
+                min-height: 44px;
                 margin-inline: auto;
                 padding: 0;
                 gap: 0;
@@ -3340,6 +3390,11 @@
             html[data-sidebar-compact="true"] .app-nav-collapse-label { display: none; }
         }
         @media (min-width: 768px) and (max-width: 1199px) {
+            .app-sidebar-backdrop { display: block; }
+            html[data-sidebar-tablet-open="true"] .app-sidebar-backdrop {
+                opacity: 1;
+                pointer-events: auto;
+            }
             .nav-tabs {
                 width: var(--app-sidebar-compact-width);
                 max-width: var(--app-sidebar-compact-width);
@@ -3352,25 +3407,31 @@
             .nav-tabs .nav-tab {
                 display: grid;
                 place-items: center;
-                width: 46px;
-                height: 46px;
-                min-height: 46px;
+                width: 44px;
+                height: 44px;
+                min-height: 44px;
                 margin-inline: auto;
                 padding: 0;
                 gap: 0;
                 border-radius: 13px;
             }
-            .nav-tabs .nav-tab.active::before { left: -13px; height: 22px; }
-            .nav-tabs .app-nav-icon { display: grid; place-items: center; width: 24px; height: 24px; }
+            .nav-tabs .nav-tab.active,
+            .nav-tabs .nav-tab[data-nav-key="register"].active,
+            .nav-tabs .nav-tab[data-nav-key="create"].active {
+                background: rgba(199, 244, 100, .16);
+                border-color: rgba(199, 244, 100, .3);
+            }
+            .nav-tabs .nav-tab.active::before { display: none; }
+            .nav-tabs .app-nav-icon { display: grid; place-items: center; width: 22px; height: 22px; }
             .nav-tabs .app-nav-icon > i,
             .nav-tabs .app-nav-icon > svg { width: 21px; height: 21px; font-size: 21px; }
             .nav-tabs .app-nav-label { display: none !important; }
             .app-nav-collapse-btn {
                 display: grid;
                 place-items: center;
-                width: 46px;
-                height: 46px;
-                min-height: 46px;
+                width: 44px;
+                height: 44px;
+                min-height: 44px;
                 margin-inline: auto;
                 padding: 0;
                 gap: 0;
@@ -3384,48 +3445,70 @@
                 padding: 14px 10px;
                 gap: 3px;
                 align-items: stretch;
-                box-shadow: 16px 0 40px rgba(0, 0, 0, .22);
+                box-shadow: 16px 0 40px rgba(0, 0, 0, .28);
                 z-index: calc(var(--app-layer-drawer) - 20);
             }
             html[data-sidebar-tablet-open="true"] .nav-tabs::before {
                 display: block;
-                padding: 2px 10px 8px;
+                padding: 2px 12px 8px;
                 color: var(--sgc-rail-muted) !important;
                 content: "Navegação" !important;
                 font-size: .64rem;
                 font-weight: 760;
                 letter-spacing: .08em;
-                opacity: .7;
+                opacity: .72;
                 text-transform: uppercase;
             }
             html[data-sidebar-tablet-open="true"] .nav-tabs form { display: block; }
             html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab {
                 display: flex;
+                flex-direction: row;
+                align-items: center;
                 width: 100%;
                 height: 44px;
                 min-height: 44px;
                 margin-inline: 0;
-                padding: 0 11px;
+                padding: 0 12px 0 14px;
                 gap: 11px;
                 justify-content: flex-start;
                 text-align: left;
-                font-size: .845rem;
+                font-size: .85rem;
                 font-weight: 640;
-                border-radius: 11px;
+                border-radius: 12px;
             }
-            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.active::before { left: -10px; height: 20px; }
-            html[data-sidebar-tablet-open="true"] .nav-tabs .app-nav-label { display: inline !important; }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.active,
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab[data-nav-key="register"].active,
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab[data-nav-key="create"].active {
+                background: rgba(199, 244, 100, .14);
+                border-color: rgba(199, 244, 100, .26);
+            }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.active::before {
+                display: block;
+                left: 4px;
+                height: 20px;
+            }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .app-nav-label {
+                display: block !important;
+                flex: 1 1 auto;
+                width: auto;
+                min-width: 0;
+                text-align: left;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
             html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--short { display: none !important; }
-            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: inline !important; }
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab.has-short-label .app-nav-label--full { display: block !important; }
             html[data-sidebar-tablet-open="true"] .app-nav-collapse-btn {
                 display: flex;
+                flex-direction: row;
                 width: 100%;
                 height: auto;
                 min-height: 42px;
-                padding: 0 11px;
+                padding: 0 12px;
                 gap: 10px;
                 justify-content: flex-start;
-                border-radius: 11px;
+                border-radius: 12px;
             }
             html[data-sidebar-tablet-open="true"] .app-nav-collapse-btn .app-nav-icon { transform: none; }
             html[data-sidebar-tablet-open="true"] .app-nav-collapse-label { display: inline; }
@@ -3435,6 +3518,23 @@
                 width: auto;
                 max-width: none;
                 padding: 1rem clamp(.9rem, 1.6vw, 1.4rem) 2.25rem;
+            }
+        }
+        @media (min-width: 768px) and (max-height: 540px) {
+            .nav-tabs,
+            html[data-sidebar-tablet-open="true"] .nav-tabs {
+                padding: 10px 8px;
+                gap: 2px;
+            }
+            .nav-tabs .nav-tab,
+            html[data-sidebar-tablet-open="true"] .nav-tabs .nav-tab {
+                height: 40px;
+                min-height: 40px;
+            }
+            .app-nav-collapse-btn,
+            html[data-sidebar-tablet-open="true"] .app-nav-collapse-btn {
+                min-height: 38px;
+                height: 38px;
             }
         }
         @media (max-width: 767px) {
@@ -3692,11 +3792,6 @@
     <header class="app-header">
         <div class="app-header__content">
             <div class="app-header__left">
-                @if($hasBentoNavigation)
-                    <button class="app-header-action app-sidebar-toggle" type="button" id="app-sidebar-toggle" aria-controls="app-portal-navigation" aria-pressed="false" aria-label="Navegação compacta" title="Navegação compacta">
-                        <i class="ph ph-sidebar-simple" aria-hidden="true"></i>
-                    </button>
-                @endif
                 <a href="{{ $memberCard ? route('associate.dashboard', ['tenant' => $currentTenantSlug]) : route('home') }}" class="app-home-button" aria-label="Ir para o início" title="Início">
                     <svg class="campo-home-icon" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10 12 3 21 10V20H15V14H9V20H3Z"/></svg>
                     <span class="app-home-cue" aria-hidden="true"><i class="ph ph-arrow-left"></i></span>
@@ -4135,12 +4230,16 @@
             (() => {
                 const root = document.documentElement;
                 const nav = document.querySelector('#app-portal-navigation .nav-tabs');
-                const headerToggle = document.getElementById('app-sidebar-toggle');
-                const toggles = Array.from(document.querySelectorAll('#app-sidebar-toggle, [data-sidebar-toggle]'));
+                const toggles = Array.from(document.querySelectorAll('[data-sidebar-toggle]'));
                 const isDesktop = () => window.innerWidth >= 1200;
                 const isTablet = () => window.innerWidth >= 768 && window.innerWidth < 1200;
                 const isCompactNow = () => (isDesktop() && root.dataset.sidebarCompact === 'true')
                     || (isTablet() && root.dataset.sidebarTabletOpen !== 'true');
+
+                const backdrop = document.createElement('div');
+                backdrop.className = 'app-sidebar-backdrop';
+                backdrop.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(backdrop);
 
                 const tooltip = document.createElement('div');
                 tooltip.id = 'app-sidebar-tooltip';
@@ -4168,6 +4267,12 @@
                     requestAnimationFrame(() => {
                         if (activeTooltipTarget === target) tooltip.classList.add('is-visible');
                     });
+                };
+
+                const closeTabletSidebar = () => {
+                    if (root.dataset.sidebarTabletOpen !== 'true') return;
+                    root.dataset.sidebarTabletOpen = 'false';
+                    syncTitlesAndButtons();
                 };
 
                 const syncTitlesAndButtons = () => {
@@ -4212,6 +4317,7 @@
                 };
 
                 toggles.forEach(btn => btn.addEventListener('click', toggleSidebar));
+                backdrop.addEventListener('click', closeTabletSidebar);
 
                 if (nav) {
                     nav.querySelectorAll('.nav-tab, [data-sidebar-toggle]').forEach(item => {
@@ -4226,16 +4332,14 @@
 
                 document.addEventListener('click', (event) => {
                     if (!isTablet() || root.dataset.sidebarTabletOpen !== 'true') return;
-                    if (nav?.contains(event.target) || headerToggle?.contains(event.target)) return;
-                    root.dataset.sidebarTabletOpen = 'false';
-                    syncTitlesAndButtons();
+                    if (nav?.contains(event.target)) return;
+                    closeTabletSidebar();
                 });
 
                 document.addEventListener('keydown', (event) => {
                     if (event.key === 'Escape' && isTablet() && root.dataset.sidebarTabletOpen === 'true') {
-                        root.dataset.sidebarTabletOpen = 'false';
-                        syncTitlesAndButtons();
-                        headerToggle?.focus({ preventScroll: true });
+                        closeTabletSidebar();
+                        toggles[0]?.focus({ preventScroll: true });
                     }
                 });
 
