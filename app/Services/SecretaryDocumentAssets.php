@@ -150,7 +150,7 @@ class SecretaryDocumentAssets
             return null;
         }
 
-        return $this->embedded(Storage::disk('public'), $path, 240, 120);
+        return $this->embedded(Storage::disk('public'), $path, 600, 400);
     }
 
     private function embedded(FilesystemAdapter $disk, string $path, int $maxWidth = 960, int $maxHeight = 960): ?string

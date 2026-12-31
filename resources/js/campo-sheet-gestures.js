@@ -171,7 +171,7 @@ function clearDragStyles(panel, overlay) {
         overlay.style.transition = '';
         overlay.style.removeProperty('--campo-backdrop-alpha');
         if (!overlay.classList?.contains('campo-overlay')) {
-            overlay.style.opacity = '';
+            overlay.style.backgroundColor = '';
         }
     }
 }
@@ -191,8 +191,8 @@ function cleanupActiveDrag(animateBack = false) {
                 overlay.style.transition = '';
                 overlay.style.setProperty('--campo-backdrop-alpha', '1');
             } else {
-                overlay.style.transition = 'opacity 0.2s ease';
-                overlay.style.opacity = '';
+                overlay.style.transition = 'background-color 0.2s ease';
+                overlay.style.backgroundColor = '';
             }
         }
         window.setTimeout(() => clearDragStyles(panel, overlay), 240);
@@ -307,10 +307,11 @@ export function installSheetGestures() {
 
         if (drag.overlay && drag.overlay.tagName !== 'DIALOG') {
             const h = drag.panel.offsetHeight || window.innerHeight * 0.7;
+            const alpha = computeBackdropFade(offset, h);
             if (drag.overlay.classList?.contains('campo-overlay')) {
-                drag.overlay.style.setProperty('--campo-backdrop-alpha', String(computeBackdropFade(offset, h)));
+                drag.overlay.style.setProperty('--campo-backdrop-alpha', String(alpha));
             } else {
-                drag.overlay.style.opacity = String(computeBackdropFade(offset, h));
+                drag.overlay.style.backgroundColor = `rgba(11, 27, 21, ${(0.56 * alpha).toFixed(3)})`;
             }
         }
     };
@@ -339,11 +340,11 @@ export function installSheetGestures() {
         panel.style.transform = `translateY(${Math.max(height + 32, 320)}px)`;
         if (overlay && overlay.tagName !== 'DIALOG') {
             if (overlay.classList?.contains('campo-overlay')) {
-                overlay.style.transition = 'background-color 0.22s ease';
+                overlay.style.transition = '';
                 overlay.style.setProperty('--campo-backdrop-alpha', '0');
             } else {
-                overlay.style.transition = 'opacity 0.22s ease';
-                overlay.style.opacity = '0';
+                overlay.style.transition = 'background-color 0.22s ease';
+                overlay.style.backgroundColor = 'rgba(11, 27, 21, 0)';
             }
         }
 

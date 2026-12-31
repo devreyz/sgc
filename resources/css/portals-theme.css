@@ -121,9 +121,9 @@ html body :is(.delivery-campo, .pr-sheet) .pr-table tbody tr:hover {
     background: var(--ui-color-row-hover, var(--ui-color-surface-soft));
 }
 
-/* Sheet de comprovantes — 100% opaco, acima da floating dock */
-html body .pr-overlay,
-html body .delivery-campo .pr-overlay {
+/* Sheet de comprovantes legado — não interfere em .campo-overlay / .campo-sheet */
+html body .pr-overlay:not(.campo-overlay),
+html body .delivery-campo .pr-overlay:not(.campo-overlay) {
     position: fixed !important;
     z-index: 100000 !important;
     inset: 0 !important;
@@ -133,12 +133,12 @@ html body .delivery-campo .pr-overlay {
     padding: 0 !important;
     background: var(--ui-color-backdrop, var(--ui-color-overlay)) !important;
 }
-html body .pr-overlay[hidden],
-html body .delivery-campo .pr-overlay[hidden] {
+html body .pr-overlay:not(.campo-overlay)[hidden],
+html body .delivery-campo .pr-overlay:not(.campo-overlay)[hidden] {
     display: none !important;
 }
-html body .pr-sheet,
-html body .delivery-campo .pr-sheet {
+html body .pr-sheet:not(.campo-sheet),
+html body .delivery-campo .pr-sheet:not(.campo-sheet) {
     position: relative !important;
     display: flex !important;
     flex-direction: column !important;
@@ -154,8 +154,8 @@ html body .delivery-campo .pr-sheet {
     color: var(--ui-color-text) !important;
     box-shadow: var(--ui-shadow-lg) !important;
 }
-html body .pr-sheet-head,
-html body .delivery-campo .pr-sheet-head {
+html body .pr-sheet:not(.campo-sheet) .pr-sheet-head,
+html body .delivery-campo .pr-sheet:not(.campo-sheet) .pr-sheet-head {
     position: relative !important;
     z-index: 2 !important;
     flex: 0 0 auto !important;
@@ -163,14 +163,14 @@ html body .delivery-campo .pr-sheet-head {
     border-bottom: 1px solid var(--ui-color-border) !important;
     color: var(--ui-color-text) !important;
 }
-html body .pr-sheet-icon,
-html body .delivery-campo .pr-sheet-icon {
+html body .pr-sheet:not(.campo-sheet) .pr-sheet-icon,
+html body .delivery-campo .pr-sheet:not(.campo-sheet) .pr-sheet-icon {
     background: var(--ui-color-brand-soft, var(--ui-color-primary-soft)) !important;
     color: var(--ui-color-primary) !important;
     border-radius: 12px;
 }
-html body .pr-sheet-body,
-html body .delivery-campo .pr-sheet-body {
+html body .pr-sheet:not(.campo-sheet) .pr-sheet-body,
+html body .delivery-campo .pr-sheet:not(.campo-sheet) .pr-sheet-body {
     position: relative;
     z-index: 1;
     flex: 1 1 auto !important;
@@ -180,8 +180,8 @@ html body .delivery-campo .pr-sheet-body {
     background: var(--ui-color-surface-soft) !important;
     color: var(--ui-color-text) !important;
 }
-html body .pr-sheet-footer,
-html body .delivery-campo .pr-sheet-footer {
+html body .pr-sheet:not(.campo-sheet) .pr-sheet-footer,
+html body .delivery-campo .pr-sheet:not(.campo-sheet) .pr-sheet-footer {
     position: relative !important;
     z-index: 2 !important;
     flex: 0 0 auto !important;
@@ -608,8 +608,8 @@ html body :is(.dossier-dialog, .expense-dialog)::backdrop {
 }
 
 @media (max-width: 640px) {
-    html body .pr-overlay,
-    html body .delivery-campo .pr-overlay,
+    html body .pr-overlay:not(.campo-overlay),
+    html body .delivery-campo .pr-overlay:not(.campo-overlay),
     html body .delivery-campo .pam-modal,
     html body #dm-overlay,
     html body #em-overlay,
@@ -622,8 +622,8 @@ html body :is(.dossier-dialog, .expense-dialog)::backdrop {
         justify-content: center !important;
         padding: 0 !important;
     }
-    html body .pr-sheet,
-    html body .delivery-campo .pr-sheet {
+    html body .pr-sheet:not(.campo-sheet),
+    html body .delivery-campo .pr-sheet:not(.campo-sheet) {
         width: 100% !important;
         max-width: 100% !important;
         height: min(92dvh, 100dvh) !important;
@@ -635,13 +635,13 @@ html body :is(.dossier-dialog, .expense-dialog)::backdrop {
         border-top: 1px solid var(--ui-color-border) !important;
         border-radius: 22px 22px 0 0 !important;
     }
-    html body .pr-sheet-head,
-    html body .delivery-campo .pr-sheet-head {
+    html body .pr-sheet:not(.campo-sheet) .pr-sheet-head,
+    html body .delivery-campo .pr-sheet:not(.campo-sheet) .pr-sheet-head {
         padding-top: 0.9rem !important;
         border-radius: 22px 22px 0 0 !important;
     }
-    html body .pr-sheet-head::before,
-    html body .delivery-campo .pr-sheet-head::before {
+    html body .pr-sheet:not(.campo-sheet) .pr-sheet-head::before,
+    html body .delivery-campo .pr-sheet:not(.campo-sheet) .pr-sheet-head::before {
         content: "";
         position: absolute;
         top: 6px;
@@ -1118,14 +1118,14 @@ details[open] > summary .sgc-accordion-caret {
 
 /* Bottom sheets mobile ergonômicos com indicador visual de arraste */
 @media (max-width: 640px) {
-    html body .pr-overlay,
-    html body .delivery-campo .pr-overlay {
+    html body .pr-overlay:not(.campo-overlay),
+    html body .delivery-campo .pr-overlay:not(.campo-overlay) {
         align-items: flex-end !important;
         justify-content: center !important;
     }
 
-    html body .pr-sheet,
-    html body .delivery-campo .pr-sheet {
+    html body .pr-sheet:not(.campo-sheet),
+    html body .delivery-campo .pr-sheet:not(.campo-sheet) {
         width: 100% !important;
         height: auto !important;
         max-height: 92dvh !important;
@@ -1135,12 +1135,12 @@ details[open] > summary .sgc-accordion-caret {
         box-shadow: 0 -16px 48px rgba(9, 26, 20, 0.24) !important;
     }
 
-    html body :is(.pr-sheet, .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card) {
+    html body :is(.pr-sheet:not(.campo-sheet), .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card) {
         position: relative;
         will-change: transform;
     }
 
-    html body :is(.pr-sheet, .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card)::before {
+    html body :is(.pr-sheet:not(.campo-sheet), .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card)::before {
         content: "";
         display: block;
         width: 42px;
@@ -1152,7 +1152,7 @@ details[open] > summary .sgc-accordion-caret {
         transition: background-color 0.16s ease, width 0.16s ease;
     }
 
-    html body :is(.pr-sheet, .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card).is-dragging::before {
+    html body :is(.pr-sheet:not(.campo-sheet), .modal-box, .dm-box, .em-box, .delivery-notes-box, .dqa-box, .dr-panel, .dist-summary-box, .pam-modal-card).is-dragging::before {
         width: 50px;
         background: color-mix(in srgb, var(--ui-color-primary, #173d32) 65%, transparent);
     }

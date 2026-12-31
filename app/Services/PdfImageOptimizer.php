@@ -9,18 +9,20 @@ final class PdfImageOptimizer
     private const CACHE_DIR = 'pdf-image-cache';
 
     /**
-     * Optimize a local image file for compact embedding inside DomPDF documents.
-     * Uses JPEG for opaque raster images (native /DCTDecode, smallest size)
-     * and compressed PNG (level 9) when real alpha transparency is present.
+     * Optimize a local image file for crisp, compact embedding inside DomPDF documents.
+     * Leaves PNG/JPEG images untouched when already within dimension and byte limits.
+     * When optimization is needed, preserves lossless PNG (level 9) for PNG/transparent
+     * logos and only uses high-quality JPEG (q=92) for JPEG sources or oversized opaque images.
      * SVGs are returned as-is.
      *
      * @return array{mime: string, bytes: string, data_uri: string}|null
      */
     public function optimizeForPdf(
         string $filePath,
-        int $maxWidth = 240,
-        int $maxHeight = 120,
-        int $jpegQuality = 82,
+        int $maxWidth = 600,
+        int $maxHeight = 400,
+        int $jpegQuality = 92,
+        int $maxByteSize = 184320,
     ): ?array {
         if (! is_file($filePath) || ! is_readable($filePath)) {
             return null;
@@ -35,21 +37,22 @@ final class PdfImageOptimizer
         $mtime = @filemtime($filePath) ?: 0;
         $cacheKey = "file:{$filePath}:{$mtime}:".strlen($bytes).":{$extension}";
 
-        return $this->optimizeBytesForPdf($bytes, $cacheKey, $maxWidth, $maxHeight, $jpegQuality, $extension);
+        return $this->optimizeBytesForPdf($bytes, $cacheKey, $maxWidth, $maxHeight, $jpegQuality, $extension, $maxByteSize);
     }
 
     /**
-     * Optimize raw image bytes for compact embedding inside DomPDF documents.
+     * Optimize raw image bytes for crisp, compact embedding inside DomPDF documents.
      *
      * @return array{mime: string, bytes: string, data_uri: string}|null
      */
     public function optimizeBytesForPdf(
         string $bytes,
         string $cacheKey,
-        int $maxWidth = 240,
-        int $maxHeight = 120,
-        int $jpegQuality = 82,
+        int $maxWidth = 600,
+        int $maxHeight = 400,
+        int $jpegQuality = 92,
         ?string $extensionHint = null,
+        int $maxByteSize = 184320,
     ): ?array {
         if ($bytes === '') {
             return null;
@@ -69,13 +72,30 @@ final class PdfImageOptimizer
             return null;
         }
 
-        $hash = sha1($cacheKey.'|'.sha1($bytes).'|'.$maxWidth.'x'.$maxHeight.'|q'.$jpegQuality.'|v1');
+        $width = (int) ($info[0] ?? 0);
+        $height = (int) ($info[1] ?? 0);
+
+        // Lossless pass-through when already PDF-native (PNG/JPEG), sharp, and within limits
+        if (in_array($sourceMime, ['image/png', 'image/jpeg'], true)
+            && $width > 0
+            && $height > 0
+            && $width <= $maxWidth
+            && $height <= $maxHeight
+            && strlen($bytes) <= $maxByteSize) {
+            return [
+                'mime' => $sourceMime,
+                'bytes' => $bytes,
+                'data_uri' => 'data:'.$sourceMime.';base64,'.base64_encode($bytes),
+            ];
+        }
+
+        $hash = sha1($cacheKey.'|'.sha1($bytes).'|'.$maxWidth.'x'.$maxHeight.'|q'.$jpegQuality.'|b'.$maxByteSize.'|v2');
         $cached = $this->readCache($hash);
         if ($cached !== null) {
             return $cached;
         }
 
-        $optimized = $this->transcodeForPdf($bytes, $sourceMime, $maxWidth, $maxHeight, $jpegQuality);
+        $optimized = $this->transcodeForPdf($bytes, $sourceMime, $maxWidth, $maxHeight, $jpegQuality, $maxByteSize);
         if ($optimized === null) {
             return [
                 'mime' => $sourceMime,
@@ -90,15 +110,15 @@ final class PdfImageOptimizer
     }
 
     /**
-     * Optimize an uploaded tenant logo on disk to a compact WebP (≤ maxDimension).
-     * Preserves SVG files, already-compact WebP files, and returns the original path
-     * untouched if the file does not exist or GD/WebP is unavailable.
+     * Optimize an uploaded tenant logo on disk only when it exceeds dimension or size limits.
+     * Preserves SVG files and already-compact PNG/JPEG/WebP logos in their original quality.
      */
     public function optimizeLogoOnUpload(
         string $relativePath,
         string $disk = 'public',
-        int $maxDimension = 512,
-        int $webpQuality = 84,
+        int $maxDimension = 1024,
+        int $webpQuality = 92,
+        int $maxByteSize = 358400,
     ): string {
         $clean = ltrim(str_replace('\\', '/', trim($relativePath)), '/');
         if ($clean === '' || str_contains($clean, '..')) {
@@ -138,7 +158,8 @@ final class PdfImageOptimizer
                 return $relativePath;
             }
 
-            if ($mime === 'image/webp' && $extension === 'webp' && max($width, $height) <= $maxDimension) {
+            // Preserve original quality when already within size and dimension limits
+            if (max($width, $height) <= $maxDimension && strlen($bytes) <= $maxByteSize) {
                 return $relativePath;
             }
 
@@ -201,6 +222,7 @@ final class PdfImageOptimizer
         int $maxWidth,
         int $maxHeight,
         int $jpegQuality,
+        int $maxByteSize = 184320,
     ): ?array {
         if (! extension_loaded('gd')) {
             return null;
@@ -229,30 +251,60 @@ final class PdfImageOptimizer
             }
 
             $hasTransparency = $this->hasRealTransparency($canvas, $targetW, $targetH);
+            $preferJpeg = $sourceMime === 'image/jpeg';
 
-            if ($hasTransparency) {
+            $encodePng = function () use ($canvas): ?string {
                 ob_start();
                 $ok = @imagepng($canvas, null, 9);
-                $outBytes = ob_get_clean();
-                $outMime = 'image/png';
-                imagedestroy($canvas);
-            } else {
-                // Flatten onto white before JPEG encoding for clean DomPDF /DCTDecode output
+                $data = ob_get_clean();
+
+                return ($ok && is_string($data) && $data !== '') ? $data : null;
+            };
+
+            $encodeJpeg = function () use ($canvas, $targetW, $targetH, $jpegQuality): ?string {
                 $opaque = imagecreatetruecolor($targetW, $targetH);
                 $white = imagecolorallocate($opaque, 255, 255, 255);
                 imagefill($opaque, 0, 0, $white);
                 imagealphablending($opaque, true);
                 imagecopy($opaque, $canvas, 0, 0, 0, 0, $targetW, $targetH);
-                imagedestroy($canvas);
-
                 ob_start();
                 $ok = @imagejpeg($opaque, null, max(50, min(95, $jpegQuality)));
-                $outBytes = ob_get_clean();
-                $outMime = 'image/jpeg';
+                $data = ob_get_clean();
                 imagedestroy($opaque);
+
+                return ($ok && is_string($data) && $data !== '') ? $data : null;
+            };
+
+            $outBytes = null;
+            $outMime = null;
+
+            if ($hasTransparency) {
+                $outBytes = $encodePng();
+                $outMime = 'image/png';
+            } elseif ($preferJpeg) {
+                $outBytes = $encodeJpeg();
+                $outMime = 'image/jpeg';
+            } else {
+                // Keep lossless PNG first (crisp logos/text), fall back to high-quality JPEG only if oversized
+                $pngBytes = $encodePng();
+                if ($pngBytes !== null && strlen($pngBytes) <= $maxByteSize) {
+                    $outBytes = $pngBytes;
+                    $outMime = 'image/png';
+                } else {
+                    $jpegBytes = $encodeJpeg();
+                    if ($jpegBytes !== null && ($pngBytes === null || strlen($jpegBytes) < strlen($pngBytes))) {
+                        $outBytes = $jpegBytes;
+                        $outMime = 'image/jpeg';
+                    } else {
+                        $outBytes = $pngBytes;
+                        $outMime = 'image/png';
+                    }
+                }
             }
 
-            if (! $ok || ! is_string($outBytes) || $outBytes === '') {
+            imagedestroy($canvas);
+
+            if ($outBytes === null || $outMime === null) {
                 return null;
             }
 

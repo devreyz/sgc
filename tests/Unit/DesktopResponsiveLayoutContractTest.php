@@ -134,5 +134,14 @@ class DesktopResponsiveLayoutContractTest extends TestCase
         $this->assertStringContainsString('cx-mobile-cards', $buyerReqShow);
         $this->assertStringContainsString('cx-mobile-cards', $buyerReport);
         $this->assertStringContainsString('bp-checkin-hero', $buyerCheckin);
+
+        $producers = file_get_contents(resource_path('views/delivery/project-producers.blade.php'));
+        $sheetGestures = file_get_contents(resource_path('js/campo-sheet-gestures.js'));
+        $this->assertStringContainsString('<x-campo.hero', $producers);
+        $this->assertStringContainsString('campo-overlay is-sheet', $producers);
+        $this->assertStringContainsString('SgcOverlayManager', $producers);
+        $this->assertStringContainsString('pr-sheet-tabs', $producers);
+        $this->assertStringNotContainsString('unpkg.com/@phosphor-icons', $producers);
+        $this->assertStringNotContainsString('overlay.style.opacity', $sheetGestures);
     }
 }
