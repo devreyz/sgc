@@ -442,7 +442,7 @@
          CAMPOS
          ====================================================== --}}
 
-    <details class="cc-history"><summary>Histórico de alterações e preços</summary><section class="cc-panel" aria-label="Histórico de versões e preços" style="margin-bottom:1rem">
+    <details class="cc-history mb-4"><summary>Histórico de alterações e preços</summary><section class="cc-panel" aria-label="Histórico de versões e preços">
         <header class="cc-panel-head"><div class="cc-panel-title"><span class="cc-panel-title-icon"><i class="ph-duotone ph-clock-counter-clockwise"></i></span><span class="cc-panel-title-copy"><strong>Configurações anteriores</strong><span>Consulta do histórico. Use Editar serviço para alterar a configuração em uso.</span></span></div></header>
         <div class="cc-panel-body cc-table-wrap">
             <table class="cc-table"><thead><tr><th>Versão</th><th>Situação</th><th>Cobrança padrão</th><th>Remuneração padrão</th><th></th></tr></thead><tbody>
@@ -1186,7 +1186,7 @@
 
                             <div
                                 class="cc-grid"
-                                style="margin-top:.55rem"
+                                class="mt-2"
                             >
                                 <label class="cc-field">
                                     <span class="cc-label">
@@ -1425,7 +1425,7 @@
 
                         <div
                             id="financial-rules"
-                            style="margin-top:.55rem"
+                            class="mt-2"
                         >
                             @foreach(
                                 (array) data_get(
@@ -1480,15 +1480,15 @@
                     </span>
                 </div>
 
-                <div style="display:grid;gap:.6rem;margin-top:.7rem">
+                <div class="grid gap-2.5 mt-3">
                     @if(count((array) data_get($version->financial_config, 'rules', [])) > 0)
                     @foreach((array) data_get($version->financial_config, 'rules', []) as $rule)
-                        <article class="cc-financial-block" style="border:1px solid var(--cc-border);border-radius:10px;padding:.7rem">
+                        <article class="cc-financial-block border border-ui-border rounded-ui-lg p-3">
                             <div class="cc-financial-block-title">
                                 <strong>{{ $rule['description'] ?? 'Termo financeiro' }}</strong>
                                 <small>{{ ($rule['direction'] ?? '') === 'payable' ? 'Remuneração do prestador' : 'Cobrança da organização' }} · {{ ($rule['effect'] ?? 'add') === 'subtract' ? 'Desconto' : 'Acréscimo' }}</small>
                             </div>
-                            <div class="cc-mobile-field-meta" style="margin-top:.45rem">
+                            <div class="cc-mobile-field-meta mt-2">
                                 <span>Método: {{ match($rule['method'] ?? '') {'quantity_x_rate' => 'quantidade × tarifa', 'percent_addition', 'percent_deduction' => 'percentual do valor base', default => 'valor fixo ou informado'} }}</span>
                                 @if(filled($rule['input_label'] ?? null))<span>· Campo: {{ $rule['input_label'] }}</span>@endif
                                 @if($rule['evidence_required'] ?? false)<span>· Comprovante obrigatório</span>@endif
@@ -1785,10 +1785,10 @@
                             <small class="cc-help">Crie primeiro o dado, depois o campo de arquivo na mesma etapa. Quando o comprovante for obrigatório, marque também “Preenchimento obrigatório”.</small>
                         </label>
 
-                        <fieldset class="cc-field full" data-field-setting="mimes" style="border:0;padding:0;margin:0">
+                        <fieldset class="cc-field full border-0 p-0 m-0" data-field-setting="mimes">
                             <legend class="cc-label">Formatos aceitos neste comprovante</legend>
                             @foreach(['image/jpeg' => 'JPG / JPEG', 'image/png' => 'PNG', 'image/webp' => 'WebP', 'application/pdf' => 'PDF'] as $mime => $mimeLabel)
-                                <label style="display:inline-flex;align-items:center;gap:.35rem;margin-right:1rem"><input type="checkbox" name="accepted_mime_types[]" value="{{ $mime }}"> {{ $mimeLabel }}</label>
+                                <label class="inline-flex items-center gap-1.5 mr-4"><input type="checkbox" name="accepted_mime_types[]" value="{{ $mime }}"> {{ $mimeLabel }}</label>
                             @endforeach
                             <small class="cc-help">Se nada for marcado, fotos aceitam imagens e arquivos aceitam imagens ou PDF.</small>
                         </fieldset>

@@ -55,7 +55,7 @@
 @section('content')
 
 <main class="orders-page" id="orders-page">
-    <svg aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg" style="position:absolute;overflow:hidden;pointer-events:none">
+    <svg aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg" class="absolute overflow-hidden pointer-events-none">
         <symbol id="ow-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></symbol>
         <symbol id="ow-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.7 15.7 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
         <symbol id="ow-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>

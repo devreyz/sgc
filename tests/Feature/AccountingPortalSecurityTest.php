@@ -36,7 +36,7 @@ class AccountingPortalSecurityTest extends TestCase
         parent::setUp();
 
         foreach ([
-            'activity_log', 'documents', 'cloud_documents', 'tenant_cloud_storage_connections', 'accounting_access_scopes', 'customer_project_fees', 'customer_receipt_payments', 'associate_receipts',
+            'notifications', 'activity_log', 'documents', 'cloud_documents', 'tenant_cloud_storage_connections', 'accounting_access_scopes', 'customer_project_fees', 'customer_receipt_payments', 'associate_receipts',
             'financial_document_identities',
             'fiscal_profiles', 'billing_authorizations', 'organization_authorized_emails', 'sales_project_organizations',
             'production_deliveries', 'products', 'associates', 'customer_billing_receipts',
@@ -337,7 +337,9 @@ class AccountingPortalSecurityTest extends TestCase
         $this->get($url.'?focus=missing')->assertOk()->assertSee('seleção salva de outro faturamento emitido')
             ->assertDontSee('Emitir novos comprovantes');
         $this->post($url, $selection)->assertSessionHasErrors('distribution_ids');
-        $previousBilling->forceFill(['delivery_ids' => [304], 'updated_at' => $previousBillingState['updated_at']])->saveQuietly();
+        CustomerBillingReceipt::withoutTimestamps(fn () => $previousBilling->forceFill([
+            'delivery_ids' => [304], 'updated_at' => $previousBillingState['updated_at'],
+        ])->saveQuietly());
         \App\Models\AssociateReceipt::withoutEvents(fn () => $this->from($url.'?focus=missing')->post($url, $selection))
             ->assertRedirect($url.'?focus=missing')->assertSessionHasNoErrors();
         $created = \App\Models\AssociateReceipt::withoutGlobalScopes()->where('id', '!=', $receipt->id)->sole();
@@ -1174,6 +1176,66 @@ class AccountingPortalSecurityTest extends TestCase
         $this->actingAs(User::query()->findOrFail(3))
             ->post('/tenant-b/buyer/authorizations/'.$round->id.'/authorize')
             ->assertNotFound();
+    }
+
+    public function test_upload_invalidates_pending_version_and_allows_replacement_after_partial_payment(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $url = '/tenant-a/accounting/data/processes/10';
+        $this->actingAs(User::query()->findOrFail(1))->postJson($url.'/authorization/send', [
+            'operation_key' => (string) Str::uuid(),
+        ])->assertOk();
+        $round = BillingAuthorization::withoutGlobalScopes()->sole();
+        $this->post($url.'/documents', [
+            'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('invoice.pdf', "%PDF-1.4\n%%EOF"),
+            'category' => 'nota_fiscal',
+            'name' => 'NF-e 321',
+            'notify_buyer' => false,
+        ], ['Accept' => 'application/json'])->assertOk();
+        self::assertSame(BillingAuthorizationStatus::INVALIDATED, $round->fresh()->status);
+        self::assertNull($round->fresh()->active_marker);
+
+        DB::table('customer_billing_receipts')->where('id', 10)->update(['status' => 'partially_paid', 'amount_paid' => 30]);
+        $this->getJson($url)->assertOk()->assertJsonPath('process.workflow.authorization.can_send', true);
+        $this->postJson($url.'/authorization/send', ['operation_key' => (string) Str::uuid()])
+            ->assertOk()->assertJsonPath('authorization.sequence', 2);
+    }
+
+    public function test_changed_attachment_allows_one_new_version_even_if_previous_authorization_is_still_active(): void
+    {
+        $accountant = User::query()->findOrFail(1);
+        $url = '/tenant-a/accounting/data/processes/10';
+        $this->actingAs($accountant)->postJson($url.'/authorization/send', [
+            'operation_key' => (string) Str::uuid(),
+        ])->assertOk();
+        $previous = BillingAuthorization::withoutGlobalScopes()->firstOrFail();
+        $this->actingAs(User::query()->findOrFail(2))
+            ->post('/tenant-a/buyer/authorizations/'.$previous->id.'/authorize')->assertRedirect();
+
+        // Simula um anexo anterior à invalidação automática no upload.
+        DB::table('documents')->insert([
+            'tenant_id' => 1, 'documentable_type' => CustomerBillingReceipt::class,
+            'documentable_id' => 10, 'name' => 'NF-e 123', 'category' => 'nota_fiscal',
+            'mime_type' => 'application/pdf', 'size' => 1234, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->actingAs($accountant)->getJson($url)->assertOk()
+            ->assertJsonPath('process.workflow.authorization.state', 'invalidated')
+            ->assertJsonPath('process.workflow.authorization.can_send', true)
+            ->assertJsonPath('process.can_register_payment', false);
+
+        $this->postJson($url.'/authorization/send', ['operation_key' => (string) Str::uuid()])
+            ->assertOk()->assertJsonPath('authorization.sequence', 2);
+        $previous->refresh();
+        self::assertSame(BillingAuthorizationStatus::INVALIDATED, $previous->status);
+        self::assertSame(BillingAuthorizationStatus::AUTHORIZED->value, $previous->response_decision);
+        self::assertNull($previous->active_marker);
+        self::assertSame([], data_get($previous->snapshot, 'document.attachments'));
+        $current = BillingAuthorization::withoutGlobalScopes()->where('active_marker', true)->sole();
+        self::assertSame('NF-e 123', data_get($current->snapshot, 'document.attachments.0.name'));
+
+        $this->postJson($url.'/authorization/send', ['operation_key' => (string) Str::uuid()])
+            ->assertStatus(422)->assertJsonPath('issues.0.code', 'active_round_exists');
+        $this->assertDatabaseCount('billing_authorizations', 2);
     }
 
     public function test_buyer_authorization_is_idempotent_and_material_change_invalidates_it(): void
@@ -2360,6 +2422,11 @@ class AccountingPortalSecurityTest extends TestCase
             $table->unsignedBigInteger('tenant_id');
             $table->string('name')->nullable();
             $table->string('original_name')->nullable();
+            $table->string('path')->nullable();
+            $table->string('disk')->nullable();
+            $table->string('extension')->nullable();
+            $table->unsignedBigInteger('uploaded_by')->nullable();
+            $table->text('notes')->nullable();
             $table->string('category')->nullable();
             $table->string('mime_type')->nullable();
             $table->unsignedBigInteger('size')->default(0);
@@ -2368,6 +2435,14 @@ class AccountingPortalSecurityTest extends TestCase
             $table->date('document_date')->nullable();
             $table->timestamps();
             $table->softDeletes();
+        });
+        Schema::create('notifications', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
         });
         Schema::create('activity_log', function (Blueprint $table): void {
             $table->id();

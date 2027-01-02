@@ -5,7 +5,9 @@
    Para alterar cores do tema claro ou escuro inteiro, edite apenas theme.css.
    ========================================================================== */
 
-.acc-shell {
+.acc-shell,
+#acc-send-buyer-modal,
+#acc-payment-modal {
     --acc-surface: var(--ui-color-surface);
     --acc-soft: var(--ui-color-surface-soft);
     --acc-muted: var(--ui-color-surface-muted);
@@ -49,7 +51,9 @@
     --acc-radius-card: var(--ui-radius-card, 1.25rem);
     --acc-radius-hero: var(--ui-radius-hero, 1.5rem);
     --acc-radius-control: var(--ui-radius-control, 0.75rem);
+}
 
+.acc-shell {
     display: grid;
     width: min(100%, var(--app-workspace-max, 1760px));
     min-width: 0;
@@ -2496,7 +2500,7 @@ html[data-theme="dark"] .acc-hub-card:not(.is-highlight) .acc-hub-icon {
 
 .acc-pay-summary {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     gap: .5rem;
 }
 .acc-pay-summary > div {
@@ -2895,4 +2899,101 @@ html[data-theme="dark"] .acc-empty-box > i {
     .billing-actions .billing-btn {
         flex: 1 1 auto;
     }
+}
+
+.acc-panel-inset { padding: .72rem .72rem 0; }
+.acc-detail-spacing { margin-top: .85rem; }
+.acc-documents,
+.acc-reviews,
+.acc-document,
+.acc-review,
+.acc-upload {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .6rem;
+}
+.acc-documents { gap: .85rem; }
+.acc-document-info,
+.acc-document-title,
+.acc-document-buttons,
+.acc-review-header,
+.acc-upload-title {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+.acc-document-info,
+.acc-review-header { align-items: flex-start; }
+.acc-document-title,
+.acc-document-buttons,
+.acc-review-header { flex-wrap: wrap; }
+.acc-review-header { justify-content: space-between; }
+.acc-document-details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.acc-document-notes { display: block; margin-top: .15rem; color: var(--acc-secondary); }
+.acc-review-note { color: var(--acc-text); }
+.acc-button.acc-button-compact {
+    min-height: 38px;
+    padding: 0 .65rem;
+    font-size: .78rem;
+    width: fit-content;
+}
+.acc-upload {
+    padding-top: .85rem;
+    border-top: 1px solid var(--acc-border);
+}
+.acc-upload-title,
+.acc-recipient-title { font-size: .84rem; }
+.acc-recipient-list,
+.acc-recipient-empty { margin: .35rem 0 0; }
+.acc-input[type="file"] { padding: .25rem; }
+
+.accounting-dossier-v3 :is(.acc-dossier-grid, .acc-side-stack, .acc-panel, .acc-action-box, .acc-action-group, .acc-side-panel-body),
+.accounting-dossier-v3 :is(.acc-panel-head, .acc-panel-title-workspace, .acc-subsection-head) > *,
+.accounting-dossier-v3 .dossier-topbar > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.accounting-dossier-v3 :is(.acc-action-box, .acc-action-group, .acc-side-panel-body) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.accounting-dossier-v3 :is(.acc-button, .acc-badge, .cx-hero-pill) {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.35;
+}
+.accounting-dossier-v3 :is(.acc-button, .cx-hero-pill) > :is(i, svg) { flex: none; }
+.accounting-dossier-v3 :is(.acc-panel-head, .acc-subsection-head) { flex-wrap: wrap; }
+.accounting-dossier-v3 .acc-upload .acc-help { margin: 0; }
+.acc-send-summary {
+    display: grid;
+    gap: .85rem;
+    grid-template-columns: minmax(0, 1fr);
+    color: var(--ui-color-text);
+    overflow-wrap: anywhere;
+}
+.acc-pay-summary > div { min-width: 0; overflow-wrap: anywhere; }
+.acc-pay-summary strong { line-height: 1.35; }
+.acc-recipient-empty { font-size: .82rem; line-height: 1.5; }
+:is(#acc-send-buyer-modal, #acc-payment-modal) :is(.campo-modal-heading, .campo-modal-body, .campo-modal-btn, .acc-field) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+:is(#acc-send-buyer-modal, #acc-payment-modal) .campo-modal-btn {
+    white-space: normal;
+    line-height: 1.3;
+    padding-inline: .7rem;
+}
+@media (max-width: 640px) {
+    .acc-send-summary .acc-pay-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .acc-send-summary .acc-pay-summary > :first-child { grid-column: 1 / -1; }
+    :is(#acc-send-buyer-modal, #acc-payment-modal) .campo-modal-foot .is-primary { flex-grow: 2; }
+    .accounting-dossier-v3 .acc-panel-head-workspace { gap: .5rem; }
+    .accounting-dossier-v3 .acc-panel-title-workspace { flex: 1 1 12rem; }
+}
+@media (max-width: 360px) {
+    .acc-send-summary .acc-pay-summary { grid-template-columns: minmax(0, 1fr); }
 }

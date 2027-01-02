@@ -8,13 +8,13 @@
 
 @section('content')
 
-<div class="bento-grid">
+<div class="bento-grid provider-portal">
 
     <!-- Header -->
     <div class="bento-card col-span-full">
-        <div class="flex justify-between items-center" style="flex-wrap:wrap;gap:1rem;">
+        <div class="flex justify-between items-center flex-wrap gap-4">
             <div>
-                <h2 class="font-bold" style="font-size:1.5rem;">Registrar Pagamento do Cliente</h2>
+                <h2 class="font-bold text-2xl">Registrar Pagamento do Cliente</h2>
                 <p class="text-muted text-sm">Ordem #{{ $order->number }}</p>
             </div>
             <a href="{{ route('provider.orders.show', ['tenant' => $currentTenant->slug, 'order' => $order->id]) }}" class="btn btn-outline">← Voltar</a>
@@ -23,8 +23,8 @@
 
     <!-- Informações da Ordem -->
     <div class="bento-card col-span-full md:col-span-6">
-        <h3 class="font-bold mb-3" style="font-size:1.125rem;">
-            <i data-lucide="file-text" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+        <h3 class="font-bold mb-3 text-lg">
+            <i data-lucide="file-text" class="size-4 inline align-text-bottom"></i>
             Detalhes da Ordem
         </h3>
         <div class="info-grid">
@@ -58,14 +58,14 @@
 
     <!-- Informações Financeiras -->
     <div class="bento-card col-span-full md:col-span-6">
-        <h3 class="font-bold mb-3" style="font-size:1.125rem;">
-            <i data-lucide="dollar-sign" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+        <h3 class="font-bold mb-3 text-lg">
+            <i data-lucide="dollar-sign" class="size-4 inline align-text-bottom"></i>
             Valores
         </h3>
         <div class="info-grid">
             <div class="info-item">
                 <span class="info-label">Valor Total da Ordem</span>
-                <span class="info-value" style="font-size:1.25rem;color:var(--color-primary);">R$ {{ number_format($order->final_price, 2, ',', '.') }}</span>
+                <span class="info-value text-xl provider-primary provider-value">R$ {{ number_format($order->final_price, 2, ',', '.') }}</span>
             </div>
             <div class="info-item">
                 <span class="info-label">Já Recebido do Cliente</span>
@@ -73,22 +73,22 @@
             </div>
             <div class="info-item">
                 <span class="info-label">Falta Receber</span>
-                <span class="info-value" style="font-size:1.25rem;color:var(--color-warning);">R$ {{ number_format($clientRemaining, 2, ',', '.') }}</span>
+                <span class="info-value text-xl provider-warning provider-value">R$ {{ number_format($clientRemaining, 2, ',', '.') }}</span>
             </div>
             <div class="info-item">
                 <span class="info-label">Seu Valor (Prestador)</span>
-                <span class="info-value" style="color:var(--color-success);">R$ {{ number_format($order->provider_payment, 2, ',', '.') }}</span>
+                <span class="info-value provider-success provider-value">R$ {{ number_format($order->provider_payment, 2, ',', '.') }}</span>
             </div>
         </div>
     </div>
 
     <!-- Alerta Informativo -->
-    <div class="bento-card col-span-full" style="border-left:4px solid var(--color-info);background:rgba(59,130,246,0.05);">
-        <div style="display:flex;gap:1rem;align-items:start;">
-            <i data-lucide="info" style="min-width:1.5rem;height:1.5rem;color:var(--color-info);"></i>
+    <div class="bento-card col-span-full provider-notice provider-info">
+        <div class="flex gap-4 items-start">
+            <i data-lucide="info" class="size-6 shrink-0 text-ui-info"></i>
             <div>
-                <p style="color:var(--color-info);font-weight:600;margin-bottom:0.5rem;">Como funciona?</p>
-                <p style="color:var(--color-info);font-size:0.875rem;">
+                <p class="provider-info provider-value font-medium">Como funciona?</p>
+                <p class="provider-info provider-value">
                     Registre aqui os pagamentos que o cliente fizer a você. Se for PIX/transferência, anexe o comprovante. 
                     Se for dinheiro, você pode registrar agora e depois enviar o comprovante de depósito quando entregar/depositar o valor na cooperativa.
                     A administração confirmará o recebimento.
@@ -100,8 +100,8 @@
     <!-- Formulário de Registro de Pagamento -->
     @if($clientRemaining > 0)
     <div class="bento-card col-span-full">
-        <h3 class="font-bold mb-3" style="font-size:1.125rem;">
-            <i data-lucide="credit-card" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+        <h3 class="font-bold mb-3 text-lg">
+            <i data-lucide="credit-card" class="size-4 inline align-text-bottom"></i>
             Registrar Novo Pagamento
         </h3>
 
@@ -217,20 +217,20 @@
                 @enderror
             </div>
 
-            <div style="margin-top:1.5rem;display:flex;gap:1rem;justify-content:flex-end;">
+            <div class="mt-6 flex flex-wrap gap-4 justify-end">
                 <a href="{{ route('provider.orders.show', ['tenant' => $currentTenant->slug, 'order' => $order->id]) }}" class="btn btn-outline">Cancelar</a>
                 <button type="submit" class="btn btn-primary" id="paymentSubmitBtn">
-                    <i data-lucide="check" style="width:1rem;height:1rem;"></i>
+                    <i data-lucide="check" class="size-4"></i>
                     <span class="btn-text">Registrar Pagamento</span>
-                    <span class="btn-spinner" style="display:none;margin-left:0.5rem;">Enviando...</span>
+                    <span class="btn-spinner ml-2" hidden>Enviando...</span>
                 </button>
             </div>
         </form>
     </div>
     @else
-    <div class="bento-card col-span-full" style="border-left:4px solid var(--color-success);background:rgba(16,185,129,0.05);">
-        <p style="color:var(--color-success);font-weight:500;">
-            <i data-lucide="check-circle" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+    <div class="bento-card col-span-full provider-notice provider-success">
+        <p class="provider-success provider-value font-medium">
+            <i data-lucide="check-circle" class="size-4 inline align-text-bottom"></i>
             O cliente já pagou o valor total desta ordem!
         </p>
     </div>
@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const text = submitBtn.querySelector('.btn-text');
             const spinner = submitBtn.querySelector('.btn-spinner');
             if (text) text.style.display = 'none';
-            if (spinner) spinner.style.display = 'inline-block';
+            if (spinner) spinner.hidden = false;
         });
     }
 });

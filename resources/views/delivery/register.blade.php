@@ -3886,19 +3886,19 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
 
 <div class="reg-page">
     @if(!empty($linkedBuyerRequest) && !empty($linkedBuyerRequestSummary))
-        <details open style="grid-column:1 / -1;border:1px solid color-mix(in srgb,var(--ui-color-primary,#173d32) 28%,var(--color-border));border-radius:16px;background:var(--color-surface);padding:.8rem 1rem">
-            <summary style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;cursor:pointer;list-style:none;font-weight:750;font-size:.9rem;color:var(--color-text)">
-                <span style="display:inline-flex;align-items:center;gap:.45rem">
-                    <i class="ph-duotone ph-clipboard-text" style="color:var(--ui-color-primary,#173d32);font-size:1.15rem" aria-hidden="true"></i>
+        <details open class="col-span-full border border-ui-border rounded-ui-lg bg-ui-surface py-3 px-4">
+            <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none font-bold text-sm text-ui-text">
+                <span class="inline-flex items-center gap-2">
+                    <i class="ph-duotone ph-clipboard-text text-ui-primary text-lg" aria-hidden="true"></i>
                     Atendendo Solicitação #{{ $linkedBuyerRequest->id }} · {{ $linkedBuyerRequest->organization?->short_name ?: $linkedBuyerRequest->organization?->name }}
                 </span>
-                <a href="{{ route('delivery.buyer-requests.show', ['tenant' => $currentTenant->slug, 'buyerRequest' => $linkedBuyerRequest->id]) }}" style="font-size:.78rem;color:var(--ui-color-primary,#173d32);text-decoration:none;font-weight:700">Ver detalhes →</a>
+                <a href="{{ route('delivery.buyer-requests.show', ['tenant' => $currentTenant->slug, 'buyerRequest' => $linkedBuyerRequest->id]) }}" class="text-xs text-ui-primary no-underline font-bold">Ver detalhes →</a>
             </summary>
-            <div style="margin-top:.65rem;display:flex;flex-wrap:wrap;gap:.45rem">
+            <div class="mt-3 flex flex-wrap gap-2">
                 @foreach(($linkedBuyerRequestSummary['items'] ?? []) as $itemRow)
-                    <span style="display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .65rem;border-radius:999px;border:1px solid var(--color-border);background:var(--ui-color-surface-soft,#f2f6f3);font-size:.78rem">
+                    <span class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full border border-ui-border bg-ui-soft text-xs">
                         <strong>{{ $itemRow['product']?->name }}</strong>
-                        @if($itemRow['customer'])<small style="opacity:.75">({{ $itemRow['customer']->trade_name ?: $itemRow['customer']->name }})</small>@endif
+                        @if($itemRow['customer'])<small class="text-ui-secondary">({{ $itemRow['customer']->trade_name ?: $itemRow['customer']->name }})</small>@endif
                         <span>· Pend.: <strong>{{ number_format((float) $itemRow['pending_quantity'], 3, ',', '.') }} {{ $itemRow['product']?->unit }}</strong></span>
                     </span>
                 @endforeach
@@ -3923,19 +3923,19 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
             <span id="reg-entry-hint" class="reg-entry-hint reg-visually-hidden" aria-live="polite"></span>
         </div>
 
-        <div class="card-body" style="display:flex;flex-direction:column;gap:0.6rem;">
+        <div class="card-body flex flex-col gap-2.5">
 
             {{-- Associate selector --}}
             <div class="selector-row" id="sel-assoc" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="modal-assoc" onclick="openModal('assoc')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('assoc')}">
                 <div class="sel-icon">
-                    <i data-lucide="user" style="width:16px;height:16px"></i>
+                    <i data-lucide="user" class="size-4"></i>
                 </div>
                 <div class="sel-info">
                     <div class="sel-label">Associado</div>
                     <div class="sel-value" id="assoc-value">Nenhum selecionado</div>
                 </div>
                 <div class="sel-chevron">
-                    <i data-lucide="chevron-right" style="width:16px;height:16px"></i>
+                    <i data-lucide="chevron-right" class="size-4"></i>
                 </div>
             </div>
 
@@ -3951,7 +3951,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 aria-controls="modal-date"
             >
                 <div class="sel-icon">
-                    <i data-lucide="calendar" style="width:16px;height:16px"></i>
+                    <i data-lucide="calendar" class="size-4"></i>
                 </div>
                 <div class="sel-info">
                     <div class="sel-label">Data da entrega</div>
@@ -3959,14 +3959,14 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 </div>
                 <input type="hidden" id="f-date" value="{{ date('Y-m-d') }}">
                 <div class="sel-chevron">
-                    <i data-lucide="chevron-right" style="width:16px;height:16px"></i>
+                    <i data-lucide="chevron-right" class="size-4"></i>
                 </div>
             </div>
 
             {{-- Product selector --}}
             <div class="selector-row disabled" id="sel-product" role="button" tabindex="0" aria-disabled="true" aria-haspopup="dialog" aria-controls="modal-product" onclick="openModal('product')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!this.classList.contains('disabled'))openModal('product')}">
                 <div class="sel-icon">
-                    <i data-lucide="package" style="width:16px;height:16px"></i>
+                    <i data-lucide="package" class="size-4"></i>
                 </div>
                 <div class="sel-info">
                     <div class="sel-label">Produto</div>
@@ -3988,7 +3988,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                     <i class="ph-duotone ph-arrows-left-right"></i>
                 </button>
                 <div class="sel-chevron">
-                    <i data-lucide="chevron-right" style="width:16px;height:16px"></i>
+                    <i data-lucide="chevron-right" class="size-4"></i>
                 </div>
             </div>
 
@@ -4048,8 +4048,8 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 <button type="button" class="quick-chip w-full mb-2" id="batch-add" hidden>+ Adicionar à lista de produtos</button>
                 <button type="button" class="quick-chip w-full mb-2" id="batch-cancel" hidden>Cancelar seleção e revisar lista</button>
                 <button type="button" class="btn-submit" id="btn-submit" disabled onclick="submitEntry()" aria-busy="false">
-                    <span style="display:inline-flex;align-items:center;justify-content:center;gap:.35rem">
-                        <i data-lucide="package-plus" style="width:15px;height:15px"></i>
+                    <span class="inline-flex items-center justify-center gap-1.5">
+                        <i data-lucide="package-plus" class="size-4"></i>
                         Registrar Entrega
                     </span>
                 </button>
@@ -4135,18 +4135,18 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
         <div class="reg-integrity" id="reg-integrity" hidden>
             <div class="reg-integrity-head">
                 <div>
-                    <div style="display:flex;align-items:center;gap:.35rem;font-size:.76rem;font-weight:700;">
-                        <i data-lucide="shield-alert" style="width:15px;height:15px;color:#d97706"></i>
+                    <div class="flex items-center gap-1.5 text-xs font-bold">
+                        <i data-lucide="shield-alert" class="size-4 cx-text-warning"></i>
                         Pendências e inconsistências
                     </div>
-                    <div class="reg-integrity-counts" style="margin-top:.25rem;">
-                        <span id="reg-integrity-critical" style="color:#dc2626"></span>
-                        <span id="reg-integrity-warning" style="color:#d97706"></span>
-                        <span id="reg-integrity-info" style="color:#2563eb"></span>
+                    <div class="reg-integrity-counts mt-1">
+                        <span id="reg-integrity-critical" class="text-ui-danger"></span>
+                        <span id="reg-integrity-warning" class="cx-text-warning"></span>
+                        <span id="reg-integrity-info" class="text-ui-info"></span>
                     </div>
                 </div>
                 <button type="button" class="reg-integrity-toggle" onclick="toggleRegisterIntegrity()" aria-controls="reg-integrity-list" aria-expanded="false" title="Expandir ou recolher pendencias">
-                    <i data-lucide="chevron-down" style="width:15px;height:15px"></i>
+                    <i data-lucide="chevron-down" class="size-4"></i>
                 </button>
             </div>
             <div class="reg-integrity-list" id="reg-integrity-list" hidden></div>
@@ -4221,7 +4221,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
 {{-- ─────────────────── MODALS ──────────────────── --}}
 
 <button type="button" class="scroll-top-btn" id="scroll-top-btn" onclick="scrollToRegisterTop()" aria-label="Voltar ao topo">
-    <i data-lucide="arrow-up" style="width:18px;height:18px"></i>
+    <i data-lucide="arrow-up" class="size-4.5"></i>
 </button>
 
 
@@ -4376,7 +4376,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
         <div class="modal-header">
             <span class="modal-title">Selecionar Projeto</span>
             <button class="modal-close" onclick="closeModal('project')">
-                <i data-lucide="x" style="width:16px;height:16px"></i>
+                <i data-lucide="x" class="size-4"></i>
             </button>
         </div>
         <div class="modal-search-wrap">
@@ -4392,7 +4392,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
         <div class="modal-header">
             <span class="modal-title">Selecionar Associado</span>
             <button class="modal-close" onclick="closeModal('assoc')">
-                <i data-lucide="x" style="width:16px;height:16px"></i>
+                <i data-lucide="x" class="size-4"></i>
             </button>
         </div>
         <div class="modal-search-wrap">
@@ -4408,7 +4408,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
         <div class="modal-header">
             <span class="modal-title">Selecionar Produto</span>
             <button class="modal-close" onclick="closeModal('product')">
-                <i data-lucide="x" style="width:16px;height:16px"></i>
+                <i data-lucide="x" class="size-4"></i>
             </button>
         </div>
         <div class="modal-search-wrap">
@@ -4529,7 +4529,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 <div class="mi-sub" id="quota-associate-name"></div>
             </div>
             <button class="modal-close" type="button" onclick="closeQuickQuota()" aria-label="Fechar">
-                <i data-lucide="x" style="width:16px;height:16px"></i>
+                <i data-lucide="x" class="size-4"></i>
             </button>
         </div>
         <div class="quota-body" id="quota-body">
@@ -4540,7 +4540,7 @@ tr.status-rejected .reg-table-state {background:var(--rv-red-soft);color:var(--r
                 <i class="ph-duotone ph-trash"></i>
                 Remover limite
             </button>
-            <div style="display:flex;gap:.4rem;margin-left:auto">
+            <div class="flex gap-2 ml-auto">
                 <button class="btn-small" type="button" onclick="closeQuickQuota()">Cancelar</button>
                 <button class="btn-small primary" id="quota-save-btn" type="button" onclick="saveQuickQuota()">
                     <i data-lucide="save"></i>
@@ -7936,7 +7936,7 @@ function renderRegisterIntegrity(integrity) {
         return `<div class="reg-integrity-item ${issue.severity}" data-integrity-item="${escAttr(issue.actionKey || '')}-${Number(issue.distributionId || 0)}">
             <div class="reg-integrity-title">${escHtml(issue.title || '')}</div>
             <div class="reg-integrity-message">${escHtml(issue.message || '')}</div>
-            <div class="reg-integrity-message" style="font-weight:700">${escHtml(issue.action || '')}</div>
+            <div class="reg-integrity-message font-bold">${escHtml(issue.action || '')}</div>
             ${action ? `<div class="reg-integrity-actions">${action}</div>` : ''}
         </div>`;
     }).join('') || '<div class="reg-integrity-message">Nenhuma pendencia encontrada.</div>';
@@ -8172,7 +8172,7 @@ function renderQuickQuotaPickerItems() {
         const disabled = available !== null && available + .000001 < Math.max(delivered, .001);
 
         return '<button class="quota-picker-item" type="button" data-quota-product="' + Number(product.id) + '" ' + (disabled ? 'disabled' : '') + '>' +
-            '<div>' + (product.icon_url ? '<img style="display:inline-block;margin-right:6px" width="30" height="30" alt="" loading="lazy" src="' + escHtml(product.icon_url) + '">' : '') + '<strong>' + escHtml(product.name) + '</strong><span>' +
+            '<div>' + (product.icon_url ? '<img class="inline-block mr-1.5" width="30" height="30" alt="" loading="lazy" src="' + escHtml(product.icon_url) + '">' : '') + '<strong>' + escHtml(product.name) + '</strong><span>' +
                 (existing ? 'Limite já configurado · ' : '') +
                 money(Number(product.price || 0)) + ' por ' + escHtml(product.unit || 'unidade') +
             '</span></div><span>' +
@@ -8244,7 +8244,7 @@ function renderQuickQuotaEditor() {
     $('quota-delete-btn').innerHTML = '<i class="ph-duotone ph-trash"></i> Remover limite';
 
     $('quota-body').innerHTML =
-        '<div>' + campoProductImage(product,26) + ' <strong style="font-size:.92rem">' + escHtml(product.name) + '</strong><div class="mi-sub">' +
+        '<div>' + campoProductImage(product,26) + ' <strong class="text-sm">' + escHtml(product.name) + '</strong><div class="mi-sub">' +
             money(Number(product.price || 0)) + ' por ' + escHtml(product.unit || 'unidade') + '</div></div>' +
         '<div class="quota-summary-grid">' +
             '<div class="quota-metric"><span>Já entregue</span><strong id="quota-delivered"></strong></div>' +
@@ -9561,7 +9561,7 @@ function drawSessionItems() {
         const limit = item.limit || {};
         const limitPct = limit.associate_percent == null ? null : Math.min(100, Number(limit.associate_percent));
         const limitColor = limitPct == null ? '#94a3b8' : limitPct >= 100 ? '#dc2626' : limitPct >= 80 ? '#d97706' : '#059669';
-        const limitHtml = limit.associate_limit == null ? '' : `<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.45rem;font-size:.75rem;color:var(--color-text-muted);padding:.2rem 0"><span>Limite</span><div style="height:5px;background:#e5e7eb;border-radius:4px;overflow:hidden"><span style="display:block;height:100%;width:${limitPct}%;background:${limitColor}"></span></div><strong style="color:var(--color-text)">${fmtQty(limit.associate_remaining,item.productUnit)} livres</strong></div>`;
+        const limitHtml = limit.associate_limit == null ? '' : `<div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-xs text-ui-secondary py-1"><span>Limite</span><div class="h-1.5 bg-ui-muted-surface rounded-full overflow-hidden"><span style="display:block;height:100%;width:${limitPct}%;background:${limitColor}"></span></div><strong class="text-ui-text">${fmtQty(limit.associate_remaining,item.productUnit)} livres</strong></div>`;
 
         const actionsHtml = buildActionsHtml(item);
 
@@ -10384,7 +10384,7 @@ function renderAssocList(list, search) {
         '<div class="modal-item' + (S.associate?.id === a.id ? ' highlighted' : '') + '" data-idx="' + i + '">' +
             '<div class="mi-avatar">' + initials(a.nickname || a.name) + '</div>' +
             '<div class="mi-info">' +
-                '<div class="mi-name">' + escHtml(a.nickname || a.name) + (a.nickname ? ' <span style="font-size:.75rem;font-weight:400;color:var(--color-text-muted)">' + escHtml(a.name) + '</span>' : '') + '</div>' +
+                '<div class="mi-name text-xs font-normal text-ui-secondary">' + escHtml(a.nickname || a.name) + (a.nickname ? ' <span>' + escHtml(a.name) + '</span>' : '') + '</div>' +
                 '<div class="mi-sub">' + (a.registration_number ? 'Reg: ' + escHtml(a.registration_number) : '') + '</div>' +
             '</div>' +
         '</div>'

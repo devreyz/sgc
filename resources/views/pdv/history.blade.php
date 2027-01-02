@@ -45,6 +45,7 @@
     .pdv-filters-body {
         display: contents;
     }
+    .filters-bar .sgc-ui-control { flex: 1 1 11rem; }
     .filter-input {
         min-height: 44px;
         padding: 0.5rem 0.75rem;
@@ -141,18 +142,18 @@
     </div>
     <form method="GET" class="filters-bar">
         <div class="pdv-filters-body" data-mobile-filters-body>
-            <input type="date" name="date" class="filter-input" value="{{ request('date') }}" placeholder="Data">
-            <select name="status" class="filter-input">
+            <input type="date" name="date" class="filter-input" aria-label="Data da venda" value="{{ request('date') }}" placeholder="Data">
+            <select name="status" class="filter-input" aria-label="Situação da venda">
                 <option value="">Todos Status</option>
                 <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Concluída</option>
                 <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>Cancelada</option>
             </select>
-            <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.84rem;cursor:pointer;color:var(--ui-color-text-secondary);">
+            <label class="flex items-center gap-2 text-sm cursor-pointer text-ui-secondary">
                 <input type="checkbox" name="is_fiado" value="1" {{ request('is_fiado') ? 'checked' : '' }}>
                 Apenas Fiado
             </label>
-            <button type="submit" class="btn btn-primary" style="min-height:42px;padding:0.5rem 1.05rem;font-size:0.84rem;">Filtrar</button>
-            <a href="{{ route('pdv.history', ['tenant' => request()->route('tenant')]) }}" class="btn btn-outline" style="min-height:42px;padding:0.5rem 1rem;font-size:0.84rem;">Limpar</a>
+            <button type="submit" class="ui-btn ui-btn--primary">Filtrar</button>
+            <a href="{{ route('pdv.history', ['tenant' => request()->route('tenant')]) }}" class="ui-btn ui-btn--ghost">Limpar</a>
         </div>
     </form>
 </div>
@@ -165,7 +166,7 @@
                 <div>
                     <span class="sale-code">{{ $sale->code }}</span>
                     @if($sale->is_fiado)
-                        <span class="badge badge-fiado" style="margin-left:0.5rem;">Fiado</span>
+                        <span class="badge badge-fiado ml-2">Fiado</span>
                     @endif
                 </div>
                 <span class="badge {{ $sale->status === 'completed' ? 'badge-completed' : 'badge-cancelled' }}">
@@ -181,7 +182,7 @@
 
             <div class="sale-footer">
                 <div>
-                    <span style="color:var(--color-text-muted);">
+                    <span class="text-ui-secondary">
                         {{ $sale->display_name }} · {{ $sale->created_at->format('d/m/Y H:i') }}
                         @if($sale->payments->count())
                             · {{ $sale->payments->pluck('payment_method')->map(fn($m) => ucfirst($m))->join(', ') }}
@@ -194,23 +195,23 @@
             @if($sale->is_fiado && $sale->status === 'completed')
                 @php $remaining = $sale->fiado_remaining; @endphp
                 @if($remaining > 0)
-                    <div style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--color-border);font-size:0.8125rem;color:var(--color-warning);">
+                    <div class="mt-2 pt-2 border-t border-ui-border text-sm cx-text-warning">
                         Saldo devedor: R$ {{ number_format($remaining, 2, ',', '.') }}
                     </div>
                 @else
-                    <div style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--color-border);font-size:0.8125rem;color:var(--color-success);">
+                    <div class="mt-2 pt-2 border-t border-ui-border text-sm cx-text-success">
                         Fiado quitado
                     </div>
                 @endif
             @endif
         </div>
     @empty
-        <div style="text-align:center;padding:3rem;color:var(--color-text-muted);">
+        <div class="text-center p-12 text-ui-secondary">
             Nenhuma venda encontrada.
         </div>
     @endforelse
 
-    <div style="margin-top:1rem;">
+    <div class="mt-4">
         {{ $sales->withQueryString()->links() }}
     </div>
 </div>

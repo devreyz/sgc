@@ -105,7 +105,7 @@
                 <div class="bp-step {{ $step['state'] ? 'is-'.$step['state'] : '' }}" role="listitem">
                     <div class="bp-step-head">
                         <span class="bp-step-dot" aria-hidden="true"><i class="ph {{ $step['icon'] }}"></i></span>
-                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $step['label'] }}</span>
+                        <span class="truncate">{{ $step['label'] }}</span>
                     </div>
                     <span class="bp-step-sub">{{ $step['sub'] }}</span>
                 </div>
@@ -121,7 +121,7 @@
                         <span>Confira os itens, somatórias e notas fiscais abaixo e registre a autorização ou solicite correção formalmente.</span>
                     </div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:.45rem;align-items:center">
+                <div class="flex flex-wrap gap-2 items-center">
                     @if($canRespondAuthorization)
                         <button type="button" class="bp-btn bp-btn--primary" data-buyer-open-modal="buyer-billing-authorize-modal">
                             <i class="ph ph-check-circle" aria-hidden="true"></i> Autorizar faturamento
@@ -238,7 +238,7 @@
                         <tbody>
                             @foreach($consolidatedLines as $line)
                                 <tr>
-                                    <td><span style="display:inline-flex;align-items:center;gap:.45rem"><x-campo-product-icon :name="$line['product']" :size="22" /> {{ $line['product'] }}</span></td>
+                                    <td><span class="inline-flex items-center gap-2"><x-campo-product-icon :name="$line['product']" :size="22" /> {{ $line['product'] }}</span></td>
                                     <td class="bp-num"><strong>{{ $qtyFmt($line['quantity']) }} {{ $line['unit'] }}</strong></td>
                                     <td class="bp-num">{{ $money($line['unit_price']) }}</td>
                                     <td class="bp-num">{{ $money($line['document_gross']) }}</td>
@@ -256,7 +256,7 @@
                     </table>
                 </div>
             @else
-                <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhum produto consolidado disponível.</p>
+                <p class="m-0 text-ui-secondary text-sm">Nenhum produto consolidado disponível.</p>
             @endif
         </div>
 
@@ -268,15 +268,15 @@
                         <details class="bp-unit-card" @if($uIdx === 0 || $byCustomer->count() <= 2) open @endif>
                             <summary>
                                 <div class="min-w-0">
-                                    <strong style="display:block;font-size:.92rem">{{ $unit['customer_name'] }}</strong>
-                                    <small style="color:var(--bp-muted);font-size:.76rem">{{ $unit['products_count'] }} produto(s) · {{ $unit['deliveries_count'] }} entrega(s)</small>
+                                    <strong class="block text-sm">{{ $unit['customer_name'] }}</strong>
+                                    <small class="text-ui-secondary text-xs">{{ $unit['products_count'] }} produto(s) · {{ $unit['deliveries_count'] }} entrega(s)</small>
                                 </div>
-                                <strong style="font-size:1rem;font-variant-numeric:tabular-nums;color:var(--bp-primary)">{{ $money($unit['total_gross']) }}</strong>
+                                <strong class="text-base tabular-nums text-ui-primary">{{ $money($unit['total_gross']) }}</strong>
                             </summary>
                             <div class="bp-unit-body">
-                                <div class="bp-dist-cards" style="display:grid">
+                                <div class="bp-dist-cards bp-dist-cards-expanded">
                                     @foreach($unit['products'] as $up)
-                                        <div class="bp-dist-card" style="background:var(--bp-card)">
+                                        <div class="bp-dist-card bg-ui-surface">
                                             <div class="bp-dist-card-top">
                                                 <div class="bp-dist-product">
                                                     <x-campo-product-icon :name="$up['product']" :size="24" />
@@ -295,26 +295,26 @@
                     @endforeach
                 </div>
             @else
-                <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhuma unidade recebedora vinculada às entregas.</p>
+                <p class="m-0 text-ui-secondary text-sm">Nenhuma unidade recebedora vinculada às entregas.</p>
             @endif
         </div>
 
         {{-- TAB 3: ENTREGAS INDIVIDUAIS (com filtro por unidade e busca) --}}
-        <div class="bp-tab-panel" data-bp-panel="individual" hidden style="display:grid;gap:.75rem">
+        <div class="bp-tab-panel grid gap-3" data-bp-panel="individual" hidden>
             @if($distributions->isNotEmpty())
-                <div style="display:flex;flex-wrap:wrap;gap:.55rem;align-items:end">
-                    <label class="grid gap-1 text-xs font-bold flex-1 min-w-[170px]" style="color:var(--bp-muted)">Unidade recebedora
-                        <select class="bp-input" id="bp-ind-customer-filter" style="min-height:38px">
+                <div class="flex flex-wrap gap-2 items-end">
+                    <label class="grid gap-1 text-xs font-bold flex-1 min-w-[170px] text-ui-secondary">Unidade recebedora
+                        <select class="bp-input" id="bp-ind-customer-filter">
                             <option value="">Todas as unidades</option>
                             @foreach($byCustomer as $u)
                                 <option value="{{ $u['customer_id'] }}">{{ $u['customer_name'] }}</option>
                             @endforeach
                         </select>
                     </label>
-                    <label class="grid gap-1 text-xs font-bold flex-1 min-w-[170px]" style="color:var(--bp-muted)">Buscar produto
-                        <input class="bp-input" type="search" id="bp-ind-product-filter" placeholder="Nome do produto..." style="min-height:38px">
+                    <label class="grid gap-1 text-xs font-bold flex-1 min-w-[170px] text-ui-secondary">Buscar produto
+                        <input class="bp-input" type="search" id="bp-ind-product-filter" placeholder="Nome do produto...">
                     </label>
-                    <div class="bp-badge is-info" id="bp-ind-summary-badge" style="min-height:38px;padding:0 12px;font-size:.8rem">
+                    <div class="bp-badge is-info bp-badge--lg" id="bp-ind-summary-badge">
                         {{ $distributions->count() }} entrega(s) · {{ $money($sumDistGross) }}
                     </div>
                 </div>
@@ -358,7 +358,7 @@
                             <tr data-ind-row data-customer-id="{{ (int) $dist->customer_id }}" data-product="{{ mb_strtolower($pName) }}" data-gross="{{ $distGross }}">
                                 <td>{{ $dist->delivery_date?->format('d/m/Y') ?: '—' }}</td>
                                 <td>{{ $dist->customer?->trade_name ?: ($dist->customer?->name ?: '—') }}</td>
-                                <td><span style="display:inline-flex;align-items:center;gap:.4rem"><x-campo-product-icon :name="$pName" :size="22" /> {{ $pName }}</span></td>
+                                <td><span class="inline-flex items-center gap-2"><x-campo-product-icon :name="$pName" :size="22" /> {{ $pName }}</span></td>
                                 <td class="bp-num">{{ $qtyFmt($dist->quantity) }} {{ $dist->product?->unit }}</td>
                                 <td class="bp-num">{{ $money($dist->unit_price) }}</td>
                                 <td class="bp-num"><strong>{{ $money($distGross) }}</strong></td>
@@ -374,7 +374,7 @@
                     </table>
                 </div>
             @else
-                <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhuma entrega individual vinculada a este faturamento.</p>
+                <p class="m-0 text-ui-secondary text-sm">Nenhuma entrega individual vinculada a este faturamento.</p>
             @endif
         </div>
     </section>
@@ -386,7 +386,7 @@
                 <h2><i class="ph-duotone ph-clipboard-text" aria-hidden="true"></i> Conferência e solicitações de revisão</h2>
                 <p>Registre as quantidades efetivamente recebidas, solicite conferência ou aponte divergências diretamente para a equipe contábil.</p>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:.45rem">
+            <div class="flex flex-wrap gap-2">
                 @if($canSubmitConference)
                     <button type="button" class="bp-btn bp-btn--primary" data-buyer-open-modal="buyer-conference-modal">
                         <i class="ph ph-check-square-offset" aria-hidden="true"></i> Preencher entregue / conferir
@@ -396,11 +396,11 @@
         </div>
 
         @if($deliveryConferences->isNotEmpty())
-            <div style="display:grid;gap:.65rem;padding-top:.4rem;border-top:1px solid var(--bp-line)">
-                <strong style="font-size:.82rem;color:var(--bp-muted)">Registros e solicitações enviadas ({{ $deliveryConferences->count() }})</strong>
+            <div class="grid gap-3 pt-2 border-t border-ui-border">
+                <strong class="text-sm text-ui-secondary">Registros e solicitações enviadas ({{ $deliveryConferences->count() }})</strong>
                 @foreach($deliveryConferences as $conf)
-                    <article class="bp-item" style="flex-direction:column;align-items:stretch;gap:.55rem">
-                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;align-items:flex-start">
+                    <article class="bp-item bp-item-stack">
+                        <div class="flex flex-wrap justify-between gap-2 items-start">
                             <div>
                                 <strong>{{ $conf->kindLabel() }} · {{ $conf->customer?->trade_name ?: $conf->customer?->name }}</strong>
                                 <small>Por {{ $conf->submitted_by_name }} · {{ $conf->created_at?->format('d/m/Y H:i') }}@if($conf->delivery_date) · Entrega: {{ $conf->delivery_date->format('d/m/Y') }}@endif</small>
@@ -409,7 +409,7 @@
                         </div>
                         @if(!empty($conf->items))
                             <div class="bp-table-wrap">
-                                <table class="bp-table" style="min-width:420px">
+                                <table class="bp-table min-w-[420px]">
                                     <thead><tr><th>Produto</th><th class="bp-num">Previsto</th><th class="bp-num">Recebido</th><th class="bp-num">Dif.</th></tr></thead>
                                     <tbody>
                                         @foreach($conf->items as $ci)
@@ -425,13 +425,13 @@
                                 </table>
                             </div>
                         @endif
-                        @if($conf->notes)<small style="margin:0;color:var(--bp-text)"><strong>Obs.:</strong> {{ $conf->notes }}</small>@endif
-                        @if($conf->review_notes)<small style="margin:0;color:var(--bp-primary)"><strong>Retorno ({{ $conf->reviewer?->name ?: 'Equipe' }}):</strong> {{ $conf->review_notes }}</small>@endif
+                        @if($conf->notes)<small class="m-0 text-ui-text"><strong>Obs.:</strong> {{ $conf->notes }}</small>@endif
+                        @if($conf->review_notes)<small class="m-0 text-ui-primary"><strong>Retorno ({{ $conf->reviewer?->name ?: 'Equipe' }}):</strong> {{ $conf->review_notes }}</small>@endif
                     </article>
                 @endforeach
             </div>
         @else
-            <p style="margin:0;color:var(--bp-muted);font-size:.84rem">Nenhum preenchimento de entrega ou solicitação de conferência registrado para este faturamento ainda.</p>
+            <p class="m-0 text-ui-secondary text-sm">Nenhum preenchimento de entrega ou solicitação de conferência registrado para este faturamento ainda.</p>
         @endif
     </section>
 
@@ -448,7 +448,7 @@
                             · {{ ($fee['type'] ?? 'percentage') === 'percentage' ? number_format((float) ($fee['rate'] ?? 0), 2, ',', '.').'%' : $money($fee['rate'] ?? 0) }}
                         </small>
                     </div>
-                    <strong style="font-variant-numeric:tabular-nums">{{ $money($fee['amount'] ?? 0) }}</strong>
+                    <strong class="tabular-nums">{{ $money($fee['amount'] ?? 0) }}</strong>
                 </div>
             @endforeach
         </section>
@@ -477,30 +477,29 @@
                         $cleanNotes = trim((string) preg_replace('/\s*\[origem:[^\]]+\]\s*/i', ' ', $rawNotes));
                         $cleanNotes = trim((string) preg_replace('/\s*sha256:[a-f0-9]+/i', '', $cleanNotes));
                     @endphp
-                    <div class="bp-item" style="flex-direction:column;align-items:stretch;gap:.55rem">
-                        <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start">
+                    <div class="bp-item bp-item-stack">
+                        <div class="flex justify-between gap-2 items-start">
                             <div class="min-w-0">
                                 <strong>{{ $doc->name ?: ($doc->original_name ?: 'Documento #'.$doc->id) }}</strong>
                                 <small>{{ $ext }} · {{ $doc->formatted_size }} · {{ ($doc->document_date ?? $doc->created_at)?->format('d/m/Y') }}</small>
                             </div>
-                            <div style="display:flex;flex-wrap:wrap;gap:.3rem;justify-content:flex-end">
+                            <div class="flex flex-wrap gap-1 justify-end">
                                 <span class="bp-badge {{ $isBuyerDoc ? 'is-info' : 'is-success' }}">{{ $isBuyerDoc ? 'Compradora' : 'Contabilidade' }}</span>
                                 <span class="bp-badge">{{ $doc->category?->label() ?? 'Documento' }}</span>
                             </div>
                         </div>
                         @if($cleanNotes !== '')
-                            <small style="margin:0;color:var(--bp-muted)">{{ $cleanNotes }}</small>
+                            <small class="m-0 text-ui-secondary">{{ $cleanNotes }}</small>
                         @endif
-                        <div style="display:flex;flex-wrap:wrap;gap:.45rem;padding-top:.4rem;border-top:1px solid var(--bp-line)">
+                        <div class="flex flex-wrap gap-2 pt-2 border-t border-ui-border">
                             @if(str_contains((string) $doc->mime_type, 'pdf'))
-                                <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" data-sgc-pdf title="{{ $doc->name ?: $doc->original_name }}" href="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id, 'preview' => 1]) }}">
+                                <a class="bp-btn bp-btn--sm" data-sgc-pdf title="{{ $doc->name ?: $doc->original_name }}" href="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id, 'preview' => 1]) }}">
                                     <i class="ph ph-eye" aria-hidden="true"></i> Visualizar
                                 </a>
                             @elseif(str_starts_with((string) $doc->mime_type, 'image/'))
                                 <button
                                     type="button"
-                                    class="bp-btn"
-                                    style="min-height:34px;padding:0 10px;font-size:.78rem"
+                                    class="bp-btn bp-btn--sm"
                                     data-buyer-preview-image="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id, 'preview' => 1]) }}"
                                     data-buyer-preview-download="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id]) }}"
                                     data-buyer-preview-title="{{ $doc->name ?: ($doc->original_name ?: 'Documento #'.$doc->id) }}"
@@ -508,7 +507,7 @@
                                     <i class="ph ph-eye" aria-hidden="true"></i> Visualizar
                                 </button>
                             @endif
-                            <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id]) }}">
+                            <a class="bp-btn bp-btn--sm" href="{{ route('buyer.billings.document', ['tenant' => $tenantSlug, 'receipt' => $receipt->id, 'document' => $doc->id]) }}">
                                 <i class="ph ph-download-simple" aria-hidden="true"></i> Baixar
                             </a>
                         </div>
@@ -516,7 +515,7 @@
                 @endforeach
             </div>
         @else
-            <p style="margin:0;color:var(--bp-muted);font-size:.86rem">Nenhuma nota fiscal ou comprovante anexado ainda. Clique em <strong>Enviar comprovante / nota</strong> para compartilhar com a contabilidade.</p>
+            <p class="m-0 text-ui-secondary text-sm">Nenhuma nota fiscal ou comprovante anexado ainda. Clique em <strong>Enviar comprovante / nota</strong> para compartilhar com a contabilidade.</p>
         @endif
     </section>
 
@@ -576,7 +575,7 @@
         variant="sheet"
         size="sm"
     >
-        <form id="buyer-billing-authorize-form" method="POST" action="{{ route('buyer.authorizations.authorize', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" style="display:grid;gap:.85rem">
+        <form id="buyer-billing-authorize-form" method="POST" action="{{ route('buyer.authorizations.authorize', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" class="grid gap-3">
             @csrf
             <div class="campo-modal-summary">
                 <div>
@@ -615,7 +614,7 @@
         variant="sheet"
         size="sm"
     >
-        <form id="buyer-billing-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" style="display:grid;gap:.75rem">
+        <form id="buyer-billing-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $pendingAuthorization->id]) }}" class="grid gap-3">
             @csrf
             <label class="campo-modal-field" for="buyer-billing-correction-reason">
                 <span>O que precisa ser corrigido?</span>
@@ -639,7 +638,7 @@
     variant="sheet"
     size="md"
 >
-    <form id="buyer-doc-upload-form" method="POST" enctype="multipart/form-data" action="{{ route('buyer.billings.documents.store', ['tenant' => $tenantSlug, 'receipt' => $receipt->id]) }}" style="display:grid;gap:.8rem">
+    <form id="buyer-doc-upload-form" method="POST" enctype="multipart/form-data" action="{{ route('buyer.billings.documents.store', ['tenant' => $tenantSlug, 'receipt' => $receipt->id]) }}" class="grid gap-3">
         @csrf
         <label class="campo-modal-field">
             <span>Tipo de documento</span>
@@ -681,8 +680,8 @@
     variant="sheet"
     size="lg"
 >
-    <div style="display:grid;place-items:center;min-height:220px;max-height:70dvh;overflow:auto;background:var(--ui-color-surface-soft,#f2f4ef);border-radius:12px;padding:.5rem">
-        <img id="buyer-doc-preview-img" alt="Prévia do documento" style="max-width:100%;height:auto;border-radius:8px;display:block">
+    <div class="grid place-items-center min-h-55 max-h-[70dvh] overflow-auto bg-ui-soft rounded-ui-lg p-2">
+        <img id="buyer-doc-preview-img" alt="Prévia do documento" class="max-w-full h-auto rounded-ui block">
     </div>
     <x-slot:footer>
         <button class="campo-modal-btn" type="button" data-campo-modal-close>Fechar</button>
@@ -699,11 +698,11 @@
         variant="sheet"
         size="lg"
     >
-        <form id="buyer-conference-form" method="POST" action="{{ route('buyer.conferences.store', ['tenant' => $tenantSlug]) }}" style="display:grid;gap:.8rem">
+        <form id="buyer-conference-form" method="POST" action="{{ route('buyer.conferences.store', ['tenant' => $tenantSlug]) }}" class="grid gap-3">
             @csrf
             <input type="hidden" name="customer_billing_receipt_id" value="{{ $receipt->id }}">
             <input type="hidden" name="sales_project_id" value="{{ $receipt->sales_project_id }}">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.6rem">
+            <div class="bp-conference-fields">
                 <label class="campo-modal-field"><span>Unidade recebedora</span>
                     <select class="campo-modal-input" name="customer_id" required>
                         @foreach($orgCustomers as $oc)
@@ -724,17 +723,17 @@
             </div>
 
             @if($consolidatedLines->isNotEmpty())
-                <div style="display:grid;gap:.45rem;max-height:290px;overflow-y:auto;padding-right:2px">
+                <div class="grid gap-2 max-h-72 overflow-y-auto pr-0.5">
                     @foreach($consolidatedLines as $idx => $line)
-                        <div style="display:grid;grid-template-columns:1fr 120px;gap:.55rem;align-items:center;padding:.55rem .7rem;border:1px solid var(--ui-color-border,#d9e0d7);border-radius:10px;background:var(--ui-color-surface-soft,#f2f4ef)">
-                            <div style="min-width:0">
-                                <strong style="display:block;font-size:.84rem">{{ $line['product'] }}</strong>
-                                <small style="color:var(--ui-color-text-secondary,#5a6a60);font-size:.74rem">Previsto: {{ $qtyFmt($line['quantity']) }} {{ $line['unit'] }}</small>
+                        <div class="bp-conference-row">
+                            <div class="min-w-0">
+                                <strong class="block text-sm">{{ $line['product'] }}</strong>
+                                <small class="text-ui-secondary text-xs">Previsto: {{ $qtyFmt($line['quantity']) }} {{ $line['unit'] }}</small>
                                 <input type="hidden" name="items[{{ $idx }}][product_name]" value="{{ $line['product'] }}">
                                 <input type="hidden" name="items[{{ $idx }}][unit]" value="{{ $line['unit'] }}">
                                 <input type="hidden" name="items[{{ $idx }}][expected_quantity]" value="{{ $line['quantity'] }}">
                             </div>
-                            <input type="number" step="0.001" min="0" inputmode="decimal" name="items[{{ $idx }}][received_quantity]" placeholder="Recebido" style="min-height:36px;padding:.35rem .55rem;border:1px solid var(--ui-color-border-strong,#bbc9bd);border-radius:9px;background:var(--ui-color-surface,#fffefb);color:var(--ui-color-text,#1d2922);text-align:right;font:inherit;font-size:.85rem">
+                            <input type="number" step="0.001" min="0" inputmode="decimal" name="items[{{ $idx }}][received_quantity]" placeholder="Recebido" class="campo-modal-input text-right">
                         </div>
                     @endforeach
                 </div>

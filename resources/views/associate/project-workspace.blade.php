@@ -1345,7 +1345,7 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
         const s = sections[sectionKey] || sections.summary;
         const kpiBlock = sectionKey === 'summary' || sectionKey === 'limits'
             ? '<div class="skeleton-kpis"><div class="skeleton is-kpi"></div><div class="skeleton is-kpi"></div><div class="skeleton is-kpi"></div></div>'
-            : '<div class="skeleton-list" style="margin-bottom:10px"><div class="skeleton is-bar"></div></div>';
+            : '<div class="skeleton-list mb-2.5"><div class="skeleton is-bar"></div></div>';
         const cards = sectionKey === 'deliveries' || sectionKey === 'prices'
             ? '<div class="skeleton-list"><div class="skeleton is-card"></div><div class="skeleton is-card"></div></div>'
             : '<div class="skeleton-list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
@@ -1562,7 +1562,7 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
         const trendLine = linePoints.length > 1 ? `<polyline fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round" points="${linePoints.join(' ')}" />` : '';
         const trendDots = linePoints.map((pt, idx) => { const [x, y] = pt.split(','); return `<circle cx="${x}" cy="${y}" r="${state.selectedChartIndex === idx ? 5 : 3.2}" fill="var(--surface)" stroke="var(--amber)" stroke-width="2" onclick="awSelectChartItem(${idx})" />`; }).join('');
 
-        return `<div class="pw-chart-legend"><span><i style="background:var(--blue)"></i>Bruto</span><span><i style="background:var(--green)"></i>Líquido</span><span><i style="background:var(--amber)"></i>Tendência</span></div>
+        return `<div class="pw-chart-legend bg-ui-info"><span><i></i>Bruto</span><span><i class="bg-ui-success"></i>Líquido</span><span><i class="bg-ui-warning"></i>Tendência</span></div>
             <div class="pw-svg-scroll"><svg class="pw-bar-svg" viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W, 340)}px" role="img" aria-label="Evolução mensal">${gridLines}${bars}${trendLine}${trendDots}</svg></div>`;
     }
 
@@ -1589,7 +1589,7 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
             const width = Math.max(4, (Number(d.gross || 0) / max) * 100);
             return `<button type="button" class="pw-hbar-item ${state.selectedChartIndex === idx ? 'is-selected' : ''}" style="--bar-color:${color}" onclick="awSelectChartItem(${idx})">
                 <div class="pw-hbar-head">
-                    <span class="pw-hbar-thumb"><i class="ph-fill ph-map-pin" style="font-size:16px"></i></span>
+                    <span class="pw-hbar-thumb text-base"><i class="ph-fill ph-map-pin"></i></span>
                     <div class="pw-hbar-copy"><strong>${esc(d.customer || 'Destino')}</strong><span>${Number(d.count || 0)} registro(s)</span></div>
                     <div class="pw-hbar-right"><span class="pw-bar-val">${money(d.gross)}</span><small>${pct(d.share_percent)}</small></div>
                 </div>
@@ -1677,26 +1677,26 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
             ${quotaAlert}
 
             <div class="pw-kpi-grid">
-                <article class="pw-kpi-card" style="--kpi-tone:var(--green-strong);--kpi-soft:var(--green-soft)">
+                <article class="pw-kpi-card" data-workspace-tone="green-strong">
                     <div class="pw-kpi-top"><span class="pw-kpi-label">Valor líquido das entregas</span><span class="pw-kpi-icon"><i class="ph-fill ph-wallet"></i></span></div>
                     <div class="pw-kpi-value">${money(net)}</div>
                     <span class="pw-kpi-hint">Após ${adjLabel}</span>
                 </article>
-                <article class="pw-kpi-card" style="--kpi-tone:var(--blue);--kpi-soft:var(--blue-soft)">
+                <article class="pw-kpi-card" data-workspace-tone="blue">
                     <div class="pw-kpi-top"><span class="pw-kpi-label">Já pago</span><span class="pw-kpi-icon"><i class="ph-fill ph-check-circle"></i></span></div>
                     <div class="pw-kpi-value">${money(paid)}</div>
                     ${receivable > 0.005 ? `<span class="pw-kpi-pill is-pending">A receber: ${money(receivable)}</span>` : (net > 0 ? '<span class="pw-kpi-pill">Tudo quitado</span>' : '<span class="pw-kpi-hint">Nenhum pagamento ainda</span>')}
                 </article>
-                <article class="pw-kpi-card" style="--kpi-tone:var(--purple);--kpi-soft:var(--purple-soft)">
+                <article class="pw-kpi-card" data-workspace-tone="purple">
                     <div class="pw-kpi-top"><span class="pw-kpi-label">Cota comprometida</span><span class="pw-kpi-icon"><i class="ph-fill ph-gauge"></i></span></div>
                     <div class="pw-kpi-value">${money(committed)}</div>
                     <span class="pw-kpi-hint">Bruto com destino</span>
                 </article>
-                ${showLimitsCard ? `<article class="pw-kpi-card" style="--kpi-tone:var(--amber);--kpi-soft:var(--amber-soft)">
+                ${showLimitsCard ? `<article class="pw-kpi-card" data-workspace-tone="amber">
                     <div class="pw-kpi-top"><span class="pw-kpi-label">Saldo da cota</span><span class="pw-kpi-icon"><i class="ph-fill ph-coins"></i></span></div>
                     <div class="pw-kpi-value">${money(available)}</div>
                     <span class="pw-kpi-hint">Limite: ${money(limitTotal)}</span>
-                </article>` : `<article class="pw-kpi-card" style="--kpi-tone:var(--cyan);--kpi-soft:var(--cyan-soft)">
+                </article>` : `<article class="pw-kpi-card" data-workspace-tone="cyan">
                     <div class="pw-kpi-top"><span class="pw-kpi-label">Ainda a receber</span><span class="pw-kpi-icon"><i class="ph-fill ph-clock-countdown"></i></span></div>
                     <div class="pw-kpi-value">${money(receivable)}</div>
                     <span class="pw-kpi-hint">Saldo líquido em aberto</span>
@@ -1707,7 +1707,7 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
                 ${showLimitsCard ? `<article class="pw-subcard">
                     <div class="pw-subcard-head">
                         <div class="pw-subcard-title"><span class="pw-subcard-icon" style="--card-tone:${donutTone};--card-soft:var(--soft)"><i class="ph-fill ph-chart-donut"></i></span><div><h3>Uso da sua cota</h3><p>Limite financeiro utilizado</p></div></div>
-                        <a class="btn" href="${AW_SIMULATOR_URL}" style="min-height:34px;padding:0 11px;font-size:12px"><i class="ph ph-calculator"></i>Simular</a>
+                        <a class="btn text-xs" href="${AW_SIMULATOR_URL}"><i class="ph ph-calculator"></i>Simular</a>
                     </div>
                     <div class="pw-donut-box">
                         <div class="pw-donut-svg-wrap" role="img" aria-label="${pct(raw)} utilizado">
@@ -1715,28 +1715,28 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
                             <div class="pw-donut-center"><strong>${pct(raw)}</strong><span>utilizado</span></div>
                         </div>
                         <div class="pw-donut-legend">
-                            <div class="pw-legend-row"><i class="pw-legend-dot" style="background:var(--border-strong)"></i><span>Limite</span><strong>${money(limitTotal)}</strong></div>
+                            <div class="pw-legend-row bg-ui-border-strong"><i class="pw-legend-dot"></i><span>Limite</span><strong>${money(limitTotal)}</strong></div>
                             <div class="pw-legend-row"><i class="pw-legend-dot" style="background:${donutTone}"></i><span>Comprometido</span><strong>${money(committed)}</strong></div>
-                            <div class="pw-legend-row"><i class="pw-legend-dot" style="background:var(--green)"></i><span>Saldo</span><strong>${money(available)}</strong></div>
+                            <div class="pw-legend-row bg-ui-success"><i class="pw-legend-dot"></i><span>Saldo</span><strong>${money(available)}</strong></div>
                         </div>
                     </div>
                 </article>` : ''}
 
                 <article class="pw-subcard">
-                    <div class="pw-subcard-head"><div class="pw-subcard-title"><span class="pw-subcard-icon" style="--card-tone:var(--blue);--card-soft:var(--blue-soft)"><i class="ph-fill ph-chart-bar"></i></span><div><h3>Fluxo do seu valor</h3><p>Bruto, ajustes, líquido e pago</p></div></div></div>
+                    <div class="pw-subcard-head"><div class="pw-subcard-title"><span class="pw-subcard-icon" data-workspace-tone="blue"><i class="ph-fill ph-chart-bar"></i></span><div><h3>Fluxo do seu valor</h3><p>Bruto, ajustes, líquido e pago</p></div></div></div>
                     <div class="pw-flow-list">
-                        <div class="pw-flow-row"><div class="pw-flow-meta"><span>Bruto confirmado</span><span class="pw-flow-value">${money(gross)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" style="--bar-tone:var(--blue);width:${((gross / chartMax) * 100).toFixed(1)}%"></span></div></div>
-                        ${adjValue > 0.005 ? `<div class="pw-flow-row"><div class="pw-flow-meta"><span>${adjustment > 0.005 ? 'Acréscimos' : 'Taxas e descontos'} (${pct2(data.effective_fee_percentage)})</span><span class="pw-flow-value">${adjSignal}${money(adjValue)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" style="--bar-tone:var(--amber);width:${Math.max(3, (adjValue / chartMax) * 100).toFixed(1)}%"></span></div></div>` : ''}
-                        <div class="pw-flow-row"><div class="pw-flow-meta"><span>Valor líquido das entregas</span><span class="pw-flow-value">${money(net)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" style="--bar-tone:var(--purple);width:${((net / chartMax) * 100).toFixed(1)}%"></span></div></div>
-                        <div class="pw-flow-row"><div class="pw-flow-meta"><span>Valor pago</span><span class="pw-flow-value">${money(paid)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" style="--bar-tone:var(--green);width:${((paid / chartMax) * 100).toFixed(1)}%"></span></div></div>
-                        ${receivable > 0.005 ? `<div class="pw-flow-row"><div class="pw-flow-meta"><span>Ainda a receber</span><span class="pw-flow-value">${money(receivable)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" style="--bar-tone:var(--cyan);width:${((receivable / chartMax) * 100).toFixed(1)}%"></span></div></div>` : ''}
+                        <div class="pw-flow-row"><div class="pw-flow-meta"><span>Bruto confirmado</span><span class="pw-flow-value">${money(gross)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" data-workspace-tone="blue" style="width:${((gross / chartMax) * 100).toFixed(1)}%"></span></div></div>
+                        ${adjValue > 0.005 ? `<div class="pw-flow-row"><div class="pw-flow-meta"><span>${adjustment > 0.005 ? 'Acréscimos' : 'Taxas e descontos'} (${pct2(data.effective_fee_percentage)})</span><span class="pw-flow-value">${adjSignal}${money(adjValue)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" data-workspace-tone="amber" style="width:${Math.max(3, (adjValue / chartMax) * 100).toFixed(1)}%"></span></div></div>` : ''}
+                        <div class="pw-flow-row"><div class="pw-flow-meta"><span>Valor líquido das entregas</span><span class="pw-flow-value">${money(net)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" data-workspace-tone="purple" style="width:${((net / chartMax) * 100).toFixed(1)}%"></span></div></div>
+                        <div class="pw-flow-row"><div class="pw-flow-meta"><span>Valor pago</span><span class="pw-flow-value">${money(paid)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" data-workspace-tone="green" style="width:${((paid / chartMax) * 100).toFixed(1)}%"></span></div></div>
+                        ${receivable > 0.005 ? `<div class="pw-flow-row"><div class="pw-flow-meta"><span>Ainda a receber</span><span class="pw-flow-value">${money(receivable)}</span></div><div class="pw-flow-track"><span class="pw-flow-fill" data-workspace-tone="cyan" style="width:${((receivable / chartMax) * 100).toFixed(1)}%"></span></div></div>` : ''}
                     </div>
-                    <div class="pw-received-strip"><div class="pw-received-strip-meta"><span>Recebimento do líquido</span><strong>${pct(receivedPct)} pago</strong></div><div class="pw-flow-track"><span class="pw-flow-fill" style="--bar-tone:var(--green);width:${receivedPct.toFixed(1)}%"></span></div></div>
+                    <div class="pw-received-strip"><div class="pw-received-strip-meta"><span>Recebimento do líquido</span><strong>${pct(receivedPct)} pago</strong></div><div class="pw-flow-track"><span class="pw-flow-fill" data-workspace-tone="green" style="width:${receivedPct.toFixed(1)}%"></span></div></div>
                 </article>
             </div>
 
             <article class="pw-subcard">
-                <div class="pw-subcard-head"><div class="pw-subcard-title"><span class="pw-subcard-icon" style="--card-tone:var(--green-strong);--card-soft:var(--green-soft)"><i class="ph-fill ph-trend-up"></i></span><div><h3>Gráficos das suas entregas</h3><p>Toque em um item para ver detalhes</p></div></div></div>
+                <div class="pw-subcard-head"><div class="pw-subcard-title"><span class="pw-subcard-icon" data-workspace-tone="green-strong"><i class="ph-fill ph-trend-up"></i></span><div><h3>Gráficos das suas entregas</h3><p>Toque em um item para ver detalhes</p></div></div></div>
                 <div class="pw-chart-tabs" role="tablist">
                     <button type="button" class="pw-chart-tab ${state.chartMode === 'monthly' ? 'is-active' : ''}" data-pw-chart="monthly" role="tab" aria-selected="${state.chartMode === 'monthly' ? 'true' : 'false'}" onclick="awSetChartMode('monthly')"><i class="ph ph-chart-line-up"></i>Mensal</button>
                     <button type="button" class="pw-chart-tab ${state.chartMode === 'products' ? 'is-active' : ''}" data-pw-chart="products" role="tab" aria-selected="${state.chartMode === 'products' ? 'true' : 'false'}" onclick="awSetChartMode('products')"><i class="ph ph-package"></i>Produtos</button>
@@ -1747,12 +1747,12 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
             </article>
 
             <details class="pw-breakdown-details">
-                <summary><span class="pw-subcard-icon" style="--card-tone:var(--pw-brand);--card-soft:var(--surface)"><i class="ph-fill ph-list-numbers"></i></span><div><strong style="display:block;font-size:14px">Entenda o cálculo do seu valor</strong><small style="color:var(--muted);font-size:12px">Toque para expandir taxas e descontos</small></div></summary>
+                <summary><span class="pw-subcard-icon" data-workspace-tone="pw-brand"><i class="ph-fill ph-list-numbers block text-sm text-ui-secondary text-xs"></i></span><div><strong>Entenda o cálculo do seu valor</strong><small>Toque para expandir taxas e descontos</small></div></summary>
                 <div class="metric-table">
                     ${metric('var(--purple)', 'var(--purple-soft)', 'ph-gauge', 'Cota comprometida', 'Bruto das entregas com destino confirmado', money(committed))}
                     ${hasLimit ? metric('var(--green-strong)', 'var(--green-soft)', 'ph-wallet', 'Saldo da cota', 'Valor bruto ainda disponível', money(available)) : ''}
                     ${metric('var(--blue)', 'var(--blue-soft)', 'ph-coins', 'Entregas confirmadas', 'Bruto antes dos ajustes', money(gross))}
-                    <div class="metric-row" style="--metric-tone:var(--amber);--metric-soft:var(--amber-soft)"><span class="metric-icon"><i class="ph-fill ph-percent"></i></span><div class="metric-copy"><span>${adjustment > 0.005 ? 'Acréscimos e ajustes' : 'Taxas e descontos'}</span><strong>${pct2(data.effective_fee_percentage)} efetivos</strong></div><span class="metric-value">${adjSignal}${money(adjValue)}</span>${breakdownHtml}</div>
+                    <div class="metric-row" data-workspace-tone="amber"><span class="metric-icon"><i class="ph-fill ph-percent"></i></span><div class="metric-copy"><span>${adjustment > 0.005 ? 'Acréscimos e ajustes' : 'Taxas e descontos'}</span><strong>${pct2(data.effective_fee_percentage)} efetivos</strong></div><span class="metric-value">${adjSignal}${money(adjValue)}</span>${breakdownHtml}</div>
                     ${metric('var(--purple)', 'var(--purple-soft)', 'ph-receipt', 'Valor líquido das entregas', 'Resultado final após taxas', money(net))}
                     ${metric('var(--green-strong)', 'var(--green-soft)', 'ph-check-circle', 'Valor pago', 'Pagamentos já registrados', money(paid))}
                     ${data.project?.payment_forecast ? metric('var(--cyan)', 'var(--cyan-soft)', 'ph-calendar-check', 'Previsão de pagamento', data.project.payment_forecast_note || 'Estimativa do projeto', esc(data.project.payment_forecast)) : ''}
@@ -1760,10 +1760,10 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
             </details>
 
             <div class="pw-quick-links">
-                <button type="button" class="pw-quick-link" style="--ql-tone:var(--amber)" onclick="awSetSection('deliveries')"><i class="ph-fill ph-package"></i><div><strong>Entregas</strong><span>${Number(counts.deliveries || 0)} registro(s)</span></div></button>
-                <button type="button" class="pw-quick-link" style="--ql-tone:var(--purple)" onclick="awSetSection('receipts')"><i class="ph-fill ph-receipt"></i><div><strong>Comprovantes</strong><span>${Number(counts.receipts || 0)} vigente(s)</span></div></button>
-                <button type="button" class="pw-quick-link" style="--ql-tone:var(--cyan)" onclick="awSetSection('prices')"><i class="ph-fill ph-tag"></i><div><strong>Preços</strong><span>Consultar tabela</span></div></button>
-                ${HAS_LIMITS ? `<button type="button" class="pw-quick-link" style="--ql-tone:var(--green-strong)" onclick="awSetSection('limits')"><i class="ph-fill ph-gauge"></i><div><strong>Limites</strong><span>${Number(counts.limits || 0)} produto(s)</span></div></button>` : ''}
+                <button type="button" class="pw-quick-link" data-workspace-tone="amber" onclick="awSetSection('deliveries')"><i class="ph-fill ph-package"></i><div><strong>Entregas</strong><span>${Number(counts.deliveries || 0)} registro(s)</span></div></button>
+                <button type="button" class="pw-quick-link" data-workspace-tone="purple" onclick="awSetSection('receipts')"><i class="ph-fill ph-receipt"></i><div><strong>Comprovantes</strong><span>${Number(counts.receipts || 0)} vigente(s)</span></div></button>
+                <button type="button" class="pw-quick-link" data-workspace-tone="cyan" onclick="awSetSection('prices')"><i class="ph-fill ph-tag"></i><div><strong>Preços</strong><span>Consultar tabela</span></div></button>
+                ${HAS_LIMITS ? `<button type="button" class="pw-quick-link" data-workspace-tone="green-strong" onclick="awSetSection('limits')"><i class="ph-fill ph-gauge"></i><div><strong>Limites</strong><span>${Number(counts.limits || 0)} produto(s)</span></div></button>` : ''}
             </div>
         </div></section>`;
 
@@ -1959,7 +1959,7 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
         const records = data.data || [];
         const rows = records.map(item => `<div class="table-row status-${statusCategory(item.status)}">
             <div class="table-cell" data-label="Data"><strong>${esc(item.date || '—')}</strong></div>
-            <div class="table-cell product-wide" data-label="Comprovante"><div class="product-cell"><span class="product-icon" style="--row-tone:var(--purple);--row-soft:var(--purple-soft)"><i class="ph-fill ph-receipt"></i></span><div class="product-copy"><strong>${esc(item.number)}</strong><span>${Number(item.distribution_count || 0)} distribuição(ões)</span></div></div></div>
+            <div class="table-cell product-wide" data-label="Comprovante"><div class="product-cell"><span class="product-icon" data-workspace-tone="purple"><i class="ph-fill ph-receipt"></i></span><div class="product-copy"><strong>${esc(item.number)}</strong><span>${Number(item.distribution_count || 0)} distribuição(ões)</span></div></div></div>
             <div class="table-cell" data-label="Status">${badge(item.status, item.status_label)}</div>
             <div class="table-cell value" data-label="Bruto">${money(item.gross)}</div>
             <div class="table-cell value" data-label="Ajustes">${money(item.fees)}</div>
@@ -1974,9 +1974,9 @@ html[data-theme="dark"] .info-dialog::backdrop, [data-theme="dark"] .info-dialog
         const records = data.data || [];
         const rows = records.map(item => `<div class="table-row">
             <div class="table-cell" data-label="Data"><strong>${esc(item.date || '—')}</strong></div>
-            <div class="table-cell product-wide" data-label="Comprovante"><div class="product-cell"><span class="product-icon" style="--row-tone:var(--green-strong);--row-soft:var(--green-soft)"><i class="ph-fill ph-wallet"></i></span><div class="product-copy"><strong>${esc(item.receipt || 'Pagamento')}</strong><span>Pagamento registrado</span></div></div></div>
+            <div class="table-cell product-wide" data-label="Comprovante"><div class="product-cell"><span class="product-icon" data-workspace-tone="green-strong"><i class="ph-fill ph-wallet"></i></span><div class="product-copy"><strong>${esc(item.receipt || 'Pagamento')}</strong><span>Pagamento registrado</span></div></div></div>
             <div class="table-cell" data-label="Método"><span class="status-badge status-info">${esc(item.method || 'Não informado')}</span></div>
-            <div class="table-cell value" data-label="Valor pago" style="color:var(--green-strong)">${money(item.amount)}</div>
+            <div class="table-cell value cx-text-success" data-label="Valor pago">${money(item.amount)}</div>
         </div>`).join('');
         root.innerHTML = `<section class="section-shell">${sectionHead(`${Number(data.total || records.length)} pagamento(s)`, 'receipts')}<div class="section-body">${financeHeaderHtml('payments')}${rows ? `<div class="data-table payments-table"><div class="table-head"><span>Data</span><span>Comprovante</span><span>Método</span><span>Valor pago</span></div>${rows}</div>` : empty('Nenhum pagamento registrado', 'Os pagamentos vinculados aos comprovantes aparecerão aqui.', 'ph-wallet')}${pager(data)}</div></section>`;
     }

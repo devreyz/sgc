@@ -207,7 +207,7 @@
                 tone="emerald"
             >
                 <x-slot:actions>
-                    <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                    <div class="flex gap-2 flex-wrap">
                         <button type="button" class="cx-btn cx-btn--sm" id="br-select-all">Selecionar todas</button>
                         <button type="button" class="cx-btn cx-btn--sm" id="br-clear-all">Limpar</button>
                     </div>
@@ -288,7 +288,7 @@
                 icon="package"
                 tone="success"
             >
-                <div id="br-items-workspace" style="display:grid;gap:.85rem"></div>
+                <div id="br-items-workspace" class="grid gap-3"></div>
             </x-campo.card>
         </div>
 
@@ -297,7 +297,7 @@
                 <div class="bp-summary-box">
                     <div class="bp-summary-line">
                         <span>Modalidade</span>
-                        <strong id="br-sum-mode" style="font-size:.86rem">Agrupado</strong>
+                        <strong id="br-sum-mode" class="text-sm">Agrupado</strong>
                     </div>
                     <div class="bp-summary-line">
                         <span>Unidades selecionadas</span>
@@ -307,17 +307,17 @@
                         <span>Total de itens</span>
                         <strong id="br-sum-items">0</strong>
                     </div>
-                    <div class="bp-summary-line" style="padding-top:.45rem;border-top:1px solid var(--cx-border)">
+                    <div class="bp-summary-line pt-2 border-t border-ui-border">
                         <span>Total estimado</span>
                         <strong id="br-sum-total">R$ 0,00</strong>
                     </div>
                 </div>
 
-                <p style="font-size:.77rem;color:var(--cx-secondary);line-height:1.45">
+                <p class="text-xs text-ui-secondary leading-normal">
                     Os valores são estimados com base na tabela de preços vigente. O faturamento final é emitido após a conferência das entregas.
                 </p>
 
-                <div style="display:grid;gap:.5rem">
+                <div class="grid gap-2">
                     <button class="cx-btn cx-btn--primary cx-btn--block" type="submit" id="br-submit-btn">
                         <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>
                         <span>Enviar solicitação</span>
@@ -417,7 +417,7 @@
         row.className = 'cx-mcard';
         row.dataset.reqRow = '1';
         row.innerHTML = `
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:.65rem;align-items:end">
+            <div class="cx-request-fields">
                 <label class="cx-field"><span>Produto</span>
                     <select class="cx-input product-select" name="items[${idx}][product_id]" data-campo-select data-campo-label="Produto" required></select>
                 </label>
@@ -425,10 +425,10 @@
                     <input class="cx-input qty-input" type="number" step="0.001" min="0.001" inputmode="decimal" name="items[${idx}][quantity]" value="${initialQty}" placeholder="0,000" required>
                 </label>
             </div>
-            <div class="cx-mcard-meta" style="align-items:center;justify-content:space-between">
+            <div class="cx-mcard-meta items-center justify-between">
                 <span data-line-meta>Selecione um produto para ver o preço</span>
-                <div style="display:flex;align-items:center;gap:.65rem">
-                    <strong data-line-total style="color:var(--cx-text);font-variant-numeric:tabular-nums">R$ 0,00</strong>
+                <div class="flex items-center gap-3">
+                    <strong data-line-total class="text-ui-text tabular-nums">R$ 0,00</strong>
                     <button type="button" class="cx-btn cx-btn--danger cx-btn--sm" data-remove-row><i class="ph ph-trash" aria-hidden="true"></i> Remover</button>
                 </div>
             </div>
@@ -486,7 +486,7 @@
                     <strong><i class="ph-duotone ph-stack" aria-hidden="true"></i> Total agrupado (${unitIds.length} unidade${unitIds.length > 1 ? 's' : ''})</strong>
                     <span class="cx-pill cx-tone-emerald">${unitLabels.slice(0, 2).join(', ')}${unitLabels.length > 2 ? ' +' + (unitLabels.length - 2) : ''}</span>
                 </div>
-                <div data-rows style="display:grid;gap:.65rem"></div>
+                <div data-rows class="grid gap-3"></div>
                 <div>
                     <button type="button" class="cx-btn cx-btn--soft cx-btn--sm" data-add-row>
                         <i class="ph ph-plus-circle" aria-hidden="true"></i> Adicionar produto
@@ -508,12 +508,12 @@
                 block.innerHTML = `
                     <div class="br-unit-block-head">
                         <strong><i class="ph-duotone ph-building-office" aria-hidden="true"></i> ${u.name}</strong>
-                        <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+                        <div class="flex flex-wrap gap-1.5">
                             ${unitIds.length > 1 && blockIdx === 0 ? `<button type="button" class="cx-btn cx-btn--sm" data-copy-to-others><i class="ph ph-copy" aria-hidden="true"></i> Copiar itens para outras unidades</button>` : ''}
                             <button type="button" class="cx-btn cx-btn--soft cx-btn--sm" data-add-row><i class="ph ph-plus-circle" aria-hidden="true"></i> Produto</button>
                         </div>
                     </div>
-                    <div data-rows style="display:grid;gap:.65rem"></div>
+                    <div data-rows class="grid gap-3"></div>
                 `;
                 const rowsHost = block.querySelector('[data-rows]');
                 const saved = preserve?.byUnit?.[cid]?.length ? preserve.byUnit[cid] : [{ productId: '', qty: '' }];

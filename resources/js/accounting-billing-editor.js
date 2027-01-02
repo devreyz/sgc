@@ -120,7 +120,7 @@
                 <label class="billing-field"><span>Aplicar a</span><select class="billing-select" data-annotation-target>
                     ${options.map(([value, label]) => `<option value="${escapeHtml(value)}" ${value === entry.target ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}
                 </select></label>
-                <label class="billing-field" style="grid-column:span 2"><span>Observação</span><textarea class="billing-textarea" data-annotation-text maxlength="1000" rows="2">${escapeHtml(entry.text)}</textarea></label>
+                <label class="billing-field col-span-full"><span>Observação</span><textarea class="billing-textarea" data-annotation-text maxlength="1000" rows="2">${escapeHtml(entry.text)}</textarea></label>
                 <button class="billing-btn" type="button" data-remove-report-annotation="${index}">Remover</button>
             </div>
         `).join('');

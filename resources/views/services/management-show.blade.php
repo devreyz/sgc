@@ -235,7 +235,7 @@
             <p><a href="{{ route('services.management.execute', [$tenantSlug, $order]) }}" class="btn btn-primary"><i class="ph-duotone ph-pencil-simple-line"></i> Preencher ou concluir esta ordem</a></p>
         @endif
 
-        <div class="ds-doc-actions" style="margin:.6rem 0">
+        <div class="ds-doc-actions my-2.5">
             @if(!$order->isBilled() && auth()->user()->checkPermissionTo('edit_service_order') && $execution)
                 <a class="ds-button secondary" href="{{ route('services.management.index', ['tenant' => $tenantSlug, 'q' => $order->number, 'status' => $order->operational_status, 'order_options' => $order->id]) }}">
                     <i class="ph ph-dots-three" aria-hidden="true"></i>
@@ -438,7 +438,7 @@
                 </span>
             </div>
 
-            <div style="display:flex;gap:.4rem;align-items:center">
+            <div class="flex items-center gap-2">
                 @if($hasComposition)
                     <span class="ds-section-meta">
                         {{ $obligations->count() }}
@@ -691,7 +691,7 @@
                                     </section>
                                 @endif
                                 @if($verificationIdentity)
-                                    <p style="margin:0 0 .65rem">
+                                    <p class="m-0 mb-3">
                                         <a class="ds-button blue" href="{{ route('financial-documents.show', $verificationIdentity->public_id) }}" target="_blank" rel="noopener">
                                             <i class="ph-duotone ph-qr-code"></i>
                                             Abrir comprovante, QR e fluxo seguro
@@ -1154,7 +1154,7 @@
                 @endif
             </div>
             @if(auth()->user()->checkPermissionTo('manage_service_receivables'))
-                <h3 style="margin-top:1rem">Recibos de pagamento</h3>
+                <h3 class="mt-4">Recibos de pagamento</h3>
                 <div class="ds-doc-actions">
                     @forelse($receipts as $event)
                         <a class="ds-button secondary" href="{{ route('services.management.payments.receipt', [$tenantSlug, $event, 'inline' => 1]) }}" target="_blank" rel="noopener" data-sgc-pdf>
@@ -1256,12 +1256,8 @@
             <header class="ds-dialog-head">
                 <div class="ds-dialog-head-main">
                     <span
-                        class="ds-dialog-head-icon"
+                        class="ds-dialog-head-icon ds-dialog-head-danger"
                         aria-hidden="true"
-                        style="
-                            background:var(--ds-red-soft);
-                            color:var(--ds-red);
-                        "
                     >
                         <i class="ph-duotone ph-warning-circle"></i>
                     </span>

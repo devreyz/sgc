@@ -78,21 +78,21 @@
     variant="sheet"
     size="md"
 >
-    <form id="acc-payment-form" data-acc-payment-form style="display:grid;gap:.8rem">
+    <form id="acc-payment-form" data-acc-payment-form class="grid gap-3">
         <div class="acc-pay-summary" data-acc-pay-summary></div>
         <div class="acc-pay-quick">
             <button type="button" class="acc-button" data-acc-pay-fill="full">Valor total restante</button>
             <button type="button" class="acc-button" data-acc-pay-fill="half">Metade do saldo</button>
         </div>
         <div class="acc-pay-grid">
-            <label class="acc-field">Valor recebido (R$)
-                <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" required>
+            <label class="acc-field"><span>Valor recebido (R$)</span>
+                <input class="acc-input" type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" required>
             </label>
-            <label class="acc-field">Data do recebimento
-                <input type="date" name="payment_date" value="{{ now()->toDateString() }}" required>
+            <label class="acc-field"><span>Data do recebimento</span>
+                <input class="acc-input" type="date" name="payment_date" value="{{ now()->toDateString() }}" required>
             </label>
-            <label class="acc-field">Forma de recebimento
-                <select name="payment_method" required>
+            <label class="acc-field"><span>Forma de recebimento</span>
+                <select class="acc-select" name="payment_method" required>
                     <option value="pix">PIX</option>
                     <option value="transfer">Transferência bancária</option>
                     <option value="cash">Dinheiro</option>
@@ -101,17 +101,17 @@
                     <option value="other">Outro</option>
                 </select>
             </label>
-            <label class="acc-field">Conta bancária
-                <select name="bank_account_id" data-acc-bank-accounts>
+            <label class="acc-field"><span>Conta bancária</span>
+                <select class="acc-select" name="bank_account_id" data-acc-bank-accounts>
                     <option value="">Não especificada</option>
                 </select>
             </label>
         </div>
-        <label class="acc-field">Nº do comprovante / documento (opcional)
-            <input type="text" name="document_number" maxlength="100" placeholder="Ex.: ID PIX, TED ou recibo">
+        <label class="acc-field"><span>Nº do comprovante / documento (opcional)</span>
+            <input class="acc-input" type="text" name="document_number" maxlength="100" placeholder="Ex.: ID PIX, TED ou recibo">
         </label>
-        <label class="acc-field">Observações (opcional)
-            <textarea name="notes" maxlength="1000" rows="2" placeholder="Informações úteis para o histórico financeiro..."></textarea>
+        <label class="acc-field"><span>Observações (opcional)</span>
+            <textarea class="acc-textarea" name="notes" maxlength="1000" rows="2" placeholder="Informações úteis para o histórico financeiro..."></textarea>
         </label>
         <div class="acc-action-feedback" data-payment-feedback aria-live="polite"></div>
     </form>
@@ -129,11 +129,11 @@
     variant="sheet"
     size="md"
 >
-    <div data-acc-send-buyer-body style="display:grid;gap:.8rem"></div>
+    <div data-acc-send-buyer-body class="acc-send-summary"></div>
     <div class="acc-action-feedback" data-acc-send-buyer-feedback aria-live="polite"></div>
     <x-slot:footer>
         <button class="campo-modal-btn" type="button" data-campo-modal-close>Voltar</button>
-        <button class="campo-modal-btn is-primary" type="button" data-acc-confirm-send-buyer>Confirmar e enviar ao comprador</button>
+        <button class="campo-modal-btn is-primary" type="button" data-acc-confirm-send-buyer>Confirmar envio</button>
     </x-slot:footer>
 </x-campo-modal>
 

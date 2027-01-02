@@ -11,2543 +11,10 @@
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
     <link rel="manifest" href="/manifest.json?v=campo">
     <meta name="theme-color" content="#173c2e">
-    <script>
-        try {
-            const savedTheme = localStorage.getItem('sgc-campo-theme') || localStorage.getItem('sgc-theme');
-            if (savedTheme === 'dark' || savedTheme === 'light') {
-                document.documentElement.setAttribute('data-theme', savedTheme);
-                document.querySelector('meta[name="theme-color"]').content = savedTheme === 'dark' ? '#101715' : '#173c2e';
-            }
-        } catch (e) {}
-    </script>
-    <style>
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        :root {
-            --primary: #173c2e;
-            --primary-hover: #214d3a;
-            --primary-soft: #e7f0e7;
-            --primary-border: #bfd4c4;
-            --secondary: #207346;
-            --danger: #a94a3b;
-            --danger-soft: #f9e9e5;
-            --warning: #926122;
-            --warning-soft: #fbf1db;
-            --success: #207346;
-            --success-soft: #e8f4e9;
-            --info: #386a8b;
-            --info-soft: #e9f2f6;
-
-            --bg: #f4f4ef;
-            --surface: #fffefb;
-            --surface-2: #f0f0e9;
-            --surface-3: #e7eae2;
-            --border: #d9e0d7;
-            --border-strong: #b9c7bc;
-            --text: #1d2922;
-            --text-muted: #58665c;
-            --text-light: #79857b;
-
-            --shadow-sm: 0 2px 8px rgba(23, 60, 46, .05);
-            --shadow-md: 0 10px 26px rgba(23, 60, 46, .09);
-            --shadow-lg: 0 22px 54px rgba(10, 30, 22, .22);
-
-            --radius: 14px;
-            --radius-sm: 10px;
-            --header-height: 58px;
-            --cart-width: 420px;
-            --resizer-width: 7px;
-        }
-        html[data-theme="dark"] {
-            color-scheme: dark;
-            --primary: #22b57e;
-            --primary-hover: #2bc98e;
-            --primary-soft: rgba(34, 181, 126, .16);
-            --primary-border: rgba(34, 181, 126, .34);
-            --secondary: #48c996;
-            --danger: #f87171;
-            --danger-soft: rgba(248, 113, 113, .14);
-            --warning: #fbbf24;
-            --warning-soft: rgba(251, 191, 36, .14);
-            --success: #34d399;
-            --success-soft: rgba(52, 211, 153, .14);
-            --info: #60a5fa;
-            --info-soft: rgba(96, 165, 250, .14);
-
-            --bg: #101715;
-            --surface: #16201d;
-            --surface-2: #1c2925;
-            --surface-3: #22322d;
-            --border: rgba(182, 211, 196, .16);
-            --border-strong: rgba(182, 211, 196, .28);
-            --text: #eff5f0;
-            --text-muted: #a6bbb0;
-            --text-light: #7c9489;
-        }
-
-        html, body {
-            min-width: 320px;
-            min-height: 100%;
-            margin: 0;
-            background: var(--bg);
-        }
-
-        body {
-            height: 100dvh;
-            overflow: hidden;
-            color: var(--text);
-            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        button, input, select, textarea { font: inherit; }
-        button, a { -webkit-tap-highlight-color: transparent; }
-        [hidden] { display: none !important; }
-
-        .pdv-layout {
-            display: grid;
-            height: 100dvh;
-            grid-template-rows: var(--header-height) minmax(0, 1fr);
-            background: var(--bg);
-        }
-
-        .pdv-header {
-            position: relative;
-            z-index: 80;
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            align-items: center;
-            gap: .75rem;
-            min-width: 0;
-            padding: 0 .85rem;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .pdv-brand {
-            display: inline-flex;
-            min-width: 0;
-            align-items: center;
-            gap: .55rem;
-        }
-
-        .pdv-brand-mark {
-            display: grid;
-            width: 34px;
-            height: 34px;
-            flex: 0 0 auto;
-            place-items: center;
-            border: 1px solid #0f6d33;
-            border-radius: 7px;
-            background: linear-gradient(145deg, #20a957, #116a35);
-            color: #fff;
-            box-shadow: 0 5px 12px rgba(22, 128, 61, .18);
-        }
-
-        .pdv-brand-mark i { font-size: 19px; }
-
-        .pdv-brand-copy strong,
-        .pdv-brand-copy span { display: block; }
-
-        .pdv-brand-copy strong {
-            font-size: .9rem;
-            font-weight: 800;
-            line-height: 1.05;
-            letter-spacing: -.02em;
-        }
-
-        .pdv-brand-copy span {
-            margin-top: .12rem;
-            color: var(--text-light);
-            font-size: .62rem;
-            font-weight: 600;
-        }
-
-        .pdv-header-center {
-            display: flex;
-            min-width: 0;
-            align-items: center;
-            justify-content: center;
-            gap: .65rem;
-        }
-
-        .pdv-tabs {
-            display: flex;
-            min-width: 0;
-            align-items: center;
-            gap: 2px;
-            overflow-x: auto;
-            padding: 3px;
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            background: var(--surface-2);
-            scrollbar-width: none;
-        }
-
-        .pdv-tabs::-webkit-scrollbar { display: none; }
-
-        .pdv-tab-btn {
-            position: relative;
-            display: inline-flex;
-            min-height: 34px;
-            flex: 0 0 auto;
-            align-items: center;
-            justify-content: center;
-            gap: .35rem;
-            padding: .45rem .66rem;
-            border: 0;
-            border-radius: 5px;
-            background: transparent;
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: .72rem;
-            font-weight: 700;
-            white-space: nowrap;
-            transition: background .14s ease, color .14s ease, box-shadow .14s ease;
-        }
-
-        .pdv-tab-btn i { font-size: 16px; }
-
-        .pdv-tab-btn:hover {
-            background: #e8eeea;
-            color: var(--text);
-        }
-
-        .pdv-tab-btn.active {
-            background: var(--surface);
-            color: var(--primary);
-            box-shadow: 0 1px 3px rgba(15,39,24,.10);
-        }
-
-        .pdv-tab-badge {
-            display: inline-grid;
-            min-width: 18px;
-            height: 18px;
-            place-items: center;
-            padding: 0 4px;
-            border-radius: 4px;
-            background: var(--warning);
-            color: #fff;
-            font-size: .56rem;
-            font-weight: 800;
-        }
-
-        .pdv-stats-bar {
-            display: flex;
-            min-width: 0;
-            align-items: center;
-            gap: .35rem;
-        }
-
-        .stat-chip {
-            display: inline-flex;
-            min-height: 30px;
-            align-items: center;
-            gap: .28rem;
-            padding: .35rem .5rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-            color: var(--text-muted);
-            font-size: .64rem;
-            font-weight: 650;
-            white-space: nowrap;
-        }
-
-        .stat-chip i { font-size: 14px; }
-        .stat-chip .val { color: var(--text); font-weight: 800; }
-        .stat-chip.success i, .stat-chip.success .val { color: var(--success); }
-        .stat-chip.warning i, .stat-chip.warning .val { color: var(--warning); }
-
-        .pdv-header-actions {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: .4rem;
-        }
-
-        .header-icon-btn,
-        .nav-link {
-            display: inline-flex;
-            min-height: 34px;
-            align-items: center;
-            justify-content: center;
-            gap: .35rem;
-            padding: .45rem .55rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: .68rem;
-            font-weight: 700;
-            text-decoration: none;
-            transition: border-color .14s ease, color .14s ease, background .14s ease;
-        }
-
-        .header-icon-btn:hover,
-        .nav-link:hover {
-            border-color: var(--primary-border);
-            background: var(--primary-soft);
-            color: var(--primary);
-        }
-
-        .header-icon-btn i,
-        .nav-link i { font-size: 16px; }
-
-        .tab-panels-shell {
-            display: flex;
-            min-height: 0;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .tab-panel {
-            display: none;
-            height: 100%;
-            min-height: 0;
-            overflow: hidden;
-        }
-
-        .tab-panel.active {
-            display: flex;
-            min-height: 0;
-            flex-direction: column;
-        }
-
-        .pdv-body {
-            display: grid;
-            min-height: 0;
-            flex: 1;
-            grid-template-columns: minmax(430px, 1fr) var(--resizer-width) minmax(320px, var(--cart-width));
-            overflow: hidden;
-        }
-
-        .pdv-main {
-            display: flex;
-            min-width: 0;
-            min-height: 0;
-            flex-direction: column;
-            overflow: hidden;
-            background: var(--bg);
-        }
-
-        .search-section {
-            position: relative;
-            z-index: 30;
-            display: grid;
-            grid-template-columns: minmax(260px, 1fr) auto;
-            gap: .65rem;
-            align-items: center;
-            padding: .65rem .75rem;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface);
-        }
-
-        .search-wrapper {
-            position: relative;
-            min-width: 0;
-        }
-
-        .search-wrapper > i {
-            position: absolute;
-            z-index: 2;
-            top: 50%;
-            left: .7rem;
-            color: var(--text-light);
-            font-size: 18px;
-            transform: translateY(-50%);
-            pointer-events: none;
-        }
-
-        .search-input {
-            width: 100%;
-            min-height: 42px;
-            padding: .6rem 5.2rem .6rem 2.35rem;
-            border: 1px solid var(--border-strong);
-            border-radius: 7px;
-            outline: none;
-            background: var(--surface);
-            color: var(--text);
-            font-size: .86rem;
-            font-weight: 560;
-            transition: border-color .14s ease, box-shadow .14s ease;
-        }
-
-        .search-input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(22,128,61,.12);
-        }
-
-        .search-shortcut {
-            position: absolute;
-            top: 50%;
-            right: .48rem;
-            display: inline-flex;
-            align-items: center;
-            gap: .28rem;
-            padding: .28rem .4rem;
-            border: 1px solid var(--border);
-            border-radius: 5px;
-            background: var(--surface-2);
-            color: var(--text-light);
-            font-size: .58rem;
-            font-weight: 760;
-            transform: translateY(-50%);
-            pointer-events: none;
-        }
-
-        .search-results {
-            position: absolute;
-            z-index: 120;
-            top: calc(100% + 4px);
-            right: 0;
-            left: 0;
-            display: none;
-            max-height: min(380px, 55dvh);
-            overflow-y: auto;
-            border: 1px solid var(--border-strong);
-            border-radius: 7px;
-            background: var(--surface);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .search-results.active { display: block; }
-
-        .search-item {
-            display: grid;
-            grid-template-columns: 32px minmax(0,1fr) auto;
-            gap: .55rem;
-            align-items: center;
-            padding: .62rem .7rem;
-            border-bottom: 1px solid var(--border);
-            cursor: pointer;
-        }
-
-        .search-item:last-child { border-bottom: 0; }
-        .search-item:hover { background: var(--primary-soft); }
-
-        .search-item-icon {
-            display: grid;
-            width: 30px;
-            height: 30px;
-            place-items: center;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-2);
-            color: var(--primary);
-        }
-
-        .search-item-icon i { font-size: 16px; }
-        .search-item-info { min-width: 0; }
-        .search-item-name {
-            overflow: hidden;
-            font-size: .75rem;
-            font-weight: 760;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .search-item-meta { margin-top: .12rem; color: var(--text-light); font-size: .62rem; }
-        .search-item-price { color: var(--primary); font-size: .8rem; font-weight: 820; white-space: nowrap; }
-
-        .product-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: .45rem;
-        }
-
-        .product-counter,
-        .scan-status {
-            display: inline-flex;
-            min-height: 34px;
-            align-items: center;
-            gap: .32rem;
-            padding: .42rem .55rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-2);
-            color: var(--text-muted);
-            font-size: .63rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .product-counter i,
-        .scan-status i { font-size: 15px; }
-        .scan-status i { color: var(--primary); }
-
-        .product-table-shell {
-            display: flex;
-            min-height: 0;
-            flex: 1;
-            flex-direction: column;
-            margin: .65rem;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--surface);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .product-table-head {
-            display: grid;
-            grid-template-columns: minmax(220px, 1fr) 120px 115px 105px 46px;
-            gap: .5rem;
-            align-items: center;
-            min-height: 38px;
-            padding: 0 .65rem;
-            border-bottom: 1px solid var(--border-strong);
-            background: #edf2ef;
-            color: var(--text-muted);
-            font-size: .58rem;
-            font-weight: 800;
-            letter-spacing: .045em;
-            text-transform: uppercase;
-        }
-
-        .product-table-head span:nth-child(n+2) { text-align: right; }
-        .product-table-head span:last-child { text-align: center; }
-
-        .products-area {
-            min-height: 0;
-            flex: 1;
-            overflow-y: auto;
-            padding: 0;
-            background: var(--surface);
-        }
-
-        .products-grid {
-            display: block;
-            min-width: 0;
-        }
-
-        .product-row {
-            display: grid;
-            width: 100%;
-            grid-template-columns: minmax(220px, 1fr) 120px 115px 105px 46px;
-            gap: .5rem;
-            align-items: center;
-            min-height: 54px;
-            padding: .42rem .65rem;
-            border: 0;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--text);
-            cursor: pointer;
-            text-align: left;
-            transition: background .12s ease, box-shadow .12s ease;
-        }
-
-        .product-row:last-child { border-bottom: 0; }
-        .product-row:hover { background: #f3f8f5; }
-        .product-row.is-selected {
-            position: relative;
-            z-index: 1;
-            background: var(--primary-soft);
-            box-shadow: inset 3px 0 0 var(--primary);
-        }
-
-        .product-main {
-            display: flex;
-            min-width: 0;
-            align-items: center;
-            gap: .55rem;
-        }
-
-        .product-icon {
-            display: grid;
-            width: 32px;
-            height: 32px;
-            flex: 0 0 auto;
-            place-items: center;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-2);
-            color: var(--primary);
-        }
-
-        .product-icon i { font-size: 17px; }
-
-        .product-copy { min-width: 0; }
-        .product-card-name {
-            overflow: hidden;
-            font-size: .75rem;
-            font-weight: 760;
-            line-height: 1.25;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .product-card-sku {
-            margin-top: .15rem;
-            overflow: hidden;
-            color: var(--text-light);
-            font-size: .6rem;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .product-cell {
-            min-width: 0;
-            text-align: right;
-            font-size: .7rem;
-            font-weight: 660;
-        }
-
-        .product-card-price {
-            color: var(--primary);
-            font-size: .82rem;
-            font-weight: 830;
-        }
-
-        .product-card-stock {
-            display: inline-flex;
-            min-height: 24px;
-            align-items: center;
-            justify-content: flex-end;
-            padding: .28rem .4rem;
-            border: 1px solid transparent;
-            border-radius: 5px;
-            font-size: .6rem;
-            font-weight: 760;
-            white-space: nowrap;
-        }
-
-        .stock-ok { border-color: #b7dec4; background: #edf8f1; color: #116a35; }
-        .stock-low { border-color: #f0c998; background: var(--warning-soft); color: #93420a; }
-        .stock-out { border-color: #efb4ae; background: var(--danger-soft); color: var(--danger); }
-
-        .product-add {
-            display: grid;
-            width: 30px;
-            height: 30px;
-            place-items: center;
-            justify-self: end;
-            border: 1px solid var(--primary);
-            border-radius: 6px;
-            background: var(--surface);
-            color: var(--primary);
-        }
-
-        .product-add i { font-size: 16px; }
-        .product-row:hover .product-add,
-        .product-row.is-selected .product-add {
-            background: var(--primary);
-            color: #fff;
-        }
-
-        .products-empty {
-            display: grid;
-            min-height: 280px;
-            place-items: center;
-            padding: 2rem;
-            color: var(--text-light);
-            text-align: center;
-        }
-
-        .products-empty i {
-            display: block;
-            margin-bottom: .55rem;
-            color: var(--primary);
-            font-size: 32px;
-        }
-
-        .shortcut-strip {
-            display: flex;
-            align-items: center;
-            gap: .65rem;
-            overflow-x: auto;
-            padding: .45rem .75rem;
-            border-top: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--text-light);
-            scrollbar-width: none;
-        }
-
-        .shortcut-strip::-webkit-scrollbar { display: none; }
-
-        .shortcut-item {
-            display: inline-flex;
-            flex: 0 0 auto;
-            align-items: center;
-            gap: .3rem;
-            font-size: .59rem;
-            font-weight: 650;
-            white-space: nowrap;
-        }
-
-        .key {
-            display: inline-grid;
-            min-width: 22px;
-            height: 20px;
-            place-items: center;
-            padding: 0 4px;
-            border: 1px solid var(--border-strong);
-            border-bottom-width: 2px;
-            border-radius: 4px;
-            background: var(--surface-2);
-            color: var(--text-muted);
-            font-size: .54rem;
-            font-weight: 800;
-        }
-
-        .panel-resizer {
-            position: relative;
-            z-index: 15;
-            width: var(--resizer-width);
-            cursor: col-resize;
-            background: #dfe7e2;
-            touch-action: none;
-            transition: background .14s ease;
-        }
-
-        .panel-resizer::before {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 3px;
-            height: 44px;
-            border-radius: 2px;
-            background: #9daf9f;
-            content: "";
-            transform: translate(-50%, -50%);
-        }
-
-        .panel-resizer:hover,
-        .panel-resizer.is-dragging {
-            background: var(--primary-border);
-        }
-
-        .panel-resizer:focus-visible {
-            outline: 2px solid var(--primary);
-            outline-offset: -2px;
-        }
-
-        .cart-panel {
-            display: flex;
-            min-width: 0;
-            min-height: 0;
-            flex-direction: column;
-            overflow: hidden;
-            border-left: 1px solid var(--border);
-            background: var(--surface);
-        }
-
-        .cart-header {
-            display: flex;
-            min-height: 52px;
-            align-items: center;
-            justify-content: space-between;
-            gap: .6rem;
-            padding: .55rem .7rem;
-            border-bottom: 1px solid var(--border);
-            background: #f8faf9;
-        }
-
-        .cart-title {
-            display: inline-flex;
-            min-width: 0;
-            align-items: center;
-            gap: .45rem;
-            font-size: .78rem;
-            font-weight: 810;
-        }
-
-        .cart-title i { color: var(--primary); font-size: 19px; }
-
-        .cart-count {
-            display: inline-grid;
-            min-width: 22px;
-            height: 22px;
-            place-items: center;
-            padding: 0 5px;
-            border-radius: 5px;
-            background: var(--primary);
-            color: #fff;
-            font-size: .58rem;
-            font-weight: 800;
-        }
-
-        .cart-header-tools {
-            display: flex;
-            align-items: center;
-            gap: .35rem;
-        }
-
-        .icon-btn,
-        .modal-close {
-            display: grid;
-            width: 32px;
-            height: 32px;
-            place-items: center;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-            color: var(--text-muted);
-            cursor: pointer;
-            transition: border-color .14s ease, color .14s ease, background .14s ease;
-        }
-
-        .icon-btn:hover,
-        .modal-close:hover {
-            border-color: var(--primary-border);
-            background: var(--primary-soft);
-            color: var(--primary);
-        }
-
-        .icon-btn i,
-        .modal-close i { font-size: 17px; }
-
-        .cart-items {
-            min-height: 0;
-            flex: 1;
-            overflow-y: auto;
-            padding: .35rem .55rem;
-        }
-
-        .cart-empty {
-            display: flex;
-            height: 100%;
-            min-height: 220px;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            gap: .45rem;
-            padding: 1.4rem;
-            color: var(--text-light);
-            text-align: center;
-        }
-
-        .cart-empty i {
-            color: var(--primary);
-            font-size: 36px;
-            opacity: .72;
-        }
-
-        .cart-empty p {
-            max-width: 230px;
-            margin: 0;
-            font-size: .7rem;
-            line-height: 1.5;
-        }
-
-        .cart-item {
-            display: grid;
-            grid-template-columns: minmax(0,1fr) auto auto 28px;
-            gap: .45rem;
-            align-items: center;
-            min-height: 58px;
-            padding: .48rem .25rem;
-            border-bottom: 1px solid var(--border);
-            border-radius: 0;
-        }
-
-        .cart-item:hover { background: #f8faf9; }
-
-        .cart-item-info { min-width: 0; }
-        .cart-item-name {
-            overflow: hidden;
-            font-size: .7rem;
-            font-weight: 750;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .cart-item-detail {
-            margin-top: .13rem;
-            color: var(--text-light);
-            font-size: .58rem;
-        }
-
-        .cart-item-qty {
-            display: grid;
-            grid-template-columns: 25px 42px 25px;
-            align-items: center;
-        }
-
-        .qty-btn {
-            display: grid;
-            width: 25px;
-            height: 27px;
-            place-items: center;
-            border: 1px solid var(--border-strong);
-            border-radius: 4px;
-            background: var(--surface);
-            color: var(--text);
-            cursor: pointer;
-            font-size: .75rem;
-            font-weight: 800;
-        }
-
-        .qty-btn:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-        }
-
-        .qty-val {
-            width: 42px;
-            height: 27px;
-            border: 1px solid var(--border-strong);
-            border-right: 0;
-            border-left: 0;
-            outline: 0;
-            background: var(--surface);
-            color: var(--text);
-            font-size: .66rem;
-            font-weight: 760;
-            text-align: center;
-        }
-
-        .cart-item-total {
-            min-width: 72px;
-            color: var(--text);
-            font-size: .7rem;
-            font-weight: 820;
-            text-align: right;
-            white-space: nowrap;
-        }
-
-        .cart-item-remove,
-        .payment-entry-remove {
-            display: grid;
-            width: 28px;
-            height: 28px;
-            place-items: center;
-            border: 0;
-            border-radius: 5px;
-            background: transparent;
-            color: var(--text-light);
-            cursor: pointer;
-        }
-
-        .cart-item-remove:hover,
-        .payment-entry-remove:hover {
-            background: var(--danger-soft);
-            color: var(--danger);
-        }
-
-        .cart-item-remove i,
-        .payment-entry-remove i { font-size: 15px; }
-
-        #discountSection {
-            padding: .5rem .7rem !important;
-            border-top: 1px solid var(--border) !important;
-            background: #fafcfb;
-        }
-
-        .discount-row {
-            display: grid;
-            grid-template-columns: minmax(0,1fr) 82px 35px 35px;
-            gap: .35rem;
-            align-items: center;
-            padding: 0;
-        }
-
-        .discount-row > span {
-            font-size: .67rem !important;
-            font-weight: 700 !important;
-            color: var(--text-muted) !important;
-        }
-
-        .discount-input,
-        .payment-entry-amount {
-            width: 100%;
-            min-height: 34px;
-            padding: .42rem .5rem;
-            border: 1px solid var(--border-strong);
-            border-radius: 5px;
-            outline: 0;
-            background: var(--surface);
-            color: var(--text);
-            font-size: .7rem;
-            font-weight: 700;
-            text-align: right;
-        }
-
-        .discount-input:focus,
-        .payment-entry-amount:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 2px rgba(22,128,61,.10);
-        }
-
-        .discount-type-btn {
-            min-height: 34px;
-            padding: .4rem;
-            border: 1px solid var(--border-strong);
-            border-radius: 5px;
-            background: var(--surface);
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: .65rem;
-            font-weight: 780;
-        }
-
-        .discount-type-btn.active {
-            border-color: var(--primary);
-            background: var(--primary-soft);
-            color: var(--primary);
-        }
-
-        .cart-footer {
-            padding: .65rem .7rem;
-            border-top: 1px solid var(--border);
-            background: var(--surface);
-        }
-
-        .cart-totals {
-            display: grid;
-            gap: .25rem;
-            margin-bottom: .55rem;
-        }
-
-        .total-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: .6rem;
-            color: var(--text-muted);
-            font-size: .66rem;
-        }
-
-        .total-row.grand {
-            margin-top: .25rem;
-            padding-top: .55rem;
-            border-top: 1px solid var(--border-strong);
-            color: var(--text);
-            font-size: 1rem;
-            font-weight: 850;
-        }
-
-        .total-row.grand span:last-child {
-            color: var(--primary);
-            font-size: 1.18rem;
-        }
-
-        .total-row .discount { color: var(--danger); }
-
-        .cart-actions {
-            display: grid;
-            grid-template-columns: 40px minmax(0,1fr);
-            gap: .45rem;
-        }
-
-        .btn-pdv,
-        .btn-sm,
-        .btn-new-sale {
-            display: inline-flex;
-            min-height: 40px;
-            align-items: center;
-            justify-content: center;
-            gap: .4rem;
-            padding: .55rem .7rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: .7rem;
-            font-weight: 760;
-            text-decoration: none;
-            transition: border-color .14s ease, background .14s ease, color .14s ease, transform .14s ease;
-        }
-
-        .btn-pdv:hover,
-        .btn-sm:hover,
-        .btn-new-sale:hover { transform: translateY(-1px); }
-
-        .btn-pdv i,
-        .btn-sm i,
-        .btn-new-sale i { font-size: 16px; }
-
-        .btn-pay,
-        .btn-sm.primary,
-        .btn-new-sale {
-            border-color: var(--primary);
-            background: var(--primary);
-            color: #fff;
-        }
-
-        .btn-pay:hover,
-        .btn-sm.primary:hover,
-        .btn-new-sale:hover { background: var(--primary-hover); }
-
-        .btn-pay:disabled,
-        .btn-sm:disabled {
-            cursor: not-allowed;
-            opacity: .46;
-            transform: none;
-        }
-
-        .btn-clear {
-            width: 40px;
-            padding: 0;
-            color: var(--danger);
-        }
-
-        .btn-clear:hover {
-            border-color: #e8aaa4;
-            background: var(--danger-soft);
-        }
-
-        .cart-fab {
-            position: fixed;
-            z-index: 180;
-            right: .75rem;
-            bottom: max(.75rem, env(safe-area-inset-bottom));
-            display: none;
-            min-width: 142px;
-            height: 48px;
-            align-items: center;
-            justify-content: center;
-            gap: .45rem;
-            padding: 0 .85rem;
-            border: 1px solid #0f6d33;
-            border-radius: 8px;
-            background: var(--primary);
-            color: #fff;
-            box-shadow: var(--shadow-lg);
-            cursor: pointer;
-            font-size: .72rem;
-            font-weight: 780;
-        }
-
-        .cart-fab i { font-size: 20px; }
-
-        .cart-fab-count {
-            display: inline-grid;
-            min-width: 22px;
-            height: 22px;
-            place-items: center;
-            padding: 0 5px;
-            border-radius: 5px;
-            background: #fff;
-            color: var(--primary);
-            font-size: .6rem;
-            font-weight: 850;
-        }
-
-        .panel-searchbar {
-            display: grid;
-            grid-template-columns: auto minmax(180px,1fr) auto auto;
-            gap: .5rem;
-            align-items: center;
-            padding: .65rem .75rem;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface);
-        }
-
-        .panel-searchbar > i {
-            color: var(--text-light);
-            font-size: 17px;
-        }
-
-        .panel-searchbar input,
-        .panel-searchbar select,
-        .form-input {
-            width: 100%;
-            min-height: 38px;
-            padding: .5rem .62rem;
-            border: 1px solid var(--border-strong) !important;
-            border-radius: 6px !important;
-            outline: 0;
-            background: var(--surface) !important;
-            color: var(--text);
-            font-size: .72rem !important;
-        }
-
-        .panel-searchbar input:focus,
-        .panel-searchbar select:focus,
-        .form-input:focus {
-            border-color: var(--primary) !important;
-            box-shadow: 0 0 0 3px rgba(22,128,61,.10);
-        }
-
-        .tab-panel-scroll {
-            min-height: 0;
-            flex: 1;
-            overflow-y: auto;
-            padding: .65rem;
-            background: var(--bg);
-        }
-
-        .fiado-card,
-        .client-card,
-        .hist-sale-card {
-            margin: 0 0 .45rem;
-            padding: .7rem .75rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-            box-shadow: var(--shadow-sm);
-            transition: border-color .14s ease, background .14s ease;
-        }
-
-        .client-card,
-        .hist-sale-card { cursor: pointer; }
-
-        .fiado-card:hover,
-        .client-card:hover,
-        .hist-sale-card:hover {
-            border-color: var(--primary-border);
-            background: #fafcfb;
-        }
-
-        .fiado-card-header,
-        .hist-sale-header {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: .7rem;
-            margin-bottom: .35rem;
-        }
-
-        .fiado-card-body {
-            color: var(--text-muted);
-            font-size: .68rem;
-        }
-
-        .fiado-amount-due {
-            color: var(--warning);
-            font-size: 1rem;
-            font-weight: 850;
-        }
-
-        .client-avatar {
-            display: grid;
-            width: 38px;
-            height: 38px;
-            flex: 0 0 auto;
-            place-items: center;
-            border: 1px solid var(--primary-border);
-            border-radius: 7px;
-            background: var(--primary-soft);
-            color: var(--primary);
-            font-size: .8rem;
-            font-weight: 800;
-        }
-
-        .badge-sm,
-        .badge-completed,
-        .badge-cancelled,
-        .badge-fiado {
-            display: inline-flex;
-            align-items: center;
-            gap: .25rem;
-            padding: .25rem .42rem;
-            border-radius: 4px !important;
-            font-size: .58rem;
-            font-weight: 780;
-        }
-
-        .badge-completed { background: var(--success-soft); color: var(--success); }
-        .badge-cancelled { background: var(--danger-soft); color: var(--danger); }
-        .badge-fiado { background: var(--warning-soft); color: var(--warning); }
-
-        .modal-overlay,
-        .success-overlay {
-            position: fixed;
-            z-index: 500;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 1rem;
-            background: rgba(8, 20, 12, .62);
-            backdrop-filter: blur(5px);
-        }
-
-        .modal-overlay.active,
-        .success-overlay.active { display: flex; }
-
-        .modal {
-            width: min(100%, 560px);
-            max-height: min(92dvh, 820px);
-            overflow-y: auto;
-            border: 1px solid var(--border-strong);
-            border-radius: 8px;
-            background: var(--surface);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .modal-header {
-            position: sticky;
-            z-index: 5;
-            top: 0;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: .8rem;
-            padding: .8rem .9rem;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface);
-        }
-
-        .modal-header h2 {
-            margin: 0;
-            font-size: .92rem;
-            font-weight: 820;
-            letter-spacing: -.015em;
-        }
-
-        .modal-body { padding: .9rem; }
-        .modal-footer {
-            position: sticky;
-            z-index: 5;
-            bottom: 0;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: .5rem;
-            padding: .7rem .9rem;
-            border-top: 1px solid var(--border);
-            background: var(--surface);
-        }
-
-        .form-group { margin-bottom: .75rem; }
-
-        .form-label {
-            display: block;
-            margin-bottom: .3rem;
-            color: var(--text);
-            font-size: .68rem;
-            font-weight: 730;
-        }
-
-        textarea.form-input { min-height: 76px; resize: vertical; }
-
-        .form-row {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0,1fr));
-            gap: .65rem;
-        }
-
-        .payment-methods-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0,1fr));
-            gap: .4rem;
-            margin-bottom: .7rem;
-        }
-
-        .payment-method-btn {
-            display: flex;
-            min-height: 64px;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            gap: .28rem;
-            padding: .45rem;
-            border: 1px solid var(--border-strong);
-            border-radius: 6px;
-            background: var(--surface);
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: .65rem;
-            font-weight: 720;
-        }
-
-        .payment-method-btn:hover,
-        .payment-method-btn.active {
-            border-color: var(--primary);
-            background: var(--primary-soft);
-            color: var(--primary);
-        }
-
-        .payment-method-btn i,
-        .payment-method-btn svg {
-            width: 20px;
-            height: 20px;
-            font-size: 20px;
-        }
-
-        .payment-entry {
-            display: grid;
-            grid-template-columns: 95px minmax(0,1fr) 30px;
-            gap: .5rem;
-            align-items: center;
-            margin-bottom: .4rem;
-            padding: .45rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-2);
-        }
-
-        .payment-entry-method {
-            overflow: hidden;
-            font-size: .67rem;
-            font-weight: 730;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .payment-summary {
-            margin-top: .65rem;
-            padding: .65rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-2);
-        }
-
-        .payment-summary-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: .6rem;
-            padding: .2rem 0;
-            font-size: .68rem;
-        }
-
-        .payment-summary-row.total {
-            margin-top: .35rem;
-            padding-top: .5rem;
-            border-top: 1px solid var(--border-strong);
-            font-size: .92rem;
-            font-weight: 830;
-        }
-
-        .payment-summary-row .change { color: var(--success); font-weight: 800; }
-        .payment-summary-row .remaining { color: var(--danger); font-weight: 800; }
-
-        .toggle-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: .8rem;
-            padding: .55rem 0;
-        }
-
-        .toggle-label { font-size: .72rem; font-weight: 680; }
-
-        .toggle-switch {
-            position: relative;
-            width: 42px;
-            height: 24px;
-            border: 1px solid var(--border-strong);
-            border-radius: 8px;
-            background: #dce4df;
-            cursor: pointer;
-        }
-
-        .toggle-switch::after {
-            position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 16px;
-            height: 16px;
-            border-radius: 5px;
-            background: #fff;
-            box-shadow: 0 1px 3px rgba(15,39,24,.24);
-            content: "";
-            transition: transform .16s ease;
-        }
-
-        .toggle-switch.active {
-            border-color: var(--primary);
-            background: var(--primary);
-        }
-
-        .toggle-switch.active::after { transform: translateX(18px); }
-
-        .customer-select-area { position: relative; }
-
-        .customer-dropdown {
-            position: absolute;
-            z-index: 30;
-            top: calc(100% + 4px);
-            right: 0;
-            left: 0;
-            display: none;
-            max-height: 220px;
-            overflow-y: auto;
-            border: 1px solid var(--border-strong);
-            border-radius: 6px;
-            background: var(--surface);
-            box-shadow: var(--shadow-md);
-        }
-
-        .customer-dropdown.active { display: block; }
-
-        .customer-option {
-            padding: .55rem .65rem;
-            border-bottom: 1px solid var(--border);
-            cursor: pointer;
-            font-size: .7rem;
-        }
-
-        .customer-option:last-child { border-bottom: 0; }
-        .customer-option:hover { background: var(--primary-soft); }
-        .customer-option .name { font-weight: 730; }
-        .customer-option .meta { margin-top: .12rem; color: var(--text-light); font-size: .6rem; }
-
-        .success-card {
-            width: min(92%, 390px);
-            padding: 1.5rem;
-            border: 1px solid var(--border-strong);
-            border-radius: 8px;
-            background: var(--surface);
-            box-shadow: var(--shadow-lg);
-            text-align: center;
-            animation: popIn .22s ease;
-        }
-
-        @keyframes popIn {
-            from { opacity: 0; transform: translateY(10px) scale(.98); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .success-icon {
-            display: grid;
-            width: 56px;
-            height: 56px;
-            place-items: center;
-            margin: 0 auto .8rem;
-            border: 1px solid var(--primary-border);
-            border-radius: 8px;
-            background: var(--primary-soft);
-            color: var(--primary);
-        }
-
-        .success-icon i,
-        .success-icon svg { width: 28px; height: 28px; font-size: 28px; }
-
-        .success-card h2 {
-            margin: 0 0 .35rem;
-            font-size: 1.05rem;
-            font-weight: 850;
-        }
-
-        .success-card .sale-code { margin-bottom: .65rem; color: var(--text-muted); font-size: .7rem; }
-        .success-card .sale-total { margin-bottom: .25rem; color: var(--primary); font-size: 1.65rem; font-weight: 860; }
-        .success-card .sale-change { margin-bottom: 1rem; color: var(--text-muted); font-size: .75rem; }
-
-        .shortcut-modal { width: min(100%, 660px); }
-
-        .shortcut-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0,1fr));
-            gap: .45rem;
-        }
-
-        .shortcut-help-item {
-            display: grid;
-            grid-template-columns: 72px minmax(0,1fr);
-            gap: .55rem;
-            align-items: center;
-            padding: .55rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-2);
-        }
-
-        .shortcut-help-item strong {
-            font-size: .67rem;
-            font-weight: 760;
-        }
-
-        .shortcut-help-item span {
-            color: var(--text-light);
-            font-size: .6rem;
-        }
-
-        .shortcut-help-keys {
-            display: flex;
-            align-items: center;
-            gap: .2rem;
-        }
-
-        .toast {
-            position: fixed;
-            z-index: 700;
-            bottom: 1rem;
-            left: 50%;
-            min-width: 260px;
-            max-width: min(420px, calc(100% - 2rem));
-            padding: .65rem .8rem;
-            border: 1px solid #26372d;
-            border-radius: 6px;
-            background: #14231a;
-            color: #fff;
-            box-shadow: var(--shadow-lg);
-            font-size: .7rem;
-            font-weight: 650;
-            opacity: 0;
-            transform: translate(-50%, 20px);
-            transition: opacity .2s ease, transform .2s ease;
-            pointer-events: none;
-        }
-
-        .toast.show {
-            opacity: 1;
-            transform: translate(-50%, 0);
-        }
-
-        .ph-spinner-gap { animation: spinIcon .8s linear infinite; }
-        @keyframes spinIcon { to { transform: rotate(360deg); } }
-
-        .fade-in { animation: fadeIn .18s ease; }
-        .slide-up { animation: slideUp .18s ease; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-
-        ::-webkit-scrollbar { width: 7px; height: 7px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { border-radius: 4px; background: #becbc2; }
-        ::-webkit-scrollbar-thumb:hover { background: #9faf9f; }
-
-        .pdv-layout [style*="border-radius:20px"],
-        .pdv-layout [style*="border-radius: 20px"],
-        .pdv-layout [style*="border-radius:10px"],
-        .pdv-layout [style*="border-radius: 10px"],
-        .pdv-layout [style*="border-radius:12px"],
-        .pdv-layout [style*="border-radius: 12px"] {
-            border-radius: 6px !important;
-        }
-
-        @media (max-width: 1180px) {
-            .pdv-stats-bar .stat-chip:nth-child(3) { display: none; }
-            .pdv-body { grid-template-columns: minmax(390px, 1fr) var(--resizer-width) minmax(310px, var(--cart-width)); }
-        }
-
-        @media (max-width: 1023px) {
-            :root { --header-height: 56px; }
-
-            .pdv-header {
-                grid-template-columns: auto minmax(0,1fr) auto;
-                padding: 0 .55rem;
-            }
-
-            .pdv-brand-copy span,
-            .pdv-stats-bar { display: none; }
-
-            .pdv-header-center { justify-content: flex-start; overflow: hidden; }
-            .pdv-tabs { justify-content: flex-start; }
-            .pdv-tab-btn { min-width: 38px; padding-right: .5rem; padding-left: .5rem; }
-            .pdv-body { display: flex; flex-direction: column; }
-            .panel-resizer { display: none; }
-
-            .cart-panel {
-                position: fixed;
-                z-index: 210;
-                inset: var(--header-height) 0 0;
-                border-left: 0;
-                transform: translateY(105%);
-                transition: transform .24s cubic-bezier(.2,.8,.2,1);
-            }
-
-            .cart-panel.open { transform: translateY(0); }
-            .cart-fab { display: inline-flex; }
-
-            .shortcut-strip { padding-right: 10rem; }
-        }
-
-        @media (max-width: 720px) {
-            .pdv-brand-copy { display: none; }
-            .pdv-header { gap: .4rem; }
-            .pdv-tab-btn span.hide-sm { display: none; }
-            .header-icon-btn span,
-            .nav-link span { display: none; }
-            .header-icon-btn,
-            .nav-link { width: 34px; padding: 0; }
-
-            .search-section {
-                grid-template-columns: 1fr;
-                gap: .4rem;
-                padding: .5rem;
-            }
-
-            .product-toolbar { justify-content: space-between; }
-            .scan-status { display: none; }
-
-            .product-table-shell { margin: .45rem; }
-            .product-table-head {
-                grid-template-columns: minmax(150px,1fr) 86px 72px 38px;
-            }
-            .product-table-head span:nth-child(3) { display: none; }
-            .product-row {
-                grid-template-columns: minmax(150px,1fr) 86px 72px 38px;
-                min-height: 58px;
-                padding-right: .45rem;
-                padding-left: .45rem;
-            }
-            .product-row .product-unit-cell { display: none; }
-            .product-card-stock { padding-right: .2rem; padding-left: .2rem; font-size: .55rem; }
-            .product-icon { width: 30px; height: 30px; }
-            .product-card-name { font-size: .7rem; }
-
-            .panel-searchbar {
-                grid-template-columns: auto minmax(140px,1fr) auto;
-                padding: .5rem;
-            }
-
-            .panel-searchbar select {
-                grid-column: 2 / -1;
-            }
-
-            .form-row,
-            .shortcut-grid { grid-template-columns: 1fr; }
-
-            .payment-methods-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-
-            .modal-overlay,
-            .success-overlay {
-                align-items: flex-end;
-                padding: 0;
-            }
-
-            .modal {
-                width: 100%;
-                max-height: 94dvh;
-                border-right: 0;
-                border-bottom: 0;
-                border-left: 0;
-                border-radius: 8px 8px 0 0;
-            }
-
-            .modal-footer {
-                padding-bottom: max(.7rem, env(safe-area-inset-bottom));
-            }
-        }
-
-        @media (max-width: 430px) {
-            .pdv-header { grid-template-columns: auto minmax(0,1fr) auto; }
-            .pdv-brand-mark { width: 32px; height: 32px; }
-            .pdv-tabs { width: 100%; }
-            .pdv-tab-btn { flex: 1 0 36px; }
-
-            .product-table-head {
-                grid-template-columns: minmax(145px,1fr) 78px 38px;
-            }
-
-            .product-table-head span:nth-child(3),
-            .product-table-head span:nth-child(4) { display: none; }
-
-            .product-row {
-                grid-template-columns: minmax(145px,1fr) 78px 38px;
-            }
-
-            .product-row .product-unit-cell,
-            .product-row .product-stock-cell { display: none; }
-
-            .cart-item {
-                grid-template-columns: minmax(0,1fr) auto 28px;
-            }
-
-            .cart-item-total { display: none; }
-            .shortcut-strip { display: none; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
-            }
-        }
-
-
-        /* ============================================================
-           Sinorb PDV — REDESIGN 2026
-           Mais colorido, profissional e deliberadamente mais quadrado
-           que as telas comuns do app para manter a sensação de caixa.
-           ============================================================ */
-        :root {
-            --primary: #1f9d57;
-            --primary-hover: #178247;
-            --primary-soft: #edf9f2;
-            --primary-border: #b9e2c8;
-
-            --blue: #3978d8;
-            --blue-soft: #eef4ff;
-            --blue-border: #cbdcf7;
-
-            --purple: #8b4bd8;
-            --purple-soft: #f5effd;
-            --purple-border: #e1d1f5;
-
-            --amber: #c48318;
-            --amber-soft: #fff7e8;
-            --amber-border: #f0d8aa;
-
-            --cyan: #168eae;
-            --cyan-soft: #edf9fc;
-            --cyan-border: #c8e8f0;
-
-            --danger: #cc4b4b;
-            --danger-soft: #fff1f1;
-            --danger-border: #f0c5c5;
-
-            --warning: var(--amber);
-            --warning-soft: var(--amber-soft);
-            --success: var(--primary);
-            --success-soft: var(--primary-soft);
-            --info: var(--blue);
-            --info-soft: var(--blue-soft);
-
-            --bg: #eef5f0;
-            --surface: #ffffff;
-            --surface-2: #f7faf8;
-            --surface-3: #eef4f0;
-            --border: #d6e1d9;
-            --border-strong: #bccbc1;
-            --text: #17251c;
-            --text-muted: #58685e;
-            --text-light: #859188;
-
-            --shadow-sm: 0 1px 3px rgba(20, 58, 35, .06);
-            --shadow-md: 0 10px 28px rgba(20, 58, 35, .10);
-            --shadow-lg: 0 24px 60px rgba(11, 36, 22, .20);
-
-            --radius: 9px;
-            --radius-sm: 7px;
-            --header-height: 64px;
-        }
-
-        body {
-            background:
-                radial-gradient(circle at 15% 0%, rgba(52, 199, 105, .07), transparent 28rem),
-                linear-gradient(180deg, #eef7f1 0%, #edf3ef 100%);
-        }
-
-        /* Header: mantém a identidade verde do Sinorb, mas com desenho de PDV */
-        .pdv-header {
-            min-height: var(--header-height);
-            border-bottom: 0;
-            background:
-                radial-gradient(circle at 82% -80%, rgba(255,255,255,.20), transparent 42%),
-                linear-gradient(112deg, #31c66a 0%, #1bb457 54%, #19a951 100%);
-            box-shadow: 0 7px 22px rgba(21, 122, 61, .18);
-            color: #fff;
-        }
-
-        .pdv-brand-mark {
-            width: 38px;
-            height: 38px;
-            border: 1px solid rgba(255,255,255,.92);
-            border-radius: 10px;
-            background: #fff;
-            color: var(--primary);
-            box-shadow: 0 5px 14px rgba(11, 91, 42, .16);
-        }
-
-        .pdv-brand-mark i { font-size: 20px; }
-        .pdv-brand-copy strong { color:#fff; font-size:.93rem; }
-        .pdv-brand-copy span { color:rgba(255,255,255,.78); font-size:.61rem; }
-
-        .pdv-tabs {
-            border-color: rgba(255,255,255,.20);
-            border-radius: 9px;
-            background: rgba(6, 93, 40, .15);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
-        }
-
-        .pdv-tab-btn {
-            min-height: 36px;
-            border-radius: 7px;
-            color: rgba(255,255,255,.86);
-        }
-
-        .pdv-tab-btn:hover {
-            background: rgba(255,255,255,.12);
-            color: #fff;
-        }
-
-        .pdv-tab-btn.active {
-            background: #fff;
-            color: var(--primary);
-            box-shadow: 0 3px 10px rgba(10, 79, 36, .14);
-        }
-
-        #tabBtnFiado.active { background:#fffaf0; color:var(--amber); }
-        #tabBtnClientes.active { background:#f3f7ff; color:var(--blue); }
-        #tabBtnHistorico.active { background:#f8f3ff; color:var(--purple); }
-
-        .pdv-tab-badge {
-            border-radius: 5px;
-            background: #fff;
-            color: var(--amber);
-            box-shadow: 0 1px 4px rgba(78,55,16,.12);
-        }
-
-        .pdv-stats-bar { gap:.4rem; }
-
-        .stat-chip {
-            border-color: rgba(255,255,255,.20);
-            border-radius: 7px;
-            background: rgba(255,255,255,.12);
-            color: rgba(255,255,255,.82);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
-        }
-
-        .stat-chip .val,
-        .stat-chip.success i,
-        .stat-chip.success .val,
-        .stat-chip.warning i,
-        .stat-chip.warning .val {
-            color:#fff;
-        }
-
-        .pdv-header-actions .header-icon-btn,
-        .pdv-header-actions .nav-link {
-            min-height: 36px;
-            border-color: rgba(255,255,255,.22);
-            border-radius: 8px;
-            background: rgba(255,255,255,.11);
-            color: #fff;
-        }
-
-        .pdv-header-actions .header-icon-btn:hover,
-        .pdv-header-actions .nav-link:hover {
-            border-color: rgba(255,255,255,.48);
-            background: rgba(255,255,255,.20);
-            color:#fff;
-        }
-
-        /* Busca e ferramentas */
-        .search-section {
-            gap:.55rem;
-            padding:.62rem .72rem;
-            border-bottom-color: var(--border);
-            background: rgba(255,255,255,.96);
-            box-shadow: 0 2px 10px rgba(27,67,42,.04);
-        }
-
-        .search-wrapper > i { color:var(--blue); }
-
-        .search-input {
-            min-height: 44px;
-            border-color: var(--border-strong);
-            border-radius: 9px;
-            background:#fff;
-            font-size:.84rem;
-        }
-
-        .search-input:focus {
-            border-color:var(--blue);
-            box-shadow:0 0 0 3px rgba(57,120,216,.12);
-        }
-
-        .search-shortcut {
-            border-color:var(--blue-border);
-            border-radius:6px;
-            background:var(--blue-soft);
-            color:var(--blue);
-        }
-
-        .product-toolbar {
-            min-width:0;
-            justify-content:flex-end;
-            gap:.42rem;
-        }
-
-        .price-table-control {
-            display:flex;
-            min-width:190px;
-            max-width:270px;
-            align-items:center;
-            gap:.45rem;
-            padding:.32rem .42rem;
-            border:1px solid var(--purple-border);
-            border-radius:8px;
-            background:var(--purple-soft);
-            color:var(--purple);
-        }
-
-        .price-table-icon {
-            display:grid;
-            width:28px;
-            height:28px;
-            flex:0 0 auto;
-            place-items:center;
-            border-radius:7px;
-            background:#fff;
-            color:var(--purple);
-        }
-
-        .price-table-copy {
-            display:block;
-            min-width:0;
-            flex:1;
-        }
-
-        .price-table-copy small {
-            display:block;
-            margin-bottom:1px;
-            color:#7e6a98;
-            font-size:.53rem;
-            font-weight:800;
-            letter-spacing:.04em;
-            text-transform:uppercase;
-        }
-
-        .price-table-control select {
-            width:100%;
-            min-width:0;
-            max-width:220px;
-            border:0;
-            outline:0;
-            background:transparent;
-            color:#54337c;
-            font-size:.66rem;
-            font-weight:800;
-            cursor:pointer;
-        }
-
-        .price-table-control select:focus-visible {
-            outline:2px solid rgba(139,75,216,.28);
-            outline-offset:2px;
-        }
-
-        .scan-status {
-            border-color:var(--primary-border);
-            border-radius:7px;
-            background:var(--primary-soft);
-            color:#3e7050;
-        }
-
-        .scan-status i { color:var(--primary); }
-
-        .product-counter {
-            border-color:var(--blue-border);
-            border-radius:7px;
-            background:var(--blue-soft);
-            color:#59708f;
-        }
-
-        .product-counter i,
-        .product-counter strong { color:var(--blue); }
-
-        /* Tabela de produtos: "quadrada" de propósito, com hierarquia tipo documento */
-        .product-table-shell {
-            border-color:#cbd8cf;
-            border-radius:9px;
-            box-shadow:0 6px 20px rgba(25,62,39,.06);
-        }
-
-        .product-table-head {
-            min-height:40px;
-            border-bottom-color:#c6d4ca;
-            background:linear-gradient(180deg,#f4f8f5,#eef4f0);
-            color:#68776d;
-        }
-
-        .product-row {
-            min-height:56px;
-            transition:background .12s ease, box-shadow .12s ease;
-        }
-
-        .product-row:hover { background:#f7fbf8; }
-
-        .product-row.is-selected {
-            background:linear-gradient(90deg, #edf9f2 0%, #f8fcf9 75%);
-            box-shadow:inset 4px 0 0 var(--primary);
-        }
-
-        .product-icon {
-            width:34px;
-            height:34px;
-            border-color:var(--blue-border);
-            border-radius:8px;
-            background:var(--blue-soft);
-            color:var(--blue);
-        }
-
-        .product-card-name { font-size:.77rem; }
-        .product-card-price { color:#177547; font-size:.84rem; }
-
-        .product-add {
-            border-color:var(--primary-border);
-            border-radius:7px;
-            background:var(--primary-soft);
-            color:var(--primary);
-        }
-
-        .product-row:hover .product-add,
-        .product-row.is-selected .product-add {
-            border-color:var(--primary);
-            background:var(--primary);
-            color:#fff;
-        }
-
-        .stock-ok { border-color:#b8e0c6; background:#eff9f3; color:#187948; }
-        .stock-low { border-color:var(--amber-border); background:var(--amber-soft); color:#9b6511; }
-        .stock-out { border-color:var(--danger-border); background:var(--danger-soft); color:var(--danger); }
-
-        /* Atalhos clicáveis */
-        .shortcut-strip {
-            gap:.4rem;
-            padding:.46rem .65rem;
-            border-top-color:var(--border);
-            background:#fbfdfb;
-        }
-
-        .shortcut-item {
-            min-height:32px;
-            padding:.34rem .48rem;
-            border:1px solid var(--border);
-            border-radius:7px;
-            background:#fff;
-            color:var(--text-muted);
-            cursor:pointer;
-            transition:transform .12s ease, border-color .12s ease, background .12s ease;
-        }
-
-        .shortcut-item:hover { transform:translateY(-1px); }
-        .shortcut-item i { font-size:14px; }
-
-        .shortcut-item.tone-blue { border-color:var(--blue-border); background:var(--blue-soft); color:var(--blue); }
-        .shortcut-item.tone-green { border-color:var(--primary-border); background:var(--primary-soft); color:var(--primary); }
-        .shortcut-item.tone-cyan { border-color:var(--cyan-border); background:var(--cyan-soft); color:var(--cyan); }
-        .shortcut-item.tone-amber { border-color:var(--amber-border); background:var(--amber-soft); color:var(--amber); }
-        .shortcut-item.tone-purple { border-color:var(--purple-border); background:var(--purple-soft); color:var(--purple); }
-        .shortcut-item.tone-red { border-color:var(--danger-border); background:var(--danger-soft); color:var(--danger); }
-        .shortcut-item.tone-neutral { background:#f4f6f5; color:#647169; }
-
-        .shortcut-item .key {
-            margin-left:.1rem;
-            border-color:currentColor;
-            border-bottom-width:2px;
-            background:rgba(255,255,255,.68);
-            color:inherit;
-            opacity:.86;
-        }
-
-        /* Carrinho */
-        .cart-panel {
-            border-left-color:#c7d5cc;
-            background:#fff;
-            box-shadow:-8px 0 24px rgba(28,58,39,.035);
-        }
-
-        .cart-header {
-            min-height:58px;
-            padding:.55rem .65rem;
-            background:linear-gradient(90deg,#f4fbf6 0%,#fbfdfb 100%);
-        }
-
-        .cart-title {
-            gap:.45rem;
-            font-size:.78rem;
-        }
-
-        .cart-title-icon {
-            display:grid;
-            width:34px;
-            height:34px;
-            flex:0 0 auto;
-            place-items:center;
-            border:1px solid var(--primary-border);
-            border-radius:8px;
-            background:var(--primary-soft);
-            color:var(--primary);
-        }
-
-        .cart-title-icon i { font-size:18px; }
-
-        .cart-title-copy {
-            min-width:0;
-            display:flex;
-            flex-direction:column;
-            line-height:1.12;
-        }
-
-        .cart-title-copy strong { font-size:.76rem; color:var(--text); }
-        .cart-title-copy small { margin-top:2px; color:var(--text-light); font-size:.55rem; font-weight:650; }
-
-        .cart-count {
-            border-radius:6px;
-            background:var(--primary);
-            color:#fff;
-        }
-
-        .cart-empty i {
-            display:grid;
-            width:56px;
-            height:56px;
-            place-items:center;
-            border:1px solid var(--primary-border);
-            border-radius:10px;
-            background:var(--primary-soft);
-            color:var(--primary);
-            font-size:27px;
-            opacity:1;
-        }
-
-        .cart-item {
-            min-height:62px;
-            padding:.5rem .28rem;
-        }
-
-        .cart-item:hover { background:#f7faf8; }
-
-        .qty-btn,
-        .qty-val {
-            border-color:#c3d0c7;
-        }
-
-        .qty-btn:hover {
-            border-color:var(--blue);
-            background:var(--blue-soft);
-            color:var(--blue);
-        }
-
-        #discountSection {
-            background:linear-gradient(90deg,#fffaf0,#fffdf8) !important;
-        }
-
-        .discount-row > span { color:#8c641e !important; }
-
-        .discount-input:focus,
-        .payment-entry-amount:focus {
-            border-color:var(--amber);
-            box-shadow:0 0 0 2px rgba(196,131,24,.11);
-        }
-
-        .discount-type-btn.active {
-            border-color:var(--amber);
-            background:var(--amber-soft);
-            color:var(--amber);
-        }
-
-        .cart-footer {
-            background:#fff;
-            box-shadow:0 -6px 18px rgba(30,65,42,.035);
-        }
-
-        .total-row.grand {
-            padding:.62rem .65rem;
-            border:1px solid var(--primary-border);
-            border-radius:8px;
-            background:var(--primary-soft);
-        }
-
-        .total-row.grand span:last-child {
-            color:#10743f;
-            font-size:1.28rem;
-        }
-
-        .btn-pdv,
-        .btn-sm,
-        .btn-new-sale {
-            border-radius:7px;
-        }
-
-        .btn-pay,
-        .btn-sm.primary,
-        .btn-new-sale {
-            border-color:var(--primary);
-            background:linear-gradient(180deg,#24ab60,#1d9854);
-            box-shadow:0 4px 10px rgba(31,157,87,.12);
-        }
-
-        .btn-warning {
-            border-color:var(--amber);
-            background:var(--amber);
-            color:#fff;
-        }
-
-        .btn-warning:hover { background:#ab7114; }
-
-        .cart-fab {
-            border-color:#167d45;
-            border-radius:10px;
-            background:linear-gradient(180deg,#24aa60,#1b914e);
-        }
-
-        /* Painéis auxiliares */
-        .panel-searchbar {
-            background:#fff;
-            box-shadow:0 2px 10px rgba(27,67,42,.035);
-        }
-
-        #panelFiado .panel-searchbar input:focus,
-        #panelFiado .panel-searchbar select:focus {
-            border-color:var(--amber) !important;
-            box-shadow:0 0 0 3px rgba(196,131,24,.10);
-        }
-
-        #panelClientes .panel-searchbar input:focus {
-            border-color:var(--blue) !important;
-            box-shadow:0 0 0 3px rgba(57,120,216,.10);
-        }
-
-        #panelHistorico .panel-searchbar input:focus,
-        #panelHistorico .panel-searchbar select:focus {
-            border-color:var(--purple) !important;
-            box-shadow:0 0 0 3px rgba(139,75,216,.10);
-        }
-
-        .fiado-card,
-        .client-card,
-        .hist-sale-card {
-            border-radius:8px;
-            box-shadow:0 3px 12px rgba(26,61,39,.045);
-        }
-
-        .fiado-card { border-left:3px solid var(--amber); }
-        .client-card { border-left:3px solid var(--blue); }
-        .hist-sale-card { border-left:3px solid var(--purple); }
-
-        .client-avatar {
-            border-color:var(--blue-border);
-            background:var(--blue-soft);
-            color:var(--blue);
-        }
-
-        /* Modais: sem blur excessivo, bordas firmes e aspecto operacional */
-        .modal-overlay,
-        .success-overlay {
-            background:rgba(13,31,20,.54);
-            backdrop-filter:none;
-        }
-
-        .modal,
-        .success-card {
-            border-color:#c8d5cc;
-            border-radius:10px;
-        }
-
-        .modal-header {
-            background:linear-gradient(180deg,#fbfdfb,#f5f9f6);
-        }
-
-        .modal-header h2 {
-            display:flex;
-            align-items:center;
-            gap:.4rem;
-        }
-
-        .modal-header h2 > i { color:var(--primary); }
-
-        .payment-method-btn {
-            border-radius:8px;
-        }
-
-        .payment-method-btn[data-method="dinheiro"] { border-color:var(--primary-border); background:var(--primary-soft); color:var(--primary); }
-        .payment-method-btn[data-method="pix"] { border-color:var(--cyan-border); background:var(--cyan-soft); color:var(--cyan); }
-        .payment-method-btn[data-method="cartao"] { border-color:var(--blue-border); background:var(--blue-soft); color:var(--blue); }
-        .payment-method-btn[data-method="transferencia"] { border-color:var(--purple-border); background:var(--purple-soft); color:var(--purple); }
-        .payment-method-btn[data-method="boleto"] { border-color:var(--amber-border); background:var(--amber-soft); color:var(--amber); }
-
-        .payment-method-btn:hover {
-            filter:brightness(.985);
-            box-shadow:inset 0 0 0 1px currentColor;
-        }
-
-        .payment-summary {
-            border-color:var(--primary-border);
-            background:linear-gradient(90deg,#f3fbf6,#f9fcfa);
-        }
-
-        .modal-confirm { width:min(100%,470px); }
-
-        .modal-title-with-icon {
-            display:flex;
-            align-items:center;
-            gap:.65rem;
-        }
-
-        .modal-title-icon {
-            display:grid;
-            width:38px;
-            height:38px;
-            flex:0 0 auto;
-            place-items:center;
-            border:1px solid var(--amber-border);
-            border-radius:8px;
-            background:var(--amber-soft);
-            color:var(--amber);
-        }
-
-        .modal-title-with-icon h2 { margin:0; }
-        .modal-subtitle { margin-top:2px; color:var(--text-muted); font-size:.64rem; }
-
-        .confirm-notice {
-            display:flex;
-            align-items:flex-start;
-            gap:.65rem;
-            padding:.78rem;
-            border:1px solid var(--amber-border);
-            border-radius:8px;
-            background:var(--amber-soft);
-            color:#7b5617;
-        }
-
-        .confirm-notice > i {
-            margin-top:1px;
-            color:var(--amber);
-            font-size:22px;
-        }
-
-        .confirm-notice strong,
-        .confirm-notice span { display:block; }
-        .confirm-notice strong { color:#684711; font-size:.76rem; }
-        .confirm-notice span { margin-top:.18rem; font-size:.67rem; line-height:1.45; }
-
-        .success-icon {
-            border-color:var(--primary-border);
-            border-radius:10px;
-        }
-
-        .toast { border-radius:8px; }
-
-        /* Foco acessível */
-        .pdv-layout button:focus-visible,
-        .pdv-layout a:focus-visible,
-        .pdv-layout input:focus-visible,
-        .pdv-layout select:focus-visible {
-            outline:2px solid rgba(57,120,216,.72);
-            outline-offset:2px;
-        }
-
-        /* Desktop grande: mais área útil, sem cara de dashboard de cards */
-        @media (min-width: 1280px) {
-            .product-table-shell { margin:.7rem .75rem; }
-            .search-section { padding-left:.78rem; padding-right:.78rem; }
-            .cart-panel { min-width:0; }
-        }
-
-        @media (max-width: 1180px) {
-            .price-table-control { min-width:170px; max-width:215px; }
-            .price-table-copy small { display:none; }
-        }
-
-        @media (max-width: 1023px) {
-            :root { --header-height:60px; }
-
-            .pdv-header {
-                padding-right:.55rem;
-                padding-left:.55rem;
-            }
-
-            .price-table-control {
-                flex:1 1 210px;
-                max-width:none;
-            }
-
-            .product-toolbar {
-                flex-wrap:wrap;
-                justify-content:flex-start;
-            }
-
-            .cart-panel {
-                background:#fff;
-                box-shadow:0 -18px 50px rgba(10,36,21,.20);
-            }
-        }
-
-        @media (max-width: 720px) {
-            .pdv-header {
-                background:linear-gradient(112deg,#2bc265,#1caf53);
-            }
-
-            .pdv-tabs { flex:1; }
-            .pdv-tab-btn { min-width:36px; }
-
-            .search-section { padding:.48rem; }
-
-            .price-table-control {
-                min-width:0;
-                flex:1;
-            }
-
-            .price-table-icon { width:26px; height:26px; }
-            .price-table-control select { font-size:.63rem; }
-
-            .product-counter { margin-left:auto; }
-
-            .shortcut-strip {
-                padding:.4rem .5rem;
-                overflow-x:auto;
-            }
-
-            .shortcut-item { min-height:31px; }
-
-            .modal {
-                border-radius:10px 10px 0 0;
-            }
-        }
-
-        @media (max-width: 430px) {
-            .pdv-header-actions { gap:.25rem; }
-            .pdv-header-actions .header-icon-btn,
-            .pdv-header-actions .nav-link { width:32px; min-height:32px; }
-
-            .product-toolbar {
-                display:grid;
-                grid-template-columns:minmax(0,1fr) auto;
-                width:100%;
-            }
-
-            .price-table-control { min-width:0; width:100%; }
-            .product-counter { justify-self:end; }
-            .scan-status { display:none; }
-
-            .shortcut-strip {
-                display:flex;
-                padding-bottom:max(.4rem, env(safe-area-inset-bottom));
-            }
-
-            .shortcut-item span:not(.key) { display:none; }
-            .shortcut-item { padding:.34rem .42rem; }
-            .shortcut-item .key { margin-left:0; }
-
-            .cart-actions { grid-template-columns:42px minmax(0,1fr); }
-        }
-
-    </style>
+    @vite(['resources/css/pdv.css', 'resources/js/campo-ui-controls.js'])
     @include('partials.campo-lume')
     <script defer src="{{ asset('assets/overlay-back.js') }}"></script>
 @include('components.campo-public-theme')
-    <style>
-        @media screen {
-            html:root {
-                --bg:var(--campo-paper); --surface:var(--campo-panel);
-                --surface-2:var(--campo-soft); --surface-3:var(--campo-line);
-                --text:var(--campo-ink); --text-muted:var(--campo-secondary); --text-light:var(--campo-secondary);
-                --border:var(--campo-line); --border-strong:var(--campo-secondary);
-                --primary:#12644f; --primary-hover:var(--campo-forest);
-                --primary-soft:var(--campo-soft); --primary-border:var(--campo-line);
-                --radius:var(--campo-radius); --radius-sm:var(--campo-gap);
-            }
-            body {font-family:var(--campo-font);background:var(--bg);color:var(--text)}
-            body .search-section {background:var(--campo-panel)}
-            body :is(.search-shortcut,.scan-status,.product-counter,.search-wrapper > i) {color:var(--campo-link)}
-            @media(max-width:1200px) {
-                body .search-section {grid-template-columns:minmax(0,1fr)}
-                body .product-toolbar .price-table-control {flex:1;max-width:none}
-            }
-            body .search-input {padding-right:5.5rem}
-            body .search-input::placeholder {color:var(--campo-secondary);opacity:1}
-            body :is(.cart-header,.product-table-head,.price-table-control,.payment-summary,.modal-header,.product-row.is-selected) {
-                background:var(--campo-soft);color:var(--campo-ink);border-color:var(--campo-line)
-            }
-            body .price-table-control #priceTableSelect,body .price-table-copy small,
-            body .cart-header small,body .product-table-head > * {color:var(--campo-ink)}
-            body #discountSection {background:var(--campo-soft)!important}
-            body .pdv-header {background:var(--campo-forest);padding-top:env(safe-area-inset-top)}
-            .pdv-header .pdv-brand-mark {background:transparent}
-            body :is(.search-input,.cart-panel,.cart-footer,.panel-searchbar,.shortcut-item,.product-card,.modal) {
-                background:var(--campo-panel);color:var(--campo-ink);border-color:var(--campo-line)
-            }
-            body :is(.btn-pdv.btn-pay,.pdv-tab-btn.active):not(:disabled) {
-                background:var(--campo-accent);color:var(--campo-forest);border-color:transparent
-            }
-            body :is(.modal-close,.btn-pdv,.product-toolbar button) {min-height:44px;min-width:44px}
-            body .modal {max-height:calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain}
-            .cart-footer {padding-bottom:max(12px,env(safe-area-inset-bottom))}
-            html[data-theme=dark] {
-                --primary:#399973; --primary-hover:#297757;
-                --danger-soft:#442428; --danger-border:#904047; --amber-soft:#443420;
-                --blue-soft:#1a3548; --purple-soft:#342848; --cyan-soft:#143942;
-            }
-            html[data-theme=dark] :is(.product-card,.modal,.cart-panel,.panel-searchbar) :is(input,select,textarea) {
-                background:var(--campo-soft);color:var(--campo-ink);border-color:var(--campo-line)
-            }
-        }
-    </style>
 </head>
 <body>
     <div class="pdv-layout" id="pdvApp">
@@ -2572,7 +39,7 @@
                     <button class="pdv-tab-btn tone-credit" type="button" onclick="switchTab('fiado')" id="tabBtnFiado" role="tab" aria-selected="false" aria-controls="panelFiado" aria-label="A prazo" title="A prazo (F4)">
                         <i class="ph-fill ph-clock-counter-clockwise"></i>
                         <span class="hide-sm">A prazo</span>
-                        <span class="pdv-tab-badge" id="fiadoBadge" style="display:none">0</span>
+                        <span class="pdv-tab-badge" id="fiadoBadge" hidden>0</span>
                     </button>
                     <button class="pdv-tab-btn tone-client" type="button" onclick="switchTab('clientes')" id="tabBtnClientes" role="tab" aria-selected="false" aria-controls="panelClientes" aria-label="Clientes" title="Clientes (F3)">
                         <i class="ph-fill ph-users-three"></i>
@@ -2736,7 +203,7 @@
                             <button class="icon-btn" type="button" onclick="clearCart()" title="Limpar carrinho (Ctrl+Delete)">
                                 <i class="ph ph-trash"></i>
                             </button>
-                            <button class="modal-close" type="button" onclick="closeCart()" style="display:none" id="cartCloseBtn" aria-label="Fechar carrinho" title="Fechar">
+                            <button class="modal-close" type="button" onclick="closeCart()" hidden id="cartCloseBtn" aria-label="Fechar carrinho" title="Fechar">
                                 <i class="ph ph-x"></i>
                             </button>
                         </div>
@@ -2749,7 +216,7 @@
                         </div>
                     </div>
 
-                    <div id="discountSection" style="display:none">
+                    <div id="discountSection" hidden>
                         <div class="discount-row">
                             <span>Desconto</span>
                             <input type="number" class="discount-input" id="discountInput" value="0" min="0" step="0.01" oninput="updateTotals()">
@@ -2764,7 +231,7 @@
                                 <span>Subtotal</span>
                                 <span id="subtotalDisplay">R$ 0,00</span>
                             </div>
-                            <div class="total-row" id="discountDisplay" style="display:none">
+                            <div class="total-row" id="discountDisplay" hidden>
                                 <span>Desconto</span>
                                 <span class="discount" id="discountValueDisplay">- R$ 0,00</span>
                             </div>
@@ -2799,7 +266,7 @@
             <div class="panel-searchbar">
                     <i class="ph ph-magnifying-glass"></i>
                 <input type="text" id="fiadoSearch" placeholder="Buscar por cliente ou código..." oninput="filterFiado(this.value)">
-                <select id="fiadoFilter" onchange="filterFiado(document.getElementById('fiadoSearch').value)">
+                <select id="fiadoFilter" aria-label="Situação do fiado" onchange="filterFiado(document.getElementById('fiadoSearch').value)">
                     <option value="">Todos</option>
                     <option value="pending">Pendentes</option>
                     <option value="overdue">Vencidos</option>
@@ -2807,7 +274,7 @@
                 </select>
             </div>
             <div class="tab-panel-scroll" id="fiadoList">
-                <div style="text-align:center;padding:3rem;color:var(--text-light)" id="fiadoLoading">
+                <div class="pdv-empty" id="fiadoLoading">
                     <i class="ph ph-spinner-gap"></i> Carregando…
                 </div>
             </div>
@@ -2824,17 +291,17 @@
                 </button>
             </div>
             <div class="tab-panel-scroll" id="clienteList">
-                <div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-spinner-gap"></i> Carregando…</div>
+                <div class="pdv-empty"><i class="ph ph-spinner-gap"></i> Carregando…</div>
             </div>
         </div>
 
         <!-- TAB: HISTÓRICO -->
         <div class="tab-panel" id="panelHistorico">
-            <div class="panel-searchbar" style="flex-wrap:wrap;gap:0.5rem;">
+            <div class="panel-searchbar">
                 <i class="ph ph-magnifying-glass"></i>
-                <input type="text" id="histSearch" placeholder="Buscar nesta página por código ou cliente..." oninput="filterHistorico()" style="flex:1;min-width:120px">
-                <input type="date" id="histDate" onchange="filterHistorico()" style="padding:0.5rem 0.65rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:0.8125rem;background:var(--surface)">
-                <select id="histStatus" onchange="filterHistorico()" style="padding:0.5rem 0.65rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:0.8125rem;background:var(--surface)">
+                <input type="text" id="histSearch" placeholder="Buscar nesta página por código ou cliente..." oninput="filterHistorico()">
+                <input type="date" id="histDate" aria-label="Data da venda" onchange="filterHistorico()">
+                <select id="histStatus" aria-label="Situação da venda" onchange="filterHistorico()">
                     <option value="">Todos</option>
                     <option value="completed">Concluídas</option>
                     <option value="cancelled">Canceladas</option>
@@ -2845,9 +312,9 @@
                 </button>
             </div>
             <div class="tab-panel-scroll" id="historicoList">
-                <div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-spinner-gap"></i> Carregando…</div>
+                <div class="pdv-empty"><i class="ph ph-spinner-gap"></i> Carregando…</div>
             </div>
-            <div id="histPagination" style="padding:0.75rem 1rem;border-top:1px solid var(--border);display:flex;justify-content:center;gap:0.5rem;"></div>
+            <div id="histPagination" class="pdv-pagination"></div>
         </div>
 
         </div><!-- /tab panels wrapper -->
@@ -2859,7 +326,7 @@
             <div class="modal-header">
                 <div>
                     <h2 id="shortcutModalTitle"><i class="ph-fill ph-keyboard"></i> Atalhos do PDV</h2>
-                    <div style="font-size:.68rem;color:var(--text-muted);margin-top:2px">Operação mais rápida pelo teclado</div>
+                    <div class="pdv-muted">Operação mais rápida pelo teclado</div>
                 </div>
                 <button class="modal-close" type="button" onclick="closeShortcutHelp()" aria-label="Fechar">
                     <i class="ph ph-x"></i>
@@ -2968,7 +435,7 @@
                 </div>
 
                 <!-- A Prazo Options (hidden by default) -->
-                <div id="fiadoOptions" style="display: none;">
+                <div id="fiadoOptions" hidden>
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Vencimento</label>
@@ -2997,11 +464,11 @@
                         <span>Total Pago</span>
                         <span id="modalPaid">R$ 0,00</span>
                     </div>
-                    <div class="payment-summary-row" id="changeRow" style="display: none;">
+                    <div class="payment-summary-row" id="changeRow" hidden>
                         <span>Troco</span>
                         <span class="change" id="modalChange">R$ 0,00</span>
                     </div>
-                    <div class="payment-summary-row" id="remainingRow" style="display: none;">
+                    <div class="payment-summary-row" id="remainingRow" hidden>
                         <span>Falta</span>
                         <span class="remaining" id="modalRemaining">R$ 0,00</span>
                     </div>
@@ -3009,7 +476,7 @@
             </div>
 
             <div class="modal-footer">
-                <button class="btn-pdv" style="background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);" onclick="closePayment()">Cancelar</button>
+                <button class="btn-pdv pdv-secondary-button" onclick="closePayment()">Cancelar</button>
                 <button class="btn-pdv btn-pay" id="btnConfirmSale" onclick="confirmSale()" disabled><i class="ph ph-check"></i> Confirmar venda</button>
             </div>
         </div>
@@ -3067,7 +534,7 @@
 
     <!-- NEW CUSTOMER MODAL -->
     <div class="modal-overlay" id="newCustomerModal">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="newCustomerModalTitle" style="max-width: 420px;">
+        <div class="modal pdv-small-modal" role="dialog" aria-modal="true" aria-labelledby="newCustomerModalTitle">
             <div class="modal-header">
                 <h2 id="newCustomerModalTitle"><i class="ph-fill ph-user-plus"></i> Novo cliente</h2>
                 <button class="modal-close" type="button" aria-label="Fechar" onclick="closeNewCustomer()"><i class="ph ph-x"></i></button>
@@ -3089,7 +556,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn-pdv" style="background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);" onclick="closeNewCustomer()">Cancelar</button>
+                <button class="btn-pdv pdv-secondary-button" onclick="closeNewCustomer()">Cancelar</button>
                 <button class="btn-pdv btn-pay" type="button" onclick="saveNewCustomer()"><i class="ph ph-floppy-disk"></i> Salvar cliente</button>
             </div>
         </div>
@@ -3153,7 +620,7 @@
                 new MutationObserver(syncCartRole).observe(cart,{attributes:true,attributeFilter:['class']});
             }
             if (closeButton) {
-                closeButton.style.display = window.innerWidth < 1024 ? 'grid' : 'none';
+                closeButton.hidden = window.innerWidth >= 1024;
             }
         }
 
@@ -3676,10 +1143,10 @@
                 </div>
             `;
 
-            if (discountSection) discountSection.style.display = 'none';
+            if (discountSection) discountSection.hidden = true;
             if (paymentButton) paymentButton.disabled = true;
         } else {
-            if (discountSection) discountSection.style.display = 'block';
+            if (discountSection) discountSection.hidden = false;
             if (paymentButton) paymentButton.disabled = false;
 
             let running = 0n;
@@ -3691,7 +1158,7 @@
                 return `
                     <div class="cart-item slide-up">
                         <div class="cart-item-info">
-                            <div class="cart-item-name">${item.icon_url ? '<img style="vertical-align:middle;display:inline-block;margin-right:5px" width="24" height="24" alt="" src="'+esc(item.icon_url)+'">' : ''}${esc(item.name)}</div>
+                            <div class="cart-item-name pdv-product-icon">${item.icon_url ? '<img width="24" height="24" alt="" src="'+esc(item.icon_url)+'">' : ''}${esc(item.name)}</div>
                             <div class="cart-item-detail">${unitPriceLabel(item.unit_price)} / ${esc(item.unit)}</div>
                         </div>
 
@@ -3750,10 +1217,10 @@
         document.getElementById('totalDisplay').textContent = money(total);
 
         if (discountAmt > 0) {
-            document.getElementById('discountDisplay').style.display = 'flex';
+            document.getElementById('discountDisplay').hidden = false;
             document.getElementById('discountValueDisplay').textContent = `- ${money(discountAmt)}`;
         } else {
-            document.getElementById('discountDisplay').style.display = 'none';
+            document.getElementById('discountDisplay').hidden = true;
         }
     }
 
@@ -3792,7 +1259,7 @@
         paymentEntries = [];
         isFiado = false;
         document.getElementById('fiadoToggle').classList.remove('active');
-        document.getElementById('fiadoOptions').style.display = 'none';
+        document.getElementById('fiadoOptions').hidden = true;
         document.getElementById('customerSearch').value = '';
         document.getElementById('selectedCustomerId').value = '';
         document.getElementById('saleNotes').value = '';
@@ -3847,7 +1314,7 @@
     function renderPaymentEntries() {
         const container = document.getElementById('paymentEntries');
         if (paymentEntries.length === 0) {
-            container.innerHTML = '<div style="text-align:center;color:var(--text-light);font-size:0.8125rem;padding:0.75rem;">Selecione a forma de pagamento acima</div>';
+            container.innerHTML = '<div class="pdv-center pdv-muted">Selecione a forma de pagamento acima</div>';
             return;
         }
 
@@ -3878,17 +1345,17 @@
         const remainingRow = document.getElementById('remainingRow');
 
         if (change > 0) {
-            changeRow.style.display = 'flex';
+            changeRow.hidden = false;
             document.getElementById('modalChange').textContent = money(change);
         } else {
-            changeRow.style.display = 'none';
+            changeRow.hidden = true;
         }
 
         if (!isFiado && remaining > 0) {
-            remainingRow.style.display = 'flex';
+            remainingRow.hidden = false;
             document.getElementById('modalRemaining').textContent = money(remaining);
         } else {
-            remainingRow.style.display = 'none';
+            remainingRow.hidden = true;
         }
 
         // Venda a prazo precisa identificar o cliente; evita gerar crédito sem referência.
@@ -3903,7 +1370,7 @@
     function toggleFiado() {
         isFiado = !isFiado;
         document.getElementById('fiadoToggle').classList.toggle('active', isFiado);
-        document.getElementById('fiadoOptions').style.display = isFiado ? 'block' : 'none';
+        document.getElementById('fiadoOptions').hidden = !isFiado;
 
         if (isFiado) {
             // Clear payment entries — fiado means no immediate payment
@@ -3948,7 +1415,7 @@
             </div>`;
         }).join('');
 
-        html += `<div class="customer-option" onclick="openNewCustomer()" style="color:var(--primary);font-weight:600;">
+        html += `<div class="customer-option pdv-primary pdv-strong" onclick="openNewCustomer()">
             + Cadastrar novo cliente
         </div>`;
 
@@ -4165,7 +1632,8 @@
     function showToast(msg, type = 'default') {
         const toast = document.getElementById('toast');
         toast.textContent = msg;
-        toast.style.background = type === 'success' ? 'var(--success)' : type === 'danger' ? 'var(--danger)' : 'var(--text)';
+        toast.classList.toggle('pdv-toast-success', type === 'success');
+        toast.classList.toggle('pdv-toast-danger', type === 'danger');
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 2800);
     }
@@ -4202,14 +1670,14 @@
 
     async function loadFiado() {
         const list = document.getElementById('fiadoList');
-        list.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
+        list.innerHTML = '<div class="pdv-empty"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
         try {
             allFiadoSales = await api('/history-api?status=completed&is_fiado=1&per_page=100');
             allFiadoSales = (allFiadoSales.data || []).filter(s => s.is_fiado);
             renderFiado(allFiadoSales);
             updateFiadoBadge();
         } catch(e) {
-            list.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--danger)">Erro ao carregar</div>';
+            list.innerHTML = '<div class="pdv-empty pdv-error">Erro ao carregar</div>';
         }
     }
 
@@ -4232,7 +1700,7 @@
     function renderFiado(sales) {
         const list = document.getElementById('fiadoList');
         if (!sales.length) {
-            list.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-clock-counter-clockwise" style="font-size:36px;color:var(--primary);opacity:.65;display:block;margin-bottom:.55rem"></i><p>Nenhum fiado encontrado</p></div>';
+            list.innerHTML = '<div class="pdv-empty"><i class="ph ph-clock-counter-clockwise pdv-empty-icon"></i><p>Nenhum fiado encontrado</p></div>';
             return;
         }
 
@@ -4240,27 +1708,27 @@
             const remaining = parseFloat(s.fiado_remaining) || 0;
             const isPaid = remaining <= 0;
             const isOverdue = !isPaid && isPastLocalDate(s.fiado_due_date);
-            const color = isPaid ? 'var(--success)' : isOverdue ? 'var(--danger)' : 'var(--warning)';
+            const tone = isPaid ? 'pdv-success' : isOverdue ? 'pdv-error' : 'pdv-warning';
             const label = isPaid ? 'Quitado' : isOverdue ? 'Vencido' : 'Pendente';
             const due = s.fiado_due_date ? formatLocalDate(s.fiado_due_date) : '—';
             return `
             <div class="fiado-card">
                 <div class="fiado-card-header">
                     <div>
-                        <div style="font-weight:700;font-size:0.9375rem">${esc(s.display_name || s.customer_name || 'Consumidor')}</div>
-                        <div style="font-size:0.75rem;color:var(--text-muted)">${s.code} · ${new Date(s.created_at).toLocaleDateString('pt-BR')}</div>
+                        <div class="pdv-name">${esc(s.display_name || s.customer_name || 'Consumidor')}</div>
+                        <div class="pdv-muted">${s.code} · ${new Date(s.created_at).toLocaleDateString('pt-BR')}</div>
                     </div>
-                    <div style="text-align:right">
-                        <div class="fiado-amount-due" style="color:${color}">${money(remaining)}</div>
-                        <div style="font-size:0.75rem;color:${color};font-weight:600">${label}</div>
+                    <div class="pdv-right">
+                        <div class="fiado-amount-due ${tone}">${money(remaining)}</div>
+                        <div class="pdv-muted pdv-strong ${tone}">${label}</div>
                     </div>
                 </div>
-                <div class="fiado-card-body" style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:0.75rem">
+                <div class="fiado-card-body pdv-row pdv-mb pdv-spaced">
                     <span>Total venda: <strong>${money(s.total)}</strong></span>
                     <span>Vencimento: <strong>${due}</strong></span>
                     <span>Itens: <strong>${s.items ? s.items.length : '—'}</strong></span>
                 </div>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                <div class="pdv-row">
                     <button class="btn-sm" onclick="openSaleDetail('${s.id}')">
                         Ver Detalhes
                     </button>
@@ -4281,9 +1749,9 @@
         const badge = document.getElementById('fiadoBadge');
         if (pending > 0) {
             badge.textContent = pending;
-            badge.style.display = 'inline';
+            badge.hidden = false;
         } else {
-            badge.style.display = 'none';
+            badge.hidden = true;
         }
     }
 
@@ -4302,7 +1770,7 @@
         document.getElementById('pfTotalVenda').textContent = '—';
         document.getElementById('pfJaPago').textContent = '—';
         document.getElementById('pfNotes').value = '';
-        document.getElementById('pfHistorico').style.display = 'none';
+        document.getElementById('pfHistorico').hidden = true;
 
         pfRenderEntries();
         pfUpdateSummary();
@@ -4316,11 +1784,11 @@
 
             const fps = s.fiado_payments || [];
             if (fps.length > 0) {
-                document.getElementById('pfHistorico').style.display = 'block';
+                document.getElementById('pfHistorico').hidden = false;
                 document.getElementById('pfHistoricoList').innerHTML = fps.map(fp =>
-                    `<div style="display:flex;justify-content:space-between;font-size:0.8125rem;padding:0.35rem 0.5rem;background:var(--surface-2);border-radius:6px;margin-bottom:0.25rem">
+                    `<div class="pdv-detail-line pdv-history-row">
                         <span>${new Date(fp.created_at).toLocaleDateString('pt-BR')} · ${fp.payment_method.charAt(0).toUpperCase()+fp.payment_method.slice(1)}</span>
-                        <strong style="color:var(--success)">+ ${money(fp.amount)}</strong>
+                        <strong class="pdv-success">+ ${money(fp.amount)}</strong>
                     </div>`
                 ).join('');
             }
@@ -4382,16 +1850,16 @@
         const remainingRow = document.getElementById('pfRemainingRow');
 
         if (change > 0.005) {
-            changeRow.style.display = '';
-            remainingRow.style.display = 'none';
+            changeRow.hidden = false;
+            remainingRow.hidden = true;
             document.getElementById('pfSumChange').textContent = money(change);
         } else if (newBal > 0.005) {
-            changeRow.style.display = 'none';
-            remainingRow.style.display = '';
+            changeRow.hidden = true;
+            remainingRow.hidden = false;
             document.getElementById('pfSumNew').textContent = money(newBal);
         } else {
-            changeRow.style.display = 'none';
-            remainingRow.style.display = 'none';
+            changeRow.hidden = true;
+            remainingRow.hidden = true;
         }
 
         btn.disabled = pfEntries.length === 0 || totalPaying <= 0 || change > 0 || pfEntries.some(e => e.amount <= 0);
@@ -4447,12 +1915,12 @@
 
     async function loadClientesPanel() {
         const list = document.getElementById('clienteList');
-        list.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
+        list.innerHTML = '<div class="pdv-empty"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
         try {
             allClientes = await api('/customers');
             renderClientes(allClientes);
         } catch(e) {
-            list.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--danger)">Erro ao carregar</div>';
+            list.innerHTML = '<div class="pdv-empty pdv-error">Erro ao carregar</div>';
         }
     }
 
@@ -4469,7 +1937,7 @@
     function renderClientes(list) {
         const container = document.getElementById('clienteList');
         if (!list.length) {
-            container.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-user-list" style="font-size:36px;color:var(--primary);opacity:.65;display:block;margin-bottom:.55rem"></i><p>Nenhum cliente encontrado</p><button class="btn-sm primary" onclick="openNewCustomerDirect()" style="margin-top:1rem">Cadastrar Primeiro Cliente</button></div>';
+            container.innerHTML = '<div class="pdv-empty"><i class="ph ph-user-list pdv-empty-icon"></i><p>Nenhum cliente encontrado</p><button class="btn-sm primary pdv-mt" onclick="openNewCustomerDirect()">Cadastrar Primeiro Cliente</button></div>';
             return;
         }
         container.innerHTML = list.map(c => {
@@ -4477,17 +1945,17 @@
             const creditBal = parseFloat(c.credit_balance) || 0;
             return `
             <div class="client-card" onclick="openClienteDetail(${c.id})">
-                <div style="display:flex;align-items:center;gap:0.75rem">
+                <div class="pdv-row pdv-spaced">
                     <div class="client-avatar">${esc(initials)}</div>
-                    <div style="flex:1;min-width:0">
-                        <div style="font-weight:700;font-size:0.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div>
-                        <div style="font-size:0.75rem;color:var(--text-muted)">
+                    <div class="pdv-grow">
+                        <div class="pdv-name pdv-ellipsis">${esc(c.name)}</div>
+                        <div class="pdv-muted">
                             ${c.cpf_cnpj ? c.cpf_cnpj + ' · ' : ''}${c.phone || 'Sem telefone'}
                         </div>
                     </div>
-                    <div style="text-align:right;flex-shrink:0">
-                        ${creditBal > 0 ? `<div style="font-size:0.75rem;color:var(--warning);font-weight:600">Fiado: ${money(creditBal)}</div>` : ''}
-                        <div style="font-size:0.75rem;margin-top:2px;padding:2px 8px;border-radius:6px;${c.status !== false ? 'background:rgba(16,185,129,0.1);color:#059669' : 'background:rgba(239,68,68,0.1);color:#dc2626'}">${c.status !== false ? 'Ativo' : 'Inativo'}</div>
+                    <div class="pdv-right pdv-no-shrink">
+                        ${creditBal > 0 ? `<div class="pdv-muted pdv-warning pdv-strong">Fiado: ${money(creditBal)}</div>` : ''}
+                        <div class="badge-sm ${c.status !== false ? 'badge-completed' : 'badge-cancelled'}">${c.status !== false ? 'Ativo' : 'Inativo'}</div>
                     </div>
                 </div>
             </div>`;
@@ -4510,12 +1978,12 @@
 
     async function openClienteDetail(id) {
         document.getElementById('clienteDetailModal').classList.add('active');
-        document.getElementById('clienteDetailBody').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--text-light)"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
+        document.getElementById('clienteDetailBody').innerHTML = '<div class="pdv-empty"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
         try {
             const c = await api(`/customers/${id}`);
             renderClienteDetail(c);
         } catch(e) {
-            document.getElementById('clienteDetailBody').innerHTML = '<div style="color:var(--danger)">Erro ao carregar</div>';
+            document.getElementById('clienteDetailBody').innerHTML = '<div class="pdv-error">Erro ao carregar</div>';
         }
     }
 
@@ -4523,35 +1991,35 @@
         const fiado = parseFloat(c.fiado_balance) || 0;
         const sales = c.sales || [];
         document.getElementById('clienteDetailBody').innerHTML = `
-            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem">
-                <div class="client-avatar" style="width:56px;height:56px;font-size:1.25rem">${esc(c.name.trim().split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase())}</div>
+            <div class="pdv-row pdv-client-header">
+                <div class="client-avatar pdv-client-avatar">${esc(c.name.trim().split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase())}</div>
                 <div>
-                    <div style="font-size:1.125rem;font-weight:800">${esc(c.name)}</div>
-                    <div style="font-size:0.8125rem;color:var(--text-muted)">${c.cpf_cnpj||''} ${c.phone ? '· '+c.phone : ''} ${c.email ? '· '+c.email : ''}</div>
+                    <div class="pdv-amount">${esc(c.name)}</div>
+                    <div class="pdv-muted">${c.cpf_cnpj||''} ${c.phone ? '· '+c.phone : ''} ${c.email ? '· '+c.email : ''}</div>
                 </div>
             </div>
-            ${fiado > 0 ? `<div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius-sm);padding:0.75rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">
-                <span style="font-weight:600;color:var(--warning)"><i class="ph ph-clock"></i> Saldo a prazo</span>
-                <span style="font-size:1.25rem;font-weight:800;color:var(--warning)">${money(fiado)}</span>
+            ${fiado > 0 ? `<div class="pdv-row-between pdv-detail-balance">
+                <span class="pdv-warning pdv-strong"><i class="ph ph-clock"></i> Saldo a prazo</span>
+                <span class="pdv-amount pdv-warning">${money(fiado)}</span>
             </div>` : ''}
-            ${c.address ? `<div style="font-size:0.8125rem;color:var(--text-muted);margin-bottom:0.75rem">📍 ${esc(c.address)}</div>` : ''}
-            ${c.notes ? `<div style="background:var(--surface-2);padding:0.625rem;border-radius:var(--radius-sm);font-size:0.8125rem;margin-bottom:1rem">${esc(c.notes)}</div>` : ''}
+            ${c.address ? `<div class="pdv-muted pdv-mb">📍 ${esc(c.address)}</div>` : ''}
+            ${c.notes ? `<div class="pdv-note">${esc(c.notes)}</div>` : ''}
 
-            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.5rem">Últimas Compras</div>
+            <div class="pdv-subtitle">Últimas Compras</div>
             ${sales.length ? sales.slice(0,10).map(s => `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--border);font-size:0.8125rem;cursor:pointer" onclick="openSaleDetail('${s.id}')">
+                <div class="pdv-row-between pdv-detail-row" onclick="openSaleDetail('${s.id}')">
                     <div>
-                        <span style="font-weight:600">${s.code}</span>
-                        <span style="color:var(--text-muted);margin-left:0.5rem">${new Date(s.created_at).toLocaleDateString('pt-BR')}</span>
-                        ${s.is_fiado ? '<span class="badge-sm badge-fiado" style="margin-left:0.375rem">A Prazo</span>' : ''}
-                        ${s.status === 'cancelled' ? '<span class="badge-sm badge-cancelled" style="margin-left:0.375rem">Cancelada</span>' : ''}
+                        <span class="pdv-strong">${s.code}</span>
+                        <span class="pdv-muted pdv-ml">${new Date(s.created_at).toLocaleDateString('pt-BR')}</span>
+                        ${s.is_fiado ? '<span class="badge-sm badge-fiado pdv-ml">A Prazo</span>' : ''}
+                        ${s.status === 'cancelled' ? '<span class="badge-sm badge-cancelled pdv-ml">Cancelada</span>' : ''}
                     </div>
-                    <span style="font-weight:700;color:var(--primary)">${money(s.total)}</span>
-                </div>`).join('') : '<div style="text-align:center;padding:1rem;color:var(--text-light)">Nenhuma compra</div>'}
+                    <span class="pdv-strong pdv-primary">${money(s.total)}</span>
+                </div>`).join('') : '<div class="pdv-center pdv-muted">Nenhuma compra</div>'}
 
-            <div style="margin-top:1.25rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+            <div class="pdv-row pdv-mt">
                 <button class="btn-sm primary" onclick="openEditCliente(${JSON.stringify(c).replace(/"/g,'&quot;')})"><i class="ph ph-pencil-simple"></i> Editar</button>
-                ${fiado > 0 ? `<button class="btn-sm" style="border-color:var(--warning);color:var(--warning)" onclick="switchTab('fiado');closeClienteDetail()"><i class="ph ph-clock-counter-clockwise"></i> Ver a prazo</button>` : ''}
+                ${fiado > 0 ? `<button class="btn-sm pdv-warning" onclick="switchTab('fiado');closeClienteDetail()"><i class="ph ph-clock-counter-clockwise"></i> Ver a prazo</button>` : ''}
             </div>
         `;
     }
@@ -4622,7 +2090,7 @@
     async function loadHistorico(reset = false) {
         if (reset) histPage = 1;
         const list = document.getElementById('historicoList');
-        list.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
+        list.innerHTML = '<div class="pdv-empty"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
 
         const q = document.getElementById('histSearch').value;
         const date = document.getElementById('histDate').value;
@@ -4649,7 +2117,7 @@
             renderHistorico(sales);
             renderHistPagination(res);
         } catch(e) {
-            list.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--danger)">Erro ao carregar histórico</div>';
+            list.innerHTML = '<div class="pdv-empty pdv-error">Erro ao carregar histórico</div>';
         }
     }
 
@@ -4660,7 +2128,7 @@
     function renderHistorico(sales) {
         const list = document.getElementById('historicoList');
         if (!sales.length) {
-            list.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-light)"><i class="ph ph-receipt" style="font-size:36px;color:var(--primary);opacity:.65;display:block;margin-bottom:.55rem"></i><p>Nenhuma venda encontrada</p></div>';
+            list.innerHTML = '<div class="pdv-empty"><i class="ph ph-receipt pdv-empty-icon"></i><p>Nenhuma venda encontrada</p></div>';
             return;
         }
 
@@ -4671,20 +2139,20 @@
             return `
             <div class="hist-sale-card" onclick="openSaleDetail('${s.id}')">
                 <div class="hist-sale-header">
-                    <div style="display:flex;align-items:center;gap:0.5rem">
-                        <span style="font-weight:700">${esc(s.code)}</span>
+                    <div class="pdv-row">
+                        <span class="pdv-strong">${esc(s.code)}</span>
                         <span class="badge-sm ${statusClass}">${statusLabel}</span>
                         ${s.is_fiado ? `<span class="badge-sm badge-fiado">A Prazo</span>` : ''}
                     </div>
-                    <span style="font-weight:800;font-size:1.0625rem;color:var(--${s.status==='cancelled'?'danger':'primary'})">${money(s.total)}</span>
+                    <span class="pdv-sale-total ${s.status === 'cancelled' ? 'pdv-error' : 'pdv-primary'}">${money(s.total)}</span>
                 </div>
-                <div style="font-size:0.8125rem;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:0.75rem">
+                <div class="pdv-row pdv-muted pdv-spaced">
                     <span>${esc(s.display_name || s.customer_name || 'Consumidor')}</span>
                     <span>${new Date(s.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
                     ${payments ? `<span>${payments}</span>` : ''}
                 </div>
                 ${s.is_fiado && parseFloat(s.fiado_remaining) > 0 ?
-                    `<div style="font-size:0.75rem;color:var(--warning);margin-top:0.375rem"><i class="ph ph-clock"></i> A prazo pendente: ${money(s.fiado_remaining)}</div>` : ''}
+                    `<div class="pdv-muted pdv-warning pdv-mt"><i class="ph ph-clock"></i> A prazo pendente: ${money(s.fiado_remaining)}</div>` : ''}
             </div>`;
         }).join('');
     }
@@ -4696,7 +2164,7 @@
 
         let btns = '';
         if (histPage > 1) btns += `<button class="btn-sm" onclick="histGoPage(${histPage-1})"><i class="ph ph-arrow-left"></i> Anterior</button>`;
-        btns += `<span style="font-size:0.8125rem;color:var(--text-muted);align-self:center">Pág ${histPage} de ${lastPage}</span>`;
+        btns += `<span class="pdv-muted">Pág ${histPage} de ${lastPage}</span>`;
         if (histPage < lastPage) btns += `<button class="btn-sm" onclick="histGoPage(${histPage+1})">Próxima <i class="ph ph-arrow-right"></i></button>`;
         pag.innerHTML = btns;
     }
@@ -4711,17 +2179,17 @@
     // ============================================================
     async function openSaleDetail(id) {
         document.getElementById('saleDetailModal').classList.add('active');
-        document.getElementById('saleDetailBody').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--text-light)"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
+        document.getElementById('saleDetailBody').innerHTML = '<div class="pdv-empty"><i class="ph ph-spinner-gap"></i> Carregando…</div>';
         try {
             const s = await api(`/sale/${id}/detail`);
             renderSaleDetail(s);
         } catch(e) {
-            document.getElementById('saleDetailBody').innerHTML = '<div style="color:var(--danger)">Erro ao carregar</div>';
+            document.getElementById('saleDetailBody').innerHTML = '<div class="pdv-error">Erro ao carregar</div>';
         }
     }
 
     function renderSaleDetail(s) {
-        const statusColor = s.status === 'completed' ? 'var(--success)' : s.status === 'cancelled' ? 'var(--danger)' : 'var(--warning)';
+        const statusClass = s.status === 'completed' ? 'badge-completed' : s.status === 'cancelled' ? 'badge-cancelled' : 'badge-fiado';
         const statusLabel = s.status === 'completed' ? 'Concluída' : s.status === 'cancelled' ? 'Cancelada' : 'Aberta';
         const items = s.items || [];
         const payments = s.payments || [];
@@ -4735,74 +2203,76 @@
         `;
 
         document.getElementById('saleDetailBody').innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem">
+            <div class="pdv-detail-header">
                 <div>
-                    <div style="font-size:1.25rem;font-weight:800">${esc(s.code)}</div>
-                    <div style="font-size:0.8125rem;color:var(--text-muted)">${new Date(s.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${esc(s.display_name||s.customer_name||'Consumidor')}</div>
-                    ${s.price_table_name ? `<div style="font-size:0.75rem;color:var(--text-muted)">Tabela: ${esc(s.price_table_name)}</div>` : ''}
-                    ${s.creator ? `<div style="font-size:0.75rem;color:var(--text-muted)">Operador: ${esc(s.creator.display_name)}</div>` : ''}
+                    <div class="pdv-amount">${esc(s.code)}</div>
+                    <div class="pdv-muted">${new Date(s.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${esc(s.display_name||s.customer_name||'Consumidor')}</div>
+                    ${s.price_table_name ? `<div class="pdv-muted">Tabela: ${esc(s.price_table_name)}</div>` : ''}
+                    ${s.creator ? `<div class="pdv-muted">Operador: ${esc(s.creator.display_name)}</div>` : ''}
                 </div>
-                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem">
-                    <span style="padding:0.25rem 0.75rem;border-radius:6px;font-size:0.8rem;font-weight:700;color:white;background:${statusColor}">${statusLabel}</span>
+                <div class="pdv-detail-status">
+                    <span class="badge-sm ${statusClass}">${statusLabel}</span>
                     ${s.is_fiado ? '<span class="badge-sm badge-fiado">A Prazo</span>' : ''}
                 </div>
             </div>
 
             <!-- Items -->
-            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.5rem">Itens</div>
-            <table style="width:100%;border-collapse:collapse;margin-bottom:1rem;font-size:0.8125rem">
-                <thead><tr style="border-bottom:2px solid var(--border)">
-                    <th style="text-align:left;padding:0.375rem 0.5rem;color:var(--text-muted);font-weight:600">Produto</th>
-                    <th style="text-align:right;padding:0.375rem 0.5rem;color:var(--text-muted);font-weight:600">Qtd</th>
-                    <th style="text-align:right;padding:0.375rem 0.5rem;color:var(--text-muted);font-weight:600">Preço</th>
-                    <th style="text-align:right;padding:0.375rem 0.5rem;color:var(--text-muted);font-weight:600">Total</th>
+            <div class="pdv-subtitle">Itens</div>
+            <div class="pdv-sale-table-wrap">
+            <table class="pdv-sale-table">
+                <thead><tr>
+                    <th>Produto</th>
+                    <th>Qtd</th>
+                    <th>Preço</th>
+                    <th>Total</th>
                 </tr></thead>
                 <tbody>
                 ${items.map(item => `
-                    <tr style="border-bottom:1px solid var(--border)">
-                        <td style="padding:0.5rem 0.5rem">${item.product?.icon_url ? '<img alt="" width="24" height="24" style="display:inline-block;vertical-align:middle;margin-right:5px" src="'+esc(item.product.icon_url)+'">' : ''}${esc(item.product ? item.product.name : 'Produto')}</td>
-                        <td style="text-align:right;padding:0.5rem">${formatQty(item.quantity)} ${item.product ? esc(item.product.unit||'') : ''}</td>
-                        <td style="text-align:right;padding:0.5rem">${unitPriceLabel(item.unit_price)}</td>
-                        <td style="text-align:right;padding:0.5rem;font-weight:700">${money(item.total)}</td>
+                    <tr>
+                        <td>${item.product?.icon_url ? '<img alt="" width="24" height="24" class="pdv-product-icon" src="'+esc(item.product.icon_url)+'">' : ''}${esc(item.product ? item.product.name : 'Produto')}</td>
+                        <td>${formatQty(item.quantity)} ${item.product ? esc(item.product.unit||'') : ''}</td>
+                        <td>${unitPriceLabel(item.unit_price)}</td>
+                        <td class="pdv-strong">${money(item.total)}</td>
                     </tr>`).join('')}
                 </tbody>
             </table>
+            </div>
 
             <!-- Totals -->
-            <div style="background:var(--surface-2);border-radius:var(--radius-sm);padding:0.75rem;margin-bottom:1rem">
-                <div style="display:flex;justify-content:space-between;font-size:0.8125rem;padding:0.2rem 0"><span>Subtotal</span><span>${money(s.subtotal)}</span></div>
-                ${parseFloat(s.discount_amount) > 0 ? `<div style="display:flex;justify-content:space-between;font-size:0.8125rem;padding:0.2rem 0;color:var(--success)"><span>Desconto</span><span>- ${money(s.discount_amount)}</span></div>` : ''}
-                ${parseFloat(s.tax_amount) > 0 ? `<div style="display:flex;justify-content:space-between;font-size:0.8125rem;padding:0.2rem 0"><span>Acréscimo</span><span>+ ${money(s.tax_amount)}</span></div>` : ''}
-                <div style="display:flex;justify-content:space-between;font-size:1.1rem;font-weight:800;border-top:2px solid var(--border);padding-top:0.5rem;margin-top:0.375rem"><span>Total</span><span style="color:var(--primary)">${money(s.total)}</span></div>
-                ${parseFloat(s.change_amount) > 0 ? `<div style="display:flex;justify-content:space-between;font-size:0.8125rem;color:var(--text-muted);padding:0.2rem 0"><span>Troco</span><span>${money(s.change_amount)}</span></div>` : ''}
+            <div class="pdv-detail-summary">
+                <div class="pdv-detail-line"><span>Subtotal</span><span>${money(s.subtotal)}</span></div>
+                ${parseFloat(s.discount_amount) > 0 ? `<div class="pdv-detail-line pdv-success"><span>Desconto</span><span>- ${money(s.discount_amount)}</span></div>` : ''}
+                ${parseFloat(s.tax_amount) > 0 ? `<div class="pdv-detail-line"><span>Acréscimo</span><span>+ ${money(s.tax_amount)}</span></div>` : ''}
+                <div class="pdv-row-between pdv-amount pdv-mt"><span>Total</span><span class="pdv-primary">${money(s.total)}</span></div>
+                ${parseFloat(s.change_amount) > 0 ? `<div class="pdv-detail-line pdv-muted"><span>Troco</span><span>${money(s.change_amount)}</span></div>` : ''}
             </div>
 
             <!-- Payments -->
             ${payments.length ? `
-            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.5rem">Pagamentos</div>
-            ${payments.map(p => `<div style="display:flex;justify-content:space-between;font-size:0.875rem;padding:0.375rem 0.5rem;background:var(--surface-2);border-radius:6px;margin-bottom:0.375rem">
+            <div class="pdv-subtitle">Pagamentos</div>
+            ${payments.map(p => `<div class="pdv-detail-line pdv-history-row">
                 <span>${p.payment_method.charAt(0).toUpperCase()+p.payment_method.slice(1)}</span>
                 <strong>${money(p.amount)}</strong>
             </div>`).join('')}` : ''}
 
             <!-- A Prazo info, payments history -->
             ${s.is_fiado ? `
-            <div style="margin-top:0.75rem">
-                <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.5rem">Histórico de Pagamentos (A Prazo)</div>
+            <div class="pdv-mt">
+                <div class="pdv-subtitle">Histórico de Pagamentos (A Prazo)</div>
                 ${fiadoPayments.length ? fiadoPayments.map(fp => `
-                <div style="display:flex;justify-content:space-between;font-size:0.8125rem;padding:0.375rem 0.5rem;border-bottom:1px dashed var(--border)">
+                <div class="pdv-detail-line pdv-history-payment">
                     <span>${new Date(fp.created_at).toLocaleDateString('pt-BR')} · ${fp.payment_method.charAt(0).toUpperCase()+fp.payment_method.slice(1)}</span>
-                    <strong style="color:var(--success)">+ ${money(fp.amount)}</strong>
-                </div>`).join('') : '<div style="font-size:0.8125rem;color:var(--text-muted);padding:0.375rem 0">Nenhum pagamento de fiado registrado</div>'}
-                ${remaining > 0 ? `<div style="margin-top:0.5rem;display:flex;justify-content:space-between;font-size:0.875rem;font-weight:700;color:var(--warning)"><span><i class="ph ph-clock"></i> Saldo restante</span><span>${money(remaining)}</span></div>` : `<div style="margin-top:0.5rem;color:var(--success);font-size:0.875rem;font-weight:700"><i class="ph ph-check-circle"></i> A prazo quitado</div>`}
+                    <strong class="pdv-success">+ ${money(fp.amount)}</strong>
+                </div>`).join('') : '<div class="pdv-muted">Nenhum pagamento de fiado registrado</div>'}
+                ${remaining > 0 ? `<div class="pdv-row-between pdv-mt pdv-warning pdv-strong"><span><i class="ph ph-clock pdv-mt pdv-success pdv-strong"></i> Saldo restante</span><span>${money(remaining)}</span></div>` : `<div><i class="ph ph-check-circle"></i> A prazo quitado</div>`}
             </div>` : ''}
 
             <!-- Notes & Cancellation -->
-            ${s.notes ? `<div style="margin-top:0.75rem;background:var(--surface-2);padding:0.625rem;border-radius:var(--radius-sm);font-size:0.8125rem;color:var(--text-muted)"><i class="ph ph-note"></i> ${esc(s.notes)}</div>` : ''}
-            ${s.status === 'cancelled' ? `<div style="margin-top:0.75rem;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);padding:0.75rem;border-radius:var(--radius-sm);font-size:0.8125rem">
-                <strong style="color:var(--danger)"><i class="ph ph-x-circle"></i> Cancelada</strong>
-                ${s.cancellation_reason ? `<div style="margin-top:0.25rem;color:var(--text-muted)">${esc(s.cancellation_reason)}</div>` : ''}
-                ${s.cancelled_at ? `<div style="font-size:0.75rem;color:var(--text-muted)">em ${new Date(s.cancelled_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</div>` : ''}
+            ${s.notes ? `<div class="pdv-note"><i class="ph ph-note"></i> ${esc(s.notes)}</div>` : ''}
+            ${s.status === 'cancelled' ? `<div class="pdv-cancellation">
+                <strong class="pdv-error"><i class="ph ph-x-circle"></i> Cancelada</strong>
+                ${s.cancellation_reason ? `<div class="pdv-muted">${esc(s.cancellation_reason)}</div>` : ''}
+                ${s.cancelled_at ? `<div class="pdv-muted">em ${new Date(s.cancelled_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</div>` : ''}
             </div>` : ''}
         `;
     }
@@ -4852,35 +2322,35 @@
 
     <!-- MODAL: RECEBER A PRAZO -->
     <div class="modal-overlay" id="payFiadoModal">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payFiadoModalTitle" style="max-width:560px">
+        <div class="modal pdv-pay-modal" role="dialog" aria-modal="true" aria-labelledby="payFiadoModalTitle">
             <div class="modal-header">
                 <div>
                     <h2 id="payFiadoModalTitle">Receber Pagamento — A Prazo</h2>
-                    <div style="font-size:0.8125rem;color:var(--text-muted);margin-top:2px" id="pfClientName"></div>
+                    <div class="pdv-muted" id="pfClientName"></div>
                 </div>
                 <button class="modal-close" type="button" aria-label="Fechar" onclick="closePayFiado()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body">
 
                 <!-- Resumo da dívida -->
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin-bottom:1.25rem">
-                    <div style="background:var(--surface-2);border-radius:var(--radius-sm);padding:0.625rem;text-align:center">
-                        <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px">Venda Total</div>
-                        <div style="font-weight:800;font-size:1rem" id="pfTotalVenda">—</div>
+                <div class="pdv-metrics">
+                    <div class="pdv-metric">
+                        <div class="pdv-subtitle">Venda Total</div>
+                        <div class="pdv-sale-total" id="pfTotalVenda">—</div>
                     </div>
-                    <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:var(--radius-sm);padding:0.625rem;text-align:center">
-                        <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px">Já Pago</div>
-                        <div style="font-weight:800;font-size:1rem;color:var(--success)" id="pfJaPago">—</div>
+                    <div class="pdv-metric pdv-success">
+                        <div class="pdv-subtitle">Já Pago</div>
+                        <div class="pdv-sale-total pdv-success" id="pfJaPago">—</div>
                     </div>
-                    <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:var(--radius-sm);padding:0.625rem;text-align:center">
-                        <div style="font-size:0.7rem;color:var(--warning);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px">Saldo Devedor</div>
-                        <div style="font-weight:800;font-size:1.25rem;color:var(--warning)" id="pfRemaining">—</div>
+                    <div class="pdv-metric pdv-warning">
+                        <div class="pdv-subtitle">Saldo Devedor</div>
+                        <div class="pdv-amount pdv-warning" id="pfRemaining">—</div>
                     </div>
                 </div>
 
                 <!-- Histórico de pagamentos anteriores -->
-                <div id="pfHistorico" style="display:none;margin-bottom:1rem">
-                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.375rem">Pagamentos Anteriores</div>
+                <div id="pfHistorico" class="pdv-mb" hidden>
+                    <div class="pdv-subtitle">Pagamentos Anteriores</div>
                     <div id="pfHistoricoList"></div>
                 </div>
 
@@ -4934,11 +2404,11 @@
                         <span>Total Recebendo</span>
                         <span id="pfSumPayment">R$ 0,00</span>
                     </div>
-                    <div class="payment-summary-row" id="pfChangeRow" style="display:none">
+                    <div class="payment-summary-row" id="pfChangeRow" hidden>
                         <span>Acima do saldo</span>
                         <span class="change" id="pfSumChange">R$ 0,00</span>
                     </div>
-                    <div class="payment-summary-row" id="pfRemainingRow" style="display:none">
+                    <div class="payment-summary-row" id="pfRemainingRow" hidden>
                         <span>Saldo Restante</span>
                         <span class="remaining" id="pfSumNew">R$ 0,00</span>
                     </div>
@@ -4946,7 +2416,7 @@
 
             </div>
             <div class="modal-footer">
-                <button class="btn-pdv" style="background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);" onclick="closePayFiado()">Cancelar</button>
+                <button class="btn-pdv pdv-secondary-button" onclick="closePayFiado()">Cancelar</button>
                 <button class="btn-pdv btn-pay" id="btnConfirmPayFiado" onclick="confirmPayFiado()" disabled>
                     <i class="ph ph-check"></i>
                     Confirmar Recebimento
@@ -4957,19 +2427,19 @@
 
     <!-- MODAL: DETALHE DA VENDA -->
     <div class="modal-overlay" id="saleDetailModal">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="saleDetailModalTitle" style="max-width:600px">
+        <div class="modal pdv-sale-modal" role="dialog" aria-modal="true" aria-labelledby="saleDetailModalTitle">
             <div class="modal-header">
                 <h2 id="saleDetailModalTitle">Detalhes da Venda</h2>
                 <button class="modal-close" type="button" aria-label="Fechar" onclick="closeSaleDetail()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body" id="saleDetailBody"></div>
-            <div class="modal-footer" id="saleDetailActions" style="flex-wrap:wrap"></div>
+            <div class="modal-footer" id="saleDetailActions"></div>
         </div>
     </div>
 
     <!-- MODAL: DETALHE DO CLIENTE -->
     <div class="modal-overlay" id="clienteDetailModal">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clienteDetailModalTitle" style="max-width:520px">
+        <div class="modal pdv-client-modal" role="dialog" aria-modal="true" aria-labelledby="clienteDetailModalTitle">
             <div class="modal-header">
                 <h2 id="clienteDetailModalTitle">Ficha do Cliente</h2>
                 <button class="modal-close" type="button" aria-label="Fechar" onclick="closeClienteDetail()"><i class="ph ph-x"></i></button>
@@ -4980,7 +2450,7 @@
 
     <!-- MODAL: EDITAR CLIENTE -->
     <div class="modal-overlay" id="editClienteModal">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editClienteModalTitle" style="max-width:460px">
+        <div class="modal pdv-edit-modal" role="dialog" aria-modal="true" aria-labelledby="editClienteModalTitle">
             <div class="modal-header">
                 <h2 id="editClienteModalTitle">Editar Cliente</h2>
                 <button class="modal-close" type="button" aria-label="Fechar" onclick="closeEditCliente()"><i class="ph ph-x"></i></button>
@@ -4996,7 +2466,7 @@
                 <div class="form-group"><label class="form-label">Observações</label><textarea class="form-input" id="editCustNotes" rows="2"></textarea></div>
             </div>
             <div class="modal-footer">
-                <button class="btn-pdv" style="background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border)" onclick="closeEditCliente()">Cancelar</button>
+                <button class="btn-pdv pdv-secondary-button" onclick="closeEditCliente()">Cancelar</button>
                 <button class="btn-pdv btn-pay" id="btnSaveEditCliente" onclick="saveEditCliente()">Salvar</button>
             </div>
         </div>
@@ -5004,21 +2474,21 @@
 
     <!-- MODAL: CANCELAR VENDA -->
     <div class="modal-overlay" id="cancelSaleModal">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cancelSaleModalTitle" style="max-width:420px">
+        <div class="modal pdv-small-modal" role="dialog" aria-modal="true" aria-labelledby="cancelSaleModalTitle">
             <div class="modal-header">
                 <h2 id="cancelSaleModalTitle">Cancelar Venda</h2>
                 <button class="modal-close" type="button" aria-label="Fechar" onclick="closeCancelModal()"><i class="ph ph-x"></i></button>
             </div>
             <div class="modal-body">
-                <div style="color:var(--danger);font-size:0.875rem;margin-bottom:1rem;"><i class="ph ph-warning"></i> Esta ação cancela a venda e retorna os itens ao estoque.</div>
+                <div class="pdv-error pdv-mb"><i class="ph ph-warning"></i> Esta ação cancela a venda e retorna os itens ao estoque.</div>
                 <div class="form-group">
                     <label class="form-label">Motivo do Cancelamento *</label>
                     <textarea class="form-input" id="cancelReason" rows="3" placeholder="Descreva o motivo..."></textarea>
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn-pdv" style="background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border)" onclick="closeCancelModal()">Voltar</button>
-                <button class="btn-pdv" style="background:var(--danger);color:white" id="btnConfirmCancel" onclick="confirmCancelSale()">Confirmar Cancelamento</button>
+                <button class="btn-pdv pdv-secondary-button" onclick="closeCancelModal()">Voltar</button>
+                <button class="btn-pdv pdv-danger-button" id="btnConfirmCancel" onclick="confirmCancelSale()">Confirmar Cancelamento</button>
             </div>
         </div>
     </div>

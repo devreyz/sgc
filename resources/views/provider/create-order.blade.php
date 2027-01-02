@@ -16,12 +16,12 @@
 
 @section('content')
 
-<div class="bento-grid">
+<div class="bento-grid provider-portal">
     <div class="bento-card col-span-full">
-        <a href="{{ route('provider.orders', ['tenant' => $tenantSlug]) }}" class="btn btn-outline" style="margin-bottom:1rem;">← Voltar</a>
+        <a href="{{ route('provider.orders', ['tenant' => $tenantSlug]) }}" class="btn btn-outline mb-4">← Voltar</a>
 
         @if ($errors->any())
-        <div style="padding:1rem;background:rgba(239,68,68,0.1);border-radius:var(--radius-md);margin-bottom:1rem;">
+        <div class="provider-notice provider-danger mb-4">
             @foreach ($errors->all() as $e)
                 <p class="text-danger text-sm">{{ $e }}</p>
             @endforeach
@@ -43,20 +43,20 @@
 
             <!-- STEP 1: Serviço -->
             <div class="step-content active" data-step="1">
-                <h3 class="font-bold mb-4" style="font-size:1.125rem;">Selecione o Serviço</h3>
+                <h3 class="font-bold mb-4 text-lg">Selecione o Serviço</h3>
 
                 @if($services->isEmpty())
-                    <div style="padding:2rem;text-align:center;background:var(--color-bg);border-radius:var(--radius-md);">
+                    <div class="p-8 text-center bg-ui-soft rounded-ui">
                         <p class="text-muted">Nenhum serviço cadastrado para você.</p>
                         <p class="text-sm text-muted">Solicite ao administrador que vincule serviços ao seu perfil.</p>
                     </div>
                 @else
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;">
+                <div class="provider-summary">
                     @foreach($services as $service)
                     <div class="service-card" data-service-id="{{ $service->id }}" onclick="selectService(this)">
-                        <div class="font-bold" style="font-size:1rem;">{{ $service->name }}</div>
-                        <div class="text-xs text-muted" style="margin:0.25rem 0;">{{ $service->unit }} · {{ $service->type?->getLabel() ?? '' }}</div>
-                        <div style="display:flex;justify-content:space-between;margin-top:0.5rem;">
+                        <div class="font-bold text-base">{{ $service->name }}</div>
+                        <div class="text-xs text-muted my-1">{{ $service->unit }} · {{ $service->type?->getLabel() ?? '' }}</div>
+                        <div class="flex justify-between mt-2">
                             <div>
                                 <div class="text-xs text-muted">Associado</div>
                                 <div class="font-semibold text-sm">R$ {{ number_format($service->associate_price ?? $service->base_price ?? 0, 2, ',', '.') }}/{{ $service->unit }}</div>
@@ -66,7 +66,7 @@
                                 <div class="font-semibold text-sm">R$ {{ number_format($service->non_associate_price ?? $service->base_price ?? 0, 2, ',', '.') }}/{{ $service->unit }}</div>
                             </div>
                         </div>
-                        <div style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--color-border);">
+                        <div class="mt-2 pt-2 border-t border-ui-border">
                             <div class="text-xs text-muted">Você recebe</div>
                             <div class="font-semibold text-primary text-sm">
                                 R$ {{ number_format($service->pivot_hourly ?? $service->pivot_daily ?? $service->pivot_unit ?? 0, 2, ',', '.') }}/{{ $service->unit }}
@@ -77,25 +77,25 @@
                 </div>
                 @endif
 
-                <div style="display:flex;justify-content:flex-end;margin-top:1.5rem;">
+                <div class="flex justify-end mt-6">
                     <button type="button" class="btn btn-primary btn-nav" onclick="goToStep(2)" id="btnStep1Next" disabled>
-                        Próximo <i data-lucide="arrow-right" style="width:1rem;height:1rem"></i>
+                        Próximo <i data-lucide="arrow-right" class="size-4"></i>
                     </button>
                 </div>
             </div>
 
             <!-- STEP 2: Cliente -->
             <div class="step-content" data-step="2">
-                <h3 class="font-bold mb-4" style="font-size:1.125rem;">Tipo de Cliente</h3>
+                <h3 class="font-bold mb-4 text-lg">Tipo de Cliente</h3>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:500px;">
+                <div class="grid grid-cols-2 gap-4 max-w-lg">
                     <div class="client-type-card" onclick="selectClientType('associate')">
-                        <i data-lucide="users" style="width:2rem;height:2rem;color:var(--color-primary);margin-bottom:0.5rem;"></i>
+                        <i data-lucide="users" class="size-8 mb-2 text-ui-primary"></i>
                         <div class="font-bold">Associado</div>
                         <div class="text-xs text-muted">Cooperado cadastrado</div>
                     </div>
                     <div class="client-type-card" onclick="selectClientType('non_associate')">
-                        <i data-lucide="user" style="width:2rem;height:2rem;color:var(--color-secondary);margin-bottom:0.5rem;"></i>
+                        <i data-lucide="user" class="size-8 mb-2 text-ui-secondary"></i>
                         <div class="font-bold">Pessoa Avulsa</div>
                         <div class="text-xs text-muted">Não é cooperado</div>
                     </div>
@@ -114,8 +114,8 @@
 
                 <!-- Non-Associate Fields -->
                 <div class="sub-fields" id="non-associate-fields">
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
-                        <div class="form-group" style="grid-column:span 2;">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="form-group col-span-full">
                             <label class="form-label">Nome *</label>
                             <input type="text" name="non_associate_name" class="form-input" placeholder="Nome completo">
                         </div>
@@ -130,27 +130,27 @@
                     </div>
                 </div>
 
-                <div style="display:flex;justify-content:space-between;margin-top:1.5rem;">
+                <div class="flex justify-between gap-2 flex-wrap mt-6">
                     <button type="button" class="btn btn-outline btn-nav" onclick="goToStep(1)">
-                        <i data-lucide="arrow-left" style="width:1rem;height:1rem"></i> Voltar
+                        <i data-lucide="arrow-left" class="size-4"></i> Voltar
                     </button>
                     <button type="button" class="btn btn-primary btn-nav" onclick="goToStep(3)" id="btnStep2Next" disabled>
-                        Próximo <i data-lucide="arrow-right" style="width:1rem;height:1rem"></i>
+                        Próximo <i data-lucide="arrow-right" class="size-4"></i>
                     </button>
                 </div>
             </div>
 
             <!-- STEP 3: Detalhes -->
             <div class="step-content" data-step="3">
-                <h3 class="font-bold mb-4" style="font-size:1.125rem;">Detalhes da Ordem</h3>
+                <h3 class="font-bold mb-4 text-lg">Detalhes da Ordem</h3>
 
                 <!-- Resumo -->
-                <div id="summary" style="padding:1rem;background:var(--color-bg);border-radius:var(--radius-md);margin-bottom:1.5rem;">
+                <div id="summary" class="p-4 bg-ui-soft rounded-ui mb-6">
                     <div class="font-semibold" id="summary-service">-</div>
                     <div class="text-sm text-muted" id="summary-client">-</div>
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="form-group">
                         <label class="form-label">Data Agendada *</label>
                         <input type="date" name="scheduled_date" class="form-input" required value="{{ old('scheduled_date', date('Y-m-d')) }}">
@@ -159,7 +159,7 @@
                         <label class="form-label">Local *</label>
                         <input type="text" name="location" class="form-input" required placeholder="Local do serviço" value="{{ old('location') }}">
                     </div>
-                    <div class="form-group" style="grid-column:span 2;">
+                    <div class="form-group col-span-full">
                         <label class="form-label">Equipamento</label>
                         <select name="asset_id" class="form-select">
                             <option value="">Nenhum</option>
@@ -168,20 +168,20 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group" style="grid-column:span 2;">
+                    <div class="form-group col-span-full">
                         <label class="form-label">Observações</label>
                         <textarea name="notes" class="form-textarea" rows="3" placeholder="Informações adicionais...">{{ old('notes') }}</textarea>
                     </div>
                 </div>
 
-                <div style="display:flex;justify-content:space-between;margin-top:1.5rem;">
+                <div class="flex justify-between gap-2 flex-wrap mt-6">
                     <button type="button" class="btn btn-outline btn-nav" onclick="goToStep(2)">
-                        <i data-lucide="arrow-left" style="width:1rem;height:1rem"></i> Voltar
+                        <i data-lucide="arrow-left" class="size-4"></i> Voltar
                     </button>
                     <button type="submit" class="btn btn-primary btn-nav" id="orderSubmitBtn">
-                        <i data-lucide="check" style="width:1rem;height:1rem"></i>
+                        <i data-lucide="check" class="size-4"></i>
                         <span class="btn-text">Criar Ordem de Serviço</span>
-                        <span class="btn-spinner" style="display:none;margin-left:0.5rem;">Enviando...</span>
+                        <span class="btn-spinner ml-2" hidden>Enviando...</span>
                     </button>
                 </div>
             </div>
@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const text = submitBtn.querySelector('.btn-text');
             const spinner = submitBtn.querySelector('.btn-spinner');
             if (text) text.style.display = 'none';
-            if (spinner) spinner.style.display = 'inline-block';
+            if (spinner) spinner.hidden = false;
             submitBtn.disabled = true;
         });
     }

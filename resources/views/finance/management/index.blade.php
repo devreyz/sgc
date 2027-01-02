@@ -60,13 +60,13 @@
                 </div>
             @endif
             <button class="fin-btn" type="submit"><i data-lucide="search"></i><span>Buscar</span></button><button type="reset" class="fin-btn" hidden id="fm-clear">Limpar</button></form><button class="fin-btn fin-btn-primary" id="fm-create" type="button" hidden><i data-lucide="plus"></i> Novo registro</button></div>
-        @if(!$config['writable'])<div class="fm-readonly" style="margin-top:.7rem">Somente leitura. Use a área de origem para faturar, pagar ou cancelar documentos.</div>@endif
-        <div id="fm-message" role="status" style="margin-top:.7rem" hidden></div>
-        <div class="fin-table-wrap" style="margin-top:.7rem"><table data-quick-table class="fin-table"><thead><tr id="fm-head"></tr></thead><tbody id="fm-body"><tr><td class="fm-loading">Carregando...</td></tr></tbody></table></div>
+        @if(!$config['writable'])<div class="fm-readonly mt-3">Somente leitura. Use a área de origem para faturar, pagar ou cancelar documentos.</div>@endif
+        <div id="fm-message" role="status" class="mt-3" hidden></div>
+        <div class="fin-table-wrap mt-3"><table data-quick-table class="fin-table"><thead><tr id="fm-head"></tr></thead><tbody id="fm-body"><tr><td class="fm-loading">Carregando...</td></tr></tbody></table></div>
         <div class="fm-pagination"><button class="fin-btn" id="fm-prev" type="button"><i data-lucide="chevron-left"></i> Anterior</button><span id="fm-page" role="status"></span><button class="fin-btn" id="fm-next" type="button">Próxima <i data-lucide="chevron-right"></i></button></div>
     </section>
 </main>
-<dialog aria-labelledby="fm-dialog-title" class="fm-dialog" id="fm-dialog"><div class="fm-dialog-body"><div class="fin-section-title"><h2 id="fm-dialog-title">Novo registro</h2><button class="fin-icon-btn" id="fm-close" type="button" aria-label="Fechar"><i data-lucide="x"></i></button></div><p id="fm-error" role="alert" hidden></p><form id="fm-form" class="fm-form"></form><div class="fin-actions" style="justify-content:flex-end;margin-top:1rem"><button class="fin-btn" id="fm-cancel" type="button">Cancelar</button><button class="fin-btn fin-btn-primary" id="fm-save" type="button"><i data-lucide="save"></i> Salvar</button></div></div></dialog>
+<dialog aria-labelledby="fm-dialog-title" class="fm-dialog justify-end mt-4" id="fm-dialog"><div class="fm-dialog-body"><div class="fin-section-title"><h2 id="fm-dialog-title">Novo registro</h2><button class="fin-icon-btn" id="fm-close" type="button" aria-label="Fechar"><i data-lucide="x"></i></button></div><p id="fm-error" role="alert" hidden></p><form id="fm-form" class="fm-form"></form><div class="fin-actions"><button class="fin-btn" id="fm-cancel" type="button">Cancelar</button><button class="fin-btn fin-btn-primary" id="fm-save" type="button"><i data-lucide="save"></i> Salvar</button></div></div></dialog>
 <dialog id="fm-detail" class="fm-dialog" aria-labelledby="fm-detail-title">
     <div class="fm-dialog-body">
         <div class="fin-section-title">

@@ -3824,9 +3824,9 @@
 
                 <div class="ap-field" id="limit-simulation" hidden>
                     <label>Valor simulado</label>
-                    <div class="ap-card" style="padding:.65rem">
+                    <div class="ap-card p-3">
                         <strong id="limit-simulated-value">R$ 0,00</strong>
-                        <small id="limit-simulated-total" style="display:block;margin-top:.2rem"></small>
+                        <small id="limit-simulated-total" class="block mt-1"></small>
                     </div>
                 </div>
 
@@ -3857,7 +3857,7 @@
         <div class="ap-dialog-head">
             <div>
                 <strong>Produtos e cotas</strong>
-                <small style="display:block;margin-top:.15rem;color:var(--ap-faded)">
+                <small class="block mt-0.5 text-ui-secondary">
                     {{ $associate->display_name }}
                 </small>
             </div>
@@ -3901,7 +3901,7 @@
 </div>
 
 <div class="ap-modal" id="confirm-modal" aria-hidden="true">
-    <div class="ap-dialog" style="max-width:440px">
+    <div class="ap-dialog max-w-[440px]">
         <div class="ap-dialog-head">
             <strong id="confirm-title">Confirmar ação</strong>
 
@@ -5272,7 +5272,7 @@
                 </div>
 
                 ${item.obsolete_reason ? `
-                    <div style="padding:0 .75rem .75rem;color:var(--ap-faded);font-size:.75rem">
+                    <div class="px-3 pb-3 text-ui-secondary text-xs">
                         ${esc(item.obsolete_reason)}
                     </div>
                 ` : ''}
@@ -5427,7 +5427,7 @@
                     </div>
                 </div>
 
-                <div class="ap-mobile-card-body" style="grid-template-columns:1fr">
+                <div class="ap-mobile-card-body grid-cols-1">
                     <div class="ap-mobile-metric">
                         <span>Registro</span>
                         <strong>${esc(item.subject)}</strong>

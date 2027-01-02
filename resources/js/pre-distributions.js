@@ -747,9 +747,7 @@ function initialize(root) {
                     active.id
                 )}</span>${sheetBadge(
             active.status
-        )}<span>Versão <span data-version>${Number(
-            active.version
-        )}</span></span></div>
+        )}</div>
                     <h3>${esc(
                         active.title
                     )}</h3><p><i class="ph ph-calendar-blank" aria-hidden="true"></i> ${readableDate(
@@ -1626,7 +1624,6 @@ function initialize(root) {
                         items: [rowPayload(form)],
                     });
                     active.version = result.version;
-                    $("[data-version]").textContent = result.version;
                     updateReferenceTotals(result.reference_totals);
                     updateSavedReference(form, result.saved_references);
                     dirty.delete(id);
@@ -1807,7 +1804,6 @@ function initialize(root) {
                         items: forms.map(rowPayload),
                     });
                     active.version = result.version;
-                    $("[data-version]").textContent = result.version;
                     updateReferenceTotals(result.reference_totals);
                     forms.forEach((form) =>
                         updateSavedReference(form, result.saved_references)
@@ -2161,7 +2157,7 @@ function initialize(root) {
                 $("[data-history-content]").innerHTML = result.data
                     .map(
                         (event) =>
-                            `<details><summary>Versão ${Number(
+                            `<details><summary>Edição ${Number(
                                 event.version
                             )} · ${esc(event.event)} · ${esc(
                                 event.created_at

@@ -38,7 +38,7 @@
         :subtitle="($buyerRequest->customer?->trade_name ?: ($buyerRequest->customer?->name ?: ($isGroupedMulti ? 'Consolidado para múltiplas unidades' : 'Múltiplas unidades'))).' · Criada em '.$buyerRequest->created_at?->format('d/m/Y H:i')"
     >
         <x-slot:side>
-            <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;max-width:100%">
+            <div class="flex flex-wrap gap-2 items-center max-w-full">
                 <x-campo.pill :tone="$modeTone">{{ $modeLabel }}</x-campo.pill>
                 <x-campo.pill :tone="$buyerRequest->statusTone()" dot>{{ $buyerRequest->statusLabel() }}</x-campo.pill>
                 @if($hasWorkflowColumn)
@@ -48,7 +48,7 @@
         </x-slot:side>
         @if(!in_array($buyerRequest->status, [\App\Models\BuyerRequest::STATUS_CANCELLED, \App\Models\BuyerRequest::STATUS_FULFILLED], true))
             <x-slot:actions>
-                <button type="button" class="cx-btn cx-btn--ghost" data-campo-modal-open="buyer-cancel-request-modal" style="color:#fecaca;border-color:rgba(254,202,202,.35)">
+                <button type="button" class="cx-btn cx-btn--ghost cx-btn--danger" data-campo-modal-open="buyer-cancel-request-modal">
                     <i class="ph ph-x-circle" aria-hidden="true"></i>
                     <span>Cancelar pedido</span>
                 </button>
@@ -75,21 +75,21 @@
     </x-campo.stat-strip>
 
     @if($buyerRequest->status === \App\Models\BuyerRequest::STATUS_CANCELLED)
-        <div class="cx-alert cx-tone-danger" role="status" style="align-items:flex-start">
-            <i class="ph-duotone ph-x-circle" aria-hidden="true" style="font-size:1.15rem;margin-top:.1rem"></i>
+        <div class="cx-alert cx-tone-danger items-start" role="status">
+            <i class="ph-duotone ph-x-circle text-lg mt-0.5" aria-hidden="true"></i>
             <div>
-                <strong style="display:block;font-size:.84rem;margin-bottom:.12rem">Pedido cancelado</strong>
-                <span style="font-size:.83rem">{{ $buyerRequest->cancellation_reason ?: 'Cancelado pela organização compradora.' }}</span>
+                <strong class="block text-sm mb-0.5">Pedido cancelado</strong>
+                <span class="text-sm">{{ $buyerRequest->cancellation_reason ?: 'Cancelado pela organização compradora.' }}</span>
             </div>
         </div>
     @endif
 
     @if(!empty($buyerRequest->handled_notes))
-        <div class="cx-alert cx-tone-info" role="note" style="align-items:flex-start">
-            <i class="ph-duotone ph-chat-circle-text" aria-hidden="true" style="font-size:1.15rem;margin-top:.1rem"></i>
+        <div class="cx-alert cx-tone-info items-start" role="note">
+            <i class="ph-duotone ph-chat-circle-text text-lg mt-0.5" aria-hidden="true"></i>
             <div>
-                <strong style="display:block;font-size:.82rem;margin-bottom:.15rem">Retorno da organização</strong>
-                <span style="font-size:.85rem">{!! nl2br(e($buyerRequest->handled_notes)) !!}</span>
+                <strong class="block text-sm mb-0.5">Retorno da organização</strong>
+                <span class="text-sm">{!! nl2br(e($buyerRequest->handled_notes)) !!}</span>
             </div>
         </div>
     @endif
@@ -106,10 +106,10 @@
                     <details class="bp-unit-card" open>
                         <summary>
                             <div class="min-w-0">
-                                <strong style="display:block;font-size:.94rem">{{ $unitName }}</strong>
-                                <small style="color:var(--bp-muted);font-size:.76rem">{{ $unitItems->count() }} item(ns)</small>
+                                <strong class="block text-sm">{{ $unitName }}</strong>
+                                <small class="text-xs text-ui-secondary">{{ $unitItems->count() }} item(ns)</small>
                             </div>
-                            <strong style="font-size:1rem;font-variant-numeric:tabular-nums;color:var(--bp-primary)">R$ {{ number_format($unitTotalVal, 2, ',', '.') }}</strong>
+                            <strong class="text-base tabular-nums text-ui-primary">R$ {{ number_format($unitTotalVal, 2, ',', '.') }}</strong>
                         </summary>
                         <div class="bp-unit-body">
                             <div class="cx-desktop-table">
@@ -133,18 +133,18 @@
                             </div>
                             <div class="cx-mobile-cards">
                                 @foreach($unitItems as $row)
-                                    <article class="cx-mcard" style="background:var(--cx-surface)">
-                                        <div class="cx-mcard-head" style="align-items:flex-start">
+                                    <article class="cx-mcard bg-ui-surface">
+                                        <div class="cx-mcard-head items-start">
                                             <div class="bp-inline-product min-w-0">
                                                 <x-campo-product-icon :name="$row['product']?->name" :size="30" />
                                                 <div class="min-w-0">
-                                                    <strong style="font-size:.96rem">{{ $row['product']?->name }}</strong>
-                                                    <small style="color:var(--bp-muted)">Unit.: R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}</small>
+                                                    <strong class="text-base">{{ $row['product']?->name }}</strong>
+                                                    <small class="text-ui-secondary">Unit.: R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}</small>
                                                 </div>
                                             </div>
-                                            <div style="text-align:right;flex:0 0 auto">
-                                                <strong style="display:block;font-size:1.15rem;font-weight:850;color:var(--bp-primary);font-variant-numeric:tabular-nums;line-height:1.1">{{ number_format($row['requested_quantity'], 3, ',', '.') }} {{ $row['product']?->unit ?: 'un' }}</strong>
-                                                <small style="font-size:.68rem;color:var(--bp-muted);text-transform:uppercase;letter-spacing:.04em">Solicitado</small>
+                                            <div class="text-right shrink-0">
+                                                <strong class="block text-xl font-extrabold text-ui-primary tabular-nums leading-tight">{{ number_format($row['requested_quantity'], 3, ',', '.') }} {{ $row['product']?->unit ?: 'un' }}</strong>
+                                                <small class="text-xs uppercase tracking-wide text-ui-secondary">Solicitado</small>
                                             </div>
                                         </div>
                                         <div class="cx-mcard-meta">
@@ -189,17 +189,17 @@
             <div class="cx-mobile-cards">
                 @foreach($summary['items'] as $row)
                     <article class="cx-mcard">
-                        <div class="cx-mcard-head" style="align-items:flex-start">
+                        <div class="cx-mcard-head items-start">
                             <div class="bp-inline-product min-w-0">
                                 <x-campo-product-icon :name="$row['product']?->name" :size="32" />
                                 <div class="min-w-0">
-                                    <strong style="font-size:.98rem">{{ $row['product']?->name }}</strong>
+                                    <strong class="text-base">{{ $row['product']?->name }}</strong>
                                     <small>{{ $row['customer']?->trade_name ?: ($row['customer']?->name ?: ($isGroupedMulti ? 'Todas (agrupado)' : '—')) }} · R$ {{ number_format((float) $row['unit_price'], 2, ',', '.') }}/{{ $row['product']?->unit ?: 'un' }}</small>
                                 </div>
                             </div>
-                            <div style="text-align:right;flex:0 0 auto">
-                                <strong style="display:block;font-size:1.2rem;font-weight:850;color:var(--bp-primary);font-variant-numeric:tabular-nums;line-height:1.1">{{ number_format($row['requested_quantity'], 3, ',', '.') }} {{ $row['product']?->unit ?: 'un' }}</strong>
-                                <small style="font-size:.68rem;color:var(--bp-muted);text-transform:uppercase;letter-spacing:.04em">Solicitado</small>
+                            <div class="text-right shrink-0">
+                                <strong class="block text-xl font-extrabold text-ui-primary tabular-nums leading-tight">{{ number_format($row['requested_quantity'], 3, ',', '.') }} {{ $row['product']?->unit ?: 'un' }}</strong>
+                                <small class="text-xs uppercase tracking-wide text-ui-secondary">Solicitado</small>
                             </div>
                         </div>
                         <div class="cx-mcard-meta">
@@ -229,7 +229,7 @@
             variant="sheet"
             size="sm"
         >
-            <form id="buyer-cancel-request-form" method="post" action="{{ route('buyer.requests.cancel', ['tenant' => $tenantSlug, 'buyerRequest' => $buyerRequest->id]) }}" style="display:grid;gap:.8rem">
+            <form id="buyer-cancel-request-form" method="post" action="{{ route('buyer.requests.cancel', ['tenant' => $tenantSlug, 'buyerRequest' => $buyerRequest->id]) }}" class="grid gap-3">
                 @csrf
                 <label class="cx-field">
                     <span>Motivo do cancelamento (opcional)</span>

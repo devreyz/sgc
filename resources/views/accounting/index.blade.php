@@ -212,7 +212,7 @@
                             <i class="ph ph-caret-down sgc-accordion-caret" aria-hidden="true"></i>
                         </summary>
                         <div class="sgc-accordion-body">
-                            <ol class="grid gap-2 pl-5 text-sm" style="margin:0;color:var(--ui-color-text-secondary);line-height:1.5;">
+                            <ol class="grid gap-2 pl-5 text-sm m-0 text-ui-secondary leading-normal">
                                 <li><strong>Permissões e escopos:</strong> atribua a função <em>Contabilidade</em> ao usuário e libere projetos ou faturamentos em <em>Acessos contábeis</em>.</li>
                                 <li><strong>Folha fiscal padrão:</strong> em <em>Configuração fiscal</em>, defina o tipo de documento (NF-e/NFS-e/Outro) e a origem do valor.</li>
                                 <li><strong>PAA / PNAE e conferência CPR:</strong> relatórios PDF e importação de XML NF-e já funcionam; para extrair PDFs CPR automaticamente, configure <code>DOCUMENT_PDFTOTEXT</code> no servidor.</li>

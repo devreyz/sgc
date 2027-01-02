@@ -848,7 +848,7 @@
     </section>
 
     <section class="watch-panel" id="watch-panel-products" role="tabpanel" data-panel-content="products" hidden>
-        <section class="watch-section" style="margin-top:0">
+        <section class="watch-section mt-0">
             <header class="watch-section-head">
                 <div class="watch-section-title">
                     <span class="watch-section-icon products">
@@ -897,7 +897,7 @@
     </section>
 
     <section class="watch-panel" id="watch-panel-associates" role="tabpanel" data-panel-content="associates" hidden>
-        <section class="watch-section" style="margin-top:0">
+        <section class="watch-section mt-0">
             <header class="watch-section-head">
                 <div class="watch-section-title">
                     <span class="watch-section-icon associates">
@@ -946,7 +946,7 @@
     </section>
 
     <section class="watch-panel" id="watch-panel-deliveries" role="tabpanel" data-panel-content="deliveries" hidden>
-        <section class="watch-section" style="margin-top:0">
+        <section class="watch-section mt-0">
             <header class="watch-section-head">
                 <div class="watch-section-title">
                     <span class="watch-section-icon deliveries">
@@ -1011,7 +1011,7 @@
     </section>
 
     <section class="watch-panel" id="watch-panel-documents" role="tabpanel" data-panel-content="documents" hidden>
-        <section class="watch-section" style="margin-top:0">
+        <section class="watch-section mt-0">
             <header class="watch-section-head">
                 <div class="watch-section-title">
                     <span class="watch-section-icon documents">
@@ -1055,7 +1055,7 @@
     </section>
 
     <section class="watch-panel" id="watch-panel-notes" role="tabpanel" data-panel-content="notes" hidden>
-        <section class="watch-section" style="margin-top:0">
+        <section class="watch-section mt-0">
             <header class="watch-section-head">
                 <div class="watch-section-title">
                     <span class="watch-section-icon notes">
@@ -1068,7 +1068,7 @@
                 </div>
             </header>
 
-            <div class="watch-error" id="noteFeedback" hidden style="margin:.65rem .65rem 0"></div>
+            <div class="watch-error mx-3 mt-3" id="noteFeedback" hidden></div>
 
             <div class="watch-notes">
                 <form class="watch-note-form" id="noteForm">
@@ -1080,7 +1080,7 @@
                         placeholder="Escreva uma anotação..."
                     ></textarea>
 
-                    <button class="watch-button" style="width:100%;margin-top:.45rem" type="submit">
+                    <button class="watch-button w-full mt-2" type="submit">
                         <i class="ph ph-plus" aria-hidden="true"></i>
                         Adicionar anotação
                     </button>
@@ -1760,7 +1760,7 @@
 
                     <div
                         class="watch-values"
-                        style="margin-top:0"
+                        class="mt-0"
                     >
                         <div class="watch-value">
                             <span>Recebido</span>

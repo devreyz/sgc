@@ -1425,11 +1425,11 @@
 
             <details class="pr-columns" id="pr-print-settings">
                 <summary>
-                    <span style="display:inline-flex;align-items:center;gap:.42rem">
-                        <i class="ph-duotone ph-sliders-horizontal" style="color:var(--pr-primary);font-size:1.05rem" aria-hidden="true"></i>
+                    <span class="inline-flex items-center gap-2">
+                        <i class="ph-duotone ph-sliders-horizontal text-ui-primary text-base" aria-hidden="true"></i>
                         Aparência do PDF
                     </span>
-                    <i class="ph ph-caret-down" style="color:var(--pr-secondary)" aria-hidden="true"></i>
+                    <i class="ph ph-caret-down text-ui-secondary" aria-hidden="true"></i>
                 </summary>
 
                 <div class="pr-columns-body">
@@ -1445,7 +1445,7 @@
                     </div>
 
                     <div class="pr-column-grid">
-                        <div id="pr-fee-columns" style="display:contents"></div>
+                        <div id="pr-fee-columns" class="contents"></div>
 
                         <label>
                             <input class="pr-column" type="checkbox" value="delivery_date" checked>
@@ -1576,7 +1576,7 @@
                     </button>
                 </div>
 
-                <div class="pr-selection-tools" style="display:block">
+                <div class="pr-selection-tools block">
                     <label class="pr-selection-billing-label">
                         <span>Folha de faturamento</span>
                         <select class="pr-control" id="pr-selection-billing"></select>
@@ -1609,9 +1609,9 @@
     variant="modal"
     size="sm"
     data-back-history
-    style="z-index: 9600;"
+    class="z-[9600]"
 >
-    <p id="pr-confirm-message" style="margin:0;font-size:.88rem;line-height:1.5;color:var(--ui-color-text-secondary,#5a6a60)"></p>
+    <p id="pr-confirm-message" class="m-0 text-sm leading-normal text-ui-secondary"></p>
     <x-slot:footer>
         <button class="campo-modal-btn" id="pr-confirm-cancel" type="button">Cancelar</button>
         <button class="campo-modal-btn is-danger" id="pr-confirm-ok" type="button">Confirmar</button>
@@ -1790,8 +1790,8 @@
         const receiptsTableHtml = receipts.length ? `
             <details class="pr-card-receipts">
                 <summary>
-                    <span style="display:inline-flex;align-items:center;gap:.35rem;flex:0 0 auto">
-                        <i class="ph-duotone ph-receipt" style="color:var(--pr-primary);font-size:.96rem" aria-hidden="true"></i>
+                    <span class="inline-flex items-center gap-1.5 shrink-0">
+                        <i class="ph-duotone ph-receipt text-ui-primary text-base" aria-hidden="true"></i>
                         Comprovantes (${receipts.length})
                     </span>
                     <span class="pr-card-receipts-meta">Último: ${esc(receipts[0].number)} · ${esc(receipts[0].issued_at)}</span>
@@ -1811,8 +1811,8 @@
                             ${receipts.map(r => `
                                 <tr>
                                     <td>
-                                        <strong style="display:block;font-weight:780">${esc(r.number)}</strong>
-                                        <small style="color:var(--pr-secondary);font-size:.66rem">${esc(r.issued_at)} · ${Number(r.distribution_count || 0)} itens</small>
+                                        <strong class="block font-bold">${esc(r.number)}</strong>
+                                        <small class="text-xs text-ui-secondary">${esc(r.issued_at)} · ${Number(r.distribution_count || 0)} itens</small>
                                     </td>
                                     <td class="pr-mini-num pr-mini-num-strong">${money(r.total_net_value)}</td>
                                     <td>${badge(r.status, r.status_label, r.is_locked)}</td>
@@ -1838,7 +1838,7 @@
                         <div class="pr-sub">${row.registration && row.registration !== '-' ? `Mat. ${esc(row.registration)} · ` : ''}${row.receipt_count} comprovante(s)</div>
                     </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:.35rem;flex:0 0 auto">
+                <div class="flex items-center gap-1.5 shrink-0">
                     ${status}
                     <a class="pr-profile-btn" href="${profileUrl}" aria-label="Ver cadastro de ${safeName}" title="Ver cadastro">
                         <i class="ph-duotone ph-user" aria-hidden="true"></i>
@@ -1886,7 +1886,7 @@
             renderSummary(data.summary || {});
             $('pr-grid').innerHTML = data.rows?.length
                 ? data.rows.map(producerCard).join('')
-                : `<div class="pr-empty"><i class="ph-duotone ph-users-three" style="font-size:1.8rem;color:var(--pr-primary)" aria-hidden="true"></i><strong>Nenhum ${esc(memberTermLower)} encontrado</strong><span>Ajuste os filtros ou a busca para visualizar outros registros.</span></div>`;
+                : `<div class="pr-empty text-3xl text-ui-primary"><i class="ph-duotone ph-users-three" aria-hidden="true"></i><strong>Nenhum ${esc(memberTermLower)} encontrado</strong><span>Ajuste os filtros ou a busca para visualizar outros registros.</span></div>`;
             state.page = data.pagination?.current_page || 1;
             state.lastPage = data.pagination?.last_page || 1;
             $('pr-page-info').textContent = `${data.pagination?.total || 0} ${memberTermPluralLower} · página ${state.page} de ${state.lastPage}`;
@@ -1948,18 +1948,18 @@
         const target = $(targetId);
         const issues = actionableIssues();
         if (!issues.length) {
-            target.innerHTML = `<div class="pr-ready"><i class="ph-duotone ph-check-circle" style="font-size:1.1rem" aria-hidden="true"></i> Nenhuma pendência deste ${esc(memberTermLower)} bloqueia o comprovante.</div>`;
+            target.innerHTML = `<div class="pr-ready text-lg"><i class="ph-duotone ph-check-circle" aria-hidden="true"></i> Nenhuma pendência deste ${esc(memberTermLower)} bloqueia o comprovante.</div>`;
             return;
         }
         const critical = issues.filter(issue => issue.severity === 'critical').length;
         const warning = issues.filter(issue => issue.severity === 'warning').length;
         target.innerHTML = `<details class="pr-issues" ${critical ? 'open' : ''}>
             <summary>
-                <span style="display:inline-flex;align-items:center;gap:.42rem">
-                    <i class="ph-duotone ${critical ? 'ph-warning-circle' : 'ph-warning'}" style="color:${critical ? 'var(--pr-danger)' : 'var(--pr-warning)'};font-size:1.05rem" aria-hidden="true"></i>
+                <span class="inline-flex items-center gap-2">
+                    <i class="ph-duotone ${critical ? 'ph-warning-circle' : 'ph-warning'} text-base ${critical ? 'text-ui-danger' : 'cx-text-warning'}" aria-hidden="true"></i>
                     ${critical ? `${critical} correção(ões) necessária(s)` : `${warning} aviso(s) operacional(is)`}
                 </span>
-                <i class="ph ph-caret-down" style="color:var(--pr-secondary)" aria-hidden="true"></i>
+                <i class="ph ph-caret-down text-ui-secondary" aria-hidden="true"></i>
             </summary>
             <div class="pr-issue-list">${issues.map(issue => `<article class="pr-issue ${esc(issue.severity)}">
                 <div class="pr-issue-title"><span>${esc(issue.title)}</span>${badge(issue.severity === 'critical' ? 'obsolete' : 'pending_payment', issue.severity === 'critical' ? 'Crítico' : 'Atenção')}</div>
@@ -2062,7 +2062,7 @@
             <input class="pr-dist-check" type="checkbox" value="${item.id}" data-net="${item.net_value}" ${checked ? 'checked' : ''} ${invalid ? 'disabled' : ''}>
             <div class="pr-dist-body">
                 <div class="pr-dist-head">
-                    <div style="min-width:0">
+                    <div class="min-w-0">
                         <h4>${campoProductImage(item,26)} <span>${esc(item.product_name)}</span></h4>
                         <div class="pr-dist-client">${esc(item.customer_name || 'Cliente não informado')}</div>
                     </div>
@@ -2132,7 +2132,7 @@
         $('pr-inspection-list').innerHTML = rows.map(row => `<article class="pr-dist pr-dist-readonly">
             <div class="pr-dist-body">
                 <div class="pr-dist-head">
-                    <div style="min-width:0">
+                    <div class="min-w-0">
                         <h4>${campoProductImage(row,26)} <span>${esc(row.product_name)}</span></h4>
                         <div class="pr-dist-meta">${esc(row.customer_name)} · ${esc(row.delivery_date)} · #${row.id}</div>
                     </div>

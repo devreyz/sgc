@@ -3,7 +3,6 @@
 namespace App\Services\Accounting;
 
 use App\Enums\BillingAuthorizationStatus;
-use App\Enums\CustomerReceiptStatus;
 use App\Exceptions\BillingAuthorizationBlockedException;
 use App\Models\BillingAuthorization;
 use App\Models\CustomerBillingReceipt;
@@ -59,17 +58,11 @@ class BillingAuthorizationWorkflowService
             $rounds = BillingAuthorization::withoutGlobalScopes()
                 ->where('tenant_id', $lockedReceipt->tenant_id)
                 ->where('customer_billing_receipt_id', $lockedReceipt->id)
-                ->where('organization_id', $organization->id)
                 ->orderBy('sequence')->lockForUpdate()->get();
-            if ($rounds->contains(fn (BillingAuthorization $round): bool => (bool) $round->active_marker)) {
-                throw new BillingAuthorizationBlockedException([
-                    $this->issue('active_round_exists', 'Já existe uma versão aguardando resposta ou autorizada.'),
-                ]);
-            }
-
             $distributions = ProductionDelivery::withoutGlobalScopes()
                 ->where('tenant_id', $lockedReceipt->tenant_id)
                 ->where('billing_receipt_id', $lockedReceipt->id)
+                ->whereNotNull('parent_delivery_id')
                 ->orderBy('id')->lockForUpdate()->get();
             $issues = $this->sendIssues($lockedReceipt, $organization->id, $distributions);
             if ($issues !== []) {
@@ -82,6 +75,18 @@ class BillingAuthorizationWorkflowService
                 throw new BillingAuthorizationBlockedException($snapshotIssues, 'Não é possível enviar esta cobrança.');
             }
             $hash = $this->snapshots->hash($snapshot);
+            $active = $rounds->first(fn (BillingAuthorization $round): bool => (bool) $round->active_marker);
+            if ($active) {
+                if (hash_equals((string) $active->snapshot_hash, $hash)) {
+                    throw new BillingAuthorizationBlockedException([
+                        $this->issue('active_round_exists', 'Esta versão já está em análise ou foi autorizada.'),
+                    ]);
+                }
+
+                // A nova versão e a baixa da anterior precisam ser confirmadas juntas.
+                $this->markInvalidated($active, $hash, $actor, 'A folha ou seus anexos mudaram após o envio.');
+            }
+
             $sequence = ((int) $rounds->max('sequence')) + 1;
             $resent = $sequence > 1;
             $authorization = BillingAuthorization::withoutGlobalScopes()->create([
@@ -262,7 +267,7 @@ class BillingAuthorizationWorkflowService
     private function sendIssues(CustomerBillingReceipt $receipt, int $organizationId, $distributions): array
     {
         $issues = [];
-        if ($receipt->status !== CustomerReceiptStatus::PENDING_PAYMENT) {
+        if (! $receipt->status->awaitsPayment()) {
             $issues[] = $this->issue('receipt_not_closed', 'A cobrança precisa estar financeiramente fechada e aguardando recebimento.');
         }
         if (! $receipt->sales_project_id || ! DB::table('sales_project_organizations')

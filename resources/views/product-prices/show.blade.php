@@ -17,7 +17,7 @@
     <header class="price-hero">
         <div class="price-hero-row">
             <div class="min-w-0">
-                <a class="ui-btn ui-btn--soft" style="min-height:32px;padding:0 11px;font-size:.78rem;margin-bottom:.5rem" href="{{ route('product-prices.index', [$tenant, 'tab' => 'tables']) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Tabelas</a>
+                <a class="ui-btn ui-btn--soft ui-btn--sm mb-2" href="{{ route('product-prices.index', [$tenant, 'tab' => 'tables']) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Tabelas</a>
                 <h1>{{ $record->name }}</h1>
                 <p>{{ $tenant->name }} · {{ $statusLabel }}</p>
             </div>
@@ -126,14 +126,14 @@
                     <div class="flex flex-wrap gap-3">
                         <form method="post" action="{{ route('product-prices.adjustment', [$tenant, $record]) }}" class="flex items-end flex-wrap gap-2">
                             @csrf
-                            <label class="grid gap-1 text-xs font-bold" style="color:var(--pp-muted)">Reajuste em lote (%)
-                                <input class="ui-input" style="width:7.5rem" name="percentage" type="number" step="0.0001" min="-99.9999" max="999" placeholder="Ex.: 5" required>
+                            <label class="grid gap-1 text-xs font-bold text-ui-secondary">Reajuste em lote (%)
+                                <input class="ui-input max-w-30" name="percentage" type="number" step="0.0001" min="-99.9999" max="999" placeholder="Ex.: 5" required>
                             </label>
                             <button class="ui-btn ui-btn--soft">Gerar prévia</button>
                         </form>
                         <form method="post" enctype="multipart/form-data" action="{{ route('product-prices.import.preview', [$tenant, $record]) }}" class="flex items-end flex-wrap gap-2">
                             @csrf
-                            <label class="grid gap-1 text-xs font-bold" style="color:var(--pp-muted)">Importar CSV (Produto;Unidade;Preço)
+                            <label class="grid gap-1 text-xs font-bold text-ui-secondary">Importar CSV (Produto;Unidade;Preço)
                                 <input class="ui-input" type="file" name="file" accept=".csv,text/csv" required>
                             </label>
                             <button class="ui-btn ui-btn--soft">Conferir CSV</button>
@@ -167,7 +167,7 @@
                                 <strong class="block truncate">{{ $item->product?->name ?? 'Produto indisponível' }}</strong>
                                 <span class="pp-item-card-meta">
                                     @if($unitText)<span class="pp-unit-pill">{{ $unitText }}</span>@endif
-                                    @if($item->product?->ncm)<small style="color:var(--pp-muted)">NCM {{ $item->product->ncm }}</small>@endif
+                                    @if($item->product?->ncm)<small class="text-ui-secondary">NCM {{ $item->product->ncm }}</small>@endif
                                     @if(!$isActiveItem)<span class="pp-badge is-off">Desativado na tabela</span>@endif
                                 </span>
                             </span>
@@ -194,23 +194,23 @@
                                         <span class="pp-price-prefix" aria-hidden="true">R$</span>
                                         <input class="ui-input pp-price-input" name="price" inputmode="decimal" data-quick-price aria-label="Preço unitário de {{ $item->product->name }}" value="{{ number_format((float) $item->sale_price, 4, ',', '') }}" required>
                                     </div>
-                                    <button class="ui-btn ui-btn--primary" style="min-height:42px;padding:0 14px;flex-shrink:0"><i class="ph ph-check" aria-hidden="true"></i> Salvar</button>
+                                    <button class="ui-btn ui-btn--primary shrink-0"><i class="ph ph-check" aria-hidden="true"></i> Salvar</button>
                                 </form>
                             @else
-                                <strong style="font-variant-numeric:tabular-nums;flex:1">R$ {{ number_format((float) $item->sale_price, 4, ',', '.') }}</strong>
+                                <strong class="tabular-nums flex-1">R$ {{ number_format((float) $item->sale_price, 4, ',', '.') }}</strong>
                             @endif
                             <form method="post" action="{{ route('product-prices.remove', [$tenant, $record, $item]) }}" data-campo-confirm="Remover {{ $item->product?->name ?? 'este item' }} desta tabela?" onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">
                                 @csrf
                                 @method('DELETE')
-                                <button class="ui-btn ui-btn--danger" style="min-height:42px;padding:0 11px" aria-label="Retirar {{ $item->product?->name }}"><i class="ph ph-trash" aria-hidden="true"></i></button>
+                                <button class="ui-btn ui-btn--danger ui-btn--icon" aria-label="Retirar {{ $item->product?->name }}"><i class="ph ph-trash" aria-hidden="true"></i></button>
                             </form>
                         @else
-                            <strong style="font-size:1.05rem;font-variant-numeric:tabular-nums">R$ {{ number_format((float) $item->sale_price, 4, ',', '.') }}</strong>
+                            <strong class="text-base tabular-nums">R$ {{ number_format((float) $item->sale_price, 4, ',', '.') }}</strong>
                         @endif
                     </div>
                 </li>
             @empty
-                <li class="py-4 text-sm" style="color:var(--pp-muted)">Adicione produtos e preços para montar esta tabela.</li>
+                <li class="py-4 text-sm text-ui-secondary">Adicione produtos e preços para montar esta tabela.</li>
             @endforelse
         </ul>
         {{ $items->links('vendor.pagination.bento') }}

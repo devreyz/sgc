@@ -59,15 +59,15 @@
             <div class="fin-field fin-col-12"><label for="purpose">Referente a</label><input class="fin-input" id="purpose" name="purpose" maxlength="2000" placeholder="Descreva a origem ou referencia deste recebimento" value="{{ old('purpose', $receipt?->purpose ?? '') }}"></div>
         </section>
 
-        <section class="fin-card" style="margin-top:.8rem">
-            <div class="fin-section-title"><div><h2>Valor e detalhamento</h2><p style="margin:.2rem 0 0;font-size:.75rem;color:var(--color-text-secondary)">O detalhamento e opcional. Ao adicionar itens, o total sera calculado por eles.</p></div><button class="fin-btn" id="add-item" type="button"><i data-lucide="plus"></i> Detalhar itens</button></div>
-            <div class="fin-field" style="max-width:300px;margin:.4rem 0 .8rem"><label for="manual_amount">Valor recebido</label><input class="fin-input" id="manual_amount" name="manual_amount" type="number" min="0.01" step="0.01" inputmode="decimal" value="{{ old('manual_amount', $receipt?->manual_amount ?? '') }}" placeholder="0,00"></div>
+        <section class="fin-card mt-3">
+            <div class="fin-section-title mt-1 text-xs text-ui-secondary"><div><h2>Valor e detalhamento</h2><p>O detalhamento e opcional. Ao adicionar itens, o total sera calculado por eles.</p></div><button class="fin-btn" id="add-item" type="button"><i data-lucide="plus"></i> Detalhar itens</button></div>
+            <div class="fin-field max-w-75 mt-2 mb-3"><label for="manual_amount">Valor recebido</label><input class="fin-input" id="manual_amount" name="manual_amount" type="number" min="0.01" step="0.01" inputmode="decimal" value="{{ old('manual_amount', $receipt?->manual_amount ?? '') }}" placeholder="0,00"></div>
             <div id="receipt-items"></div>
             <div class="fin-total"><span id="receipt-total-label">Total do recebimento</span><strong id="receipt-total">R$ 0,00</strong></div>
         </section>
 
-        <section class="fin-card fin-form-grid" style="margin-top:.8rem"><div class="fin-field fin-col-12"><label for="notes">Observacoes internas</label><textarea class="fin-textarea" id="notes" name="notes" maxlength="3000">{{ old('notes', $receipt?->notes ?? '') }}</textarea></div></section>
-        <div class="fin-actions" style="justify-content:flex-end;margin-top:.8rem"><button class="fin-btn fin-btn-primary" type="submit" @disabled($accounts->isEmpty())><i data-lucide="save"></i> Salvar rascunho</button></div>
+        <section class="fin-card fin-form-grid mt-3"><div class="fin-field fin-col-12"><label for="notes">Observacoes internas</label><textarea class="fin-textarea" id="notes" name="notes" maxlength="3000">{{ old('notes', $receipt?->notes ?? '') }}</textarea></div></section>
+        <div class="fin-actions justify-end mt-3"><button class="fin-btn fin-btn-primary" type="submit" @disabled($accounts->isEmpty())><i data-lucide="save"></i> Salvar rascunho</button></div>
     </form>
 </main>
 <script>

@@ -2003,7 +2003,7 @@ document.addEventListener('click', async function(e) {
                     if (action === 'approve') {
                         location.reload();
                     } else {
-                        actionCell.innerHTML = '<span style="font-size:.75rem;color:var(--color-text-secondary)">—</span>';
+                        actionCell.innerHTML = '<span class="text-xs text-ui-secondary">—</span>';
                     }
                 }
             }

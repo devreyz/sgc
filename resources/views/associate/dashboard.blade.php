@@ -792,17 +792,17 @@
                 $oppTenantSlug = is_object($oppTenant) ? $oppTenant->slug : $oppTenant;
             @endphp
             @if(($openOpportunitiesCount ?? 0) > 0 && $oppTenantSlug)
-                <a href="{{ route('associate.opportunities.index', ['tenant' => $oppTenantSlug]) }}" style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.9rem 1rem;border-radius:18px;border:1px solid color-mix(in srgb,var(--home-brand) 28%,var(--home-line));background:var(--home-paper);color:var(--home-ink);box-shadow:var(--ui-shadow-xs,0 2px 8px rgb(15 41 31/.04));text-decoration:none">
-                    <span style="display:flex;align-items:center;gap:.7rem;min-width:0">
-                        <span style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--home-positive-soft);color:var(--home-positive);font-size:1.25rem;flex:0 0 auto" aria-hidden="true">
+                <a href="{{ route('associate.opportunities.index', ['tenant' => $oppTenantSlug]) }}" class="home-opportunities">
+                    <span class="flex items-center gap-3 min-w-0">
+                        <span class="grid place-items-center size-10 rounded-ui-lg bg-ui-soft cx-text-success text-xl shrink-0" aria-hidden="true">
                             <i class="ph-duotone ph-handshake"></i>
                         </span>
-                        <span style="min-width:0;display:grid;gap:.12rem">
-                            <strong style="font-size:.92rem">{{ $openOpportunitiesCount }} {{ $openOpportunitiesCount === 1 ? 'pedido aberto para entrega' : 'pedidos abertos para entrega' }}</strong>
-                            <small style="font-size:.76rem;color:var(--home-muted)">Reserve sua parte ou combine a divisão com outros produtores (opcional).</small>
+                        <span class="min-w-0 grid gap-0.5">
+                            <strong class="text-sm">{{ $openOpportunitiesCount }} {{ $openOpportunitiesCount === 1 ? 'pedido aberto para entrega' : 'pedidos abertos para entrega' }}</strong>
+                            <small class="text-xs text-ui-secondary">Reserve sua parte ou combine a divisão com outros produtores (opcional).</small>
                         </span>
                     </span>
-                    <span style="font-size:.8rem;font-weight:750;color:var(--home-brand);white-space:nowrap">Ver →</span>
+                    <span class="text-sm font-bold text-ui-primary whitespace-nowrap">Ver →</span>
                 </a>
             @endif
 
@@ -923,7 +923,7 @@
 
             <div class="home-widgets-grid">
                 @if($contribVisible)
-                    <section class="home-panel home-panel-accent" style="--panel-tone:#7c3aed;--panel-soft:color-mix(in srgb,#7c3aed 12%,var(--home-paper))" aria-labelledby="member-contributions-widget-title">
+                    <section class="home-panel home-panel-accent" data-panel-tone="violet" aria-labelledby="member-contributions-widget-title">
                         <header class="home-section-heading">
                             <h2 class="home-section-title" id="member-contributions-widget-title">
                                 <span class="home-section-badge"><i class="ph-duotone ph-calendar-check" aria-hidden="true"></i></span>
@@ -950,7 +950,7 @@
 
                         @if($contributionDue->isNotEmpty())
                             @if($contribBalance > 0)
-                                <div class="home-widget-banner" style="border-color:var(--home-warn-border);background:var(--home-warn-soft);color:var(--home-warn);margin-bottom:6px">
+                                <div class="home-widget-banner home-widget-warning">
                                     <i class="ph-fill ph-clock-countdown" aria-hidden="true"></i>
                                     <div>
                                         <strong>Saldo em aberto: R$ {{ number_format($contribBalance / 100, 2, ',', '.') }}</strong>
@@ -1004,7 +1004,7 @@
                     </section>
                 @endif
 
-                <section class="home-panel home-panel-accent" style="--panel-tone:#2563eb;--panel-soft:color-mix(in srgb,#2563eb 12%,var(--home-paper))" aria-labelledby="member-services-widget-title">
+                <section class="home-panel home-panel-accent" data-panel-tone="info" aria-labelledby="member-services-widget-title">
                     <header class="home-section-heading">
                         <h2 class="home-section-title" id="member-services-widget-title">
                             <span class="home-section-badge"><i class="ph-duotone ph-wrench" aria-hidden="true"></i></span>
@@ -1068,7 +1068,7 @@
 
             @if($memberActivity['projects'])
                 <div class="home-activity-grid">
-                    <section class="home-panel home-panel-accent home-feed dash-section ui-section" style="--panel-tone:#167956;--panel-soft:color-mix(in srgb,#167956 12%,var(--home-paper))" aria-labelledby="member-projects-title">
+                    <section class="home-panel home-panel-accent home-feed dash-section ui-section" data-panel-tone="success" aria-labelledby="member-projects-title">
                         <header class="home-section-heading">
                             <h2 class="home-section-title" id="member-projects-title">
                                 <span class="home-section-badge"><i class="ph-duotone ph-folder-open" aria-hidden="true"></i></span>
@@ -1412,7 +1412,7 @@
                     <small>${idx === 0 ? 'Agora' : esc(hour.time)}</small>
                     <i class="ph-duotone ${esc(hour.icon)}" aria-hidden="true"></i>
                     <strong>${hour.temp}°</strong>
-                    ${hour.rain_prob > 0 ? `<span class="home-weather-hour__rain">${hour.rain_prob}%</span>` : '<span class="home-weather-hour__rain" style="opacity:.35">—</span>'}
+                    ${hour.rain_prob > 0 ? `<span class="home-weather-hour__rain opacity-35">${hour.rain_prob}%</span>` : '<span class="home-weather-hour__rain">—</span>'}
                 </div>`).join('')}</div>`
             : '';
 

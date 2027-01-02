@@ -13,11 +13,11 @@
     <header class="price-hero">
         <div class="price-hero-row">
             <div class="flex items-center gap-3 min-w-0">
-                <span style="display:grid;place-items:center;width:64px;height:64px;flex:0 0 64px;border-radius:18px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)">
+                <span class="grid place-items-center size-16 shrink-0 rounded-ui-xl bg-white/10 border border-white/20">
                     <x-campo-product-icon :product="$record" :size="48" />
                 </span>
                 <div class="min-w-0">
-                    <a class="ui-btn ui-btn--soft" style="min-height:28px;padding:0 10px;font-size:.74rem;margin-bottom:.35rem" href="{{ route('product-prices.index', $tenant) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Produtos e preços</a>
+                    <a class="ui-btn ui-btn--soft ui-btn--sm mb-1" href="{{ route('product-prices.index', $tenant) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Produtos e preços</a>
                     <h1>{{ $record->name }}</h1>
                     <p>{{ $record->unit }} · {{ $record->type?->label() ?? 'Produto' }} · {{ $record->status ? 'Ativo' : 'Inativo' }}</p>
                 </div>
@@ -26,15 +26,15 @@
         <div class="price-hero-kpis">
             <div class="price-hero-kpi">
                 <span>NCM</span>
-                <strong>@if($record->ncm){{ $record->ncm }}@elseif(!empty($globalFiscalDefaults['ncm'])){{ $globalFiscalDefaults['ncm'] }} <small style="font-weight:500;opacity:.85">(sug. catálogo)</small>@else Não informado @endif</strong>
+                <strong>@if($record->ncm){{ $record->ncm }}@elseif(!empty($globalFiscalDefaults['ncm'])){{ $globalFiscalDefaults['ncm'] }} <small class="font-medium text-ui-secondary">(sug. catálogo)</small>@else Não informado @endif</strong>
             </div>
             <div class="price-hero-kpi">
                 <span>CFOP padrão</span>
-                <strong>@if($record->cfop){{ $record->cfop }}@elseif(!empty($globalFiscalDefaults['cfop'])){{ $globalFiscalDefaults['cfop'] }} <small style="font-weight:500;opacity:.85">(sug. catálogo)</small>@else Padrão @endif</strong>
+                <strong>@if($record->cfop){{ $record->cfop }}@elseif(!empty($globalFiscalDefaults['cfop'])){{ $globalFiscalDefaults['cfop'] }} <small class="font-medium text-ui-secondary">(sug. catálogo)</small>@else Padrão @endif</strong>
             </div>
             <div class="price-hero-kpi">
                 <span>CEST</span>
-                <strong>@if($record->cest){{ $record->cest }}@elseif(!empty($globalFiscalDefaults['cest'])){{ $globalFiscalDefaults['cest'] }} <small style="font-weight:500;opacity:.85">(sug. catálogo)</small>@else — @endif</strong>
+                <strong>@if($record->cest){{ $record->cest }}@elseif(!empty($globalFiscalDefaults['cest'])){{ $globalFiscalDefaults['cest'] }} <small class="font-medium text-ui-secondary">(sug. catálogo)</small>@else — @endif</strong>
             </div>
             @if($seasonality)
                 <div class="price-hero-kpi"><span>Sazonalidade ({{ $regions[$region] }})</span><strong>{{ $seasonality['current_label'] }}</strong></div>
@@ -69,7 +69,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td style="font-weight:700;padding-left:.5rem">Oferta estimada</td>
+                            <td class="font-bold pl-2">Oferta estimada</td>
                             @foreach($months as $mNum => $mLabel)
                                 @php
                                     $st = $seasonality['months'][$mNum] ?? 'medium';
@@ -112,13 +112,13 @@
             <div class="pp-grid">
                 @forelse($prices as $item)
                     @can('view', $item->priceTable)
-                        <a class="price-tile" href="{{ route('product-prices.show', [$tenant, $item->priceTable]) }}" style="text-decoration:none">
+                        <a class="price-tile no-underline" href="{{ route('product-prices.show', [$tenant, $item->priceTable]) }}">
                             <div><strong>{{ $item->priceTable->name }}</strong><small>{{ $item->priceTable->superseded_at ? 'Substituída' : ($item->priceTable->published_at ? 'Publicada' : 'Rascunho') }} · {{ $item->unit_snapshot ?? $record->unit }}</small></div>
-                            <strong style="font-variant-numeric:tabular-nums">R$ {{ number_format($item->sale_price, 4, ',', '.') }}</strong>
+                            <strong class="tabular-nums">R$ {{ number_format($item->sale_price, 4, ',', '.') }}</strong>
                         </a>
                     @endcan
                 @empty
-                    <p class="text-sm" style="color:var(--pp-muted)">Nenhuma tabela com este produto.</p>
+                    <p class="text-sm text-ui-secondary">Nenhuma tabela com este produto.</p>
                 @endforelse
             </div>
             {{ $prices->links('vendor.pagination.bento') }}
@@ -143,7 +143,7 @@
                         <div class="price-tile"><strong>{{ $project->title }}</strong><small>{{ $project->start_date?->format('d/m/Y') }}</small></div>
                     @endcan
                 @empty
-                    <p class="text-sm" style="color:var(--pp-muted)">Nenhum projeto encontrado.</p>
+                    <p class="text-sm text-ui-secondary">Nenhum projeto encontrado.</p>
                 @endforelse
             </div>
             @if(method_exists($projects, 'links')){{ $projects->links('vendor.pagination.bento') }}@endif

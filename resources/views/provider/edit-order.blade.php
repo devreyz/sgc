@@ -7,7 +7,7 @@
 @php($bentoNavigation = \App\Support\PortalNavigation::make('provider', 'orders', request()->route('tenant')))
 
 @section('content')
-<div class="bento-grid">
+<div class="bento-grid provider-portal">
     <!-- Header Card -->
     <div class="bento-card col-span-full">
         <div class="flex justify-between items-center">
@@ -22,9 +22,9 @@
     </div>
 
     @if ($errors->any())
-    <div class="bento-card col-span-full" style="border-left: 4px solid #ef4444; background: #fef2f2;">
-        <h3 style="color: #dc2626; font-weight: 600; margin-bottom: 0.5rem;">⚠️ Erros encontrados</h3>
-        <ul style="list-style: disc; padding-left: 1.5rem; color: #991b1b;">
+    <div class="bento-card col-span-full provider-notice provider-danger">
+        <h3 class="provider-value font-semibold mb-2">⚠️ Erros encontrados</h3>
+        <ul class="list-disc pl-6 provider-value">
             @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
             @endforeach
@@ -37,15 +37,15 @@
         @method('PUT')
 
         <!-- Tipo de Serviço  -->
-        <div class="bento-card col-span-full" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+        <div class="bento-card col-span-full bg-ui-soft text-ui-text">
             <div class="mb-4">
                 <h3 class="text-xl font-bold mb-2">🔧 Tipo de Serviço</h3>
-                <p style="opacity: 0.9;">Selecione o tipo de serviço que será executado</p>
+                <p class="text-ui-secondary">Selecione o tipo de serviço que será executado</p>
             </div>
             
             <div class="form-group">
-                <label class="form-label" for="service_id" style="color: white; font-weight: 600;">Serviço *</label>
-                <select name="service_id" id="service_id" class="form-select" style="font-size: 1.1rem; padding: 0.75rem;" required>
+                <label class="form-label font-semibold" for="service_id">Serviço *</label>
+                <select name="service_id" id="service_id" class="form-select" required>
                     <option value="">Selecione o serviço...</option>
                     @foreach($services as $service)
                         <option value="{{ $service->id }}" 
@@ -92,8 +92,7 @@
                         <input type="number" name="quantity" id="quantity" class="form-input" 
                                step="0.5" min="0" value="{{ old('quantity', $order->quantity) }}" 
                                placeholder="Ex: 8">
-                        <input type="text" id="unit_display" class="form-input" readonly 
-                               style="max-width: 120px; background: #f3f4f6; font-weight: 600;" 
+                        <input type="text" id="unit_display" class="form-input max-w-30 font-semibold" readonly
                                value="{{ $order->unit }}"
                                placeholder="Unidade">
                     </div>
@@ -105,18 +104,18 @@
         </div>
 
         <!-- Preview do Valor -->
-        <div id="preview_card" class="bento-card" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; {{ ($order->quantity && $order->unit_price) ? '' : 'display: none;' }}">
+        <div id="preview_card" class="bento-card provider-notice provider-warning" @if(!$order->quantity || !$order->unit_price) hidden @endif>
             <div>
-                <p style="opacity: 0.9; font-size: 0.875rem; margin-bottom: 0.5rem;">Valor Estimado</p>
-                <p style="font-size: 2.5rem; font-weight: bold; margin-bottom: 0.5rem;" id="total_preview">
+                <p class="text-sm mb-2 text-ui-secondary">Valor Estimado</p>
+                <p class="provider-metric-value" id="total_preview">
                     R$ {{ number_format(($order->quantity ?? 0) * ($order->unit_price ?? 0), 2, ',', '.') }}
                 </p>
-                <div style="opacity: 0.9; font-size: 0.9rem;">
+                <div class="text-sm text-ui-secondary">
                     <p><span id="quantity_preview">{{ $order->quantity }}</span> <span id="unit_preview">{{ $order->unit }}{{ $order->quantity > 1 ? 's' : '' }}</span></p>
                     <p>R$ <span id="price_preview">{{ number_format($order->unit_price ?? 0, 2, ',', '.') }}</span> por unidade</p>
                 </div>
             </div>
-            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.3); font-size: 0.875rem;">
+            <div class="mt-4 pt-4 border-t border-ui-border text-sm">
                 ⚠️ O pagamento efetivo será baseado na quantidade realmente trabalhada
             </div>
         </div>
@@ -221,7 +220,7 @@ function calculateTotal() {
     const previewCard = document.getElementById('preview_card');
     
     if (quantity > 0 && unitPrice > 0) {
-        previewCard.style.display = 'block';
+        previewCard.hidden = false;
         document.getElementById('total_preview').textContent = 
             'R$ ' + total.toFixed(2).replace('.', ',');
         document.getElementById('quantity_preview').textContent = quantity.toFixed(1);
@@ -229,7 +228,7 @@ function calculateTotal() {
         document.getElementById('price_preview').textContent = 
             unitPrice.toFixed(2).replace('.', ',');
     } else {
-        previewCard.style.display = 'none';
+        previewCard.hidden = true;
     }
 }
 </script>

@@ -261,11 +261,7 @@
     <div class="so-main-grid">
         <section class="so-panel">
             <header
-                class="so-panel-head"
-                style="
-                    --panel-tone:var(--so-blue);
-                    --panel-soft:var(--so-blue-soft);
-                "
+                class="so-panel-head so-tone-blue"
             >
                 <div class="so-panel-title">
                     <span
@@ -378,11 +374,7 @@
 
         <section class="so-panel">
             <header
-                class="so-panel-head"
-                style="
-                    --panel-tone:var(--so-green);
-                    --panel-soft:var(--so-green-soft);
-                "
+                class="so-panel-head so-tone-green"
             >
                 <div class="so-panel-title">
                     <span
@@ -573,11 +565,7 @@
     @if($order->work_description)
         <section class="so-panel">
             <header
-                class="so-panel-head"
-                style="
-                    --panel-tone:var(--so-cyan);
-                    --panel-soft:var(--so-cyan-soft);
-                "
+                class="so-panel-head so-tone-cyan"
             >
                 <div class="so-panel-title">
                     <span
@@ -635,11 +623,7 @@
     )
         <section class="so-panel">
             <header
-                class="so-panel-head"
-                style="
-                    --panel-tone:var(--so-violet);
-                    --panel-soft:var(--so-violet-soft);
-                "
+                class="so-panel-head so-tone-violet"
             >
                 <div class="so-panel-title">
                     <span
@@ -667,11 +651,7 @@
     @if($paymentsCount > 0)
         <section class="so-panel">
             <header
-                class="so-panel-head"
-                style="
-                    --panel-tone:var(--so-green);
-                    --panel-soft:var(--so-green-soft);
-                "
+                class="so-panel-head so-tone-green"
             >
                 <div class="so-panel-title">
                     <span
@@ -832,11 +812,7 @@
             id="complete"
         >
             <header
-                class="so-panel-head"
-                style="
-                    --panel-tone:var(--so-green);
-                    --panel-soft:var(--so-green-soft);
-                "
+                class="so-panel-head so-tone-green"
             >
                 <div class="so-panel-title">
                     <span
@@ -866,7 +842,7 @@
                         usando as tabelas de preço.
 
                         @if($providerService)
-                            <div style="margin-top:.2rem">
+                            <div class="mt-1">
                                 Cliente:
                                 <strong>
                                     {{ $formatMoney(

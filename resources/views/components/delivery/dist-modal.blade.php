@@ -1233,6 +1233,10 @@
     }
 }
 
+    .dm-status-badge.dm-status-warning {
+        background: var(--ui-color-warning-soft);
+        color: var(--ui-color-warning-strong);
+    }
 </style>
 
 <style id="dm-project-deliveries-theme">
@@ -2185,12 +2189,12 @@ body.dm-page-locked {
             <div id="dm-new-section">
                 <div class="dm-section-lbl">Adicionar distribuições</div>
                 @if(config('pre_distributions.enabled') && auth()->user()?->checkPermissionTo('manage_pre_distributions'))
-                <div style="margin-bottom:.75rem">
+                <div class="mb-3">
                     <button type="button" class="dm-add-btn" onclick="DistModal.loadPreDistributions()"><i class="ph-duotone ph-list-checks"></i> Utilizar pré-distribuições</button>
                     <div id="dm-pre-distributions" aria-live="polite"></div>
                 </div>
                 @endif
-                <div id="dm-new-rows" style="display:flex;flex-direction:column;gap:.4rem"></div>
+                <div id="dm-new-rows" class="flex flex-col gap-2"></div>
                 <div class="dm-add-actions">
                     <button type="button" class="dm-add-btn primary" onclick="DistModal.addRow()" aria-label="Adicionar cliente">
                         <i class="ph-duotone ph-plus-circle" aria-hidden="true"></i>
@@ -2647,7 +2651,7 @@ function distributionCanDelete(d) {
 
 function statusBadges(d) {
     const badges = [];
-    if (d.price_inconsistent) badges.push('<span class="dm-status-badge" style="background:var(--ui-color-warning-soft);color:var(--ui-color-warning-strong)" title="Edite e salve para recalcular o preco pela tabela do cliente">Recalcular preco</span>');
+    if (d.price_inconsistent) badges.push('<span class="dm-status-badge dm-status-warning" title="Edite e salve para recalcular o preco pela tabela do cliente">Recalcular preco</span>');
     if (d.in_receipt) badges.push(`<span class="dm-status-badge receipt" title="${d.receipt_number ? 'Comprovante ' + esc(d.receipt_number) : 'Em comprovante'}">Em comprovante</span>`);
     if (d.billing_receipt_id) badges.push(`<span class="dm-status-badge billed">Folha ${esc(d.billing_receipt_number || '#' + d.billing_receipt_id)}</span>`);
     if (d.billed && !d.paid) badges.push('<span class="dm-status-badge billed">Faturada</span>');

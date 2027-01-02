@@ -101,7 +101,11 @@
     font-weight: 720;
     text-decoration: none;
     cursor: pointer;
-    white-space: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
 }
 .buyer-page .bp-btn:hover { border-color: var(--bp-primary); }
 .buyer-page .bp-btn--primary { background: var(--bp-brand-grad); color: var(--bp-on-brand); border-color: transparent; box-shadow: var(--ui-shadow-primary, none); }
@@ -508,6 +512,24 @@ html[data-theme="dark"] .buyer-page .bp-empty > i,
     .buyer-page .bp-btn { display: none !important; }
     .buyer-page .bp-panel,
     .buyer-page .bp-hero { box-shadow: none !important; break-inside: avoid; }
+}
+.buyer-page .bp-dist-cards-expanded { display: grid; }
+.buyer-page .bp-item.bp-item-stack { flex-direction: column; align-items: stretch; gap: .55rem; }
+.bp-conference-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: .6rem;
+}
+.bp-conference-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 7.5rem);
+    align-items: center;
+    gap: .55rem;
+    padding: .6rem .7rem;
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-color-surface-soft);
+    overflow-wrap: anywhere;
 }
 </style>
 @endpush

@@ -8,13 +8,13 @@
 
 @section('content')
 
-<div class="bento-grid">
+<div class="bento-grid provider-portal">
 
     <!-- Header -->
     <div class="bento-card col-span-full">
-        <div class="flex justify-between items-center" style="flex-wrap:wrap;gap:1rem;">
+        <div class="flex justify-between items-center flex-wrap gap-4">
             <div>
-                <h2 class="font-bold" style="font-size:1.5rem;">Solicitar Pagamento</h2>
+                <h2 class="font-bold text-2xl">Solicitar Pagamento</h2>
                 <p class="text-muted text-sm">Ordem #{{ $order->number }}</p>
             </div>
             <a href="{{ route('provider.orders.show', ['tenant' => $currentTenant->slug, 'order' => $order->id]) }}" class="btn btn-outline">← Voltar</a>
@@ -23,14 +23,14 @@
 
     @if($existingRequest)
     <!-- Alerta de solicitação pendente -->
-    <div class="bento-card col-span-full" style="border-left:4px solid var(--color-warning);background:rgba(245,158,11,0.05);">
-        <div style="display:flex;gap:1rem;align-items:start;">
-            <i data-lucide="alert-triangle" style="min-width:1.5rem;height:1.5rem;color:#92400e;"></i>
+    <div class="bento-card col-span-full provider-notice provider-warning">
+        <div class="flex gap-4 items-start">
+            <i data-lucide="alert-triangle" class="size-6 shrink-0 provider-value"></i>
             <div>
-                <p style="color:#92400e;font-weight:600;margin-bottom:0.5rem;">Solicitação Pendente</p>
-                <p style="color:#92400e;">Você já possui uma solicitação de pagamento pendente para esta ordem no valor de <strong>R$ {{ number_format($existingRequest->amount, 2, ',', '.') }}</strong>, enviada em {{ $existingRequest->request_date->format('d/m/Y H:i') }}.</p>
+                <p class="provider-value font-semibold mb-2">Solicitação Pendente</p>
+                <p class="provider-value">Você já possui uma solicitação de pagamento pendente para esta ordem no valor de <strong>R$ {{ number_format($existingRequest->amount, 2, ',', '.') }}</strong>, enviada em {{ $existingRequest->request_date->format('d/m/Y H:i') }}.</p>
                 @if($existingRequest->description)
-                <p style="color:#92400e;margin-top:0.5rem;font-size:0.875rem;">Descrição: {{ $existingRequest->description }}</p>
+                <p class="provider-value mt-2 text-sm">Descrição: {{ $existingRequest->description }}</p>
                 @endif
             </div>
         </div>
@@ -39,8 +39,8 @@
 
     <!-- Informações da Ordem -->
     <div class="bento-card col-span-full md:col-span-6">
-        <h3 class="font-bold mb-3" style="font-size:1.125rem;">
-            <i data-lucide="file-text" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+        <h3 class="font-bold mb-3 text-lg">
+            <i data-lucide="file-text" class="size-4 inline align-text-bottom"></i>
             Detalhes da Ordem
         </h3>
         <div class="info-grid">
@@ -65,14 +65,14 @@
 
     <!-- Informações Financeiras -->
     <div class="bento-card col-span-full md:col-span-6">
-        <h3 class="font-bold mb-3" style="font-size:1.125rem;">
-            <i data-lucide="dollar-sign" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+        <h3 class="font-bold mb-3 text-lg">
+            <i data-lucide="dollar-sign" class="size-4 inline align-text-bottom"></i>
             Valores
         </h3>
         <div class="info-grid">
             <div class="info-item">
                 <span class="info-label">Saldo Disponível</span>
-                <span class="info-value" style="font-size:1.5rem;color:var(--color-success);">R$ {{ number_format($order->provider_remaining, 2, ',', '.') }}</span>
+                <span class="info-value text-2xl provider-value provider-success">R$ {{ number_format($order->provider_remaining, 2, ',', '.') }}</span>
             </div>
             <div class="info-item">
                 <span class="info-label">Valor Total da OS</span>
@@ -84,8 +84,8 @@
     <!-- Formulário de Solicitação -->
     @if($order->provider_remaining > 0 && !$existingRequest)
     <div class="bento-card col-span-full">
-        <h3 class="font-bold mb-3" style="font-size:1.125rem;">
-            <i data-lucide="receipt" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+        <h3 class="font-bold mb-3 text-lg">
+            <i data-lucide="receipt" class="size-4 inline align-text-bottom"></i>
             Nova Solicitação de Pagamento
         </h3>
 
@@ -141,19 +141,19 @@ PIX: seu@email.com"
                 @enderror
             </div>
 
-            <div style="margin-top:1.5rem;display:flex;gap:1rem;justify-content:flex-end;">
+            <div class="mt-6 flex flex-wrap gap-4 justify-end">
                 <a href="{{ route('provider.financial', ['tenant' => $currentTenant->slug]) }}" class="btn btn-outline">Cancelar</a>
                 <button type="submit" class="btn btn-primary">
-                    <i data-lucide="send" style="width:1rem;height:1rem;"></i>
+                    <i data-lucide="send" class="size-4"></i>
                     Enviar Solicitação
                 </button>
             </div>
         </form>
     </div>
     @elseif($order->provider_remaining <= 0 && !$existingRequest)
-    <div class="bento-card col-span-full" style="border-left:4px solid var(--color-success);background:rgba(16,185,129,0.05);">
-        <p style="color:var(--color-success);font-weight:500;">
-            <i data-lucide="check-circle" style="width:1rem;height:1rem;display:inline;vertical-align:text-bottom;"></i>
+    <div class="bento-card col-span-full provider-notice provider-success">
+        <p class="provider-success provider-value font-medium">
+            <i data-lucide="check-circle" class="size-4 inline align-text-bottom"></i>
             Não há valores disponíveis para solicitar. Você já solicitou ou recebeu o valor total desta ordem.
         </p>
     </div>

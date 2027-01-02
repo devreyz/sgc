@@ -7,15 +7,15 @@
 @foreach(['customer' => 'Base para a cobrança', 'provider' => 'Base para o prestador'] as $direction => $label)
 @php($calculation = data_get($order->execution->derived_values,"calculation.$direction",[]))
 @if(data_get($calculation,'mode')==='meter_difference')
-<div style="padding:.75rem;margin-top:.5rem;border-radius:.5rem;background:#eff6ff;color:#1e3a8a"><strong>{{ $label }}:</strong> {{ data_get($calculation,'meter_end_value') }} − {{ data_get($calculation,'meter_start_value') }} = {{ data_get($calculation,'result') }}</div>
+<div class="p-3 mt-2 rounded-lg bg-blue-50 text-blue-900 dark:bg-blue-950 dark:text-blue-100"><strong>{{ $label }}:</strong> {{ data_get($calculation,'meter_end_value') }} − {{ data_get($calculation,'meter_start_value') }} = {{ data_get($calculation,'result') }}</div>
 @elseif(data_get($calculation,'mode')==='field')
-<div style="padding:.75rem;margin-top:.5rem;border-radius:.5rem;background:#f8fafc"><strong>{{ $label }}:</strong> {{ data_get($calculation,'field') }} = {{ data_get($calculation,'result') }}</div>
+<div class="p-3 mt-2 rounded-lg bg-gray-50 dark:bg-gray-800"><strong>{{ $label }}:</strong> {{ data_get($calculation,'field') }} = {{ data_get($calculation,'result') }}</div>
 @endif
 @endforeach
 @foreach($order->execution->evidences as $evidence)<p><a href="{{ route('services.management.evidences.download', [session('tenant_slug') ?: $order->tenant->slug, $evidence]) }}">{{ $evidence->document->name }}</a></p>@endforeach
 </x-filament::section>
 @if(auth()->user()->checkPermissionTo('view_service_financials'))
-<x-filament::section heading="Composição e pagamentos"><div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>Descrição</th><th>Destino</th><th>Fórmula aplicada</th><th>Total</th></tr></thead><tbody>@foreach($order->execution->compositionLines as $line)<tr><td>{{ $line->description }}</td><td>{{ $line->direction === 'payable' ? 'Prestador' : 'Organização' }}</td><td>{{ data_get($line->rule_snapshot,'formula') ?: (($line->quantity ?? 0).' × '.($line->unit_price ?? 0)) }}</td><td>{{ $line->amount < 0 ? '− ' : '' }}R$ {{ number_format(abs($line->amount),2,',','.') }}</td></tr>@endforeach</tbody></table></div>
+<x-filament::section heading="Composição e pagamentos"><div class="overflow-x-auto"><table class="w-full"><thead><tr><th>Descrição</th><th>Destino</th><th>Fórmula aplicada</th><th>Total</th></tr></thead><tbody>@foreach($order->execution->compositionLines as $line)<tr><td>{{ $line->description }}</td><td>{{ $line->direction === 'payable' ? 'Prestador' : 'Organização' }}</td><td>{{ data_get($line->rule_snapshot,'formula') ?: (($line->quantity ?? 0).' × '.($line->unit_price ?? 0)) }}</td><td>{{ $line->amount < 0 ? '− ' : '' }}R$ {{ number_format(abs($line->amount),2,',','.') }}</td></tr>@endforeach</tbody></table></div>
 @foreach($order->execution->obligations as $obligation)<p><strong>{{ $obligation->direction === 'payable' ? 'Pagar prestador' : 'Receber beneficiário' }}</strong>: devido R$ {{ number_format($obligation->total_amount,2,',','.') }} · pago R$ {{ number_format($obligation->paid_amount,2,',','.') }} · saldo R$ {{ number_format($obligation->balance,2,',','.') }}</p>@foreach($obligation->allocations as $allocation)<p>{{ $allocation->paymentEvent->payment_date->format('d/m/Y') }} — {{ $allocation->paymentEvent->payment_method }} — R$ {{ number_format($allocation->amount,2,',','.') }}</p>@endforeach @endforeach
 </x-filament::section>
 @endif

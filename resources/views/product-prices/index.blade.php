@@ -59,10 +59,10 @@
             <form method="get" action="{{ route('product-prices.index', $tenant) }}" class="pp-filters">
                 <input type="hidden" name="tab" value="products">
                 <input type="hidden" name="region" value="{{ $region }}">
-                <label class="grid gap-1 text-xs font-bold pp-filter-search" style="color:var(--pp-muted)">Buscar por nome, código ou NCM
+                <label class="grid gap-1 text-xs font-bold pp-filter-search text-ui-secondary">Buscar por nome, código ou NCM
                     <input class="ui-input" type="search" name="q" value="{{ $search }}" placeholder="Ex.: alface, 07051100...">
                 </label>
-                <label class="grid gap-1 text-xs font-bold" style="color:var(--pp-muted)">Tipo
+                <label class="grid gap-1 text-xs font-bold text-ui-secondary">Tipo
                     <select class="ui-input" name="type" data-campo-select data-campo-label="Tipo">
                         <option value="">Todos</option>
                         @foreach(\App\Enums\ProductType::cases() as $t)
@@ -70,14 +70,14 @@
                         @endforeach
                     </select>
                 </label>
-                <label class="grid gap-1 text-xs font-bold" style="color:var(--pp-muted)">Situação
+                <label class="grid gap-1 text-xs font-bold text-ui-secondary">Situação
                     <select class="ui-input" name="status" data-campo-select data-campo-label="Situação">
                         <option value="">Todas</option>
                         <option value="active" @selected($statusFilter === 'active')>Ativos</option>
                         <option value="inactive" @selected($statusFilter === 'inactive')>Inativos</option>
                     </select>
                 </label>
-                <label class="grid gap-1 text-xs font-bold" style="color:var(--pp-muted)">Fiscal (NCM)
+                <label class="grid gap-1 text-xs font-bold text-ui-secondary">Fiscal (NCM)
                     <select class="ui-input" name="fiscal" data-campo-select data-campo-label="Fiscal (NCM)">
                         <option value="">Todos</option>
                         <option value="with_ncm" @selected($fiscalFilter === 'with_ncm')>Com NCM</option>
@@ -100,7 +100,7 @@
                         $pSeason = \App\Support\BrazilianProductReference::seasonalityForProduct($product->name, $region);
                     @endphp
                     <li class="price-tile">
-                        <a class="flex items-center gap-3 min-w-0 flex-1" href="{{ route('product-prices.product.show', [$tenant, $product]) }}" style="text-decoration:none;color:inherit">
+                        <a class="flex items-center gap-3 min-w-0 flex-1 no-underline text-inherit" href="{{ route('product-prices.product.show', [$tenant, $product]) }}">
                             <x-campo-product-icon :product="$product" :size="40" />
                             <div class="min-w-0">
                                 <strong class="block truncate">{{ $product->name }}</strong>
@@ -119,7 +119,7 @@
                             </div>
                         </a>
                         @can('update', $product)
-                            <button type="button" class="ui-btn ui-btn--ghost" style="min-height:36px;padding:0 11px;font-size:.8rem" data-price-dialog="edit-product-{{ $product->id }}" aria-label="Editar {{ $product->name }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Editar</button>
+                            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-price-dialog="edit-product-{{ $product->id }}" aria-label="Editar {{ $product->name }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Editar</button>
                             <dialog class="price-dialog" id="edit-product-{{ $product->id }}" aria-labelledby="product-title-{{ $product->id }}">
                                 <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-base" id="product-title-{{ $product->id }}">Editar produto</h3><button type="button" class="ui-btn ui-btn--ghost" data-price-close><i class="ph ph-x" aria-hidden="true"></i> Fechar</button></div>
                                 @include('product-prices.product-form')
@@ -127,7 +127,7 @@
                         @endcan
                     </li>
                 @empty
-                    <li class="py-4 text-sm" style="color:var(--pp-muted)">Nenhum produto encontrado para estes filtros.</li>
+                    <li class="py-4 text-sm text-ui-secondary">Nenhum produto encontrado para estes filtros.</li>
                 @endforelse
             </ul>
             {{ $products->links('vendor.pagination.bento') }}
@@ -146,7 +146,7 @@
             @can('create', \App\Models\PriceTable::class)
                 <form method="post" action="{{ route('product-prices.table', $tenant) }}" class="flex flex-wrap items-end gap-2">
                     @csrf
-                    <label class="grid min-w-0 flex-1 gap-1 text-xs font-bold" style="color:var(--pp-muted)">Nome da nova tabela
+                    <label class="grid min-w-0 flex-1 gap-1 text-xs font-bold text-ui-secondary">Nome da nova tabela
                         <input class="ui-input" name="name" maxlength="255" placeholder="Ex.: Pesquisa PNAE — Janeiro 2027" required>
                     </label>
                     <button class="ui-btn ui-btn--primary"><i class="ph ph-plus" aria-hidden="true"></i> Criar tabela</button>
@@ -165,7 +165,7 @@
                     @endphp
                     <li>
                         @can('view', $table)
-                            <a class="price-tile" href="{{ route('product-prices.show', [$tenant, $table]) }}" style="text-decoration:none">
+                            <a class="price-tile no-underline" href="{{ route('product-prices.show', [$tenant, $table]) }}">
                                 <div class="min-w-0">
                                     <strong class="block truncate">{{ $table->name }}</strong>
                                     <small>{{ $tActive }} {{ $tActive === 1 ? 'item ativo' : 'itens ativos' }}@if($tInactive > 0) · {{ $tInactive }} {{ $tInactive === 1 ? 'desativado' : 'desativados' }}@endif · {{ $tVigencia }}</small>
@@ -181,7 +181,7 @@
                         @endcan
                     </li>
                 @empty
-                    <li class="py-4 text-sm" style="color:var(--pp-muted)">Nenhuma tabela cadastrada ainda.</li>
+                    <li class="py-4 text-sm text-ui-secondary">Nenhuma tabela cadastrada ainda.</li>
                 @endforelse
             </ul>
             {{ $tables->links('vendor.pagination.bento') }}
@@ -212,7 +212,7 @@
                         @endforeach
                     </div>
                 @else
-                    <p class="text-sm" style="color:var(--pp-muted)">Cadastre tabelas com preços para acompanhar a cobertura.</p>
+                    <p class="text-sm text-ui-secondary">Cadastre tabelas com preços para acompanhar a cobertura.</p>
                 @endif
             </section>
 
@@ -277,7 +277,7 @@
                             @foreach($seasonalityRows->take(30) as $row)
                                 <tr>
                                     <td>
-                                        <a href="{{ route('product-prices.product.show', [$tenant, $row['product'], 'region' => $region]) }}" style="display:flex;align-items:center;gap:.45rem;color:var(--pp-text);text-decoration:none;font-weight:700">
+                                        <a href="{{ route('product-prices.product.show', [$tenant, $row['product'], 'region' => $region]) }}" class="flex items-center gap-2 text-ui-text no-underline font-bold">
                                             <x-campo-product-icon :product="$row['product']" :size="24" />
                                             <span>{{ $row['product']->name }}</span>
                                         </a>
@@ -296,9 +296,9 @@
                         </tbody>
                     </table>
                 </div>
-                <small style="color:var(--pp-faint);font-size:.73rem">Indicativo baseado no calendário agrícola brasileiro (padrões CONAB/CEAGESP). Cultivo protegido e irrigado pode manter oferta mesmo na entressafra.</small>
+                <small class="text-xs text-ui-secondary">Indicativo baseado no calendário agrícola brasileiro (padrões CONAB/CEAGESP). Cultivo protegido e irrigado pode manter oferta mesmo na entressafra.</small>
             @else
-                <p class="text-sm" style="color:var(--pp-muted)">Cadastre produtos hortifruti/agrícolas ativos para acompanhar o calendário sazonal da região {{ $regions[$region] }}.</p>
+                <p class="text-sm text-ui-secondary">Cadastre produtos hortifruti/agrícolas ativos para acompanhar o calendário sazonal da região {{ $regions[$region] }}.</p>
             @endif
         </section>
     @endif

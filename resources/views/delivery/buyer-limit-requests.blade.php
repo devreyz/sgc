@@ -23,18 +23,18 @@
     <section class="bp-panel">
         <div class="bp-panel-head"><h2><i class="ph-fill ph-clock-countdown" aria-hidden="true"></i> Propostas recebidas</h2></div>
         @forelse($limitRequests as $lr)
-            <article class="bp-item" style="flex-direction:column;align-items:stretch;gap:.75rem">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;align-items:flex-start">
+            <article class="bp-item bp-item-stack">
+                <div class="flex flex-wrap justify-between gap-3 items-start">
                     <div>
                         <strong>{{ $lr->organization?->name }} · {{ $lr->project?->title }}</strong>
                         <small>Enviada por {{ $lr->requester?->name ?: 'Representante' }} em {{ $lr->created_at?->format('d/m/Y H:i') }}</small>
                     </div>
                     <span class="bp-badge is-{{ $lr->statusTone() }}">{{ $lr->statusLabel() }}</span>
                 </div>
-                <div style="font-size:.86rem;color:var(--bp-text)">
+                <div class="text-sm text-ui-text">
                     <strong>Justificativa:</strong> {{ $lr->justification }}
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:.5rem;font-size:.8rem">
+                <div class="flex flex-wrap gap-2 text-sm">
                     @if($lr->proposed_enforce_request_limits !== null)
                         <span class="bp-badge">Regra: {{ $lr->proposed_enforce_request_limits ? 'Bloquear excedentes' : 'Apenas avisar' }}</span>
                     @endif
@@ -60,20 +60,20 @@
                     </div>
                 @endif
                 @if($lr->status === \App\Models\BuyerProjectLimitRequest::STATUS_PENDING)
-                    <form method="post" action="{{ route('delivery.buyer-limit-requests.review', [$tenant, $lr->id]) }}" style="display:grid;gap:.6rem;padding-top:.6rem;border-top:1px solid var(--bp-line)">
+                    <form method="post" action="{{ route('delivery.buyer-limit-requests.review', [$tenant, $lr->id]) }}" class="grid gap-2 pt-2 border-t border-ui-border">
                         @csrf
                         <input class="bp-input" name="review_notes" placeholder="Observação ou motivo da decisão (opcional)">
-                        <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end">
+                        <div class="flex gap-2 flex-wrap justify-end">
                             <button type="submit" name="decision" value="rejected" class="bp-btn bp-btn--danger"><i class="ph ph-x" aria-hidden="true"></i> Recusar</button>
                             <button type="submit" name="decision" value="approved" class="bp-btn bp-btn--primary"><i class="ph ph-check" aria-hidden="true"></i> Aprovar e aplicar</button>
                         </div>
                     </form>
                 @elseif($lr->review_notes)
-                    <small style="color:var(--bp-muted)">Resposta ({{ $lr->reviewer?->name }}): {{ $lr->review_notes }}</small>
+                    <small class="text-ui-secondary">Resposta ({{ $lr->reviewer?->name }}): {{ $lr->review_notes }}</small>
                 @endif
             </article>
         @empty
-            <p style="color:var(--bp-muted);font-size:.86rem">Nenhuma proposta de limite recebida até o momento.</p>
+            <p class="text-xs text-ui-secondary">Nenhuma proposta de limite recebida até o momento.</p>
         @endforelse
         @if(method_exists($limitRequests, 'links')){{ $limitRequests->links('vendor.pagination.bento') }}@endif
     </section>
@@ -86,8 +86,8 @@
             </div>
         </div>
         @forelse(($deliveryConferences ?? collect()) as $conf)
-            <article class="bp-item" style="flex-direction:column;align-items:stretch;gap:.75rem">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;align-items:flex-start">
+            <article class="bp-item bp-item-stack">
+                <div class="flex flex-wrap justify-between gap-3 items-start">
                     <div>
                         <strong>{{ $conf->kindLabel() }} · {{ $conf->customer?->trade_name ?: $conf->customer?->name }}</strong>
                         <small>{{ $conf->organization?->name }}@if($conf->receipt) · {{ $conf->receipt->formatted_number }}@endif · Por {{ $conf->submitted_by_name }} em {{ $conf->created_at?->format('d/m/Y H:i') }}</small>
@@ -113,12 +113,12 @@
                     </div>
                 @endif
                 @if($conf->notes)
-                    <div style="font-size:.86rem;color:var(--bp-text)"><strong>Observação da unidade:</strong> {{ $conf->notes }}</div>
+                    <div class="text-sm text-ui-text"><strong>Observação da unidade:</strong> {{ $conf->notes }}</div>
                 @endif
-                <form method="post" action="{{ route('delivery.buyer-conferences.review', [$tenant, $conf->id]) }}" style="display:grid;gap:.6rem;padding-top:.6rem;border-top:1px solid var(--bp-line)">
+                <form method="post" action="{{ route('delivery.buyer-conferences.review', [$tenant, $conf->id]) }}" class="grid gap-2 pt-2 border-t border-ui-border">
                     @csrf
                     <input class="bp-input" name="review_notes" value="{{ $conf->review_notes }}" placeholder="Resposta ou providência tomada (opcional)">
-                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end">
+                    <div class="flex gap-2 flex-wrap justify-end">
                         <button type="submit" name="status" value="in_review" class="bp-btn">Em conferência</button>
                         <button type="submit" name="status" value="rejected" class="bp-btn bp-btn--danger">Recusar</button>
                         <button type="submit" name="status" value="resolved" class="bp-btn bp-btn--primary">Marcar como resolvido</button>
@@ -126,7 +126,7 @@
                 </form>
             </article>
         @empty
-            <p style="color:var(--bp-muted);font-size:.86rem">Nenhuma conferência ou relato de entrega recebido ainda.</p>
+            <p class="text-xs text-ui-secondary">Nenhuma conferência ou relato de entrega recebido ainda.</p>
         @endforelse
     </section>
 
@@ -150,12 +150,12 @@
                                 <form method="post" action="{{ route('delivery.buyer-limit-requests.permission', [$tenant, $perm->sales_project_id, $perm->organization_id]) }}">
                                     @csrf
                                     <input type="hidden" name="allow_buyer_limit_config" value="{{ $perm->allow_buyer_limit_config ? '0' : '1' }}">
-                                    <button type="submit" class="bp-btn" style="min-height:34px;padding:0 11px;font-size:.78rem">{{ $perm->allow_buyer_limit_config ? 'Revogar' : 'Autorizar' }}</button>
+                                    <button type="submit" class="bp-btn bp-btn--sm">{{ $perm->allow_buyer_limit_config ? 'Revogar' : 'Autorizar' }}</button>
                                 </form>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" style="color:var(--bp-muted)">Nenhuma organização compradora vinculada a projetos.</td></tr>
+                        <tr><td colspan="4" class="text-ui-secondary">Nenhuma organização compradora vinculada a projetos.</td></tr>
                     @endforelse
                 </tbody>
             </table>

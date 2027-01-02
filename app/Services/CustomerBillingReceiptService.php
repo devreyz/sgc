@@ -649,11 +649,12 @@ class CustomerBillingReceiptService
                 throw new \RuntimeException('Esta chave tecnica ja foi usada em outra operacao financeira.');
             }
 
-            if (! in_array($lockedReceipt->status, [
-                CustomerReceiptStatus::PENDING_PAYMENT,
-                CustomerReceiptStatus::PARTIALLY_PAID,
-            ], true)) {
+            if (! $lockedReceipt->status->awaitsPayment()) {
                 throw new \RuntimeException('A cobranca nao esta disponivel para recebimento.');
+            }
+
+            if ($lockedReceipt->organization_id && ! app(BillingAuthorizationValidityService::class)->isValid($lockedReceipt)) {
+                throw new \RuntimeException('A organização compradora precisa autorizar a versão atual antes do recebimento.');
             }
 
             $netValue = FinancialAmount::cents($lockedReceipt->total_net);

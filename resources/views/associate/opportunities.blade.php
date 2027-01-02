@@ -17,21 +17,21 @@
 
     @if($incomingNegotiations->isNotEmpty())
         <x-campo.card :title="'Propostas de divisão para você ('.$incomingNegotiations->count().')'" subtitle="Ao aceitar, as novas quantidades vão para aprovação do registrador." icon="handshake" tone="warning">
-            <div style="display:grid;gap:.65rem">
+            <div class="grid gap-3">
                 @foreach($incomingNegotiations as $neg)
                     @php $unit = $neg->item?->product?->unit ?: 'un'; @endphp
-                    <article style="display:grid;gap:.55rem;padding:.85rem;border:1px solid var(--cx-border);border-radius:14px;background:var(--cx-surface)">
+                    <article class="cx-request-card">
                         <div>
                             <strong>{{ $neg->fromAssociate?->display_name ?: 'Outro produtor' }}</strong> propôs dividir <strong>{{ $neg->item?->product?->name }}</strong>
-                            <div style="font-size:.82rem;color:var(--cx-text-soft)">
+                            <div class="text-xs text-ui-secondary">
                                 Ele entrega: <strong>{{ number_format((float) $neg->proposed_from_quantity, 3, ',', '.') }} {{ $unit }}</strong>
                                 · Você entrega: <strong>{{ number_format((float) $neg->proposed_to_quantity, 3, ',', '.') }} {{ $unit }}</strong>
                             </div>
                             @if($neg->message)
-                                <div style="font-size:.8rem;margin-top:.2rem">"{{ $neg->message }}"</div>
+                                <div class="text-sm mt-1">"{{ $neg->message }}"</div>
                             @endif
                         </div>
-                        <form method="post" action="{{ route('associate.opportunities.negotiation.respond', ['tenant' => $tenant->slug, 'negotiation' => $neg->id]) }}" style="display:flex;gap:.5rem;flex-wrap:wrap">
+                        <form method="post" action="{{ route('associate.opportunities.negotiation.respond', ['tenant' => $tenant->slug, 'negotiation' => $neg->id]) }}" class="flex gap-2 flex-wrap">
                             @csrf
                             <button type="submit" name="decision" value="accepted" class="cx-btn cx-btn--primary cx-btn--sm">Aceitar divisão</button>
                             <button type="submit" name="decision" value="rejected" class="cx-btn cx-btn--sm">Recusar</button>
@@ -58,7 +58,7 @@
                 icon="clipboard-text"
                 tone="emerald"
             >
-                <div style="display:grid;gap:.8rem">
+                <div class="grid gap-3">
                     @foreach($items as $row)
                         @php
                             $item = $row['item'];
@@ -67,50 +67,50 @@
                             $others = $row['other_allocations'];
                             $free = (float) $row['available_to_claim'];
                         @endphp
-                        <article style="display:grid;gap:.65rem;padding:.95rem;border:1px solid var(--cx-border);border-radius:16px;background:var(--cx-surface)">
-                            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:.55rem">
-                                <div style="display:flex;align-items:center;gap:.55rem;min-width:0">
+                        <article class="cx-request-card">
+                            <div class="flex flex-wrap justify-between gap-3 items-start">
+                                <div class="flex items-center gap-2 min-w-0">
                                     <x-campo-product-icon :name="$row['product']?->name" :size="34" />
                                     <div>
-                                        <strong style="display:block;font-size:1rem">{{ $row['product']?->name }}</strong>
-                                        <small style="color:var(--cx-text-soft)">{{ $row['customer']?->trade_name ?: ($row['customer']?->name ?: 'Múltiplas unidades') }}</small>
+                                        <strong class="block text-base">{{ $row['product']?->name }}</strong>
+                                        <small class="text-ui-secondary">{{ $row['customer']?->trade_name ?: ($row['customer']?->name ?: 'Múltiplas unidades') }}</small>
                                     </div>
                                 </div>
-                                <div style="text-align:right">
-                                    <strong style="display:block;font-size:1.2rem;font-weight:850;color:var(--ui-color-primary,#173d32);font-variant-numeric:tabular-nums">{{ number_format($free, 3, ',', '.') }} {{ $unit }}</strong>
-                                    <small style="font-size:.68rem;text-transform:uppercase;color:var(--cx-text-soft)">Disponível p/ reservar</small>
+                                <div class="text-right">
+                                    <strong class="block text-xl font-extrabold text-ui-primary tabular-nums leading-tight">{{ number_format($free, 3, ',', '.') }} {{ $unit }}</strong>
+                                    <small class="text-xs uppercase text-ui-secondary">Disponível p/ reservar</small>
                                 </div>
                             </div>
 
-                            <div style="display:flex;flex-wrap:wrap;gap:.65rem;font-size:.78rem;color:var(--cx-text-soft)">
+                            <div class="flex flex-wrap gap-3 text-xs text-ui-secondary">
                                 <span>Pedido: <strong>{{ number_format((float) $row['requested_quantity'], 3, ',', '.') }} {{ $unit }}</strong></span>
                                 <span>Reservado: <strong>{{ number_format((float) $row['reserved_quantity'], 3, ',', '.') }} {{ $unit }}</strong></span>
                                 <span>Entregue: <strong>{{ number_format((float) $row['distributed_quantity'], 3, ',', '.') }} {{ $unit }}</strong></span>
                             </div>
 
                             @if($myAlloc)
-                                <div style="display:grid;gap:.5rem;padding:.7rem;border-radius:12px;background:var(--cx-surface-soft);border:1px solid var(--cx-border)">
-                                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem">
-                                        <strong style="font-size:.86rem">Sua reserva: {{ number_format((float) $myAlloc->quantity, 3, ',', '.') }} {{ $unit }}</strong>
+                                <div class="cx-request-box">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <strong class="text-sm">Sua reserva: {{ number_format((float) $myAlloc->quantity, 3, ',', '.') }} {{ $unit }}</strong>
                                         <x-campo.pill :tone="$myAlloc->statusTone()">{{ $myAlloc->statusLabel() }}</x-campo.pill>
                                     </div>
                                     @if($myAlloc->status === 'pending')
-                                        <form method="post" action="{{ route('associate.opportunities.update', ['tenant' => $tenant->slug, 'allocation' => $myAlloc->id]) }}" style="display:flex;flex-wrap:wrap;gap:.45rem;align-items:center">
+                                        <form method="post" action="{{ route('associate.opportunities.update', ['tenant' => $tenant->slug, 'allocation' => $myAlloc->id]) }}" class="flex flex-wrap gap-2 items-center">
                                             @csrf
-                                            <input class="cx-input" type="number" step="0.001" min="0.001" name="quantity" value="{{ (float) $myAlloc->quantity }}" style="width:120px" aria-label="Nova quantidade">
+                                            <input class="cx-input max-w-30" type="number" step="0.001" min="0.001" name="quantity" value="{{ (float) $myAlloc->quantity }}" aria-label="Nova quantidade">
                                             <button type="submit" name="action" value="update" class="cx-btn cx-btn--sm cx-btn--primary">Atualizar</button>
                                             <button type="submit" name="action" value="cancel" class="cx-btn cx-btn--sm">Cancelar reserva</button>
                                         </form>
                                     @endif
                                 </div>
                             @elseif($req->open_for_members && $free > 0)
-                                <form method="post" action="{{ route('associate.opportunities.claim', ['tenant' => $tenant->slug, 'item' => $item->id]) }}" style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:end">
+                                <form method="post" action="{{ route('associate.opportunities.claim', ['tenant' => $tenant->slug, 'item' => $item->id]) }}" class="flex flex-wrap gap-2 items-end">
                                     @csrf
-                                    <label class="cx-field" style="flex:0 0 145px">
+                                    <label class="cx-field basis-36">
                                         <span>Quantidade ({{ $unit }})</span>
                                         <input class="cx-input" type="number" step="0.001" min="0.001" max="{{ $free }}" name="quantity" value="{{ $free }}" required>
                                     </label>
-                                    <label class="cx-field" style="flex:1 1 180px">
+                                    <label class="cx-field flex-1 basis-45 min-w-0">
                                         <span>Observação (opcional)</span>
                                         <input class="cx-input" type="text" name="notes" placeholder="Ex.: Posso levar amanhã cedo">
                                     </label>
@@ -122,22 +122,22 @@
                             @endif
 
                             @if($others->isNotEmpty())
-                                <div style="display:grid;gap:.35rem;padding-top:.45rem;border-top:1px solid var(--cx-border)">
-                                    <small style="font-size:.72rem;font-weight:750;color:var(--cx-text-soft)">Outros produtores neste item:</small>
+                                <div class="grid gap-1.5 pt-2 border-t border-ui-border">
+                                    <small class="text-xs font-bold text-ui-secondary">Outros produtores neste item:</small>
                                     @foreach($others as $other)
-                                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem;font-size:.82rem">
+                                        <div class="flex flex-wrap justify-between items-center gap-2 text-sm">
                                             <span><strong>{{ $other->associate?->display_name ?: 'Produtor' }}</strong> · {{ number_format((float) $other->quantity, 3, ',', '.') }} {{ $unit }} ({{ $other->statusLabel() }})</span>
                                         </div>
                                     @endforeach
 
                                     @if($hasNegTable && $req->open_for_members)
                                         <details>
-                                            <summary style="cursor:pointer;font-size:.78rem;font-weight:750;color:var(--ui-color-primary,#173d32)">Propor divisão com outro produtor</summary>
-                                            <form method="post" action="{{ route('associate.opportunities.negotiate', ['tenant' => $tenant->slug, 'item' => $item->id]) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.45rem;margin-top:.5rem;padding:.65rem;border-radius:12px;background:var(--cx-surface-soft);align-items:end">
+                                            <summary class="cursor-pointer text-sm font-bold text-ui-primary">Propor divisão com outro produtor</summary>
+                                            <form method="post" action="{{ route('associate.opportunities.negotiate', ['tenant' => $tenant->slug, 'item' => $item->id]) }}" class="cx-request-fields cx-request-box mt-2">
                                                 @csrf
                                                 <label class="cx-field">
                                                     <span>Combinar com</span>
-                                                    <select class="cx-select" name="to_associate_id" required>
+                                                    <select class="cx-input" name="to_associate_id" required>
                                                         @foreach($others as $other)
                                                             <option value="{{ $other->associate_id }}">{{ $other->associate?->display_name ?: 'Produtor' }}</option>
                                                         @endforeach

@@ -5419,7 +5419,7 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         border: 1px solid var(--so-border-strong);
         border-radius: 8px;
         outline: none;
-        background: #fff;
+        background: var(--so-surface);
         color: var(--so-text);
         font: inherit;
         font-size: 0.80rem;
@@ -6513,3 +6513,83 @@ html:has(.svc-agenda-dialog[open]), body:has(.svc-agenda-dialog[open]) { overflo
         margin-inline: auto;
     }
 }
+
+.provider-portal .form-group { display: grid; min-width: 0; gap: .35rem; margin-bottom: 1rem; }
+.provider-portal .form-label { color: var(--ui-color-text-secondary); font-size: .82rem; font-weight: 680; }
+.provider-portal :is(.form-input, .form-select, .form-textarea):not(.sgc-native-control-hidden) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .6rem .75rem;
+    border: 1px solid var(--ui-color-border-strong);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-color-surface);
+    color: var(--ui-color-text);
+    font-size: .9rem;
+}
+.provider-portal textarea.form-input { min-height: 88px; resize: vertical; }
+.provider-portal input.form-input[type="file"] { padding: .25rem; }
+.provider-portal .form-input:focus,
+.provider-portal .form-textarea:focus {
+    outline: none;
+    border-color: var(--ui-color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 18%, transparent);
+}
+.provider-portal .form-help { color: var(--ui-color-text-secondary); font-size: .78rem; }
+.provider-portal .form-error { color: var(--ui-color-danger-strong); font-size: .8rem; }
+.provider-portal .form-input.error { border-color: var(--ui-color-danger); }
+.provider-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .85rem;
+}
+.provider-info {
+    --provider-tone: var(--ui-color-info-strong);
+    --provider-bg: var(--ui-color-info-soft);
+    --provider-border: var(--ui-color-info-border);
+}
+.provider-success {
+    --provider-tone: var(--ui-color-success-strong);
+    --provider-bg: var(--ui-color-success-soft);
+    --provider-border: var(--ui-color-success-border);
+}
+.provider-danger {
+    --provider-tone: var(--ui-color-danger-strong);
+    --provider-bg: var(--ui-color-danger-soft);
+    --provider-border: var(--ui-color-danger-border);
+}
+.provider-warning {
+    --provider-tone: var(--ui-color-warning-strong);
+    --provider-bg: var(--ui-color-warning-soft);
+    --provider-border: var(--ui-color-warning-border);
+}
+.provider-portal .form-input[readonly] { background: var(--ui-color-surface-muted); }
+.provider-primary { --provider-tone: var(--ui-color-primary); }
+.provider-portal :is(.provider-metric, .provider-notice, .badge.provider-success) {
+    padding: 1rem;
+    border: 1px solid var(--provider-border, var(--ui-color-border));
+    border-radius: var(--ui-radius-lg);
+    background: var(--provider-bg, var(--ui-color-surface-soft));
+}
+.provider-portal .badge.provider-success { padding: .4rem .75rem; color: var(--provider-tone); }
+.provider-portal .provider-notice { border-inline-start: 4px solid var(--provider-tone); }
+.provider-metric { text-align: center; }
+.provider-summary-label { color: var(--ui-color-text-secondary); font-size: .875rem; font-weight: 600; }
+.provider-metric-value {
+    margin: .25rem 0;
+    font-size: clamp(1.25rem, 5vw, 1.75rem);
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+.provider-portal :is(.provider-value, .provider-metric-value) { color: var(--provider-tone, var(--ui-color-text)); }
+
+.so-tone-blue { --panel-tone: var(--so-blue); --panel-soft: var(--so-blue-soft); }
+.so-tone-green { --panel-tone: var(--so-green); --panel-soft: var(--so-green-soft); }
+.so-tone-cyan { --panel-tone: var(--so-cyan); --panel-soft: var(--so-cyan-soft); }
+.so-tone-violet { --panel-tone: var(--so-violet); --panel-soft: var(--so-violet-soft); }
+.svc-tone-red { --panel-tone: var(--svc-red); }
+.svc-tone-blue { --panel-tone: var(--svc-blue); }
+.svc-tone-cyan { --panel-tone: var(--svc-cyan); }
+.svc-tone-violet { --panel-tone: var(--svc-violet); }
+.svc-tone-green { --panel-tone: var(--svc-green); }
+.svc-tone-amber { --panel-tone: var(--svc-amber); }

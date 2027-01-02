@@ -1089,3 +1089,45 @@
         }
     }
 }
+
+.cx-request-card,
+.cx-request-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--cx-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--cx-surface);
+    overflow-wrap: anywhere;
+}
+.cx-request-box { padding: .75rem; gap: .5rem; background: var(--ui-color-surface-soft); }
+.cx-request-fields,
+.cx-request-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .6rem;
+    align-items: end;
+}
+.cx-request-metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    align-items: stretch;
+}
+.cx-request-metric {
+    padding: .55rem .65rem;
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-color-surface-soft);
+}
+.cx-text-success { color: var(--ui-color-success-strong); }
+.cx-text-warning { color: var(--ui-color-warning-strong); }
+.cx-page :is(.cx-btn, .cx-hero-pill) {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+.cx-page :is(.cx-btn, .cx-hero-pill) > :is(i, svg) { flex: none; }
+.cx-field { grid-template-columns: minmax(0, 1fr); }

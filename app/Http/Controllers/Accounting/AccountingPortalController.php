@@ -491,11 +491,15 @@ class AccountingPortalController extends Controller
                 : null;
         $receipt->load(['authorizationRounds' => fn ($query) => $query->latest('sequence')->limit(50)]);
         $latestRound = $receipt->authorizationRounds->first();
-        $isCurrentAuthorizationValid = $latestRound?->status === BillingAuthorizationStatus::AUTHORIZED
-            ? $authorizationValidity->isValid($receipt, $latestRound)
+        $isCurrentAuthorizationValid = $latestRound?->active_marker
+            ? $authorizationValidity->matchesCurrentVersion($receipt, $latestRound)
             : null;
         $authorization = $this->authorizationPayload($latestRound, $isCurrentAuthorizationValid);
         $authorization['access'] = $this->authorizationAccessPayload($receipt, $request);
+        $authorization['can_send'] = $receipt->status->awaitsPayment()
+            && $authorization['access']['applicable']
+            && $integrityResult['blocking_count'] === 0
+            && in_array($authorization['state'], ['legacy_unsubmitted', 'cancelled', 'correction_requested', 'invalidated'], true);
         $fiscal = $receipt->status !== CustomerReceiptStatus::DRAFT
             ? $fiscalGate->evaluate($receipt, $tenant->id)
             : null;
@@ -657,7 +661,8 @@ class AccountingPortalController extends Controller
                     'tenant' => $tenant->slug,
                     'receipt' => $receipt->id,
                 ]),
-                'can_register_payment' => in_array($receipt->status, [CustomerReceiptStatus::PENDING_PAYMENT, CustomerReceiptStatus::PARTIALLY_PAID], true)
+                'can_register_payment' => (! $receipt->organization_id || $authorization['state'] === BillingAuthorizationStatus::AUTHORIZED->value)
+                    && $receipt->status->awaitsPayment()
                     && $request->user()->can('update_customer::billing::receipt')
                     && (float) $receipt->remaining_amount > 0,
                 'payment_url' => route('accounting.billings.payments.store', [
@@ -887,22 +892,26 @@ class AccountingPortalController extends Controller
         $title = trim((string) ($validated['name'] ?? '')) ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
 
         try {
-            $document = Document::withoutGlobalScopes()->create([
-                'tenant_id' => $tenant->id,
-                'name' => $title,
-                'original_name' => $file->getClientOriginalName(),
-                'path' => $path,
-                'disk' => 'local',
-                'mime_type' => $file->getMimeType(),
-                'size' => $file->getSize(),
-                'extension' => strtolower($file->getClientOriginalExtension()),
-                'category' => $category,
-                'documentable_type' => CustomerBillingReceipt::class,
-                'documentable_id' => $receipt->id,
-                'document_date' => now(),
-                'uploaded_by' => $request->user()?->id,
-                'notes' => $storedNotes,
-            ]);
+            $document = app(BillingAuthorizationValidityService::class)->changeAttachments(
+                $receipt,
+                $request->user(),
+                fn () => Document::withoutGlobalScopes()->create([
+                    'tenant_id' => $tenant->id,
+                    'name' => $title,
+                    'original_name' => $file->getClientOriginalName(),
+                    'path' => $path,
+                    'disk' => 'local',
+                    'mime_type' => $file->getMimeType(),
+                    'size' => $file->getSize(),
+                    'extension' => strtolower($file->getClientOriginalExtension()),
+                    'category' => $category,
+                    'documentable_type' => CustomerBillingReceipt::class,
+                    'documentable_id' => $receipt->id,
+                    'document_date' => now(),
+                    'uploaded_by' => $request->user()?->id,
+                    'notes' => $storedNotes,
+                ])
+            );
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
 
@@ -1030,7 +1039,9 @@ class AccountingPortalController extends Controller
         $path = $document->path;
         $name = $document->name ?: $document->original_name;
 
-        $document->delete();
+        app(BillingAuthorizationValidityService::class)->changeAttachments(
+            $receipt, $request->user(), fn () => $document->delete()
+        );
         if (filled($path) && Storage::disk($disk)->exists($path)) {
             Storage::disk($disk)->delete($path);
         }
@@ -1732,7 +1743,7 @@ class AccountingPortalController extends Controller
 
         $state = $authorization->status->value;
         $label = $authorization->status->label();
-        if ($authorization->status === BillingAuthorizationStatus::AUTHORIZED && $isCurrentlyValid === false) {
+        if ($isCurrentlyValid === false) {
             $state = BillingAuthorizationStatus::INVALIDATED->value;
             $label = 'Autorização não corresponde ao estado atual';
         }

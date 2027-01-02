@@ -475,17 +475,7 @@
     )
         <section class="svc-panel svc-action-panel">
             <header
-                class="svc-panel-head"
-                style="
-                    --panel-tone:
-                        {{ $executionStatus === 'rejected'
-                            ? 'var(--svc-red)'
-                            : 'var(--svc-blue)' }};
-                    --panel-soft:
-                        {{ $executionStatus === 'rejected'
-                            ? 'var(--svc-red-soft)'
-                            : 'var(--svc-blue-soft)' }};
-                "
+                class="svc-panel-head {{ $executionStatus === 'rejected' ? 'svc-tone-red' : 'svc-tone-blue' }}"
             >
                 <div class="svc-panel-title">
                     <span
@@ -587,11 +577,7 @@
     @if($executionStatus === 'in_progress')
         <section class="svc-panel svc-action-panel">
             <header
-                class="svc-panel-head"
-                style="
-                    --panel-tone:var(--svc-cyan);
-                    --panel-soft:var(--svc-cyan-soft);
-                "
+                class="svc-panel-head svc-tone-cyan"
             >
                 <div class="svc-panel-title">
                     <span
@@ -695,11 +681,7 @@
     @if($savedValues->isNotEmpty() || $savedPauses->isNotEmpty())
         <section class="svc-panel svc-recorded-panel">
             <header
-                class="svc-panel-head"
-                style="
-                    --panel-tone:var(--svc-blue);
-                    --panel-soft:var(--svc-blue-soft);
-                "
+                class="svc-panel-head svc-tone-blue"
             >
                 <div class="svc-panel-title">
                     <span
@@ -791,11 +773,7 @@
     @if($execution->evidences->isNotEmpty())
         <section class="svc-panel svc-files-panel">
             <header
-                class="svc-panel-head"
-                style="
-                    --panel-tone:var(--svc-violet);
-                    --panel-soft:var(--svc-violet-soft);
-                "
+                class="svc-panel-head svc-tone-violet"
             >
                 <div class="svc-panel-title">
                     <span class="svc-panel-icon" aria-hidden="true">
@@ -1172,17 +1150,7 @@
     )
         <section class="svc-panel svc-review-panel">
             <header
-                class="svc-panel-head"
-                style="
-                    --panel-tone:
-                        {{ $executionStatus === 'validated'
-                            ? 'var(--svc-green)'
-                            : 'var(--svc-amber)' }};
-                    --panel-soft:
-                        {{ $executionStatus === 'validated'
-                            ? 'var(--svc-green-soft)'
-                            : 'var(--svc-amber-soft)' }};
-                "
+                class="svc-panel-head {{ $executionStatus === 'validated' ? 'svc-tone-green' : 'svc-tone-amber' }}"
             >
                 <div class="svc-panel-title">
                     <span
@@ -2969,7 +2937,7 @@
 
     function showAsyncErrors(form, feedback, messages, errors) {
         feedback.className = 'svc-alert danger svc-async-feedback';
-        feedback.innerHTML = `<span class="svc-alert-icon"><i class="ph-fill ph-warning-circle"></i></span><div><strong>Não foi possível concluir.</strong><ul style="margin:.35rem 0 0;padding-left:1.15rem">${messages.map(message => `<li>${escapeHtml(message)}</li>`).join('')}</ul><small>Corrija somente os itens indicados. Tudo o que foi preenchido continua na tela.</small></div>`;
+        feedback.innerHTML = `<span class="svc-alert-icon"><i class="ph-fill ph-warning-circle"></i></span><div><strong>Não foi possível concluir.</strong><ul class="mt-1 pl-5">${messages.map(message => `<li>${escapeHtml(message)}</li>`).join('')}</ul><small>Corrija somente os itens indicados. Tudo o que foi preenchido continua na tela.</small></div>`;
         form.querySelectorAll('[aria-invalid="true"]').forEach(field => field.removeAttribute('aria-invalid'));
         let first = null;
         Object.keys(errors).forEach(key => {

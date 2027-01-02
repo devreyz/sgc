@@ -69,7 +69,7 @@ final class PreDistributionSheetService
                 $attributes = $this->itemAttributes($sheet, $row);
                 PreDistributionItem::create($attributes + ['tenant_id' => $tenantId, 'sheet_id' => $sheet->id, 'origin' => 'manager']);
             }
-            $this->event($sheet, $actor, $operation, 'created', null);
+            $this->event($sheet, $actor, $operation, 'created', null, $this->snapshot($sheet));
 
             return $this->result($sheet);
         });
@@ -85,7 +85,8 @@ final class PreDistributionSheetService
             $sheet = $this->lockedSheet($tenantId, $actor, $sheetId, $data['version']);
             abort_unless($this->access->record($actor, $sheet), 403);
             $this->assertDraft($sheet);
-            $before = $this->snapshot($sheet);
+            $before = [];
+            $after = [];
             $manager = $this->access->manager($actor, $tenantId);
             $seen = [];
             foreach ($data['items'] as $row) {
@@ -145,17 +146,28 @@ final class PreDistributionSheetService
                         }
                         $item->fill($patch);
                     }
+                    $changed = array_keys($item->getDirty());
+                    if ($changed === []) {
+                        continue;
+                    }
+                    $before[] = ['id' => $id] + Arr::only($item->getOriginal(), $changed);
                     $item->save();
+                    $after[] = ['id' => $id] + Arr::only($item->attributesToArray(), $changed);
                 } else {
                     abort_unless($manager, 403, 'Somente o gestor pode adicionar destinos e produtos.');
                     if ($sheet->items()->count() >= 500) {
                         $this->invalid('items', 'Limite de 500 linhas por planilha.');
                     }
-                    PreDistributionItem::create($this->itemAttributes($sheet, $row) + ['tenant_id' => $tenantId, 'sheet_id' => $sheet->id, 'origin' => 'manager']);
+                    $item = PreDistributionItem::create($this->itemAttributes($sheet, $row) + ['tenant_id' => $tenantId, 'sheet_id' => $sheet->id, 'origin' => 'manager']);
+                    $after[] = Arr::except($item->attributesToArray(), ['tenant_id', 'sheet_id', 'created_at', 'updated_at']);
                 }
             }
+            if ($after === []) {
+                return $this->result($sheet);
+            }
+
             $sheet->increment('version');
-            $this->event($sheet->refresh(), $actor, $operation, 'items_updated', $before);
+            $this->event($sheet, $actor, $operation, 'items_updated', ['items' => $before], ['items' => $after]);
 
             return $this->result($sheet);
         });
@@ -188,7 +200,7 @@ final class PreDistributionSheetService
                 }
                 PreDistributionItem::create($attributes + ['tenant_id' => $tenantId, 'sheet_id' => $sheet->id, 'origin' => 'duplicate']);
             }
-            $this->event($sheet, $actor, $operation, 'duplicated', null, 'Modelo: '.$source->code.' · versão '.$source->version);
+            $this->event($sheet, $actor, $operation, 'duplicated', null, $this->snapshot($sheet), 'Modelo: '.$source->code.' · edição '.$source->version);
 
             return $this->result($sheet);
         });
@@ -205,11 +217,17 @@ final class PreDistributionSheetService
             $sheet = $this->lockedSheet($tenantId, $actor, $sheetId, $data['version']);
             $this->assertDraft($sheet);
             $this->assertOperator($tenantId, $data['assigned_to']);
-            $before = $this->snapshot($sheet);
             $sheet->fill(Arr::except($data, ['version']));
+            $changed = array_keys($sheet->getDirty());
+            if ($changed === []) {
+                return $this->result($sheet);
+            }
+
+            $before = Arr::only($sheet->getRawOriginal(), $changed);
             $sheet->version++;
             $sheet->save();
-            $this->event($sheet, $actor, $operation, 'details_updated', $before);
+            $this->event($sheet, $actor, $operation, 'details_updated',
+                ['sheet' => $before], ['sheet' => Arr::only($sheet->getAttributes(), $changed)]);
 
             return $this->result($sheet);
         });
@@ -225,8 +243,8 @@ final class PreDistributionSheetService
         return $this->operate($tenantId, $actor, 'transition', $key, ['sheet_id' => $sheetId] + $data, function ($operation) use ($tenantId, $actor, $sheetId, $data): array {
             $sheet = $this->lockedSheet($tenantId, $actor, $sheetId, $data['version']);
             abort_unless($this->access->record($actor, $sheet), 403);
-            $before = $this->snapshot($sheet);
             $action = $data['action'];
+            $before = ['sheet' => $this->sheetState($sheet)];
             if ($sheet->status === 'cancelled') {
                 $this->invalid('action', 'Uma planilha cancelada não pode ser restaurada.');
             }
@@ -253,6 +271,7 @@ final class PreDistributionSheetService
                         if ($sheet->status !== 'completed') {
                             $this->invalid('action', 'Somente uma planilha concluída pode ser reaberta.');
                         }
+                        $before = $this->snapshot($sheet);
                         $sheet->status = 'draft';
                         $sheet->completed_at = null;
                         $sheet->completed_by = null;
@@ -268,7 +287,10 @@ final class PreDistributionSheetService
             }
             $sheet->version++;
             $sheet->save();
-            $this->event($sheet, $actor, $operation, $action, $before, $data['reason'] ?? null);
+            $after = in_array($action, ['complete', 'cancel'], true)
+                ? $this->snapshot($sheet)
+                : ['sheet' => $this->sheetState($sheet)];
+            $this->event($sheet, $actor, $operation, $action, $before, $after, $data['reason'] ?? null);
 
             return $this->result($sheet);
         });
@@ -284,7 +306,6 @@ final class PreDistributionSheetService
             function ($operation) use ($tenantId, $actor, $sheetId, $itemId, $data): array {
                 $sheet = $this->lockedSheet($tenantId, $actor, $sheetId, $data['version']);
                 $this->assertDraft($sheet);
-                $before = $this->snapshot($sheet);
                 $item = PreDistributionItem::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('sheet_id', $sheetId)->lockForUpdate()->findOrFail($itemId);
                 if ($item->cancelled_at) {
                     $this->invalid('item', 'A linha já está cancelada.');
@@ -294,8 +315,10 @@ final class PreDistributionSheetService
                 }
                 $item->update(['cancelled_at' => now(), 'cancellation_reason' => $data['reason']]);
                 $sheet->increment('version');
-                $sheet->refresh();
-                $this->event($sheet, $actor, $operation, 'item_cancelled', $before, $data['reason']);
+                $this->event($sheet, $actor, $operation, 'item_cancelled',
+                    ['items' => [['id' => $itemId, 'cancelled_at' => null]]],
+                    ['items' => [['id' => $itemId, 'cancelled_at' => $item->cancelled_at]]],
+                    $data['reason']);
 
                 return $this->result($sheet);
             });
@@ -454,16 +477,21 @@ final class PreDistributionSheetService
         return bcadd((string) $value, '0', 4);
     }
 
-    private function event(PreDistributionSheet $sheet, User $actor, PreDistributionOperation $operation, string $event, ?array $before, ?string $reason = null): void
+    private function event(PreDistributionSheet $sheet, User $actor, PreDistributionOperation $operation, string $event, ?array $before, array $after, ?string $reason = null): void
     {
         PreDistributionEvent::create(['tenant_id' => $sheet->tenant_id, 'sheet_id' => $sheet->id, 'actor_id' => $actor->id,
             'operation_id' => $operation->id, 'event' => $event, 'version' => $sheet->version, 'reason' => $reason,
-            'before' => $before, 'after' => $this->snapshot($sheet), 'created_at' => now()]);
+            'before' => $before, 'after' => $after, 'created_at' => now()]);
+    }
+
+    private function sheetState(PreDistributionSheet $sheet): array
+    {
+        return Arr::only($sheet->getAttributes(), ['id', 'title', 'assigned_to', 'operational_date', 'status', 'version', 'notes', 'completed_by', 'completed_at', 'cancelled_at', 'cancellation_reason']);
     }
 
     private function snapshot(PreDistributionSheet $sheet): array
     {
-        return ['sheet' => Arr::only($sheet->getAttributes(), ['id', 'title', 'assigned_to', 'operational_date', 'status', 'version', 'notes', 'completed_by', 'completed_at', 'cancelled_at', 'cancellation_reason']),
+        return ['sheet' => $this->sheetState($sheet),
             'items' => $sheet->items()->withoutGlobalScopes()->where('tenant_id', $sheet->tenant_id)->orderBy('id')->get()->map(fn ($item) => $item->attributesToArray())->all()];
     }
 

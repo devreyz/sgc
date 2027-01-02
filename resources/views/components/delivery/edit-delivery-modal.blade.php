@@ -208,7 +208,7 @@ textarea.em-input{min-height:72px;max-height:170px;line-height:1.45}
                     <input type="date" id="em-date" class="em-input" required>
                 </div>
                 <div class="em-group">
-                    <label class="em-label">Quantidade * <span id="em-unit-lbl" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--color-text-muted)"></span></label>
+                    <label class="em-label font-normal normal-case tracking-normal text-ui-secondary">Quantidade * <span id="em-unit-lbl"></span></label>
                     <input type="number" id="em-qty" class="em-input" step="0.001" min="0.001" required>
                 </div>
             </div>
@@ -241,7 +241,7 @@ textarea.em-input{min-height:72px;max-height:170px;line-height:1.45}
             <div class="em-dist-section" id="em-dist-section" style="display:none">
                 <div class="em-dist-header">
                     <span>Distribuições desta recepção</span>
-                    <span id="em-dist-count" style="font-weight:400;text-transform:none;letter-spacing:0"></span>
+                    <span id="em-dist-count" class="font-normal normal-case tracking-normal"></span>
                 </div>
                 <div class="em-dist-list" id="em-dist-list"></div>
                 <div class="em-dist-total" id="em-dist-total"></div>
@@ -304,7 +304,7 @@ function renderDistributions(dists, unit) {
     $('em-dist-total').innerHTML =
         '<span>Total distribuído</span>' +
         '<span>' + fmtQty(totalQty, unit) +
-        (totalNet > 0 ? ' &nbsp;·&nbsp; <span style="color:var(--color-success)">' + fmtR(totalNet) + '</span>' : '') +
+        (totalNet > 0 ? ' &nbsp;·&nbsp; <span class="cx-text-success">' + fmtR(totalNet) + '</span>' : '') +
         '</span>';
 }
 

@@ -55,13 +55,13 @@
                         <tbody>
                         @forelse($buyerRequests as $req)
                             <tr>
-                                <td><a style="color:var(--bp-primary);font-weight:800" href="{{ route('buyer.requests.show', ['tenant' => $tenantSlug, 'buyerRequest' => $req]) }}">#{{ $req->id }}</a></td>
+                                <td><a class="text-ui-primary font-extrabold" href="{{ route('buyer.requests.show', ['tenant' => $tenantSlug, 'buyerRequest' => $req]) }}">#{{ $req->id }}</a></td>
                                 <td>{{ $req->customer?->trade_name ?: ($req->customer?->name ?: 'Várias unidades') }}</td>
                                 <td><x-campo.pill tone="info">{{ $req->statusLabel() }}</x-campo.pill></td>
                                 <td>{{ $req->created_at?->format('d/m/Y') }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" style="color:var(--bp-muted)">Nenhuma solicitação enviada ainda.</td></tr>
+                            <tr><td colspan="4" class="text-ui-secondary">Nenhuma solicitação enviada ainda.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
@@ -129,7 +129,7 @@
                             <td class="bp-num"><strong>R$ {{ number_format((float) $row['total_value'], 2, ',', '.') }}</strong></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" style="color:var(--bp-muted)">Nenhuma distribuição aprovada ainda.</td></tr>
+                        <tr><td colspan="5" class="text-ui-secondary">Nenhuma distribuição aprovada ainda.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -230,7 +230,7 @@
                     <textarea class="cx-input" name="justification" required minlength="5" maxlength="1500" placeholder="Explique o motivo do ajuste de limite...">{{ old('justification') }}</textarea>
                 </label>
 
-                <div style="display:flex;justify-content:flex-end">
+                <div class="flex justify-end">
                     <button type="submit" class="cx-btn cx-btn--primary">
                         <i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar proposta para aprovação
                     </button>
@@ -242,7 +242,7 @@
 
         @if($limitRequests->isNotEmpty())
             <div class="bp-section-sep">
-                <strong style="font-size:.86rem">Histórico de propostas</strong>
+                <strong class="text-sm">Histórico de propostas</strong>
                 <div class="cx-list">
                     @foreach($limitRequests as $lr)
                         <x-campo.row

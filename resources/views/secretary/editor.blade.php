@@ -933,7 +933,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
         </div>
         <div class="se-sheet-scroll" tabindex="0" aria-label="Configurações; role para ver todas as opções">
         <div class="se-side">
-            <details class="se-panel" open><summary>Documento <i class="ph ph-caret-down" aria-hidden="true" style="width:15px"></i></summary><div class="se-panel-body">
+            <details class="se-panel size-4" open><summary>Documento <i class="ph ph-caret-down" aria-hidden="true"></i></summary><div class="se-panel-body">
                 @if($isTemplate)<div class="se-field"><label for="se-type">Tipo</label><select id="se-type" class="se-control">@foreach(\App\Models\DocumentTemplate::TYPES as $value => $label)<option value="{{ $value }}" @selected(($record['type'] ?? 'minutes') === $value)>{{ $label }}</option>@endforeach</select></div>@endif
                 @if($isLayout)<div class="se-field"><label for="se-layout-type">Aplicação</label><select id="se-layout-type" class="se-control">@foreach(\App\Models\PdfLayoutTemplate::LAYOUT_TYPES as $value => $label)<option value="{{ $value }}" @selected(($record['layout_type'] ?? 'header') === $value)>{{ $label }}</option>@endforeach</select></div><div class="se-field"><label for="se-layout-height">Altura reservada (mm)</label><input id="se-layout-height" class="se-control" type="number" min="8" max="100" value="{{ $record['estimated_height_mm'] ?? 22 }}"></div>@endif
                 @if($isOrganizationDocument)
@@ -942,7 +942,7 @@ body:has(.se-shell) #se-format-toolbar .se-expanded{overflow:hidden!important;sc
                 @if($isTemplate)<div class="se-field"><label for="se-description">Descrição</label><textarea id="se-description" class="se-control" rows="3" maxlength="500">{{ $record['description'] ?? '' }}</textarea></div>@endif
                 @if($isTemplate || $isLayout)<label class="se-check"><input id="se-active" type="checkbox" @checked($record['is_active'] ?? true)> {{ $isLayout ? 'Layout ativo' : 'Modelo ativo' }}</label>@endif
             </div></details>
-            @if(!$isLayout)<details class="se-panel"><summary>Página <i class="ph ph-caret-down" aria-hidden="true" style="width:15px"></i></summary><div class="se-panel-body">
+            @if(!$isLayout)<details class="se-panel size-4"><summary>Página <i class="ph ph-caret-down" aria-hidden="true"></i></summary><div class="se-panel-body">
                 <div class="se-field"><label for="se-paper">Papel</label><select id="se-paper" class="se-control" @disabled($closed)>@foreach(\App\Models\DocumentTemplate::PAPER_SIZES as $value => $label)<option value="{{ $value }}" @selected(($record['paper_size'] ?? 'a4') === $value)>{{ $label }}</option>@endforeach</select></div>
                 <div class="se-field"><label for="se-orientation">Orientação</label><select id="se-orientation" class="se-control" @disabled($closed)>@foreach(\App\Models\DocumentTemplate::PAPER_ORIENTATIONS as $value => $label)<option value="{{ $value }}" @selected(($record['paper_orientation'] ?? 'portrait') === $value)>{{ $label }}</option>@endforeach</select></div>
                 <div class="se-field"><label for="se-header">Modelo de cabeçalho</label><select id="se-header" class="se-control" @disabled($closed)><option value="">Padrão do documento</option>@foreach(($layouts['header'] ?? collect()) as $layout)<option value="{{ $layout->id }}" @selected((int)($record['header_layout_id'] ?? 0) === (int)$layout->id)>{{ $layout->name }}</option>@endforeach</select></div>

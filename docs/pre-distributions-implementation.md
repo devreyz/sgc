@@ -28,10 +28,12 @@ Auditoria anterior à implementação: [pre-distributions-audit.md](pre-distribu
 | `pre_distribution_sheet_projects` | Projetos permitidos na planilha, com FK composta por tenant |
 | `pre_distribution_items` | Destino, produto, unidade capturada, previsão, quantidade informada, referência opcional, horário, modalidade, notas e cancelamento |
 | `pre_distribution_operations` | Chave UUID única por tenant, ator, tipo, hash da requisição e resultado confirmado |
-| `pre_distribution_events` | Histórico de negócio com antes/depois, versões, ator, justificativa e operação; model impede atualização/exclusão |
+| `pre_distribution_events` | Histórico imutável de alterações, com ator, justificativa e operação. No rascunho, guarda apenas os campos alterados e os identificadores das linhas. |
 | `pre_distribution_links` | Relação quantitativa muitos-para-muitos, snapshot oficial, origem/ator/operação e dados da reversão |
 | `pre_distribution_reports` | Série/código, revisão, snapshot das fontes e versões, arquivo privado e SHA-256 |
 | `pre_distribution_security_events` | Metadados duráveis de respostas inválidas do módulo, sem corpos, observações, nomes ou tokens |
+
+O contador interno da planilha protege contra gravações concorrentes. Salvar valores iguais mantém o contador e não cria evento, mas registra a chave de idempotência. A criação, duplicação, conclusão e cancelamento guardam a planilha completa após a ação. A reabertura preserva a planilha concluída antes da alteração. O histórico aceita os registros completos antigos e os novos registros compactos. As revisões de PDFs preliminares são independentes e exigem emissão explícita.
 
 As referências legadas a projetos/clientes/produtos são verificadas por tenant nos serviços. As relações operacionais usam FKs compostas e exclusão restrita. O ID oficial nos vínculos é deliberadamente histórico, sem cascade/FK que apague o histórico quando o fluxo existente remover uma distribuição. Sua existência, origem e compatibilidade são novamente verificadas na conciliação e no diagnóstico.
 

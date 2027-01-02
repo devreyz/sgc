@@ -47,8 +47,8 @@
                 <input class="ui-input w-full" autocomplete="off" name="name" maxlength="255" value="{{ $value('name', $catalogEntry->name ?? '') }}" placeholder="Busque no catálogo Sinorb (nome, código ou apelido regional)" aria-controls="catalog-matches" required>
             </label>
             <input type="hidden" name="global_product_id" value="{{ $catalogEntry->id ?? '' }}">
-            <small role="status" data-lookup-status style="color:var(--ui-color-text-secondary)"></small>
-            <div id="catalog-matches" class="grid gap-1" style="max-height:14rem;overflow:auto"></div>
+            <small role="status" data-lookup-status class="text-ui-secondary"></small>
+            <div id="catalog-matches" class="grid gap-1 max-h-56 overflow-auto"></div>
             <button hidden type="button" class="ui-btn ui-btn--soft" data-request-entry><i class="ph ph-plus-circle" aria-hidden="true"></i> Solicitar inclusão no catálogo</button>
         </div>
         @once
@@ -65,9 +65,9 @@
     </div>
 
     @if($product)
-        <div class="sm:col-span-2 text-sm flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl" style="background:var(--ui-color-surface-soft);border:1px solid var(--ui-color-border)">
+        <div class="sm:col-span-2 text-sm flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-ui-soft border border-ui-border">
             <span><i class="ph ph-link" aria-hidden="true"></i> Catálogo Sinorb: <strong>{{ $product->globalProduct?->name ?? 'Não vinculado' }}</strong></span>
-            <a class="ui-btn ui-btn--ghost" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('product-prices.catalog', [$tenant, 'link_product' => $product->id]) }}">Escolher referência</a>
+            <a class="ui-btn ui-btn--ghost ui-btn--sm" href="{{ route('product-prices.catalog', [$tenant, 'link_product' => $product->id]) }}">Escolher referência</a>
         </div>
         @if($product->global_product_id)
             <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="global_product_id" value=""> Desvincular do catálogo global</label>
@@ -75,7 +75,7 @@
     @endif
 
     @if(old('price_editor') === $editor && $errors->any())
-        <ul role="alert" class="text-sm sm:col-span-2 p-3 rounded-xl" style="background:var(--ui-color-danger-soft);color:var(--ui-color-danger);border:1px solid color-mix(in srgb,var(--ui-color-danger) 30%,transparent)">
+        <ul role="alert" class="text-sm sm:col-span-2 p-3 rounded-xl border border-ui-border bg-ui-soft text-ui-danger">
             @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
         </ul>
     @endif
@@ -108,7 +108,7 @@
     <div class="pp-form-section">
         <div class="pp-form-section-title">
             <span><i class="ph ph-file-text" aria-hidden="true"></i> Códigos fiscais Brasil (NF-e / NFC-e)</span>
-            <button type="button" class="ui-btn ui-btn--soft" style="min-height:32px;padding:0 10px;font-size:.76rem" data-suggest-fiscal>
+            <button type="button" class="ui-btn ui-btn--soft ui-btn--sm" data-suggest-fiscal>
                 <i class="ph ph-sparkle" aria-hidden="true"></i> Sugerir NCM
             </button>
         </div>
@@ -141,7 +141,7 @@
                 <input class="ui-input" name="unit_taxable" maxlength="6" value="{{ $value('unit_taxable', $product?->unit_taxable ?? null) }}" placeholder="Até 6 car. (ex: KG)">
             </label>
         </div>
-        <small style="color:var(--ui-color-text-secondary);font-size:.73rem" data-fiscal-hint>
+        <small class="text-xs text-ui-secondary" data-fiscal-hint>
             @if(!empty($suggestedFiscal['ncm']))
                 @if(in_array($suggestedFiscal['source'] ?? null, ['classification', 'global'], true))
                     Sugestão do catálogo Sinorb: NCM <strong>{{ $suggestedFiscal['ncm'] }}</strong>@if(!empty($suggestedFiscal['label'])) ({{ $suggestedFiscal['label'] }})@endif. Você pode editar qualquer código individualmente neste produto.

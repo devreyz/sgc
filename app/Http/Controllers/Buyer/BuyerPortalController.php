@@ -23,6 +23,7 @@ use App\Models\ProductionDelivery;
 use App\Models\ProjectDemand;
 use App\Models\SalesProject;
 use App\Services\BuyerRequestFulfillmentService;
+use App\Services\Accounting\BillingAuthorizationValidityService;
 use App\Services\DocumentUploadService;
 use App\Services\PricingService;
 use App\Services\TenantGoogleDriveService;
@@ -1163,22 +1164,26 @@ class BuyerPortalController extends Controller
         $path = $file->store('tenant-'.$tenantId.'/billing-documents/'.$receipt->id, 'local');
 
         try {
-            $document = Document::create([
-                'tenant_id' => $tenantId,
-                'name' => $displayTitle,
-                'original_name' => $originalName,
-                'category' => $category,
-                'disk' => 'local',
-                'path' => $path,
-                'mime_type' => $mimeType,
-                'size' => $size,
-                'extension' => $extension,
-                'documentable_type' => CustomerBillingReceipt::class,
-                'documentable_id' => $receipt->id,
-                'document_date' => now(),
-                'uploaded_by' => Auth::id(),
-                'notes' => $storedNotes,
-            ]);
+            $document = app(BillingAuthorizationValidityService::class)->changeAttachments(
+                $receipt,
+                $request->user(),
+                fn () => Document::create([
+                    'tenant_id' => $tenantId,
+                    'name' => $displayTitle,
+                    'original_name' => $originalName,
+                    'category' => $category,
+                    'disk' => 'local',
+                    'path' => $path,
+                    'mime_type' => $mimeType,
+                    'size' => $size,
+                    'extension' => $extension,
+                    'documentable_type' => CustomerBillingReceipt::class,
+                    'documentable_id' => $receipt->id,
+                    'document_date' => now(),
+                    'uploaded_by' => Auth::id(),
+                    'notes' => $storedNotes,
+                ])
+            );
         } catch (\Throwable $e) {
             Storage::disk('local')->delete($path);
             throw $e;

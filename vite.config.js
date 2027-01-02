@@ -7,6 +7,8 @@ export default defineConfig({
         laravel({
             input: [
                 "resources/css/app.css",
+                "resources/css/pdv.css",
+                "resources/js/campo-ui-controls.js",
                 "resources/css/accounting-portal.css",
                 "resources/css/document-quick-verification.css",
                 "resources/js/app.js",
@@ -43,6 +45,8 @@ export default defineConfig({
             // Evita chaves D:/... no manifest gerado pelo Vite no Windows.
             input: {
                 "resources/css/app.css": "resources/css/app.css",
+                "resources/css/pdv.css": "resources/css/pdv.css",
+                "resources/js/campo-ui-controls.js": "resources/js/campo-ui-controls.js",
                 "resources/css/accounting-portal.css": "resources/css/accounting-portal.css",
                 "resources/css/document-quick-verification.css": "resources/css/document-quick-verification.css",
                 "resources/js/app.js": "resources/js/app.js",

@@ -325,6 +325,40 @@ class PreDistributionFoundationTest extends TestCase
         self::assertSame(1, DB::table('pre_distribution_operations')->count());
     }
 
+    public function test_draft_history_records_only_changed_fields_and_ignores_unchanged_saves(): void
+    {
+        $data = $this->payload();
+        $data['items'] = array_fill(0, 47, $data['items'][0]);
+        $sheet = $this->service->create(1, $this->manager, (string) Str::uuid(), $data);
+        $items = PreDistributionItem::orderBy('id')->get();
+        $id = $items->first()->id;
+        $payload = ['version' => 1, 'items' => [
+            ['id' => $id, 'reported_quantity' => '0'],
+            ['id' => $items->last()->id, 'reported_quantity' => null],
+        ]];
+        $saved = $this->service->save(1, $this->operator, $sheet['sheet_id'], (string) Str::uuid(), $payload);
+        self::assertSame(2, $saved['version']);
+        $event = PreDistributionEvent::where('event', 'items_updated')->sole();
+        self::assertSame(['items' => [['id' => $id, 'reported_quantity' => null]]], $event->before);
+        self::assertSame(['items' => [['id' => $id, 'reported_quantity' => '0.0000']]], $event->after);
+
+        $payload['version'] = 2;
+        $payload['items'][0]['reported_quantity'] = '0.0000';
+        $key = (string) Str::uuid();
+        self::assertSame($saved, $this->service->save(1, $this->operator, $sheet['sheet_id'], $key, $payload));
+        self::assertSame($saved, $this->service->save(1, $this->operator, $sheet['sheet_id'], $key, $payload));
+        self::assertSame(2, PreDistributionEvent::count());
+
+        $details = ['version' => 2, 'title' => 'Nova rota', 'operational_date' => $data['operational_date'], 'assigned_to' => 2];
+        $updated = $this->service->updateDetails(1, $this->manager, $sheet['sheet_id'], (string) Str::uuid(), $details);
+        $event = PreDistributionEvent::where('event', 'details_updated')->sole();
+        self::assertSame(['sheet' => ['title' => $data['title']]], $event->before);
+        self::assertSame(['sheet' => ['title' => 'Nova rota']], $event->after);
+        $details['version'] = 3;
+        self::assertSame($updated, $this->service->updateDetails(1, $this->manager, $sheet['sheet_id'], (string) Str::uuid(), $details));
+        self::assertSame(3, PreDistributionEvent::count());
+    }
+
     public function test_stale_version_is_rejected_without_overwriting_quantities(): void
     {
         $sheet = $this->sheet();

@@ -13,11 +13,11 @@
 @php $bentoNavigation = \App\Support\PortalNavigation::make('cashier', 'dashboard', $tenantSlug); @endphp
 
 @section('content')
-<div class="bento-grid">
+<div class="bento-grid cashier-page">
 
     @if(session('error'))
-    <div class="bento-card col-span-full" style="border-left: 4px solid var(--color-danger); background: rgba(239, 68, 68, 0.05);">
-        <p style="color: var(--color-danger); font-weight: 500;">❌ {{ session('error') }}</p>
+    <div class="bento-card col-span-full cashier-error">
+        <p class="font-medium">❌ {{ session('error') }}</p>
     </div>
     @endif
 
@@ -56,13 +56,13 @@
 
     <!-- Ação Principal -->
     <div class="bento-card col-span-full lg:col-span-4">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">⚡ Ação Rápida</h2>
-        <a href="{{ $tenantSlug ? route('cashier.create', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-primary" style="width:100%;justify-content:center;padding:1rem;font-size:1.125rem;">
+        <h2 class="font-bold mb-4 text-xl">⚡ Ação Rápida</h2>
+        <a href="{{ $tenantSlug ? route('cashier.create', ['tenant' => $tenantSlug]) : url('/') }}" class="ui-btn ui-btn--primary w-full justify-center ui-btn--lg">
             � Nova Venda
         </a>
 
-        <div style="margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border-color, #e5e7eb);">
-            <a href="{{ $tenantSlug ? route('cashier.history', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline" style="width:100%;justify-content:center;">
+        <div class="mt-6 pt-6 border-t border-ui-border">
+            <a href="{{ $tenantSlug ? route('cashier.history', ['tenant' => $tenantSlug]) : url('/') }}" class="ui-btn ui-btn--ghost w-full justify-center">
                 📋 Ver Histórico Completo
             </a>
         </div>
@@ -70,7 +70,7 @@
 
     <!-- Vendas Pendentes -->
     <div class="bento-card col-span-full lg:col-span-8">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">
+        <h2 class="font-bold mb-4 text-xl">
             ⏳ Vendas Pendentes
         </h2>
 
@@ -106,13 +106,13 @@
                                 } }}
                             </span>
                         </td>
-                        <td style="display:flex;gap:0.5rem;">
-                            <a href="{{ $tenantSlug ? route('cashier.confirm', ['tenant' => $tenantSlug, 'sale' => $sale->id]) : url('/') }}" class="btn btn-primary" style="padding:0.375rem 0.75rem;font-size:0.75rem;">
+                        <td class="flex gap-2 flex-wrap">
+                            <a href="{{ $tenantSlug ? route('cashier.confirm', ['tenant' => $tenantSlug, 'sale' => $sale->id]) : url('/') }}" class="ui-btn ui-btn--primary ui-btn--sm">
                                 ✅ Confirmar
                             </a>
                             <form action="{{ $tenantSlug ? route('cashier.cancel', ['tenant' => $tenantSlug, 'sale' => $sale->id]) : url('/') }}" method="POST" data-campo-confirm="Tem certeza que deseja cancelar?" onsubmit="return !!window.campoConfirm || confirm(this.dataset.campoConfirm)">
                                 @csrf
-                                <button type="submit" class="btn" style="padding:0.375rem 0.75rem;font-size:0.75rem;background:var(--color-danger);color:white;">
+                                <button type="submit" class="ui-btn ui-btn--sm ui-btn--danger">
                                     ❌ Cancelar
                                 </button>
                             </form>
@@ -123,8 +123,8 @@
             </table>
         </div>
         @else
-            <div style="text-align:center;padding:2rem;">
-                <p style="color:var(--color-text-muted);">Nenhuma venda pendente</p>
+            <div class="text-center p-8">
+                <p class="text-ui-secondary">Nenhuma venda pendente</p>
             </div>
         @endif
     </div>
@@ -132,7 +132,7 @@
     <!-- Vendas Confirmadas Hoje -->
     @if($todaySales->count() > 0)
     <div class="bento-card col-span-full">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">
+        <h2 class="font-bold mb-4 text-xl">
             ✅ Vendas Confirmadas Hoje ({{ $todaySales->count() }})
         </h2>
         <div class="table-container">
@@ -154,7 +154,7 @@
                         <td><x-campo-product-icon :name="$sale->product->name ?? null" :size="26" /> {{ $sale->product->name ?? '-' }}</td>
                         <td>{{ number_format($sale->quantity, 3, ',', '.') }} {{ $sale->product->unit ?? '' }}</td>
                         <td>R$ {{ number_format($sale->unit_price, 2, ',', '.') }}</td>
-                        <td class="font-bold" style="color:var(--color-success);">R$ {{ number_format($sale->quantity * $sale->unit_price, 2, ',', '.') }}</td>
+                        <td class="font-bold cx-text-success">R$ {{ number_format($sale->quantity * $sale->unit_price, 2, ',', '.') }}</td>
                         <td>
                             {{ match($sale->payment_method) {
                                 'dinheiro' => '💵 Dinheiro',
@@ -169,9 +169,9 @@
                 @endforeach
                 </tbody>
                 <tfoot>
-                    <tr style="font-weight:700;background:var(--color-bg);">
-                        <td colspan="4" style="text-align:right;">Total do Dia:</td>
-                        <td style="color:var(--color-success);">R$ {{ number_format($stats['total_today'], 2, ',', '.') }}</td>
+                    <tr class="font-bold bg-ui-soft">
+                        <td colspan="4" class="text-right">Total do Dia:</td>
+                        <td class="cx-text-success">R$ {{ number_format($stats['total_today'], 2, ',', '.') }}</td>
                         <td></td>
                     </tr>
                 </tfoot>
@@ -182,14 +182,14 @@
 
     <!-- Produtos Disponíveis (Referência Rápida) -->
     <div class="bento-card col-span-full">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">📦 Produtos com Estoque</h2>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;">
+        <h2 class="font-bold mb-4 text-xl">📦 Produtos com Estoque</h2>
+        <div class="cashier-stock">
             @foreach($products->take(12) as $product)
-            <div style="padding:1rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-bg);">
-                <div class="font-semibold" style="margin-bottom:0.25rem;"><x-campo-product-icon :name="$product->name" :size="26" /> {{ $product->name }}</div>
+            <div class="cashier-box">
+                <div class="font-semibold mb-1"><x-campo-product-icon :name="$product->name" :size="26" /> {{ $product->name }}</div>
                 <div class="text-xs text-muted">Estoque: {{ number_format($product->current_stock, 3, ',', '.') }} {{ $product->unit }}</div>
-                <div style="margin-top:0.5rem;display:flex;justify-content:space-between;align-items:center;">
-                    <span class="font-bold" style="color:var(--color-success);">R$ {{ number_format($product->sale_price, 2, ',', '.') }}</span>
+                <div class="mt-2 flex justify-between items-center gap-2">
+                    <span class="font-bold cx-text-success">R$ {{ number_format($product->sale_price, 2, ',', '.') }}</span>
                     @if($product->isLowStock())
                         <span class="badge badge-danger">Baixo</span>
                     @endif

@@ -14,55 +14,55 @@
 @php $bentoNavigation = \App\Support\PortalNavigation::make('provider', 'dashboard', $tenantSlug); @endphp
 
 @section('content')
-<div class="bento-grid">
+<div class="bento-grid provider-portal">
     @include('dot.shortcuts', ['commands' => ['Agenda de hoje' => 'Minhas ordens de hoje', 'Próxima ordem' => 'Próxima ordem']])
 
    
 
     <!-- Resumo Financeiro Consolidado -->
     <div class="bento-card col-span-full lg:col-span-8">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
-            <h2 class="font-bold" style="font-size: 1.25rem;">
-                <i data-lucide="wallet" style="width:1.25rem;height:1.25rem;display:inline;vertical-align:text-bottom;"></i>
+        <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+            <h2 class="font-bold text-xl">
+                <i data-lucide="wallet" class="size-5 inline align-text-bottom"></i>
                 Resumo Financeiro
             </h2>
-            <a href="{{ $tenantSlug ? route('provider.financial', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline" style="padding:0.5rem 1rem;font-size:0.875rem;">
-                <i data-lucide="arrow-right" style="width:1rem;height:1rem;"></i>
+            <a href="{{ $tenantSlug ? route('provider.financial', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline text-sm">
+                <i data-lucide="arrow-right" class="size-4"></i>
                 Ver Detalhes
             </a>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;">
-            <div style="text-align:center;padding:1rem;border-radius:0.75rem;background:rgba(59,130,246,0.05);">
-                <div style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:0.5rem;">A Receber</div>
-                <div style="font-size:2rem;font-weight:700;color:var(--color-info);">
+        <div class="provider-summary">
+            <div class="provider-metric provider-info">
+                <div class="text-sm text-ui-secondary mb-2">A Receber</div>
+                <div class="provider-metric-value">
                     R$ {{ number_format($stats['pending_receivable'], 2, ',', '.') }}
                 </div>
                 @if($stats['pending_receivable'] > 0)
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">
+                <div class="text-ui-muted mt-1 text-xs">
                     Cliente pagou, aguardando saque
                 </div>
                 @endif
             </div>
 
-            <div style="text-align:center;padding:1rem;border-radius:0.75rem;background:rgba(16,185,129,0.05);">
-                <div style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:0.5rem;">Disponível p/ Saque</div>
-                <div style="font-size:2rem;font-weight:700;color:var(--color-success);">
+            <div class="provider-metric provider-success">
+                <div class="text-sm text-ui-secondary mb-2">Disponível p/ Saque</div>
+                <div class="provider-metric-value">
                     R$ {{ number_format($stats['available_withdrawal'], 2, ',', '.') }}
                 </div>
                 @if($stats['pending_requests'] > 0)
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">
+                <div class="text-ui-muted mt-1 text-xs">
                     R$ {{ number_format($stats['pending_requests'], 2, ',', '.') }} em análise
                 </div>
                 @endif
             </div>
 
-            <div style="text-align:center;padding:1rem;border-radius:0.75rem;background:rgba(107,114,128,0.05);">
-                <div style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:0.5rem;">Total Recebido</div>
-                <div style="font-size:2rem;font-weight:700;color:var(--text-primary);">
+            <div class="provider-metric">
+                <div class="text-sm text-ui-secondary mb-2">Total Recebido</div>
+                <div class="provider-metric-value">
                     R$ {{ number_format($stats['total_received'], 2, ',', '.') }}
                 </div>
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">
+                <div class="text-ui-muted mt-1 text-xs">
                     Todos os tempos
                 </div>
             </div>
@@ -71,28 +71,28 @@
 
     <!-- Ações Rápidas -->
     <div class="bento-card col-span-full lg:col-span-4">
-        <h2 class="font-bold mb-4" style="font-size: 1.125rem;">Ações Rápidas</h2>
-        <div style="display:flex;flex-direction:column;gap:0.75rem;">
-            <a href="{{ $tenantSlug ? route('provider.orders.create', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-primary" style="width:100%;justify-content:center;">
-                <i data-lucide="plus" style="width:1rem;height:1rem"></i> Nova Ordem
+        <h2 class="font-bold mb-4 text-lg">Ações Rápidas</h2>
+        <div class="flex flex-col gap-3">
+            <a href="{{ $tenantSlug ? route('provider.orders.create', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-primary w-full justify-center">
+                <i data-lucide="plus" class="size-4"></i> Nova Ordem
             </a>
-            <a href="{{ $tenantSlug ? route('provider.orders', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline" style="width:100%;justify-content:center;">
-                <i data-lucide="list" style="width:1rem;height:1rem"></i> Todas as Ordens
+            <a href="{{ $tenantSlug ? route('provider.orders', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline w-full justify-center">
+                <i data-lucide="list" class="size-4"></i> Todas as Ordens
             </a>
-            <a href="{{ $tenantSlug ? route('provider.financial', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline" style="width:100%;justify-content:center;">
-                <i data-lucide="banknote" style="width:1rem;height:1rem"></i> Solicitar Saque
+            <a href="{{ $tenantSlug ? route('provider.financial', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline w-full justify-center">
+                <i data-lucide="banknote" class="size-4"></i> Solicitar Saque
             </a>
         </div>
 
-        <div style="margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border-color);">
-            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;text-align:center;">
+        <div class="mt-6 pt-6 border-t border-ui-border">
+            <div class="grid grid-cols-2 gap-4 text-center">
                 <div>
-                    <div style="font-size:1.5rem;font-weight:700;color:var(--color-warning);">{{ $stats['awaiting_payment'] }}</div>
-                    <div style="font-size:0.75rem;color:var(--text-muted);">Aguardando Pgto</div>
+                    <div class="text-2xl font-bold provider-warning provider-value">{{ $stats['awaiting_payment'] }}</div>
+                    <div class="text-xs text-ui-muted">Aguardando Pgto</div>
                 </div>
                 <div>
-                    <div style="font-size:1.5rem;font-weight:700;color:var(--color-secondary);">{{ $stats['completed_month'] }}</div>
-                    <div style="font-size:0.75rem;color:var(--text-muted);">Concluídas (mês)</div>
+                    <div class="text-2xl font-bold text-ui-secondary">{{ $stats['completed_month'] }}</div>
+                    <div class="text-xs text-ui-muted">Concluídas (mês)</div>
                 </div>
             </div>
         </div>
@@ -101,12 +101,12 @@
     <!-- Agenda de Ordens Agendadas -->
     @if(!$upcomingOrders->isEmpty())
     <div class="bento-card col-span-full">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">
-            <i data-lucide="calendar-days" style="width:1.25rem;height:1.25rem;display:inline;vertical-align:text-bottom;"></i>
+        <h2 class="font-bold mb-4 text-xl">
+            <i data-lucide="calendar-days" class="size-5 inline align-text-bottom"></i>
             Agenda (Próximos 30 dias)
         </h2>
 
-        <div style="display:grid;gap:1rem;">
+        <div class="grid gap-4">
             @php
                 $groupedOrders = $upcomingOrders->groupBy(fn($o) => $o->scheduled_date->format('Y-m-d'));
             @endphp
@@ -118,52 +118,52 @@
                     $isTomorrow = $dateObj->isTomorrow();
                 @endphp
                 
-                <div style="border-left:4px solid {{ $isToday ? 'var(--color-success)' : ($isTomorrow ? 'var(--color-warning)' : 'var(--color-info)') }};padding-left:1rem;background:rgba({{ $isToday ? '16,185,129' : ($isTomorrow ? '245,158,11' : '59,130,246') }},0.03);padding:1rem;border-radius:0.5rem;">
-                    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem;">
+                <div class="provider-notice provider-success mb-4">
+                    <div class="flex justify-between items-start mb-3 flex-wrap gap-2">
                         <div>
-                            <div style="font-weight:700;font-size:1.125rem;color:var(--text-primary);">
+                            <div class="font-bold text-lg text-ui-text">
                                 {{ $dateObj->format('d/m/Y') }} · {{ ucfirst($dateObj->locale('pt_BR')->translatedFormat('l')) }}
                             </div>
                             @if($isToday)
-                                <span style="display:inline-block;padding:0.125rem 0.5rem;background:var(--color-success);color:white;border-radius:0.25rem;font-size:0.75rem;font-weight:600;margin-top:0.25rem;">HOJE</span>
+                                <span class="badge badge-success mt-1">HOJE</span>
                             @elseif($isTomorrow)
-                                <span style="display:inline-block;padding:0.125rem 0.5rem;background:var(--color-warning);color:white;border-radius:0.25rem;font-size:0.75rem;font-weight:600;margin-top:0.25rem;">AMANHÃ</span>
+                                <span class="badge badge-warning mt-1">AMANHÃ</span>
                             @else
-                                <div style="font-size:0.875rem;color:var(--text-muted);margin-top:0.25rem;">
+                                <div class="text-ui-muted mt-1 text-sm">
                                     {{ $dateObj->diffForHumans() }}
                                 </div>
                             @endif
                         </div>
-                        <div style="font-size:0.875rem;color:var(--text-secondary);font-weight:600;">
+                        <div class="text-sm text-ui-secondary font-semibold">
                             {{ $ordersOnDate->count() }} {{ $ordersOnDate->count() === 1 ? 'ordem' : 'ordens' }}
                         </div>
                     </div>
 
-                    <div style="display:grid;gap:0.75rem;">
+                    <div class="grid gap-3">
                         @foreach($ordersOnDate as $order)
-                            <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem;background:var(--bg-secondary);border-radius:0.5rem;gap:1rem;flex-wrap:wrap;">
-                                <div style="flex:1;min-width:200px;">
-                                    <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
+                            <div class="flex justify-between items-center p-3 bg-ui-soft rounded-ui gap-4 flex-wrap">
+                                <div class="flex-1 min-w-50">
+                                    <div class="flex items-center gap-2 mb-1">
                                         @if($order->start_time)
-                                            <span style="font-weight:700;color:var(--color-info);font-size:0.875rem;">
+                                            <span class="font-bold provider-info provider-value text-sm">
                                                 {{ \Carbon\Carbon::parse($order->start_time)->format('H:i') }}
                                             </span>
                                         @endif
-                                        <span style="font-weight:600;color:var(--text-primary);">
+                                        <span class="font-semibold text-ui-text">
                                             {{ $order->service->name ?? '-' }}
                                         </span>
                                     </div>
-                                    <div style="font-size:0.875rem;color:var(--text-secondary);">
+                                    <div class="text-sm text-ui-secondary">
                                         Cliente: {{ $order->associate ? (optional($order->associate->user)->name ?? $order->associate->property_name ?? "#{$order->associate->id}") : 'Avulso' }}
                                     </div>
                                     @if($order->location)
-                                        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">
-                                            <i data-lucide="map-pin" style="width:0.75rem;height:0.75rem;display:inline;vertical-align:text-bottom;"></i>
+                                        <div class="text-ui-muted mt-1 text-xs">
+                                            <i data-lucide="map-pin" class="undefined inline align-text-bottom"></i>
                                             {{ $order->location }}
                                         </div>
                                     @endif
                                 </div>
-                                <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}" class="btn btn-outline" style="padding:0.375rem 0.75rem;font-size:0.875rem;">
+                                <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}" class="btn btn-outline text-sm">
                                     Ver Detalhes
                                 </a>
                             </div>
@@ -175,11 +175,11 @@
     </div>
     @else
         <div class="bento-card col-span-full">
-            <div style="text-align:center;padding:2rem;">
-                <i data-lucide="calendar-x" style="width:3rem;height:3rem;color:var(--text-muted);margin:0 auto 1rem;"></i>
-                <p style="color:var(--text-muted);">Nenhuma ordem agendada para os próximos 30 dias</p>
-                <a href="{{ $tenantSlug ? route('provider.orders.create', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-primary" style="margin-top:1rem;">
-                    <i data-lucide="plus" style="width:1rem;height:1rem"></i> Criar Nova Ordem
+            <div class="text-center p-8">
+                <i data-lucide="calendar-x" class="size-12 text-ui-muted mx-auto mb-4"></i>
+                <p class="text-ui-muted">Nenhuma ordem agendada para os próximos 30 dias</p>
+                <a href="{{ $tenantSlug ? route('provider.orders.create', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-primary mt-4">
+                    <i data-lucide="plus" class="size-4"></i> Criar Nova Ordem
                 </a>
             </div>
         </div>
@@ -188,8 +188,8 @@
     <!-- Ordens Recentes -->
     @if(!$recentOrders->isEmpty())
     <div class="bento-card col-span-full">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">
-            <i data-lucide="history" style="width:1.25rem;height:1.25rem;display:inline;vertical-align:text-bottom;"></i>
+        <h2 class="font-bold mb-4 text-xl">
+            <i data-lucide="history" class="size-5 inline align-text-bottom"></i>
             Atividade Recente
         </h2>
 
@@ -224,7 +224,7 @@
                             </span>
                         </td>
                         <td>
-                            <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}" class="btn btn-outline" style="padding:0.375rem 0.75rem;font-size:0.75rem;">
+                            <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}" class="btn btn-outline text-xs">
                                 Ver
                             </a>
                         </td>

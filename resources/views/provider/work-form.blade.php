@@ -7,12 +7,12 @@
 @php($bentoNavigation = \App\Support\PortalNavigation::make('provider', 'orders', request()->route('tenant')))
 
 @section('content')
-<div class="bento-grid">
+<div class="bento-grid provider-portal">
     <!-- Order Info -->
     <div class="bento-card col-span-4">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">Informações da Ordem</h2>
+        <h2 class="font-bold mb-4 text-xl">Informações da Ordem</h2>
         
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="flex flex-col gap-4">
             <div>
                 <div class="text-xs text-muted">Projeto</div>
                 <div class="font-semibold">{{ optional($order->project)->title ?? '-' }}</div>
@@ -54,12 +54,12 @@
 
     <!-- Work Form -->
     <div class="bento-card col-span-8">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">Registrar Serviço Prestado</h2>
+        <h2 class="font-bold mb-4 text-xl">Registrar Serviço Prestado</h2>
 
         @if ($errors->any())
-            <div class="mb-4" style="padding: 1rem; background: rgba(239, 68, 68, 0.1); border-radius: var(--radius-md); border: 1px solid var(--color-danger);">
+            <div class="mb-4 provider-notice provider-danger mb-4">
                 <p class="text-danger font-semibold mb-2">Erros encontrados:</p>
-                <ul style="list-style: disc; margin-left: 1.5rem;">
+                <ul class="list-disc ml-6">
                     @foreach ($errors->all() as $error)
                         <li class="text-danger text-sm">{{ $error }}</li>
                     @endforeach
@@ -75,7 +75,7 @@
                 <input type="date" name="work_date" class="form-input" value="{{ old('work_date', date('Y-m-d')) }}" required>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="form-group">
                     <label class="form-label">Horas Trabalhadas *</label>
                     <input type="number" name="hours_worked" class="form-input" step="0.5" min="0" value="{{ old('hours_worked') }}" placeholder="Ex: 8.5" required>
@@ -98,11 +98,11 @@
                 <p class="text-xs text-muted mt-2">Envie fotos ou documentos que comprovem o serviço realizado.</p>
             </div>
 
-            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                <button type="submit" class="btn btn-primary" style="flex: 1;">
+            <div class="flex flex-wrap gap-4 mt-8">
+                <button type="submit" class="btn btn-primary flex-1">
                     ✅ Registrar Serviço
                 </button>
-                <a href="{{ route('provider.orders') }}" class="btn btn-outline" style="flex: 1;">
+                <a href="{{ route('provider.orders') }}" class="btn btn-outline flex-1">
                     ❌ Cancelar
                 </a>
             </div>

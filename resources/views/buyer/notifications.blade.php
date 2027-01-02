@@ -100,10 +100,10 @@
 
     <x-campo.card title="Central de avisos" icon="tray" tone="emerald">
         @if($grouped->isNotEmpty())
-            <div style="display:grid;gap:1rem">
+            <div class="grid gap-4">
                 @foreach($grouped as $dayLabel => $items)
-                    <section style="display:grid;gap:.55rem">
-                        <h3 style="font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--cx-muted);padding-inline:.2rem">
+                    <section class="grid gap-2">
+                        <h3 class="text-xs font-extrabold tracking-wide uppercase text-ui-secondary px-1">
                             {{ $dayLabel }} ({{ $items->count() }})
                         </h3>
                         <div class="cx-list">
@@ -115,12 +115,12 @@
                                     $fullTime = $notification->created_at?->format('d/m/Y H:i');
                                     $body = trim((string) data_get($notification->data, 'body', ''));
                                 @endphp
-                                <article class="cx-row {{ $isUnread ? 'is-unread' : '' }}" style="flex-wrap:wrap;align-items:flex-start">
+                                <article class="cx-row {{ $isUnread ? 'is-unread' : '' }} flex-wrap items-start">
                                     <span class="cx-row-icon cx-tone-{{ $isUnread ? 'warning' : $info['tone'] }}" aria-hidden="true">
                                         <i class="ph-duotone ph-{{ $info['icon'] }}"></i>
                                     </span>
-                                    <div class="cx-row-copy" style="flex:1 1 220px">
-                                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
+                                    <div class="cx-row-copy flex-1 basis-55 min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5">
                                             <strong>{{ data_get($notification->data, 'title', 'Atualização') }}</strong>
                                             @if($isUnread)
                                                 <x-campo.pill tone="warning" dot>Nova</x-campo.pill>
@@ -128,11 +128,11 @@
                                             <x-campo.pill :tone="$info['tone']">{{ $info['label'] }}</x-campo.pill>
                                         </div>
                                         @if($body !== '')
-                                            <small style="color:var(--cx-text)">{{ $body }}</small>
+                                            <small class="text-ui-text">{{ $body }}</small>
                                         @endif
                                         <small title="{{ $fullTime }}">{{ $relTime }} · {{ $fullTime }}</small>
                                     </div>
-                                    <div class="cx-row-aside" style="flex-wrap:wrap">
+                                    <div class="cx-row-aside flex-wrap">
                                         @if(data_get($notification->data, 'url'))
                                             <a class="cx-btn cx-btn--sm" href="{{ data_get($notification->data, 'url') }}">
                                                 <i class="ph ph-arrow-square-out" aria-hidden="true"></i> Abrir

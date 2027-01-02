@@ -44,9 +44,13 @@ class BillingAuthorizationValidityService
             ->where('active_marker', true)
             ->latest('sequence')->first();
 
-        if (! $authorization
-            || $authorization->status !== BillingAuthorizationStatus::AUTHORIZED
-            || ! $authorization->active_marker
+        return $authorization?->status === BillingAuthorizationStatus::AUTHORIZED
+            && $this->matchesCurrentVersion($receipt, $authorization);
+    }
+
+    public function matchesCurrentVersion(CustomerBillingReceipt $receipt, BillingAuthorization $authorization): bool
+    {
+        if (! $authorization->active_marker
             || (int) $authorization->tenant_id !== (int) $receipt->tenant_id
             || (int) $authorization->customer_billing_receipt_id !== (int) $receipt->id
             || ! $this->hasCompatibleFinancialStatus($receipt)
@@ -59,6 +63,20 @@ class BillingAuthorizationValidityService
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    public function changeAttachments(CustomerBillingReceipt $receipt, User $actor, callable $change): mixed
+    {
+        return DB::transaction(function () use ($receipt, $actor, $change) {
+            $locked = CustomerBillingReceipt::withoutGlobalScopes()
+                ->where('tenant_id', $receipt->tenant_id)
+                ->lockForUpdate()->findOrFail($receipt->id);
+
+            $result = $change();
+            $this->invalidateIfChanged($locked, $actor, 'Os anexos do faturamento foram alterados.');
+
+            return $result;
+        }, 5);
     }
 
     public function invalidateIfChanged(CustomerBillingReceipt $receipt, ?User $actor = null, string $reason = 'A cobrança foi alterada após o envio.'): ?BillingAuthorization

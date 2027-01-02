@@ -11636,3 +11636,8 @@ html:has(.cm-dialog[open]) { overflow: hidden; }
         gap: 1.1rem;
     }
 }
+
+.ds-dialog-head-icon.ds-dialog-head-danger {
+    background: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger-strong);
+}

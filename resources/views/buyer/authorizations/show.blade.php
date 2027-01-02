@@ -139,7 +139,7 @@
                         @if($hasDates)<td>{{ data_get($line, 'delivery_date') ? \Illuminate\Support\Carbon::parse(data_get($line, 'delivery_date'))->format('d/m/Y') : '—' }}</td>@endif
                         @if($hasCustomers)<td>{{ data_get($line, 'customer.name') ?: '—' }}</td>@endif
                         @if($hasProjects)<td>{{ data_get($line, 'project.name') ?: '—' }}</td>@endif
-                        <td><span style="display:inline-flex;align-items:center;gap:.45rem"><x-campo-product-icon :name="data_get($line, 'product.name')" :size="22" /> {{ data_get($line, 'product.name') }}</span></td>
+                        <td><span class="inline-flex items-center gap-2"><x-campo-product-icon :name="data_get($line, 'product.name')" :size="22" /> {{ data_get($line, 'product.name') }}</span></td>
                         <td class="bp-num">{{ number_format((float) data_get($line, 'quantity'), 3, ',', '.') }} {{ data_get($line, 'product.unit') }}</td>
                         <td class="bp-num">{{ $money(data_get($line, 'unit_price')) }}</td>
                         <td class="bp-num"><strong>{{ $money(data_get($line, 'net')) }}</strong></td>
@@ -159,7 +159,7 @@
                         <strong>{{ data_get($fee, 'name') }}</strong>
                         <small>{{ data_get($fee, 'type') === 'percentage' ? number_format((float) data_get($fee, 'rate'), 2, ',', '.').'%' : $money(data_get($fee, 'rate')) }}</small>
                     </div>
-                    <strong style="font-variant-numeric:tabular-nums">{{ $money(data_get($fee, 'amount')) }}</strong>
+                    <strong class="tabular-nums">{{ $money(data_get($fee, 'amount')) }}</strong>
                 </div>
             @endforeach
         </section>
@@ -168,7 +168,7 @@
     @if(data_get($snapshot, 'document.notes'))
         <section class="bp-panel">
             <div class="bp-panel-head"><h2><i class="ph-fill ph-note" aria-hidden="true"></i> Observações</h2></div>
-            <p style="margin:0;font-size:.88rem;line-height:1.45">{{ data_get($snapshot, 'document.notes') }}</p>
+            <p class="m-0 text-sm leading-normal wrap-anywhere">{{ data_get($snapshot, 'document.notes') }}</p>
         </section>
     @endif
 
@@ -182,7 +182,7 @@
                             <strong>{{ data_get($attachment, 'name') }}</strong>
                             <small>{{ strtoupper((string) data_get($attachment, 'category', 'ANEXO')) }}</small>
                         </div>
-                        <a class="bp-btn" style="min-height:34px;padding:0 10px;font-size:.78rem" href="{{ route('buyer.authorizations.attachments.download', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id, 'document' => data_get($attachment, 'id')]) }}">
+                        <a class="bp-btn bp-btn--sm" href="{{ route('buyer.authorizations.attachments.download', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id, 'document' => data_get($attachment, 'id')]) }}">
                             <i class="ph ph-download-simple" aria-hidden="true"></i> Abrir
                         </a>
                     </div>
@@ -199,7 +199,7 @@
                     <p>Confirme a autorização do faturamento ou informe exatamente o que precisa ser corrigido.</p>
                 </div>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:.65rem">
+            <div class="flex flex-wrap gap-3">
                 <button class="bp-btn bp-btn--primary" type="button" data-buyer-open-modal="buyer-authorize-modal">
                     <i class="ph ph-check-circle" aria-hidden="true"></i> Autorizar faturamento
                 </button>
@@ -211,7 +211,7 @@
     @elseif($round->response_message)
         <section class="bp-panel">
             <div class="bp-panel-head"><h2><i class="ph-fill ph-chat-text" aria-hidden="true"></i> Resposta registrada</h2></div>
-            <p style="margin:0;font-size:.88rem;line-height:1.45">{{ $round->response_message }}</p>
+            <p class="m-0 text-sm leading-normal wrap-anywhere">{{ $round->response_message }}</p>
         </section>
     @endif
 </main>
@@ -225,7 +225,7 @@
         variant="sheet"
         size="sm"
     >
-        <form id="buyer-authorize-form" method="POST" action="{{ route('buyer.authorizations.authorize', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}" style="display:grid;gap:.85rem">
+        <form id="buyer-authorize-form" method="POST" action="{{ route('buyer.authorizations.authorize', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}" class="grid gap-3">
             @csrf
             <div class="campo-modal-summary">
                 <div>
@@ -258,7 +258,7 @@
         variant="sheet"
         size="sm"
     >
-        <form id="buyer-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}" style="display:grid;gap:.75rem">
+        <form id="buyer-correction-form" method="POST" action="{{ route('buyer.authorizations.request-correction', ['tenant' => $tenantSlug, 'billingAuthorization' => $round->id]) }}" class="grid gap-3">
             @csrf
             <label class="campo-modal-field" for="buyer-correction-reason">
                 <span>O que precisa ser corrigido?</span>

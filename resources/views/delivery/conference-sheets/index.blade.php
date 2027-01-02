@@ -58,7 +58,7 @@
     @endcan
 
     <div class="fc-table-wrap">
-        @if($sheets->isEmpty())<div class="fc-empty"><i class="ph-duotone ph-clipboard-text" style="font-size:2rem"></i><p>Nenhuma folha foi criada ainda.</p></div>@else
+        @if($sheets->isEmpty())<div class="fc-empty text-3xl"><i class="ph-duotone ph-clipboard-text"></i><p>Nenhuma folha foi criada ainda.</p></div>@else
         <table class="fc-table fc-desktop"><thead><tr><th></th><th>Folha</th><th>Destinatário</th><th>Período</th><th>Modo</th><th>Entregas</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
         @foreach($sheets as $sheet)<tr>
             <td>@if($sheet->isApproved())<input type="checkbox" form="billing-form" name="sheet_ids[]" value="{{ $sheet->id }}" aria-label="Selecionar {{ $sheet->formatted_number }}">@endif</td>

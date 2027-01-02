@@ -266,10 +266,10 @@ html[data-theme="dark"] .bp-checkin :is(input, select, textarea) {
 
         @if($expectedItems->isNotEmpty())
             <div class="bp-checkin-items">
-                <strong style="font-size:.86rem">Produtos previstos ({{ $expectedItems->count() }})</strong>
+                <strong class="text-sm">Produtos previstos ({{ $expectedItems->count() }})</strong>
                 @foreach($expectedItems as $idx => $item)
                     <div class="bp-checkin-item">
-                        <div style="min-width:0">
+                        <div class="min-w-0">
                             <strong>{{ $item['product_name'] }}</strong>
                             <small>Previsto: {{ number_format((float) $item['expected_quantity'], 3, ',', '.') }} {{ $item['unit'] }}</small>
                             <input type="hidden" name="items[{{ $idx }}][product_id]" value="{{ $item['product_id'] }}">
@@ -293,15 +293,15 @@ html[data-theme="dark"] .bp-checkin :is(input, select, textarea) {
 
     @if($recentSubmissions->isNotEmpty())
         <section class="bp-checkin-panel">
-            <strong style="font-size:.92rem">Envios recentes desta unidade</strong>
+            <strong class="text-sm">Envios recentes desta unidade</strong>
             @foreach($recentSubmissions as $sub)
                 <div class="bp-checkin-sub">
                     <div class="bp-checkin-sub-head">
-                        <strong style="font-size:.84rem">{{ $sub->kindLabel() }}</strong>
+                        <strong class="text-sm">{{ $sub->kindLabel() }}</strong>
                         <span class="bp-checkin-status">{{ $sub->statusLabel() }}</span>
                     </div>
-                    <small style="color:var(--ui-color-text-secondary,#5a6a60);font-size:.75rem">{{ $sub->created_at?->format('d/m/Y H:i') }}@if($sub->receipt) · {{ $sub->receipt->formatted_number }}@endif</small>
-                    @if($sub->review_notes)<small style="font-size:.78rem"><strong>Resposta:</strong> {{ $sub->review_notes }}</small>@endif
+                    <small class="text-ui-secondary text-xs">{{ $sub->created_at?->format('d/m/Y H:i') }}@if($sub->receipt) · {{ $sub->receipt->formatted_number }}@endif</small>
+                    @if($sub->review_notes)<small class="text-sm"><strong>Resposta:</strong> {{ $sub->review_notes }}</small>@endif
                 </div>
             @endforeach
         </section>

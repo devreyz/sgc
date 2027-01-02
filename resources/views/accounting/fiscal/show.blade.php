@@ -97,7 +97,7 @@
                     <tbody>
                         @foreach($lines as $line)
                             <tr>
-                                <td><span style="display:inline-flex;align-items:center;gap:.45rem"><x-campo-product-icon :name="data_get($line, 'product.name')" :size="26" /> {{ data_get($line, 'product.name') }}</span></td>
+                                <td><span class="inline-flex items-center gap-2"><x-campo-product-icon :name="data_get($line, 'product.name')" :size="26" /> {{ data_get($line, 'product.name') }}</span></td>
                                 <td>{{ number_format((float) data_get($line, 'quantity'), 3, ',', '.') }}</td>
                                 <td>{{ data_get($line, 'product.unit') }}</td>
                                 <td>R$ {{ number_format((float) data_get($line, 'unit_price'), 4, ',', '.') }}</td>
@@ -113,14 +113,14 @@
             @foreach($lines as $line)
                 <article class="acc-mcard">
                     <div class="acc-mcard-head">
-                        <div style="display:flex;align-items:center;gap:.55rem;min-width:0">
+                        <div class="flex items-center gap-2 min-w-0">
                             <x-campo-product-icon :name="data_get($line, 'product.name')" :size="28" />
                             <div class="min-w-0">
                                 <strong>{{ data_get($line, 'product.name') }}</strong>
                                 <small>{{ number_format((float) data_get($line, 'quantity'), 3, ',', '.') }} {{ data_get($line, 'product.unit') }}</small>
                             </div>
                         </div>
-                        <strong style="font-variant-numeric:tabular-nums;white-space:nowrap">R$ {{ number_format((float) data_get($line, 'gross'), 2, ',', '.') }}</strong>
+                        <strong class="tabular-nums whitespace-nowrap">R$ {{ number_format((float) data_get($line, 'gross'), 2, ',', '.') }}</strong>
                     </div>
                     <div class="acc-mcard-grid">
                         <div><span>Preço unitário</span><strong>R$ {{ number_format((float) data_get($line, 'unit_price'), 4, ',', '.') }}</strong></div>

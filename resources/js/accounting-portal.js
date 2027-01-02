@@ -1845,8 +1845,7 @@ import './qr-scanner-core';
 
         const list = `
             <p
-                class="acc-muted"
-                style="padding:.72rem .72rem 0"
+                class="acc-muted acc-panel-inset"
             >
                 Documentos de origem e repasse.
                 Seus totais não formam o valor deste faturamento.
@@ -2105,11 +2104,11 @@ import './qr-scanner-core';
         return `<section class="acc-report-exports" data-report-exports>
             <header><h3>Relatórios do faturamento</h3><p>Gerados com a captura atual dos dados, sem emitir comprovantes, registrar aceite ou movimentar pagamentos.</p></header>
             <div class="acc-report-filters">
-                <label class="acc-field">Escopo das entregas<select data-report-scope>
+                <label class="acc-field"><span>Escopo das entregas</span><select class="acc-select" data-report-scope>
                     <option value="billing">Somente distribuições desta folha</option>
                     ${exports.can_project_period ? '<option value="project_period">Destinatário no período e projeto(s) da folha</option>' : ''}
                 </select></label>
-                <label class="acc-field">Projeto<select data-report-project><option value="">Todos os projetos desta folha</option>
+                <label class="acc-field"><span>Projeto</span><select class="acc-select" data-report-project><option value="">Todos os projetos desta folha</option>
                     ${exports.projects.map(project => `<option value="${esc(project.id)}">${esc(project.title)}</option>`).join('')}
                 </select></label>
             </div>
@@ -2384,12 +2383,10 @@ import './qr-scanner-core';
             const receivedTotal = Number(process.financial.received || 0);
             const remainingTotal = Number(process.financial.remaining || 0);
             const paidPct = netTotal > 0 ? Math.min(100, Math.round((receivedTotal / netTotal) * 100)) : 0;
-            const buyerApplicable = process.workflow.authorization.access?.applicable !== false;
             const authState = process.workflow.authorization.state;
             const canOpenSendBuyer =
                 root.dataset.canSendAuthorization === "1" &&
-                buyerApplicable &&
-                ["legacy_unsubmitted", "cancelled", "correction_requested", "invalidated"].includes(authState);
+                process.workflow.authorization.can_send;
             const pdfHref = process.pdf_url || process.workflow.fiscal.billing_sheet_url || "";
 
             target.innerHTML = `
@@ -2712,7 +2709,7 @@ import './qr-scanner-core';
                             </div>
                         </div>
 
-                        <div class="acc-detail-grid" style="margin-top:.8rem">
+                        <div class="acc-detail-grid acc-detail-spacing">
                             <div class="acc-detail">
                                 <span>Total líquido</span>
                                 <strong>${money.format(netTotal)}</strong>
@@ -2736,7 +2733,7 @@ import './qr-scanner-core';
 
                         ${
                             process.can_register_payment
-                                ? `<div style="margin-top:.85rem">
+                                ? `<div class="acc-detail-spacing">
                                     <button type="button" class="acc-button acc-button-primary" data-acc-open-payment>
                                         ${phIcon("ph-wallet")} Confirmar recebimento (${money.format(remainingTotal)})
                                     </button>
@@ -2745,8 +2742,7 @@ import './qr-scanner-core';
                         }
 
                         <h3
-                            class="acc-section-title"
-                            style="margin-top:1rem"
+                            class="acc-section-title acc-detail-spacing"
                         >
                             Recebimentos confirmados
                         </h3>
@@ -3042,20 +3038,6 @@ import './qr-scanner-core';
                                                     </div>
                                                 </div>
 
-                                                ${
-                                                    canOpenSendBuyer
-                                                        ? `
-                                                            <button
-                                                                class="acc-button acc-button-primary"
-                                                                type="button"
-                                                                data-acc-open-send-buyer
-                                                            >
-                                                                ${phIcon("ph-paper-plane-tilt")}
-                                                                ${authState === "legacy_unsubmitted" ? "Enviar para conferência" : "Reenviar nova versão"}
-                                                            </button>
-                                                        `
-                                                        : ""
-                                                }
                                             </header>
 
                                             <div class="acc-subsection-body">
@@ -3064,11 +3046,6 @@ import './qr-scanner-core';
                                                         .authorization
                                                 )}
 
-                                                <div
-                                                    class="acc-action-feedback"
-                                                    data-authorization-feedback
-                                                    aria-live="polite"
-                                                ></div>
 
                                                 ${renderAuthorizations(
                                                     payload.authorizations
@@ -3225,12 +3202,12 @@ import './qr-scanner-core';
                             ${canOpenSendBuyer
                                 ? `
                                         <button
-                                            class="acc-button ${process.can_register_payment ? "" : "acc-button-primary"}"
+                                            class="acc-button acc-button-primary"
                                             type="button"
                                             data-acc-open-send-buyer
                                         >
                                             ${phIcon("ph-paper-plane-tilt")}
-                                            ${authState === "legacy_unsubmitted" ? "Enviar para conferência do comprador" : "Reenviar nova versão ao comprador"}
+                                            ${authState === "legacy_unsubmitted" ? "Enviar para conferência do comprador" : "Enviar nova versão ao comprador"}
                                         </button>
                                     `
                                 : ""}
@@ -3417,7 +3394,7 @@ import './qr-scanner-core';
                             </div>
                         </div>
 
-                        <div class="acc-side-panel-body" style="display:grid;gap:.85rem">
+                        <div class="acc-side-panel-body acc-documents">
                             <ul class="acc-simple-list acc-document-list">
                                 ${
                                     payload.documents.length
@@ -3425,18 +3402,17 @@ import './qr-scanner-core';
                                               .map(
                                                   (document) => `
                                                     <li
-                                                        class="acc-simple-item acc-document-row"
-                                                        style="display:grid;gap:.45rem;align-items:start"
+                                                        class="acc-simple-item acc-document-row acc-document"
                                                     >
-                                                        <div style="display:flex;gap:.55rem;align-items:flex-start;min-width:0">
+                                                        <div class="acc-document-info">
                                                             <span
                                                                 class="acc-document-row-icon"
                                                             >
                                                                 ${phIcon("ph-file")}
                                                             </span>
 
-                                                            <div style="min-width:0;flex:1">
-                                                                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
+                                                            <div class="acc-document-details">
+                                                                <div class="acc-document-title">
                                                                     <strong>
                                                                         ${esc(document.name)}
                                                                     </strong>
@@ -3454,27 +3430,27 @@ import './qr-scanner-core';
                                                                 </span>
                                                                 ${
                                                                     document.notes
-                                                                        ? `<small style="display:block;margin-top:.15rem;color:var(--acc-secondary)">${esc(document.notes)}</small>`
+                                                                        ? `<small class="acc-document-notes">${esc(document.notes)}</small>`
                                                                         : ""
                                                                 }
                                                             </div>
                                                         </div>
-                                                        <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+                                                        <div class="acc-document-buttons">
                                                             ${
                                                                 document.is_pdf && document.preview_url
-                                                                    ? `<a class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" data-sgc-pdf title="${esc(document.name)}" href="${esc(document.preview_url)}">${phIcon("ph-eye")} Visualizar</a>`
+                                                                    ? `<a class="acc-button acc-button-compact" data-sgc-pdf title="${esc(document.name)}" href="${esc(document.preview_url)}">${phIcon("ph-eye")} Visualizar</a>`
                                                                     : document.can_preview && document.preview_url
-                                                                    ? `<button type="button" class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" data-acc-preview-doc="${esc(document.preview_url)}" data-acc-preview-download="${esc(document.download_url || document.preview_url)}" data-acc-preview-title="${esc(document.name)}" data-acc-preview-kind="${document.is_xml ? "xml" : "image"}">${phIcon("ph-eye")} Visualizar</button>`
+                                                                    ? `<button type="button" class="acc-button acc-button-compact" data-acc-preview-doc="${esc(document.preview_url)}" data-acc-preview-download="${esc(document.download_url || document.preview_url)}" data-acc-preview-title="${esc(document.name)}" data-acc-preview-kind="${document.is_xml ? "xml" : "image"}">${phIcon("ph-eye")} Visualizar</button>`
                                                                     : ""
                                                             }
                                                             ${
                                                                 document.download_url
-                                                                    ? `<a class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" href="${esc(document.download_url)}">${phIcon("ph-download-simple")} Baixar</a>`
+                                                                    ? `<a class="acc-button acc-button-compact" href="${esc(document.download_url)}">${phIcon("ph-download-simple")} Baixar</a>`
                                                                     : ""
                                                             }
                                                             ${
                                                                 payload.can_manage_documents && document.delete_url
-                                                                    ? `<button type="button" class="acc-button" style="min-height:32px;padding:0 .62rem;font-size:.76rem" data-delete-accounting-doc="${esc(document.delete_url)}">${phIcon("ph-trash")} Remover</button>`
+                                                                    ? `<button type="button" class="acc-button acc-button-compact" data-delete-accounting-doc="${esc(document.delete_url)}">${phIcon("ph-trash")} Remover</button>`
                                                                     : ""
                                                             }
                                                         </div>
@@ -3492,10 +3468,13 @@ import './qr-scanner-core';
                             ${
                                 payload.can_manage_documents && payload.document_upload_url
                                     ? `
-                                        <form data-accounting-doc-form action="${esc(payload.document_upload_url)}" style="display:grid;gap:.55rem;padding-top:.75rem;border-top:1px solid var(--acc-border)">
-                                            <strong style="font-size:.84rem;display:flex;align-items:center;gap:.35rem">${phIcon("ph-cloud-arrow-up")} Anexar nota fiscal / documento</strong>
-                                            <label class="acc-field" style="gap:.2rem">Tipo
-                                                <select name="category" required>
+                                        <form data-accounting-doc-form action="${esc(payload.document_upload_url)}" class="acc-upload">
+                                            <strong class="acc-upload-title">${phIcon("ph-cloud-arrow-up")} Anexar nota fiscal / documento</strong>
+                                            ${["sent", "authorized"].includes(authState)
+                                                ? '<p class="acc-help">O novo anexo invalida a versão atual. Envie a folha novamente para autorização.</p>'
+                                                : ""}
+                                            <label class="acc-field"><span>Tipo</span>
+                                                <select class="acc-select" name="category" required>
                                                     <option value="nota_fiscal">Nota Fiscal</option>
                                                     <option value="comprovante">Comprovante</option>
                                                     <option value="relatorio">Relatório</option>
@@ -3503,18 +3482,18 @@ import './qr-scanner-core';
                                                     <option value="outro">Outro</option>
                                                 </select>
                                             </label>
-                                            <label class="acc-field" style="gap:.2rem">Identificação (opcional)
-                                                <input type="text" name="name" maxlength="160" placeholder="Ex.: NF-e 001234">
+                                            <label class="acc-field"><span>Identificação (opcional)</span>
+                                                <input class="acc-input" type="text" name="name" maxlength="160" placeholder="Ex.: NF-e 001234">
                                             </label>
-                                            <label class="acc-field" style="gap:.2rem">Arquivo (PDF, XML ou imagem · até 10 MB)
-                                                <input type="file" name="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp" required>
+                                            <label class="acc-field"><span>Arquivo (PDF, XML ou imagem · até 10 MB)</span>
+                                                <input class="acc-input" type="file" name="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp" required>
                                             </label>
-                                            <label class="acc-field" style="gap:.2rem">Observação (opcional)
-                                                <textarea name="notes" maxlength="500" rows="2" placeholder="Detalhes para a organização compradora..."></textarea>
+                                            <label class="acc-field"><span>Observação (opcional)</span>
+                                                <textarea class="acc-textarea" name="notes" maxlength="500" rows="2" placeholder="Detalhes para a organização compradora..."></textarea>
                                             </label>
                                             ${
                                                 process.recipient?.type === "organization" && process.financial?.status !== "draft"
-                                                    ? `<label style="display:flex;align-items:center;gap:.4rem;font-size:.78rem"><input type="checkbox" name="notify_buyer" value="1" checked> Notificar organização compradora</label>`
+                                                    ? `<label class="acc-check"><input type="checkbox" name="notify_buyer" value="1" checked> Notificar organização compradora</label>`
                                                     : ""
                                             }
                                             <button type="submit" class="acc-button acc-button-primary">${phIcon("ph-paper-plane-tilt")} Anexar e disponibilizar</button>
@@ -3541,11 +3520,11 @@ import './qr-scanner-core';
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="acc-side-panel-body" style="display:grid;gap:.6rem">
+                                    <div class="acc-side-panel-body acc-reviews">
                                         <ul class="acc-simple-list">
                                             ${payload.buyer_conferences.map((conf) => `
-                                                <li class="acc-simple-item" style="display:grid;gap:.45rem">
-                                                    <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:flex-start;flex-wrap:wrap">
+                                                <li class="acc-simple-item acc-review">
+                                                    <div class="acc-review-header">
                                                         <strong>${esc(conf.kind_label)} · ${esc(conf.customer_name)}</strong>
                                                         ${badge(conf.status_label, conf.status_tone)}
                                                     </div>
@@ -3571,21 +3550,21 @@ import './qr-scanner-core';
                                                             </div>`
                                                             : ""
                                                     }
-                                                    ${conf.notes ? `<small style="color:var(--acc-text)"><strong>Obs.:</strong> ${esc(conf.notes)}</small>` : ""}
-                                                    ${conf.review_notes ? `<small style="color:var(--acc-secondary)"><strong>Retorno:</strong> ${esc(conf.review_notes)}</small>` : ""}
+                                                    ${conf.notes ? `<small class="acc-review-note"><strong>Obs.:</strong> ${esc(conf.notes)}</small>` : ""}
+                                                    ${conf.review_notes ? `<small class="acc-muted"><strong>Retorno:</strong> ${esc(conf.review_notes)}</small>` : ""}
                                                     ${
                                                         conf.can_review && conf.review_post_url
                                                             ? `<form class="acc-conference-review-form" data-acc-conference-review="${esc(conf.review_post_url)}">
-                                                                <textarea name="review_notes" rows="2" maxlength="1500" placeholder="Escreva um retorno para a organização compradora (opcional)..."></textarea>
-                                                                <div style="display:flex;flex-wrap:wrap;gap:.35rem">
-                                                                    <button type="button" class="acc-button acc-button-primary" style="min-height:30px;padding:0 .6rem;font-size:.74rem" data-decision="approved">${phIcon("ph-check")} Aprovar</button>
-                                                                    <button type="button" class="acc-button" style="min-height:30px;padding:0 .6rem;font-size:.74rem" data-decision="acknowledged">${phIcon("ph-eye")} Dar ciência</button>
-                                                                    <button type="button" class="acc-button" style="min-height:30px;padding:0 .6rem;font-size:.74rem" data-decision="rejected">${phIcon("ph-x")} Recusar</button>
+                                                                <textarea class="acc-textarea" name="review_notes" rows="2" maxlength="1500" placeholder="Escreva um retorno para a organização compradora (opcional)..."></textarea>
+                                                                <div class="acc-document-buttons">
+                                                                    <button type="button" class="acc-button acc-button-primary acc-button-compact" data-decision="approved">${phIcon("ph-check")} Aprovar</button>
+                                                                    <button type="button" class="acc-button acc-button-compact" data-decision="acknowledged">${phIcon("ph-eye")} Dar ciência</button>
+                                                                    <button type="button" class="acc-button acc-button-compact" data-decision="rejected">${phIcon("ph-x")} Recusar</button>
                                                                 </div>
                                                                 <div class="acc-action-feedback" data-conf-feedback aria-live="polite"></div>
                                                             </form>`
                                                             : conf.review_url
-                                                            ? `<a class="acc-button" style="min-height:30px;padding:0 .55rem;font-size:.74rem;width:fit-content" href="${esc(conf.review_url)}">${phIcon("ph-arrow-right")} Ver fila de conferências</a>`
+                                                            ? `<a class="acc-button acc-button-compact" href="${esc(conf.review_url)}">${phIcon("ph-arrow-right")} Ver fila de conferências</a>`
                                                             : ""
                                                     }
                                                 </li>
@@ -3748,10 +3727,6 @@ import './qr-scanner-core';
                 }
             });
 
-            const sendButton = target.querySelector(
-                "[data-send-authorization]"
-            );
-
             // Toggle inline "Somar quantidades no PDF"
             const qtyToggle = target.querySelector("[data-pdf-quantity-totals]");
             const applyQtyToggle = () => {
@@ -3899,9 +3874,10 @@ import './qr-scanner-core';
 
             target.querySelectorAll("[data-acc-open-send-buyer]").forEach((btn) => {
                 btn.addEventListener("click", () => {
-                    if (!sendBody) return;
+                    if (!sendBody || !sendConfirmBtn) return;
                     const authAccess = process.workflow.authorization.access || {};
-                    const emails = Array.isArray(authAccess.emails) ? authAccess.emails : [];
+                    const emails = authAccess.recipients || [];
+                    sendConfirmBtn.disabled = !emails.length;
                     if (sendFeedback) {
                         sendFeedback.textContent = "";
                         sendFeedback.classList.remove("is-error");
@@ -3914,15 +3890,15 @@ import './qr-scanner-core';
                         </div>
                         ${
                             payload.documents.length === 0
-                                ? `<div class="acc-alert" role="status"><span>Dica: nenhuma nota fiscal está anexada ainda. Você pode enviar agora e anexar depois, se preferir.</span></div>`
+                                ? `<div class="acc-alert" role="status"><span>Nenhum documento anexado. Se você anexar um arquivo depois do envio, o comprador precisará autorizar a nova versão.</span></div>`
                                 : ""
                         }
                         <div>
-                            <strong style="font-size:.82rem">Destinatários autorizados no Portal de Compras</strong>
+                            <strong class="acc-recipient-title">Representantes autorizados</strong>
                             ${
                                 emails.length
-                                    ? `<ul class="acc-simple-list" style="margin-top:.35rem">${emails.map((item) => `<li class="acc-simple-item"><strong>${esc(item.email || item)}</strong></li>`).join("")}</ul>`
-                                    : `<p class="acc-muted" style="margin:.35rem 0 0">Nenhum e-mail autorizado cadastrado ainda. Configure na aba <strong>Documentos</strong> antes de enviar.</p>`
+                                    ? `<ul class="acc-simple-list acc-recipient-list">${emails.map((item) => `<li class="acc-simple-item"><strong>${esc(item.email || item)}</strong></li>`).join("")}</ul>`
+                                    : `<p class="acc-muted acc-recipient-empty">Cadastre um representante em <strong>Quem responde pela organização</strong> antes de enviar.</p>`
                             }
                         </div>
                     `;
@@ -3933,6 +3909,7 @@ import './qr-scanner-core';
             if (sendConfirmBtn && !sendConfirmBtn.dataset.bound) {
                 sendConfirmBtn.dataset.bound = "1";
                 sendConfirmBtn.addEventListener("click", async () => {
+                    if (sendConfirmBtn.disabled) return;
                     sendConfirmBtn.disabled = true;
                     if (sendFeedback) {
                         sendFeedback.classList.remove("is-error");
@@ -4021,46 +3998,6 @@ import './qr-scanner-core';
                     feedback.textContent = error.message;
                     feedback.classList.add("is-error");
                     repairButton.disabled = false;
-                }
-            });
-
-            sendButton?.addEventListener("click", async () => {
-                if (
-                    !window.confirm(
-                        `Enviar esta cobrança para autorização?\n\nValor: ${money.format(
-                            process.financial.net || 0
-                        )}\nPeríodo: ${process.period}`
-                    )
-                ) {
-                    return;
-                }
-
-                const feedback = target.querySelector(
-                    "[data-authorization-feedback]"
-                );
-
-                sendButton.disabled = true;
-
-                feedback.textContent = "Enviando...";
-
-                try {
-                    await postJson(
-                        root.dataset.authorizationSendUrl,
-
-                        {
-                            operation_key: crypto.randomUUID(),
-                        }
-                    );
-
-                    feedback.textContent = "Cobrança enviada.";
-
-                    await initDossier();
-                } catch (error) {
-                    feedback.textContent = error.message;
-
-                    feedback.classList.add("is-error");
-
-                    sendButton.disabled = false;
                 }
             });
 
@@ -4197,7 +4134,7 @@ import './qr-scanner-core';
                 </div>
                 <div class="acc-source-tools">
                     <label class="acc-field"><span>Buscar distribuição</span><input class="acc-input" type="search" data-source-search placeholder="Produto, cliente, data, ID ou observação"></label>
-                    <label class="acc-field"><span>Faturamento</span><select class="acc-input" data-source-coverage>
+                    <label class="acc-field"><span>Faturamento</span><select class="acc-select" data-source-coverage>
                         <option value="all">Todas as distribuições</option>
                         ${currentBillingId ? '<option value="current">Neste faturamento</option>' : ''}
                         <option value="draft">Em faturamento rascunho</option>

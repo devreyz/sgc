@@ -32,6 +32,11 @@ enum CustomerReceiptStatus: string implements HasColor, HasLabel
         };
     }
 
+    public function awaitsPayment(): bool
+    {
+        return in_array($this, [self::PENDING_PAYMENT, self::PARTIALLY_PAID], true);
+    }
+
     /** Permite edição/exclusão somente enquanto rascunho. */
     public function isEditable(): bool
     {

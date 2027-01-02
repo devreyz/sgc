@@ -118,7 +118,7 @@
                                 @endforeach
                             </select>
                         </label>
-                        <small class="sm:col-span-2" style="color:var(--ui-color-text-secondary)">Estes valores servem apenas como sugestão na criação de novos produtos. Cada organização pode editar livremente os códigos no produto local.</small>
+                        <small class="sm:col-span-2 text-ui-secondary">Estes valores servem apenas como sugestão na criação de novos produtos. Cada organização pode editar livremente os códigos no produto local.</small>
                         <div class="sm:col-span-2 flex justify-end">
                             <button class="ui-btn ui-btn--primary">Salvar padrões</button>
                         </div>

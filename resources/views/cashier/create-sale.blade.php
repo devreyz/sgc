@@ -13,17 +13,17 @@
 @php $bentoNavigation = \App\Support\PortalNavigation::make('cashier', 'create', $tenantSlug); @endphp
 
 @section('content')
-<div class="bento-grid">
+<div class="bento-grid cashier-page">
 
     @if(session('error'))
-    <div class="bento-card col-span-full" style="border-left: 4px solid var(--color-danger); background: rgba(239, 68, 68, 0.05);">
-        <p style="color: var(--color-danger); font-weight: 500;">{{ session('error') }}</p>
+    <div class="bento-card col-span-full cashier-error">
+        <p class="font-medium">{{ session('error') }}</p>
     </div>
     @endif
 
     @if($errors->any())
-    <div class="bento-card col-span-full" style="border-left: 4px solid var(--color-danger); background: rgba(239, 68, 68, 0.05);">
-        <ul style="color: var(--color-danger); font-size: 0.875rem; list-style: disc; padding-left: 1.5rem;">
+    <div class="bento-card col-span-full cashier-error">
+        <ul class="text-sm list-disc pl-6">
             @foreach($errors->all() as $error)
                 <li>{{ $error }}</li>
             @endforeach
@@ -33,17 +33,17 @@
 
     <!-- Carrinho de Vendas -->
     <div class="bento-card col-span-full lg:col-span-8">
-        <h2 class="font-bold mb-4" style="font-size: 1.25rem;">🛒 Carrinho de Vendas</h2>
+        <h2 class="font-bold mb-4 text-xl">🛒 Carrinho de Vendas</h2>
 
         <form action="{{ $tenantSlug ? route('cashier.store', ['tenant' => $tenantSlug]) : url('/') }}" method="POST" id="sale-form">
             @csrf
 
             <!-- Adicionar Produto -->
-            <div style="background: var(--color-bg); border-radius: var(--radius-lg); padding: 1rem; margin-bottom: 1rem; border: 2px dashed var(--color-border);">
-                <div style="display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.75rem; align-items: end;">
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label" style="font-size: 0.75rem;">Produto</label>
-                        <x-campo-product-select /><select data-campo-select id="add-product-select" class="form-select" style="padding: 0.5rem;">
+            <div class="cashier-box mb-4">
+                <div class="cashier-entry">
+                    <div class="ui-field cashier-product">
+                        <label class="ui-label" for="add-product-select">Produto</label>
+                        <x-campo-product-select /><select data-campo-select id="add-product-select" class="ui-select">
                             <option value="">Selecione...</option>
                             @foreach($products as $product)
                                 <option value="{{ $product->id }}" data-product-name="{{ $product->name }}"
@@ -56,33 +56,33 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group" style="margin-bottom: 0; width: 100px;">
-                        <label class="form-label" style="font-size: 0.75rem;">Qtd</label>
-                        <input type="number" id="add-quantity" class="form-input" step="0.001" min="0.001" value="1" style="padding: 0.5rem;">
+                    <div class="ui-field">
+                        <label class="ui-label" for="add-quantity">Qtd</label>
+                        <input type="number" id="add-quantity" class="ui-input" step="0.001" min="0.001" value="1">
                     </div>
-                    <div class="form-group" style="margin-bottom: 0; width: 120px;">
-                        <label class="form-label" style="font-size: 0.75rem;">Preço (R$)</label>
-                        <input type="number" id="add-price" class="form-input" step="0.01" min="0.01" style="padding: 0.5rem;">
+                    <div class="ui-field">
+                        <label class="ui-label" for="add-price">Preço (R$)</label>
+                        <input type="number" id="add-price" class="ui-input" step="0.01" min="0.01">
                     </div>
-                    <button type="button" onclick="addToCart()" class="btn btn-primary" style="padding: 0.5rem 1rem; white-space: nowrap; height: fit-content;">
+                    <button type="button" onclick="addToCart()" class="ui-btn ui-btn--primary cashier-add">
                         + Adicionar
                     </button>
                 </div>
             </div>
 
             <!-- Lista de Itens no Carrinho -->
-            <div id="cart-items" style="min-height: 60px;">
-                <div id="cart-empty" style="text-align: center; padding: 2rem; color: var(--color-text-muted); font-size: 0.875rem;">
+            <div id="cart-items" class="min-h-15">
+                <div id="cart-empty" class="text-center p-8 text-ui-secondary text-sm">
                     Nenhum produto adicionado. Selecione um produto acima ou clique na lista ao lado.
                 </div>
             </div>
 
             <!-- Pagamento e Finalização -->
-            <div style="margin-top: 1rem; padding: 1rem; background: var(--color-bg); border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label">Forma de Pagamento *</label>
-                        <select name="payment_method" class="form-select" required>
+            <div class="cashier-box mt-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="ui-field">
+                        <label class="ui-label" for="payment_method">Forma de Pagamento *</label>
+                        <select id="payment_method" name="payment_method" class="ui-select" required>
                             <option value="dinheiro">💵 Dinheiro</option>
                             <option value="pix">📱 PIX</option>
                             <option value="cartao_debito">💳 Cartão Débito</option>
@@ -91,25 +91,25 @@
                             <option value="outro">🔹 Outro</option>
                         </select>
                     </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label">Cliente (opcional)</label>
-                        <input type="text" name="customer_name" class="form-input" placeholder="Nome do cliente">
+                    <div class="ui-field">
+                        <label class="ui-label" for="customer_name">Cliente (opcional)</label>
+                        <input type="text" id="customer_name" name="customer_name" class="ui-input" placeholder="Nome do cliente">
                     </div>
                 </div>
-                <div class="form-group" style="margin-top: 0.75rem; margin-bottom: 0;">
-                    <label class="form-label">Observações</label>
-                    <textarea name="notes" class="form-textarea" rows="1" placeholder="Observações..."></textarea>
+                <div class="ui-field mt-3">
+                    <label class="ui-label" for="sale-notes">Observações</label>
+                    <textarea id="sale-notes" name="notes" class="ui-textarea" rows="1" placeholder="Observações..."></textarea>
                 </div>
             </div>
 
             <!-- Total e Botão -->
-            <div style="margin-top: 1rem; padding: 1.5rem; background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08)); border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="cashier-box cashier-total mt-4">
+                <div class="flex justify-between items-center flex-wrap gap-4">
                     <div>
                         <div class="text-sm text-muted">Total (<span id="cart-count">0</span> produto(s))</div>
-                        <div id="cart-total" style="font-size: 2rem; font-weight: 700; color: var(--color-success);">R$ 0,00</div>
+                        <div id="cart-total" class="text-2xl font-bold cx-text-success tabular-nums">R$ 0,00</div>
                     </div>
-                    <button type="submit" id="btn-submit" class="btn btn-primary" disabled style="padding: 1rem 2rem; font-size: 1.125rem; opacity: 0.5;">
+                    <button type="submit" id="btn-submit" class="ui-btn ui-btn--primary ui-btn--lg" disabled>
                         ✅ Confirmar Venda
                     </button>
                 </div>
@@ -119,21 +119,18 @@
 
     <!-- Produtos - Seleção Rápida -->
     <div class="bento-card col-span-full lg:col-span-4">
-        <h2 class="font-bold mb-2" style="font-size: 1.125rem;">📋 Produtos</h2>
-        <input type="text" id="product-search" class="form-input" placeholder="Buscar produto..."
-               style="margin-bottom: 0.75rem; padding: 0.5rem;" oninput="filterProducts()">
-        <div style="max-height: 500px; overflow-y: auto;" id="product-list">
+        <h2 class="font-bold mb-2 text-lg">📋 Produtos</h2>
+        <input type="text" id="product-search" class="ui-input mb-3" aria-label="Buscar produto" placeholder="Buscar produto..." oninput="filterProducts()">
+        <div class="max-h-[500px] overflow-y-auto" id="product-list">
             @foreach($products as $product)
             <div class="product-item" data-name="{{ strtolower($product->name) }}"
-                 style="padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-border); cursor: pointer; transition: background 0.15s;"
-                 onmouseover="this.style.background='var(--color-bg)'" onmouseout="this.style.background=''"
                  onclick="quickAdd({{ $product->id }}, '{{ addslashes($product->name) }}', {{ $product->sale_price }}, {{ $product->current_stock }}, '{{ $product->unit }}')">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="flex justify-between items-center gap-2">
                     <div>
                         <div class="font-semibold text-sm"><x-campo-product-icon :name="$product->name" :size="26" /> {{ $product->name }}</div>
                         <div class="text-xs text-muted">{{ number_format($product->current_stock, 3, ',', '.') }} {{ $product->unit }}</div>
                     </div>
-                    <div class="font-bold text-sm" style="color: var(--color-success);">
+                    <div class="font-bold text-sm cx-text-success">
                         R$ {{ number_format($product->sale_price, 2, ',', '.') }}
                     </div>
                 </div>
@@ -233,12 +230,11 @@ function renderCart() {
 
         const row = document.createElement('div');
         row.className = 'cart-row';
-        row.style.cssText = 'display:grid;grid-template-columns:1fr 90px 110px 90px 36px;gap:0.5rem;align-items:center;padding:0.6rem 0;border-bottom:1px solid var(--color-border);';
         row.innerHTML = '<div><div class="font-semibold text-sm">' + escapeHtml(item.name) + '</div><div class="text-xs text-muted">' + escapeHtml(item.unit) + '</div></div>'
-            + '<input type="number" value="' + item.quantity + '" step="0.001" min="0.001" class="form-input" style="padding:0.35rem;font-size:0.85rem;text-align:center;" onchange="updateCartItem(' + item.idx + ',\'quantity\',this.value)">'
-            + '<input type="number" value="' + item.unitPrice.toFixed(2) + '" step="0.01" min="0.01" class="form-input" style="padding:0.35rem;font-size:0.85rem;text-align:right;" onchange="updateCartItem(' + item.idx + ',\'unitPrice\',this.value)">'
-            + '<div class="font-bold text-sm text-right" style="color:var(--color-success);">R$ ' + item.total.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + '</div>'
-            + '<button type="button" onclick="removeFromCart(' + item.idx + ')" style="background:none;border:none;color:var(--color-danger);cursor:pointer;font-size:1.1rem;padding:0;" title="Remover">✕</button>';
+            + '<input type="number" value="' + item.quantity + '" step="0.001" min="0.001" class="ui-input text-center" aria-label="Quantidade" onchange="updateCartItem(' + item.idx + ',\'quantity\',this.value)">'
+            + '<input type="number" value="' + item.unitPrice.toFixed(2) + '" step="0.01" min="0.01" class="ui-input text-right" aria-label="Preço unitário" onchange="updateCartItem(' + item.idx + ',\'unitPrice\',this.value)">'
+            + '<div class="font-bold text-sm text-right cx-text-success">R$ ' + item.total.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + '</div>'
+            + '<button type="button" onclick="removeFromCart(' + item.idx + ')" class="ui-btn ui-btn--danger ui-btn--sm" aria-label="Remover produto" title="Remover">✕</button>';
         container.appendChild(row);
     });
     updateTotals();
@@ -250,7 +246,7 @@ function updateTotals() {
     document.getElementById('cart-count').textContent = cart.length;
     const btn = document.getElementById('btn-submit');
     btn.disabled = cart.length === 0;
-    btn.style.opacity = cart.length > 0 ? '1' : '0.5';
+
 }
 
 function filterProducts() {

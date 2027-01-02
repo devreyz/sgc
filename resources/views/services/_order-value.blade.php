@@ -17,17 +17,17 @@
 @endphp
 <strong>{{ $valueTotal === null ? 'A calcular' : 'R$ '.number_format((float) $valueTotal, 2, ',', '.') }}</strong>
 @if($valueBase && $valueMethod === 'quantity_x_rate')
-    <small style="display:block">{{ \App\Support\PdfQuantityFormatter::format($valueBase['quantity']) }} {{ $valueBase['unit'] ?? $valueExecution->unit }} × R$ {{ $valueRateFormatted }}</small>
+    <small class="block">{{ \App\Support\PdfQuantityFormatter::format($valueBase['quantity']) }} {{ $valueBase['unit'] ?? $valueExecution->unit }} × R$ {{ $valueRateFormatted }}</small>
 @elseif($valueBase && $valueMethod === 'fixed')
-    <small style="display:block">{{ $valueRateAdjustment ? 'Valor por serviço: R$ '.$valueRateFormatted : 'Valor por serviço' }}</small>
+    <small class="block">{{ $valueRateAdjustment ? 'Valor por serviço: R$ '.$valueRateFormatted : 'Valor por serviço' }}</small>
 @endif
 @if($valueObligations->isNotEmpty())
     @if($valuePaid > 0 || $valueBalance === 0.0)
-        <small style="display:block">{{ $valueDirection === 'receivable' ? 'Recebido' : 'Pago' }}: {{ $valueMoney($valuePaid) }}</small>
+        <small class="block">{{ $valueDirection === 'receivable' ? 'Recebido' : 'Pago' }}: {{ $valueMoney($valuePaid) }}</small>
     @endif
     @if($valueBalance > 0)
-        <small style="display:block">{{ $valueDirection === 'receivable' ? 'A receber' : 'A pagar' }}: {{ $valueMoney($valueBalance) }}</small>
+        <small class="block">{{ $valueDirection === 'receivable' ? 'A receber' : 'A pagar' }}: {{ $valueMoney($valueBalance) }}</small>
     @endif
 @endif
-@if(!$valueFrozen && $valueTotal !== null)<small style="display:block">{{ $valueExecution->status === 'submitted' ? 'Prévia para conferência' : 'Estimativa' }}</small>@endif
-@if(isset($valuePreview['error']))<small style="display:block;white-space:normal;max-width:16rem" role="status">{{ $valuePreview['error'] }}</small>@endif
+@if(!$valueFrozen && $valueTotal !== null)<small class="block">{{ $valueExecution->status === 'submitted' ? 'Prévia para conferência' : 'Estimativa' }}</small>@endif
+@if(isset($valuePreview['error']))<small class="block whitespace-normal max-w-64" role="status">{{ $valuePreview['error'] }}</small>@endif

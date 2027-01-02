@@ -136,7 +136,7 @@
                             <td class="bp-num"><strong>R$ {{ number_format($row['total_value'], 2, ',', '.') }}</strong></td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" style="color:var(--bp-muted)">Nenhuma distribuição aprovada para este filtro.</td></tr>
+                        <tr><td colspan="8" class="text-ui-secondary">Nenhuma distribuição aprovada para este filtro.</td></tr>
                     @endforelse
                     </tbody>
                     <tfoot>
@@ -185,7 +185,7 @@
     variant="sheet"
     size="md"
 >
-    <div style="display:grid;gap:.65rem">
+    <div class="grid gap-3">
         <a class="cx-row" data-sgc-pdf title="Relatório Completo" href="{{ route('buyer.reports.pdf', array_merge($pdfBaseParams, ['mode' => 'complete'])) }}">
             <span class="cx-row-icon cx-tone-emerald" aria-hidden="true"><i class="ph-duotone ph-files"></i></span>
             <div class="cx-row-copy">

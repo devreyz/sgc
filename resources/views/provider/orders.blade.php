@@ -13,32 +13,32 @@
 @php $bentoNavigation = \App\Support\PortalNavigation::make('provider', 'orders', $tenantSlug); @endphp
 
 @section('content')
-<div class="bento-grid">
+<div class="bento-grid provider-portal">
     @include('dot.shortcuts', ['commands' => ['Agenda de hoje' => 'Minhas ordens de hoje', 'Próxima ordem' => 'Próxima ordem']])
 
     @if(session('success'))
-    <div class="bento-card col-span-full" style="border-left: 4px solid var(--color-success); background: rgba(16,185,129,0.05);">
-        <p style="color: var(--color-success); font-weight: 500;">✓ {{ session('success') }}</p>
+    <div class="bento-card col-span-full provider-notice provider-success">
+        <p class="provider-success provider-value font-medium">✓ {{ session('success') }}</p>
     </div>
     @endif
 
     <!-- Header -->
     <div class="bento-card col-span-full">
-        <div class="flex justify-between items-center" style="flex-wrap:wrap;gap:1rem;">
+        <div class="flex justify-between items-center flex-wrap gap-4">
             <div>
-                <h2 class="font-bold" style="font-size: 1.5rem;">Minhas Ordens de Serviço</h2>
+                <h2 class="font-bold text-2xl">Minhas Ordens de Serviço</h2>
                 <p class="text-muted text-sm">{{ $orders->total() }} ordens encontradas</p>
             </div>
             <a href="{{ $tenantSlug ? route('provider.orders.create', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-primary">
-                <i data-lucide="plus" style="width:1rem;height:1rem"></i> Nova Ordem
+                <i data-lucide="plus" class="size-4"></i> Nova Ordem
             </a>
         </div>
     </div>
 
     <!-- Filtros -->
     <div class="bento-card col-span-full">
-        <form method="GET" class="flex gap-4 items-center" style="flex-wrap: wrap;">
-            <div style="flex: 1; min-width: 200px;">
+        <form method="GET" class="flex gap-4 items-center flex-wrap">
+            <div class="flex-1 min-w-50">
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select" onchange="this.form.submit()">
                     <option value="">Todos</option>
@@ -49,7 +49,7 @@
                     @endforeach
                 </select>
             </div>
-            <div style="margin-top: auto;">
+            <div class="mt-auto">
                 <a href="{{ $tenantSlug ? route('provider.orders', ['tenant' => $tenantSlug]) : url('/') }}" class="btn btn-outline">Limpar</a>
             </div>
         </form>
@@ -126,12 +126,12 @@
                             </span>
                         </td>
                         <td>
-                            <div style="display:flex;gap:0.5rem;">
-                                <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}" class="btn btn-outline" style="padding:0.375rem 0.75rem;font-size:0.75rem;">
+                            <div class="flex gap-2 flex-wrap">
+                                <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}" class="btn btn-outline text-xs">
                                     Ver
                                 </a>
                                 @if(in_array($order->status->value, ['scheduled', 'in_progress']))
-                                <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}#complete" class="btn btn-primary" style="padding:0.375rem 0.75rem;font-size:0.75rem;">
+                                <a href="{{ $tenantSlug ? route('provider.orders.show', ['tenant' => $tenantSlug, 'order' => $order->id]) : url('/') }}#complete" class="btn btn-primary text-xs">
                                     Concluir
                                 </a>
                                 @endif
@@ -143,7 +143,7 @@
             </table>
         </div>
 
-        <div style="margin-top: 1rem;">
+        <div class="mt-4">
             {{ $orders->appends(request()->query())->links() }}
         </div>
         @endif

@@ -10,7 +10,7 @@
     <header class="price-hero">
         <div class="price-hero-row">
             <div>
-                <a class="ui-btn ui-btn--soft" style="min-height:32px;padding:0 11px;font-size:.78rem;margin-bottom:.5rem" href="{{ route('product-prices.show', [$tenant, $record]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à tabela</a>
+                <a class="ui-btn ui-btn--soft ui-btn--sm mb-2" href="{{ route('product-prices.show', [$tenant, $record]) }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Voltar à tabela</a>
                 <h1>Comparar tabelas</h1>
                 <p>Base: {{ $record->name }} @if($other) × {{ $other->name }} @endif</p>
             </div>
@@ -27,7 +27,7 @@
 
     <form method="get" class="price-panel">
         <div class="flex flex-wrap items-end gap-2">
-            <label class="grid gap-1 text-xs font-bold flex-1 min-w-[200px]" style="color:var(--pp-muted)">Tabela para comparar
+            <label class="grid gap-1 text-xs font-bold flex-1 min-w-[200px] text-ui-secondary">Tabela para comparar
                 <select name="other" class="ui-input" data-campo-select data-campo-label="Tabela de comparação" required>
                     <option value="">Selecione a tabela</option>
                     @foreach($alternatives as $option)
@@ -58,7 +58,7 @@
                         <div class="pp-bar-row">
                             <div class="pp-bar-meta">
                                 <span>{{ $cr['name'] }} ({{ $cr['unit'] }})</span>
-                                <strong style="color:{{ $isUp ? 'var(--pp-danger)' : ($isDown ? 'var(--pp-success)' : 'var(--pp-muted)') }}">{{ $isUp ? '+' : '' }}{{ number_format($cr['diff_percent'], 1, ',', '.') }}%</strong>
+                                <strong class="{{ $isUp ? 'text-ui-danger' : ($isDown ? 'cx-text-success' : 'text-ui-secondary') }}">{{ $isUp ? '+' : '' }}{{ number_format($cr['diff_percent'], 1, ',', '.') }}%</strong>
                             </div>
                             <div class="pp-bar-track">
                                 <span class="pp-bar-fill" style="width:{{ max(4, round((abs((float) $cr['diff_percent']) / $maxAbsPct) * 100, 1)) }}%;background:{{ $isUp ? 'var(--pp-danger)' : ($isDown ? 'var(--pp-success)' : 'var(--pp-info)') }}"></span>
@@ -107,7 +107,7 @@
                             </div>
                         </div>
                         @if($d !== null)
-                            <small style="color:var(--pp-muted);font-variant-numeric:tabular-nums">Diferença: <strong>{{ $d > 0 ? '+' : '' }}R$ {{ number_format($d, 4, ',', '.') }}</strong></small>
+                            <small class="text-ui-secondary tabular-nums">Diferença: <strong>{{ $d > 0 ? '+' : '' }}R$ {{ number_format($d, 4, ',', '.') }}</strong></small>
                         @endif
                     </article>
                 @endforeach
@@ -115,9 +115,9 @@
 
             {{-- Tabela completa no desktop --}}
             <div class="pp-compare-desktop">
-                <table class="w-full text-sm" style="border-collapse:collapse;min-width:640px">
+                <table class="w-full text-sm border-collapse min-w-[640px]">
                     <thead>
-                        <tr style="border-bottom:1px solid var(--pp-line);color:var(--pp-muted);font-size:.75rem;text-transform:uppercase">
+                        <tr class="border-b border-ui-border text-ui-secondary text-xs uppercase">
                             <th class="text-left p-2.5">Produto</th>
                             <th class="text-right p-2.5">{{ $record->name }}</th>
                             <th class="text-right p-2.5">{{ $other->name }}</th>
@@ -128,7 +128,7 @@
                     <tbody>
                         @foreach($rows as $row)
                             @php $d = $row['difference'] !== null ? (float) $row['difference'] : null; @endphp
-                            <tr style="border-bottom:1px solid var(--pp-line)">
+                            <tr class="border-b border-ui-border">
                                 <td class="p-2.5">
                                     <span class="flex items-center gap-2">
                                         <x-campo-product-icon :product="$row['product']" :size="28" />
@@ -136,10 +136,10 @@
                                         <span class="pp-unit-pill">{{ $row['unit'] }}</span>
                                     </span>
                                 </td>
-                                <td class="p-2.5 text-right" style="font-variant-numeric:tabular-nums;white-space:nowrap">{{ $row['a'] !== null ? 'R$ '.number_format((float) $row['a'], 4, ',', '.') : '—' }}</td>
-                                <td class="p-2.5 text-right" style="font-variant-numeric:tabular-nums;white-space:nowrap">{{ $row['b'] !== null ? 'R$ '.number_format((float) $row['b'], 4, ',', '.') : '—' }}</td>
-                                <td class="p-2.5 text-right" style="font-variant-numeric:tabular-nums;white-space:nowrap">{{ $d !== null ? ($d > 0 ? '+' : '').'R$ '.number_format($d, 4, ',', '.') : '—' }}</td>
-                                <td class="p-2.5 text-right" style="white-space:nowrap">
+                                <td class="p-2.5 text-right tabular-nums whitespace-nowrap">{{ $row['a'] !== null ? 'R$ '.number_format((float) $row['a'], 4, ',', '.') : '—' }}</td>
+                                <td class="p-2.5 text-right tabular-nums whitespace-nowrap">{{ $row['b'] !== null ? 'R$ '.number_format((float) $row['b'], 4, ',', '.') : '—' }}</td>
+                                <td class="p-2.5 text-right tabular-nums whitespace-nowrap">{{ $d !== null ? ($d > 0 ? '+' : '').'R$ '.number_format($d, 4, ',', '.') : '—' }}</td>
+                                <td class="p-2.5 text-right whitespace-nowrap">
                                     @if($row['diff_percent'] !== null)
                                         <span class="pp-badge {{ $row['diff_percent'] > 0 ? 'is-off' : ($row['diff_percent'] < 0 ? 'is-high' : 'is-medium') }}">{{ $row['diff_percent'] > 0 ? '+' : '' }}{{ number_format($row['diff_percent'], 1, ',', '.') }}%</span>
                                     @else — @endif

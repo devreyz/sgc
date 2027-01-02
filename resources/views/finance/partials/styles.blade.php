@@ -435,4 +435,17 @@
         .fin-table th, .fin-table td { padding: .62rem .68rem; }
         .fin-actions .fin-btn { flex: 1; }
     }
+    .fin-dialog {
+        width: min(92vw, 520px);
+        max-height: 90dvh;
+        border: 1px solid var(--ui-color-border);
+        border-radius: var(--ui-radius-card);
+        padding: 0;
+        background: var(--ui-color-surface);
+        color: var(--ui-color-text);
+        overflow-wrap: anywhere;
+    }
+    .fin-dialog::backdrop { background: rgb(7 24 17 / .5); }
+    .fin-actions .fin-btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+    .fin-field { min-width: 0; }
 </style>

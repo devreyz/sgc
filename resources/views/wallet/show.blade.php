@@ -233,7 +233,7 @@
                         @endforeach
                     </div>
 
-                    <div class="ca-note" style="margin-top: .85rem;">
+                    <div class="ca-note mt-3">
                         <i class="ph ph-lock-key" aria-hidden="true"></i>
                         <span>Ao imprimir, sua carteirinha inclui o código óptico CampoDot pessoal para acesso. Guarde a via impressa em segurança.</span>
                     </div>

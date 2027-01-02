@@ -1329,7 +1329,7 @@
                         <strong>${money(limit.simulated_value)}</strong>
                     </div>
 
-                    <div class="associate-limit-footer-copy" style="text-align:right">
+                    <div class="associate-limit-footer-copy text-right">
                         <span>Preço por ${esc(limit.unit)}</span>
                         <strong>${money(limit.unit_price)}</strong>
                     </div>
@@ -1415,7 +1415,7 @@
                             </p>
                         </div>
 
-                        <div class="associate-values" style="margin-top:0">
+                        <div class="associate-values mt-0">
                             <div class="associate-value">
                                 <span>Recebido</span>
                                 <strong>${fmt(delivery.quantity)}</strong>

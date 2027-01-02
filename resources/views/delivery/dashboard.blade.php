@@ -287,7 +287,7 @@ body.dp-dialog-open { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) { .delivery-dashboard *, .delivery-dashboard *::before, .delivery-dashboard *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; } }
 </style>
 
-<svg class="dp-svg-sprite" aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs>
+<svg class="dp-svg-sprite absolute overflow-hidden pointer-events-none" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg"><defs>
   <symbol id="dp-i-folders" viewBox="0 0 24 24"><path d="M2.5 7.5a2 2 0 0 1 2-2h4l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/><path d="M5 5V3.5a2 2 0 0 1 2-2h4l2 2h5"/></symbol>
   <symbol id="dp-i-play-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></symbol>
   <symbol id="dp-i-calendar-check" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18m-13 6 2 2 4-4"/></symbol>
@@ -330,7 +330,7 @@ body.dp-dialog-open { overflow: hidden !important; }
         <div class="dp-intro-actions" aria-label="Ações rápidas do portal">
             <a class="dp-intro-link" href="{{ route('delivery.buyer-requests.index', ['tenant' => $currentTenant->slug]) }}">
                 <i class="ph ph-clipboard-text" aria-hidden="true"></i>
-                Solicitações @if(($pendingBuyerRequestsCount ?? 0) > 0)<span style="display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--dp-amber);color:#fff;font-size:11px;font-weight:800">{{ $pendingBuyerRequestsCount }}</span>@endif
+                Solicitações @if(($pendingBuyerRequestsCount ?? 0) > 0)<span class="dp-request-count">{{ $pendingBuyerRequestsCount }}</span>@endif
             </a>
             @if(config('pre_distributions.enabled') && (auth()->user()?->checkPermissionTo('manage_pre_distributions') ?? false))
                 <a class="dp-intro-link" href="{{ route('pre-distributions.index', ['tenant' => $currentTenant->slug]) }}">
@@ -347,15 +347,15 @@ body.dp-dialog-open { overflow: hidden !important; }
     @include('dot.shortcuts', ['commands' => ['Saldo de hoje' => 'Saldo de hoje', 'Nova entrega' => 'Registrar entrega', 'Distribuir' => 'Distribuir']])
 
     @if(($pendingBuyerRequestsCount ?? 0) > 0)
-        <a href="{{ route('delivery.buyer-requests.index', ['tenant' => $currentTenant->slug]) }}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border:1px solid color-mix(in srgb,var(--dp-amber) 35%,var(--dp-border));border-radius:var(--ui-radius-card,1.25rem);background:var(--dp-amber-soft);color:var(--dp-ink);text-decoration:none">
-            <span style="display:flex;align-items:center;gap:10px;min-width:0">
-                <i class="ph-duotone ph-bell-ringing" style="font-size:22px;color:var(--dp-amber);flex:0 0 auto" aria-hidden="true"></i>
-                <span style="min-width:0">
-                    <strong style="display:block;font-size:14px">{{ $pendingBuyerRequestsCount }} {{ $pendingBuyerRequestsCount === 1 ? 'solicitação de compra aguardando atendimento' : 'solicitações de compra aguardando atendimento' }}</strong>
-                    <small style="color:var(--dp-sub);font-size:12.5px">Clique para revisar os itens pedidos e encaminhar ao registrador responsável.</small>
+        <a href="{{ route('delivery.buyer-requests.index', ['tenant' => $currentTenant->slug]) }}" class="dp-pending-requests">
+            <span class="flex items-center gap-2.5 min-w-0">
+                <i class="ph-duotone ph-bell-ringing text-xl cx-text-warning shrink-0" aria-hidden="true"></i>
+                <span class="min-w-0">
+                    <strong class="block text-sm">{{ $pendingBuyerRequestsCount }} {{ $pendingBuyerRequestsCount === 1 ? 'solicitação de compra aguardando atendimento' : 'solicitações de compra aguardando atendimento' }}</strong>
+                    <small class="text-ui-secondary text-xs">Clique para revisar os itens pedidos e encaminhar ao registrador responsável.</small>
                 </span>
             </span>
-            <span class="btn" style="flex:0 0 auto">Ver solicitações →</span>
+            <span class="btn shrink-0">Ver solicitações →</span>
         </a>
     @endif
 
@@ -1012,7 +1012,7 @@ body.dp-dialog-open { overflow: hidden !important; }
                 <div class="dp-form-group">
                     <label for="deliver-customer">
                         Cliente
-                        <span style="color:var(--dp-red)">*</span>
+                        <span class="text-ui-danger">*</span>
                     </label>
 
                     <select id="deliver-customer">
@@ -1475,7 +1475,7 @@ body.dp-dialog-open { overflow: hidden !important; }
 
             if (!products.length) {
                 rows.innerHTML = `
-                    <div class="dp-empty" style="min-height:150px">
+                    <div class="dp-empty min-h-38">
                         <span class="dp-empty-icon">
                             <svg class="dp-icon" aria-hidden="true"><use href="#dp-i-package"></use></svg>
                         </span>
@@ -1496,7 +1496,7 @@ body.dp-dialog-open { overflow: hidden !important; }
             refreshIcons();
         } catch (error) {
             rows.innerHTML = `
-                <div class="dp-empty" style="min-height:150px">
+                <div class="dp-empty min-h-38">
                     <span class="dp-empty-icon error">
                         <svg class="dp-icon" aria-hidden="true"><use href="#dp-i-warning-circle"></use></svg>
                     </span>
